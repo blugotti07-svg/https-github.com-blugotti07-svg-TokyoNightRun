@@ -216,6 +216,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
         const ax=ia*3,bx=ib*3,dx=sim[bx]-sim[ax],dy=sim[bx+1]-sim[ax+1],dz=sim[bx+2]-sim[ax+2];
         const len=Math.max(.0001,Math.hypot(dx,dy,dz)),error=(len-rest)/len*.5;
         const aPinned=(ia%cols)===0,bPinned=(ib%cols)===0;
+        if(aPinned&&bPinned)continue;
         if(!aPinned&&!bPinned){sim[ax]+=dx*error;sim[ax+1]+=dy*error;sim[ax+2]+=dz*error;sim[bx]-=dx*error;sim[bx+1]-=dy*error;sim[bx+2]-=dz*error}
         else if(aPinned){sim[bx]-=dx*error*2;sim[bx+1]-=dy*error*2;sim[bx+2]-=dz*error*2}
         else{sim[ax]+=dx*error*2;sim[ax+1]+=dy*error*2;sim[ax+2]+=dz*error*2}
