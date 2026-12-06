@@ -84,6 +84,9 @@ try {
   if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 49 || diagnostics.streetGrid?.instancedBuildingCount < 60) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
+  if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
+    throw new Error('Platform performance policy diagnostics missing: ' + JSON.stringify({profile: diagnostics.platformProfile, headroomTarget: diagnostics.headroomTarget, workloadBudgetMs: diagnostics.workloadBudgetMs}));
+  }
   if (diagnostics.mobile && diagnostics.pixelRatio > 1.21) {
     throw new Error('Mobile render profile exceeded its pixel-ratio cap: ' + JSON.stringify({mobile: diagnostics.mobile, pixelRatio: diagnostics.pixelRatio}));
   }
