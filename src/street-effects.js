@@ -155,7 +155,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     for(let k=0;k<3;k++){
       let bit=gravelBits[gravelCursor++%gravelCapacity];
       bit.active=true;bit.settled=false;
-      const local=new THREE.Vector3((Math.random()-.5)*1.5,2.65,13.5+Math.random()*.7);
+      const local=new THREE.Vector3((Math.random()-.5)*1.5,3.3,13.5+Math.random()*.7);
       bit.p.copy(local.applyMatrix4(truck.matrixWorld));
       bit.v.set((Math.random()-.5)*1.4,-.5-Math.random()*1.5,.8+Math.random()*1.8);
       bit.rot.set(Math.random()*6,Math.random()*6,Math.random()*6);
