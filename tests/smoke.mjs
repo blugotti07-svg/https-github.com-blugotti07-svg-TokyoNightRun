@@ -153,6 +153,33 @@ try {
   console.log('Taxi mission control passed');
   if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\n'));
 
+  await page.close();
+  const scanContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const scanPage = await scanContext.newPage();
+  await scanPage.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'networkidle', timeout: 30000 });
+  await scanPage.waitForFunction(() => window.__tnrGameReady === true, null, { timeout: 30000 });
+  await scanPage.waitForFunction(() => {
+    const button = document.querySelector('#hardwareContinue');
+    return button && !button.disabled;
+  }, null, { timeout: 30000 });
+  const firstRunScan = await scanPage.evaluate(() => window.__tnrHardwareScanResult || null);
+  if (!firstRunScan || firstRunScan.version !== 1 || !firstRunScan.profile || !['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'].includes(firstRunScan.recommendedPreset)) {
+    throw new Error('First-launch hardware scan did not return a valid preset: ' + JSON.stringify(firstRunScan));
+  }
+  if (!firstRunScan.metrics || typeof firstRunScan.metrics.cpuOpsPerSecond !== 'number' || !firstRunScan.metrics.webgl) {
+    throw new Error('Hardware scan did not measure CPU and WebGL capabilities: ' + JSON.stringify(firstRunScan));
+  }
+  await scanPage.locator('#hardwareContinue').click();
+  await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');
+  const selectedPreset = await scanPage.locator('#qualitySelect').inputValue();
+  if (!['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'].includes(selectedPreset)) throw new Error('Hardware scan did not apply a valid graphics preset.');
+  await scanPage.reload({ waitUntil: 'networkidle' });
+  await scanPage.waitForFunction(() => window.__tnrGameReady === true, null, { timeout: 30000 });
+  const cachedScanState = await scanPage.evaluate(() => ({visible:document.querySelector('#hardwareScanScreen')?.style.display!=='none',scan:JSON.parse(localStorage.getItem('tnr-hardware-scan-v1')||'null')}));
+  if (cachedScanState.visible || cachedScanState.scan?.version !== 1) throw new Error('First-run hardware scan was not cached and skipped on subsequent launches.');
+  await scanContext.close();
+  console.log('First-launch hardware scan, graphics recommendation and cached second-launch behavior passed');
+
   console.log('TOKYO NIGHT RUN PLAYABILITY SMOKE TEST PASSED');
   console.log(JSON.stringify({ ...diagnostics, throttleRegistered, taxiStarted }));
   testPassed = true;
