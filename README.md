@@ -13,7 +13,7 @@ npm run dev
 
 Open the local URL printed by Vite (normally http://localhost:5173). Do not open index.html directly because ES modules need an HTTP server.
 
-Controls: W/Up accelerate, S/Down brake, A/D or arrows steer, Space handbrake, R toggle rain, F fullscreen.
+Controls: W/Up accelerate, S/Down brake, A/D or arrows steer, Space handbrake, E hold to remove a wheel, T start a taxi fare, G start a street race, R toggle rain, F fullscreen. On mobile, use the on-screen ACTION, TAXI and RACE buttons.
 
 ## Android
 
@@ -43,7 +43,7 @@ npx cap open ios
 
 Configure the Apple Developer signing team in Xcode.
 
-## Rendering and performance
+## Street Hustle gameplay\n\n- Parked cars spawn along the roadside. Stop nearby and hold E to remove a wheel; each wheel is worth 100 points. Removed wheels reveal concrete support blocks under the car.\n- Wheel theft can trigger a police pursuit. Escape by keeping moving long enough, or stop and accept the original pull-over sequence and 1,000-point fine. The stop screen and typography are original and do not reproduce GTA branding or assets.\n- Start a taxi fare with T and drive the route distance to collect 400 points.\n- Start an underground race with G and complete the course distance to earn 750 points.\n- Points are shown in the on-screen bank.\n\nThese are early arcade mission systems; they are not yet a full open-world mission framework.\n\n## Rendering and performance
 
 Three.js WebGL; procedural city blocks, neon signage, road markings, roadside lights, rain particles and traffic; chase camera; simplified acceleration, braking, steering and wet-grip model. The renderer caps device pixel ratio at 1.8.
 
