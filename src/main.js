@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createOpenWorld } from './open-world.js';
 // Keep the taxi side-job control available to both module and legacy UI code.
 const taxi = document.getElementById('taxi');
 if (taxi) window.taxi = taxi;
@@ -186,6 +187,9 @@ function makeBuilding(side,z){
  scene.add(g);buildings.push({group:g,side,w,d,h});
 }
 for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
+
+// Six connected Tokyo districts add a navigable city grid beyond the expressway corridor.
+const openWorld=createOpenWorld(THREE,scene);
 // Roadside lamps with emissive heads.
 const lamps=[];
 const lampPoolMat=new THREE.MeshBasicMaterial({color:0x4baeff,transparent:true,opacity:.075,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
@@ -833,7 +837,7 @@ function animate(){
  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
- updateSakuraWorld(dt,travel);updateSnowTracks(dt,travel);updateSnowParticles(dt,travel);if(theftHold>0){theftHold=Math.max(0,theftHold-dt);if(theftHold===0)finishWheelTheft()}drawMiniMap();
+ openWorld.update(travel);const districtName=openWorld.getDistrictName(score);const districtHud=document.querySelector('#districtName');if(districtHud)districtHud.textContent=districtName;const mapLabel=document.querySelector('#miniMapLabel');if(mapLabel)mapLabel.textContent='AREA MAP · '+districtName.split(' · ')[0];updateSakuraWorld(dt,travel);updateSnowTracks(dt,travel);updateSnowParticles(dt,travel);if(theftHold>0){theftHold=Math.max(0,theftHold-dt);if(theftHold===0)finishWheelTheft()}drawMiniMap();
  
  for(const t of traffic){
   t.group.position.z+=travel*.88;
@@ -881,5 +885,5 @@ function animate(){
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
 rain.visible=true;applyQuality(qualityLevel);setWeather('rain');
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
-window.__tnrDiagnostics=()=>({sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp}});
+window.__tnrDiagnostics=()=>({sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,openWorld:openWorld.diagnostics(),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp}});
 animate();
