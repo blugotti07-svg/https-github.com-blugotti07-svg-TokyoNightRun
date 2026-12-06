@@ -1,0 +1,80 @@
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const STORAGE_KEY='tnr-hardware-scan-v1';
+const nativeTierScore=tier=>({'mobile-ultra':96,'mobile-high':80,'mobile-balanced':62,'mobile-efficient':38}[tier]??null);
+
+function gpuBenchmark(){
+  const canvas=document.createElement('canvas');canvas.width=320;canvas.height=320;
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
+  if(!gl)return {gpuMs:null,webgl:false,webgl2:false};
+  const webgl2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;
+  const vs=webgl2?'#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}':'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
+  const fs=webgl2?'#version 300 es\nprecision highp float;out vec4 c;void main(){vec2 uv=gl_FragCoord.xy/320.0;float v=uv.x+uv.y;for(int i=0;i<10;i++){v=sin(v*1.37+float(i));}c=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}':'precision highp float;void main(){vec2 uv=gl_FragCoord.xy/320.0;float v=uv.x+uv.y;for(int i=0;i<10;i++){v=sin(v*1.37+float(i));}gl_FragColor=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}';
+  const compile=(type,source)=>{const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader)||'shader compile failed');return shader};
+  try{
+    const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vs));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'program link failed');
+    gl.useProgram(program);
+    const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const location=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0);
+    gl.viewport(0,0,320,320);gl.disable(gl.DITHER);gl.clearColor(.02,.03,.05,1);
+    for(let i=0;i<4;i++)gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();
+    const start=performance.now();for(let i=0;i<28;i++)gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();
+    const gpuMs=performance.now()-start;
+    gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return {gpuMs:Number(gpuMs.toFixed(2)),webgl:true,webgl2};
+  }catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();return {gpuMs:null,webgl:true,webgl2,benchmarkError:String(error)}}
+}
+
+function cpuBenchmark(){
+  const start=performance.now(),deadline=start+65;let n=0,value=.123;
+  while(performance.now()<deadline){for(let i=0;i<400;i++){value=Math.sin(value+Math.sqrt(i+1)*.0007);n++}}
+  const elapsed=Math.max(1,performance.now()-start);
+  return {cpuOpsPerSecond:Math.round(n*1000/elapsed),cpuMs:Number(elapsed.toFixed(2)),checksum:Number(value.toFixed(5))};
+}
+
+function classify(score){if(score<30)return 'LOW';if(score<43)return 'MEDIUM';if(score<59)return 'HIGH';if(score<76)return 'VERY HIGH';return 'ULTIMATE'}
+
+export async function runFirstLaunchHardwareScan({devicePerformance,force=false}={}){
+  let previous=null;try{previous=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')}catch{}
+  if(previous?.version===1&&!force)return {...previous,cached:true};
+  const started=performance.now();let nativeProfile={};
+  try{await Promise.race([devicePerformance?.initialize?.()??Promise.resolve(),new Promise(resolve=>setTimeout(resolve,1800))]);nativeProfile=devicePerformance?.getProfile?.()||{}}catch{}
+  const gl=gpuBenchmark(),cpu=cpuBenchmark();
+  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+  const memoryGb=Number(navigator.deviceMemory)||0,cores=Number(navigator.hardwareConcurrency)||2;
+  const gpuScore=gl.gpuMs==null?35:clamp(100*Math.pow(16/(gl.gpuMs+8),.65),12,100);
+  const cpuScore=clamp(18+Math.log2(cpu.cpuOpsPerSecond/350000+1)*12,18,100);
+  const memoryScore=memoryGb?clamp(memoryGb*10,20,100):55;
+  const nativeScore=({'mobile-ultra':96,'mobile-high':80,'mobile-balanced':62,'mobile-efficient':38}[nativeProfile.tier]??null);
+  const measuredScore=gpuScore*.68+cpuScore*.24+memoryScore*.08;
+  const score=clamp(nativeScore==null?measuredScore:measuredScore*.72+nativeScore*.28,10,100);
+  const recommendedPreset=classify(score),lowPower=!!nativeProfile.lowPowerMode;
+  const thermal=String(nativeProfile.thermalState||'unknown').toLowerCase();
+  let maxPixelRatio=mobile?(score<30?.82:score<43?.95:score<59?1.1:score<76?1.3:1.55):(score<30?.9:score<43?1.1:score<59?1.35:score<76?1.65:2);
+  let maxParticles=mobile?(score<30?120:score<43?180:score<59?260:score<76?380:520):(score<30?160:score<43?240:score<59?360:score<76?500:650);
+  let maxTraffic=mobile?(score<30?8:score<43?10:score<59?14:18):(score<30?10:score<43?12:score<59?14:score<76?16:18);
+  if(lowPower||/serious|critical|severe|shutdown|emergency/.test(thermal)){maxPixelRatio=Math.min(maxPixelRatio,.85);maxParticles=Math.floor(maxParticles*.55);maxTraffic=Math.max(6,Math.floor(maxTraffic*.65))}
+  else if(/fair|light|moderate/.test(thermal)){maxPixelRatio=Math.min(maxPixelRatio,1.1);maxParticles=Math.floor(maxParticles*.8)}
+  const profile={
+    platform:nativeProfile.platform||(mobile?(/Android/i.test(navigator.userAgent)?'android':'ios'):'web'),
+    tier:score>=78?'mobile-ultra':score>=62?'mobile-high':score>=43?'mobile-balanced':'mobile-efficient',
+    family:gl.webgl2?'webgl2-benchmarked':'webgl-benchmarked',
+    benchmarkScore:Number(score.toFixed(1)),gpuScore:Number(gpuScore.toFixed(1)),cpuScore:Number(cpuScore.toFixed(1)),
+    maxPixelRatio,maxParticles,maxTraffic,shadows:score>=57&&!lowPower&&!/serious|critical|severe/.test(thermal),
+    targetFps:60,headroomTarget:.15,lowPowerMode:lowPower,thermalState:thermal,native:!!nativeProfile.native
+  };
+  try{devicePerformance?.setScanResults?.(profile)}catch{}
+  const result={
+    version:1,completedAt:new Date().toISOString(),cached:false,score:Number(score.toFixed(1)),
+    recommendedPreset,platform:profile.platform,profile,
+    metrics:{gpuMs:gl.gpuMs,cpuOpsPerSecond:cpu.cpuOpsPerSecond,memoryGb:memoryGb||null,logicalCores:cores,
+      screen:screen.width+'×'+screen.height,devicePixelRatio:Number(devicePixelRatio.toFixed(2)),
+      webgl:gl.webgl,webgl2:gl.webgl2,lowPowerMode:lowPower,thermalState:thermal,
+      elapsedMs:Math.round(performance.now()-started),benchmarkNote:gl.gpuMs==null?'GPU benchmark unavailable; conservative fallback used':'Short local GPU/CPU capability test'}
+  };
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(result))}catch{}
+  return result;
+}
+
+export function getSavedHardwareScan(){try{const result=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');return result?.version===1?result:null}catch{return null}}
+export function clearSavedHardwareScan(){try{localStorage.removeItem(STORAGE_KEY)}catch{}}
