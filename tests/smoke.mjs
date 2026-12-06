@@ -13,6 +13,7 @@ server.stdout.on('data', chunk => serverOutput += chunk.toString());
 server.stderr.on('data', chunk => serverOutput += chunk.toString());
 
 let browser;
+const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 150 seconds'); process.exit(1); }, 150000);
 try {
   const base = 'http://127.0.0.1:' + port + '/?quality=LOW';
   let listening = false;
@@ -36,6 +37,7 @@ try {
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 
   await page.goto(base, { waitUntil: 'networkidle', timeout: 30000 });
+  console.log('Browser page loaded');
   await page.locator('#driverName').fill('SmokeTester');
   await page.locator('#driverAge').fill('25');
   await page.locator('#profileForm button[type="submit"]').click();
@@ -64,6 +66,7 @@ try {
   }
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
+  console.log('First 3D frame rendered and loading overlay dismissed');
   await page.waitForTimeout(1000);
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
@@ -74,20 +77,24 @@ try {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
   }
 
+  console.log('3D scene diagnostics passed: ' + JSON.stringify(diagnostics));
   await page.keyboard.down('w');
   await page.waitForTimeout(150);
   const throttleRegistered = await page.evaluate(() => window.__tnrDiagnostics().input.throttle);
   await page.keyboard.up('w');
   if (!throttleRegistered) throw new Error('W-key throttle input did not reach the game controls.');
+  console.log('Keyboard throttle input passed');
 
   await page.locator('#taxi').click();
   const taxiStarted = await page.evaluate(() => window.__tnrDiagnostics().taxiActive);
   if (!taxiStarted) throw new Error('Taxi side-job button did not activate its gameplay event.');
+  console.log('Taxi mission control passed');
   if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\n'));
 
   console.log('TOKYO NIGHT RUN PLAYABILITY SMOKE TEST PASSED');
   console.log(JSON.stringify({ ...diagnostics, throttleRegistered, taxiStarted }));
 } finally {
+  clearTimeout(watchdog);
   if (browser) await browser.close();
   server.kill('SIGTERM');
 }
