@@ -220,7 +220,7 @@ function setFreeRoamMode(enabled,notify=true){
  road.visible=showExpressway;ground.visible=showExpressway;parkGroup.visible=showExpressway;snowRoad.visible=showExpressway&&snowOn;snowPark.visible=showExpressway&&snowOn;
  roadShoulders.forEach(o=>o.visible=showExpressway);dashes.forEach(o=>o.visible=showExpressway);centerStripe.visible=showExpressway;expresswayEdges.forEach(o=>o.visible=showExpressway);
  buildings.forEach(o=>o.group.visible=showExpressway);lamps.forEach(o=>o.visible=showExpressway);openWorld.chunks.forEach(o=>o.root.visible=showExpressway);
- traffic.forEach(o=>o.group.visible=showExpressway&&(o.group.userData.adaptiveActive!==false));sakuraPetals.forEach(o=>o.mesh.visible=showExpressway);
+ traffic.forEach(o=>o.group.visible=showExpressway&&(o.group.userData.adaptiveActive!==false));sakuraPetals.forEach((o,i)=>o.mesh.visible=showExpressway&&i<activeSakuraPetalCount);
  pedestrians.forEach((o,i)=>o.group.visible=showExpressway&&i<activePedestrianCount);streetProps.forEach(o=>o.group.visible=showExpressway);
  if(freeRoam)parkedCars.forEach((p,i)=>p.group.position.set(i%2===0?-15:15,0,-50-Math.floor(i/2)*100));
  else parkedCars.forEach((p,i)=>p.group.position.set(i%2===0?-6.1:6.1,0,-100-i*88));
@@ -830,7 +830,7 @@ function applyHardwareBudget(){
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
- for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*scale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=i<activeSakuraPetalCount});
+ for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*scale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=!freeRoam&&i<activeSakuraPetalCount});
  freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(12,Math.floor(72*scale)));
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();const anisotropy=scale<.45?1:scale<.7?Math.min(2,maxAnisotropy):Math.min(8,maxAnisotropy);
  const textureSet=[asphaltMap,facadeMap,concreteMap,rubberMap,asphaltBump,facadeBump,paintFlake];for(const texture of textureSet)texture.anisotropy=anisotropy;
