@@ -2,6 +2,7 @@ import Foundation
 import Capacitor
 import Metal
 import UIKit
+import Darwin
 
 @objc(TNRDevicePerformancePlugin)
 public class TNRDevicePerformancePlugin: CAPPlugin, CAPBridgedPlugin {
