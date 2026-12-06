@@ -745,14 +745,17 @@ function updateCollisionDebris(dt,travel){
 }
 function addCollisionScuff(vehicle,worldPoint,force){
  const local=vehicle.worldToLocal(worldPoint.clone());
- const count=Math.min(8,Math.max(2,Math.floor(force*1.5)));
+ vehicle.userData.abrasionLevel=THREE.MathUtils.clamp((vehicle.userData.abrasionLevel||0)+force*.012,0,1);
+ vehicle.userData.collisionCount=(vehicle.userData.collisionCount||0)+1;
+ const count=Math.min(12,Math.max(3,Math.floor(force*1.8)));
  for(let i=0;i<count;i++){
-  const length=.12+Math.random()*.34,width=.012+Math.random()*.018;
-  const scratch=new THREE.Mesh(new THREE.BoxGeometry(width,.009,length),new THREE.MeshBasicMaterial({color:Math.random()<.55?0x252b34:0xb8bdc3,transparent:true,opacity:.55+Math.random()*.35,depthWrite:false}));
-  scratch.position.set(local.x+(Math.random()-.5)*.55,Math.max(.15,local.y+(Math.random()-.5)*.16),local.z+(Math.random()-.5)*.55);
-  scratch.rotation.y=(Math.random()-.5)*1.2;scratch.rotation.z=(Math.random()-.5)*.3;vehicle.add(scratch);collisionScuffs.push(scratch);
+  const length=.12+Math.random()*(.24+Math.min(.42,force*.035)),width=.009+Math.random()*.025;
+  const chipped= Math.random()<THREE.MathUtils.clamp(.18+force*.045,.18,.72);
+  const scratch=new THREE.Mesh(new THREE.BoxGeometry(width,.009+Math.random()*.008,length),new THREE.MeshBasicMaterial({color:chipped?0xb8c3ca:0x252b34,transparent:true,opacity:.5+Math.random()*.42,depthWrite:false}));
+  scratch.position.set(local.x+(Math.random()-.5)*.58,Math.max(.15,local.y+(Math.random()-.5)*.2),local.z+(Math.random()-.5)*.62);
+  scratch.rotation.y=(Math.random()-.5)*1.6;scratch.rotation.z=(Math.random()-.5)*.42;vehicle.add(scratch);collisionScuffs.push(scratch);
  }
- while(collisionScuffs.length>260){const old=collisionScuffs.shift();old.parent?.remove(old);old.geometry.dispose();old.material.dispose()}
+ while(collisionScuffs.length>420){const old=collisionScuffs.shift();old.parent?.remove(old);old.geometry.dispose();old.material.dispose()}
 }
 function dentVehiclePanel(panel,worldPoint,force){
  if(!panel?.parent||panel.userData.detached)return;
