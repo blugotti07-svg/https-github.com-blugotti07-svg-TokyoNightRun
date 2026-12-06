@@ -16,8 +16,8 @@ function profileFromNative(info,platform){
  }else if(platform==='android'){
   const soc=String(info.socModel||info.hardware||'unknown'),renderer=String(info.gpuRenderer||'').toLowerCase();
   p.socModel=soc;p.hardware=info.hardware||'unknown';p.thermalState=info.thermalStatus||'unknown';p.lowPowerMode=!!info.powerSaveMode;
-  if(/adreno|snapdragon/i.test(renderer+' '+soc)&&Number(info.vulkanVersion||0)>=1.1)Object.assign(p,{family:'android-adreno-vulkan',tier:'mobile-high',maxPixelRatio:1.25,shadows:true,maxParticles:380,maxTraffic:22});
-  else if(/mali|immortalis|tensor/i.test(renderer+' '+soc))Object.assign(p,{family:'android-modern-gpu',tier:'mobile-balanced',maxPixelRatio:1.1,shadows:false,maxParticles:260,maxTraffic:16});
+  if(/adreno|snapdragon|qcom|qualcomm/i.test(renderer+' '+soc))Object.assign(p,{family:'android-adreno-vulkan',tier:'mobile-high',maxPixelRatio:1.25,shadows:true,maxParticles:380,maxTraffic:22});
+  else if(/mali|immortalis|tensor|google|gs\\d+/i.test(renderer+' '+soc+' '+String(info.hardware||'')))Object.assign(p,{family:'android-modern-gpu',tier:'mobile-balanced',maxPixelRatio:1.1,shadows:false,maxParticles:260,maxTraffic:16});
   else Object.assign(p,{family:'android-generic',tier:'mobile-efficient',maxPixelRatio:.9,shadows:false,maxParticles:140,maxTraffic:10});
  }
  if(p.lowPowerMode){p.maxPixelRatio=Math.min(p.maxPixelRatio,.85);p.maxParticles=Math.floor(p.maxParticles*.6);p.maxTraffic=Math.floor(p.maxTraffic*.7);p.shadows=false}
@@ -26,7 +26,8 @@ function profileFromNative(info,platform){
  return Object.freeze(p);
 }
 export function createDevicePerformanceManager(){
- const platform=browserPlatform();let profile=Object.freeze({...BASE,platform});let initialized=false;const listeners=new Set();
+ const platform=browserPlatform();let profile=Object.freeze({...BASE,platform,maxPixelRatio:platform==='web'?1.75:1.15,shadows:platform==='web'});let initialized=false;let pollTimer=null;const listeners=new Set();
  const notify=()=>listeners.forEach(fn=>{try{fn(profile)}catch(error){console.warn('TNR performance listener',error)}});
- return {getProfile:()=>profile,onChange(fn){listeners.add(fn);return()=>listeners.delete(fn)},async initialize(){if(initialized)return profile;initialized=true;if(platform==='web')return profile;try{const info=await NativePerformance.getDeviceProfile();profile=profileFromNative(info||{},platform);notify()}catch(error){console.info('TNR native performance bridge not installed yet; using conservative mobile defaults.',error)}return profile}};
+ const refresh=async()=>{if(platform==='web'||document.visibilityState==='hidden')return profile;try{const info=await NativePerformance.getDeviceProfile();profile=profileFromNative(info||{},platform);notify()}catch(error){console.info('TNR native performance bridge not installed yet; using conservative mobile defaults.',error)}return profile};
+ return {getProfile:()=>profile,onChange(fn){listeners.add(fn);return()=>listeners.delete(fn)},async initialize(){if(initialized)return profile;initialized=true;if(platform==='web')return profile;await refresh();if(!pollTimer)pollTimer=setInterval(refresh,10000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});return profile}};
 }
