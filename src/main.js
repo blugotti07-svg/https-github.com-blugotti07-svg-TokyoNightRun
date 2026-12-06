@@ -214,6 +214,7 @@ function setFreeRoamMode(enabled,notify=true){
  traffic.forEach(o=>o.group.visible=showExpressway);sakuraPetals.forEach(o=>o.mesh.visible=showExpressway);
  pedestrians.forEach(o=>o.group.visible=showExpressway);streetProps.forEach(o=>o.group.visible=showExpressway);
  if(freeRoam)parkedCars.forEach((p,i)=>p.group.position.set(i%2===0?-15:15,0,-50-Math.floor(i/2)*100));
+ else parkedCars.forEach((p,i)=>p.group.position.set(i%2===0?-6.1:6.1,0,-100-i*88));
  document.querySelector('#driveMode').textContent=freeRoam?'EXPRESSWAY MODE [M]':'FREE ROAM MODE [M]';
  document.querySelector('#status').textContent=freeRoam?'TOKYO STREET GRID · FREE ROAM':'NIGHT DRIVE · EXPRESSWAY';
  document.querySelector('#districtName').textContent=freeRoam?'TOKYO · CONNECTED STREET GRID':'SHINJUKU · NEON CORE';
