@@ -172,10 +172,10 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     const yaw=player.rotation?.y||0;
     const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-    const lateral=(Math.random()-.5)*(firstPerson?40:66);
-    const x=player.position.x+forward.x*(ahead+Math.random()*35)+right.x*lateral;
+    const lateral=(Math.random()-.5)*(firstPerson?40:66),forwardDistance=ahead+Math.random()*35;
+    const x=player.position.x+forward.x*forwardDistance+right.x*lateral;
     const y=firstPerson?43+Math.random()*15:58+Math.random()*20;
-    const z=player.position.z+forward.z*(ahead+Math.random()*35)+right.z*lateral;
+    const z=player.position.z+forward.z*forwardDistance+right.z*lateral;
     burst.origin=new THREE.Vector3(x,y,z);burst.launchOrigin=new THREE.Vector3(x,3,z);
     const baseColor=new THREE.Color(fireworkColors[Math.floor(Math.random()*fireworkColors.length)]);
     burst.vel.length=0;
