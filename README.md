@@ -97,16 +97,16 @@ npx cap open ios
 
 ## Procedural open-world districts
 
-The current browser build now includes a modular six-district Tokyo city belt: Shinjuku neon core, Akihabara electric city, Asakusa old-town/shrine quarter, Yamanote elevated-rail district, Tokyo Bay waterfront and Roppongi skyline. Each 200 m district chunk contains a side-street grid, sidewalks, cross streets, procedural buildings, lit facade windows and district landmarks. Chunks recycle in a bounded 1.2 km loop to control memory and draw-call growth on mobile devices; this is an expanding open-world foundation, not yet a seamless unrestricted driving map.
+The current browser build now includes a modular nine-district Tokyo city belt: Shinjuku neon core, Akihabara electric city, Asakusa old-town/shrine quarter, Yamanote elevated-rail district, Tokyo Bay waterfront, Roppongi skyline, Ikebukuro crossroads, Odaiba bay promenade and Ueno park district. Each 200 m district chunk contains a side-street grid, sidewalks, cross streets, procedural buildings, lit facade windows and district landmarks. Chunks recycle in a bounded 1.8 km loop to control memory and draw-call growth on mobile devices; this is an expanding open-world foundation, not yet a seamless unrestricted driving map.
 
 The district generator lives in `src/open-world.js` and exposes district metadata, update hooks and diagnostics. Its data-driven chunk structure is intended to map to Unreal Engine 5.7 World Partition cells, PCG building placement, spline roads and landmark Blueprints during migration. The present driving controller still uses a forward-scrolling road model; true free-roam street navigation, intersections, route selection and world persistence remain subsequent milestones.
 
 
 ## Free-roam Tokyo street grid
 
-The default driving mode is now a bounded free-roam street grid: 7 by 7 street axes create 49 connected intersections, crosswalks, sidewalks and two-way street corridors. The car uses world-space heading and position, so steering changes direction through the road network instead of moving the scenery toward the player. Press **M** or use the HUD mode button to switch between the connected street grid and the original expressway run.
+The default driving mode is now a bounded free-roam street grid: 9 by 9 street axes create 81 connected intersections across an 800 m × 800 m district, with crosswalks, sidewalks and two-way street corridors. The car uses world-space heading and position, so steering changes direction through the road network instead of moving the scenery toward the player. Press **M** or use the HUD mode button to switch between the connected street grid and the original expressway run.
 
-The grid uses instanced building blocks, shared facade textures, instanced road markings and instanced street furniture to reduce draw calls. It is a procedural starter district, not a full-scale map of Tokyo. Collision against individual buildings, traffic AI that navigates the junction graph, traffic-light phases, GPS routing and persistent streamed districts are follow-on tasks.
+The grid uses 256 instanced building blocks, a 24/48-person instanced pedestrian crowd, shared facade textures, instanced road markings and instanced street furniture to reduce draw calls. It is a procedural starter district, not a full-scale map of Tokyo. Collision against individual buildings, traffic AI that navigates the junction graph, traffic-light phases, GPS routing and persistent streamed districts are follow-on tasks.
 
 ## Mobile performance strategy
 
