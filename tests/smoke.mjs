@@ -78,6 +78,11 @@ try {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
   }
 
+  if (!diagnostics.streetEffects || diagnostics.streetEffects.bars < 12 || diagnostics.streetEffects.flags !== 7 || diagnostics.streetEffects.fireworks !== 3 || diagnostics.streetEffects.truckWheels !== 18) {
+    throw new Error('Neon atmosphere, fireworks, flags or 18-wheel gravel truck failed to initialize: ' + JSON.stringify(diagnostics.streetEffects));
+  }
+  console.log('Neon bars, fireworks, wind flags, water and gravel truck systems initialized');
+
   if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 6 || diagnostics.openWorld.cityChunks !== 6) {
     throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
   }
