@@ -839,7 +839,7 @@ function down(k){return !!keys[k]}
 if(taxi){taxi.addEventListener('click',startTaxi)}else{throw new Error('TOKYO NIGHT RUN: missing TAXI SIDE JOB button (#taxi)')}
 document.querySelector('#race').addEventListener('click',startRace);document.querySelector('#interact').addEventListener('click',doWheelTheft);
 window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')window.startTaxi();if(e.code==='KeyG')startRace()});
-document.querySelector('#qualitySelect').addEventListener('change',e=>{applyQuality(e.target.value);try{localStorage.setItem('tnr-graphics-settings-v1',JSON.stringify({quality:qualityLevel,preference:graphicsPreference}))}catch{}});
+document.querySelector('#qualitySelect').addEventListener('change',e=>{applyQuality(e.target.value);savedGraphicsSettings={quality:qualityLevel,preference:graphicsPreference};try{localStorage.setItem('tnr-graphics-settings-v1',JSON.stringify(savedGraphicsSettings))}catch{}});
 document.querySelector('#bank').textContent=wallet.toLocaleString();
 
 /* Custom driver avatar: the player remains in the car except during a tyre theft action. */
@@ -1175,6 +1175,19 @@ window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistan
 setFreeRoamMode(true,false);
 animate();
 
+function applyCachedHardwareSetup(panel=document.querySelector('#hardwareScanScreen')){
+ const cached=getSavedHardwareScan();
+ if(!cached?.profile)return false;
+ devicePerformance.setScanResults(cached.profile);
+ let settings=savedGraphicsSettings;
+ try{settings=JSON.parse(localStorage.getItem('tnr-graphics-settings-v1')||'null')||settings}catch{}
+ if(settings?.preference)graphicsPreference=settings.preference;
+ applyQuality(settings?.quality||cached.recommendedPreset);
+ devicePerformance.initialize().catch(error=>console.info('Native hardware profile unavailable',error));
+ if(panel)panel.style.display='none';
+ return true;
+}
+window.__tnrApplyCachedHardwareSetup=()=>applyCachedHardwareSetup();
 async function initializeHardwareExperience(){
  const panel=document.querySelector('#hardwareScanScreen');
  const status=document.querySelector('#hardwareScanStatus');
@@ -1185,8 +1198,7 @@ async function initializeHardwareExperience(){
  const rescanButton=document.querySelector('#hardwareRescan');
  const params=new URLSearchParams(location.search);
  if(params.has('quality')||params.get('skipHardwareScan')==='1'){devicePerformance.initialize().catch(error=>console.info('Native hardware profile unavailable',error));if(panel)panel.style.display='none';return}
- const cached=getSavedHardwareScan();
- if(cached?.profile){devicePerformance.setScanResults(cached.profile);applyQuality(savedGraphicsSettings?.quality||cached.recommendedPreset);devicePerformance.initialize().catch(error=>console.info('Native hardware profile unavailable',error));if(panel)panel.style.display='none';return}
+ if(applyCachedHardwareSetup(panel))return;
  if(!panel||!status||!choice||!preference||!applyButton)return;
  panel.style.display='grid';
  status.textContent='RUNNING LOCAL GPU + CPU CAPABILITY TEST…';
@@ -1209,6 +1221,6 @@ async function initializeHardwareExperience(){
  };
  try{await run(false)}catch(error){status.textContent='HARDWARE TEST LIMITED · USING SAFE DEFAULTS';metrics.textContent='The browser did not expose all hardware metrics. You can still choose a preset.';choice.value='MEDIUM';choice.disabled=false;preference.disabled=false;applyButton.disabled=false;applyButton.textContent='USE SAFE DEFAULTS';window.__tnrHardwareScanError=String(error)}
  rescanButton?.addEventListener('click',()=>run(true).catch(error=>{status.textContent='RESCAN FAILED · KEEPING LAST RECOMMENDATION';console.warn(error)}),{once:false});
- applyButton.addEventListener('click',()=>{graphicsPreference=preference.value;applyQuality(choice.value);try{localStorage.setItem('tnr-graphics-settings-v1',JSON.stringify({quality:qualityLevel,preference:graphicsPreference}))}catch{}panel.style.display='none';window.__tnrGraphicsPreference=graphicsPreference});
+ applyButton.addEventListener('click',()=>{graphicsPreference=preference.value;applyQuality(choice.value);savedGraphicsSettings={quality:qualityLevel,preference:graphicsPreference};try{localStorage.setItem('tnr-graphics-settings-v1',JSON.stringify(savedGraphicsSettings))}catch{}panel.style.display='none';window.__tnrGraphicsPreference=graphicsPreference});
 }
 initializeHardwareExperience();
