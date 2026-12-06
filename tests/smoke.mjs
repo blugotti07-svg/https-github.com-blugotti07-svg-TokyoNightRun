@@ -78,6 +78,9 @@ try {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
   }
 
+  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 6 || diagnostics.openWorld.cityChunks !== 6) {
+    throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
+  }
   console.log('3D scene diagnostics passed: ' + JSON.stringify(diagnostics));
   await page.keyboard.down('w');
   await page.waitForTimeout(150);
