@@ -186,7 +186,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <div id="toast"></div>
  <div id="arrest"><div><div class="headline">PULLED OVER</div><div class="sub">CITATION ISSUED · 1,000 POINT FINE</div></div></div>
  <div id="speedbox"><div id="speed">000</div><div id="unit">MPH</div><div id="gear">GEAR 1</div><div id="nitroMeter"><div id="nitroFill"></div></div><div id="nitroLabel">NITRO 100% · HOLD SHIFT</div></div>
- <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE / BURNOUT<br><b>SHIFT</b> NITRO &nbsp; <b>R</b> RAIN &nbsp; <b>F</b> FULLSCREEN</div>
+ <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE / BURNOUT<br><b>SHIFT</b> NITRO &nbsp; <b>R</b> RAIN &nbsp; <b>Z/X</b> SIGNALS &nbsp; <b>V</b> HAZARDS &nbsp; <b>F</b> FULLSCREEN</div>
  <div id="actions"><button class="ui-btn" id="weather">RAIN: ON</button><button class="ui-btn" id="reset">RESET RUN</button></div>
  <div id="mobile">
   <div class="pad"><button class="control" data-control="left">‹</button><button class="control" data-control="right">›</button></div>
@@ -330,7 +330,7 @@ for(let z=-15;z>-1220;z-=34)for(const side of [-1,1]){
 const car=new THREE.Group();scene.add(car);
 const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,metalness:.78,roughness:.19,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.8});
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
-const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.35,roughness:.12,transparent:true,opacity:.83});
+const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughness:.075,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.25,reflectivity:1});
 const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.25,10,5,16),paint);body.position.y=.72;body.castShadow=true;car.add(body);
 const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.2,1.25),paint);hood.position.set(0,1.05,-1.25);car.add(hood);
 const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.58,.72,1.85),glass);cabin.position.set(0,1.35,.25);cabin.castShadow=true;car.add(cabin);
@@ -349,13 +349,22 @@ for(const x of [-1,1])for(const z of [-1.35,1.35]){
  carWheels.push(wheelGroup);
 }
 
-const playerHeadlights=[];
+const playerHeadlights=[],playerHeadlightBeams=[],playerTailLights=[],playerIndicators=[],wiperArms=[];
+let turnSignal='off',hazardLights=false,wiperPhase=0;
 const playerBumper=new THREE.Mesh(new THREE.BoxGeometry(2.08,.2,.22),new THREE.MeshStandardMaterial({color:0x242a35,metalness:.62,roughness:.34}));playerBumper.position.set(0,.42,-2.12);car.add(playerBumper);car.userData.frontBumper=playerBumper;car.userData.headlights=playerHeadlights;
 for(const x of [-.72,.72]){
- const lamp=new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.08),new THREE.MeshBasicMaterial({color:0xe9f8ff}));lamp.position.set(x,.85,-2.16);car.add(lamp);playerHeadlights.push(lamp);
- const beam=new THREE.SpotLight(0xc6e8ff,42,72,.38,.55,1.5);beam.position.set(x,.95,-2);beam.target.position.set(x,0,-35);car.add(beam,beam.target);
- const tail=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.08),new THREE.MeshBasicMaterial({color:0xff183f}));tail.position.set(x,.82,2.16);car.add(tail);
+ const headLens=new THREE.Mesh(new THREE.BoxGeometry(.43,.2,.09),new THREE.MeshPhysicalMaterial({color:0xdceeff,emissive:0xc9e7ff,emissiveIntensity:2.2,metalness:.25,roughness:.12,clearcoat:1}));headLens.position.set(x,.85,-2.16);car.add(headLens);playerHeadlights.push(headLens);
+ const projector=new THREE.Mesh(new THREE.CylinderGeometry( .105,.105,.035,24),new THREE.MeshBasicMaterial({color:0xffffff}));projector.rotation.x=Math.PI/2;projector.position.set(x,.85,-2.215);car.add(projector);
+ const beam=new THREE.SpotLight(0xd9edff,105,105,.48,.42,1.25);beam.position.set(x,.95,-2.12);beam.target.position.set(x,.15,-42);beam.castShadow=false;car.add(beam,beam.target);playerHeadlightBeams.push(beam);
+ const beamGlow=new THREE.Mesh(new THREE.CylinderGeometry(4.4,.12,38,16,1,true),new THREE.MeshBasicMaterial({color:0x9bcfff,transparent:true,opacity:.035,depthWrite:false,side:THREE.DoubleSide}));beamGlow.rotation.x=-Math.PI/2;beamGlow.position.set(x,.72,-21);car.add(beamGlow);
+ const tailMat=new THREE.MeshPhysicalMaterial({color:0xff102e,emissive:0xff001d,emissiveIntensity:2.8,roughness:.22,metalness:.15,clearcoat:1});const tail=new THREE.Mesh(new THREE.BoxGeometry(.48,.19,.09),tailMat);tail.position.set(x,.82,2.16);car.add(tail);playerTailLights.push(tail);
+ const rearGlow=new THREE.PointLight(0xff1635,1.8,7,2);rearGlow.position.set(x,.82,2.25);car.add(rearGlow);
+ const frontSignal=new THREE.Mesh(new THREE.BoxGeometry(.14,.11,.07),new THREE.MeshBasicMaterial({color:0xff9a28,emissive:0xff7900,emissiveIntensity:0}));frontSignal.position.set(x*1.12,.79,-2.17);car.add(frontSignal);
+ const rearSignal=new THREE.Mesh(new THREE.BoxGeometry(.14,.11,.07),new THREE.MeshBasicMaterial({color:0xff9a28,emissive:0xff7900,emissiveIntensity:0}));rearSignal.position.set(x*1.12,.79,2.19);car.add(rearSignal);playerIndicators.push(frontSignal,rearSignal);
 }
+// Two linked, pivoting wiper arms mounted against the front windshield.
+const wiperMetal=new THREE.MeshStandardMaterial({color:0x111923,metalness:.82,roughness:.28});
+for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.22,1.12,-.705);car.add(pivot);const arm=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.025),wiperMetal);arm.position.x=side*.36;pivot.add(arm);const blade=new THREE.Mesh(new THREE.BoxGeometry(.78,.055,.04),new THREE.MeshStandardMaterial({color:0x080b10,roughness:.88}));blade.position.set(side*.68,-.015,.012);pivot.add(blade);wiperArms.push({pivot,side})}
 car.position.set(0,0,4);
 // Traffic cars as moving obstacles.
 const traffic=[];
@@ -540,7 +549,7 @@ function tickStreetHustle(dt,travel){
 }
 
 const keys={};const touch={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR')toggleRain();if(e.code==='KeyF')toggleFullscreen()});
+addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR')toggleRain();if(e.code==='KeyF')toggleFullscreen();if(e.code==='KeyZ'){turnSignal=turnSignal==='left'?'off':'left';hazardLights=false}if(e.code==='KeyX'){turnSignal=turnSignal==='right'?'off':'right';hazardLights=false}if(e.code==='KeyV'){hazardLights=!hazardLights;turnSignal='off'}});
 addEventListener('keyup',e=>keys[e.code]=false);
 const nitroTouch=document.querySelector('#nitroTouch');nitroTouch.addEventListener('pointerdown',e=>{e.preventDefault();touch.nitro=true;nitroTouch.classList.add('active')});['pointerup','pointercancel','pointerleave'].forEach(ev=>nitroTouch.addEventListener(ev,e=>{e.preventDefault();touch.nitro=false;nitroTouch.classList.remove('active')}));
 document.querySelectorAll('[data-control]').forEach(btn=>{
@@ -798,12 +807,16 @@ function animate(){
  const left=down('ArrowLeft')||down('KeyA')||touch.left;
  const right=down('ArrowRight')||down('KeyD')||touch.right;
  const hand=down('Space')||touch.hand;
+ // Wipers sweep only while rain is enabled; heavier rain increases their cadence.
+ if(rainOn){wiperPhase=(wiperPhase+dt*(2.1+wetness*2.8))%(Math.PI*2);const sweep=Math.sin(wiperPhase)*.72;for(const w of wiperArms)w.pivot.rotation.z=sweep*w.side*.72;}else{for(const w of wiperArms)w.pivot.rotation.z=THREE.MathUtils.damp(w.pivot.rotation.z,0,2.8,dt)}
+ const lampPulse=(Math.sin(clock.elapsedTime*7)>0)?1:0;const signalOn=hazardLights||turnSignal!=='off';for(let si=0;si<playerIndicators.length;si++){const active=hazardLights||(turnSignal==='left'&&si%4<2)||(turnSignal==='right'&&si%4>=2);playerIndicators[si].material.emissiveIntensity=active?lampPulse*2.4:0;playerIndicators[si].material.color.set(active&&lampPulse?0xffb347:0x6b421c)}
  nitroActive=(down('ShiftLeft')||down('ShiftRight')||touch.nitro)&&nitro>0&&gas;
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
  const max=((rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  if(gas)speed+=(nitroActive?43:24)*dt;else speed-=3.5*dt;
  if(brake)speed-=39*dt;
  if(hand)speed-=18*dt;
+ const brakeLampPower=brake?5.5:2.8;for(const lamp of playerTailLights){lamp.material.emissiveIntensity=brakeLampPower;lamp.material.color.set(brake?0xff5268:0xff102e)}
  burnoutActive=hand&&gas&&speed<2.2;
  if(burnoutActive){speed=Math.min(speed,1.8);wheelSpin=Math.min(42,wheelSpin+dt*26)}else{wheelSpin=Math.max(0,wheelSpin-dt*30)}
  speed=THREE.MathUtils.clamp(speed,0,max);
