@@ -1,0 +1,191 @@
+import * as THREE from 'three';
+
+/**
+ * Bounded, data-driven 7x7 Tokyo street grid for free-roam driving.
+ * Geometry is instanced (buildings, road paint and street lights) to keep
+ * draw calls predictable on mobile GPUs. Coordinates are world metres.
+ */
+export function createFreeRoamNetwork(T, scene) {
+  const root = new T.Group();
+  root.name = 'TokyoFreeRoamStreetGrid';
+  scene.add(root);
+  const spacing = 100;
+  const half = 300;
+  const roadWidth = 18;
+  const axes = Array.from({ length: 7 }, (_, i) => -half + i * spacing);
+  const roadMat = new T.MeshStandardMaterial({ color: 0x202833, roughness: .94, metalness: .04 });
+  const sidewalkMat = new T.MeshStandardMaterial({ color: 0x555963, roughness: .96 });
+  const curbMat = new T.MeshStandardMaterial({ color: 0xa1a8b2, roughness: .82 });
+  const lineMat = new T.MeshBasicMaterial({ color: 0xe7e8e8 });
+  const lampMat = new T.MeshStandardMaterial({ color: 0x3b4654, metalness: .75, roughness: .34 });
+  const lampGlow = new T.MeshBasicMaterial({ color: 0xffd9a0 });
+  const buildingMats = [
+    new T.MeshStandardMaterial({ color: 0x596477, roughness: .7, metalness: .18 }),
+    new T.MeshStandardMaterial({ color: 0x454b5b, roughness: .74, metalness: .2 }),
+    new T.MeshStandardMaterial({ color: 0x66534f, roughness: .78, metalness: .12 })
+  ];
+
+  // Asphalt ribbons: each east-west and north-south street is one mesh.
+  for (const z of axes) {
+    const road = new T.Mesh(new T.PlaneGeometry(700, roadWidth), roadMat);
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, .012, z);
+    road.receiveShadow = true;
+    root.add(road);
+  }
+  for (const x of axes) {
+    const road = new T.Mesh(new T.PlaneGeometry(roadWidth, 700), roadMat);
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(x, .014, 0);
+    road.receiveShadow = true;
+    root.add(road);
+  }
+
+  // Sidewalk ribbons run parallel to each street, outside the curb.
+  for (const z of axes) for (const side of [-1, 1]) {
+    const walk = new T.Mesh(new T.PlaneGeometry(700, 3.2), sidewalkMat);
+    walk.rotation.x = -Math.PI / 2;
+    walk.position.set(0, .025, z + side * 11.1);
+    root.add(walk);
+    const curb = new T.Mesh(new T.BoxGeometry(700, .18, .22), curbMat);
+    curb.position.set(0, .11, z + side * 9.15);
+    root.add(curb);
+  }
+  for (const x of axes) for (const side of [-1, 1]) {
+    const walk = new T.Mesh(new T.PlaneGeometry(3.2, 700), sidewalkMat);
+    walk.rotation.x = -Math.PI / 2;
+    walk.position.set(x + side * 11.1, .027, 0);
+    root.add(walk);
+    const curb = new T.Mesh(new T.BoxGeometry(.22, .18, 700), curbMat);
+    curb.position.set(x + side * 9.15, .11, 0);
+    root.add(curb);
+  }
+
+  // Lane dividers and zebra crossings share instanced geometry.
+  const dashGeometry = new T.BoxGeometry(5.2, .025, .16);
+  const dashCount = axes.length * 2 * 13;
+  const dashes = new T.InstancedMesh(dashGeometry, lineMat, dashCount);
+  const dummy = new T.Object3D();
+  let dashIndex = 0;
+  for (const z of axes) for (const lane of [-1, 1]) for (let i = 0; i < 13; i++) {
+    dummy.position.set(-285 + i * 47.5, .04, z + lane * 4.4);
+    dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    dashes.setMatrixAt(dashIndex++, dummy.matrix);
+  }
+  dashes.instanceMatrix.needsUpdate = true;
+  root.add(dashes);
+
+  const crossGeo = new T.BoxGeometry(2.7, .035, .38);
+  const crossCount = axes.length * axes.length * 4 * 5;
+  const crossings = new T.InstancedMesh(crossGeo, lineMat, crossCount);
+  let crossIndex = 0;
+  for (const x of axes) for (const z of axes) {
+    for (const side of [-1, 1]) for (let i = 0; i < 5; i++) {
+      dummy.position.set(x + side * (12.1 + i * .72), .052, z + 0);
+      dummy.rotation.y = Math.PI / 2; dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      crossings.setMatrixAt(crossIndex++, dummy.matrix);
+      dummy.position.set(x, .052, z + side * (12.1 + i * .72));
+      dummy.rotation.y = 0; dummy.updateMatrix();
+      crossings.setMatrixAt(crossIndex++, dummy.matrix);
+    }
+  }
+  crossings.instanceMatrix.needsUpdate = true;
+  root.add(crossings);
+
+  // Repeated facade atlas keeps building material count low.
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#172234'; ctx.fillRect(0, 0, 256, 512);
+  for (let y = 12; y < 500; y += 34) for (let x = 10; x < 250; x += 30) {
+    const lit = ((x * 7 + y * 13) % 11) > 3;
+    ctx.fillStyle = lit ? (((x + y) % 3) ? '#83b9d1' : '#f4bd82') : '#0b1421';
+    ctx.fillRect(x, y, 17, 22);
+  }
+  const facade = new T.CanvasTexture(canvas);
+  facade.colorSpace = T.SRGBColorSpace;
+  facade.magFilter = T.LinearFilter;
+  facade.minFilter = T.LinearMipmapLinearFilter;
+  buildingMats.forEach(mat => { mat.map = facade; mat.needsUpdate = true; });
+
+  const buildingGeometry = new T.BoxGeometry(1, 1, 1);
+  const buildings = buildingMats.map((mat, i) => {
+    const mesh = new T.InstancedMesh(buildingGeometry, mat, 120);
+    mesh.name = 'TokyoBlockBuildings_' + i;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+    return mesh;
+  });
+  const rng = (seed) => { let n = seed >>> 0; return () => ((n = (n * 1664525 + 1013904223) >>> 0) / 4294967296); };
+  const random = rng(20261206);
+  const counts = [0, 0, 0];
+  for (let gx = 0; gx < 6; gx++) for (let gz = 0; gz < 6; gz++) {
+    const blockX = -250 + gx * spacing;
+    const blockZ = -250 + gz * spacing;
+    for (let b = 0; b < 2; b++) {
+      const x = blockX + (b ? 68 : 32) + (random() - .5) * 9;
+      const z = blockZ + 30 + random() * 40;
+      const w = 17 + random() * 13;
+      const d = 18 + random() * 15;
+      const h = 13 + random() * (b ? 45 : 27);
+      const group = Math.floor(random() * buildingMats.length);
+      dummy.position.set(x, h / 2, z);
+      dummy.rotation.set(0, (random() - .5) * .08, 0);
+      dummy.scale.set(w, h, d);
+      dummy.updateMatrix();
+      buildings[group].setMatrixAt(counts[group]++, dummy.matrix);
+    }
+  }
+  buildings.forEach((mesh, i) => {
+    mesh.count = counts[i];
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+
+  // Compact street lamps: instanced poles and glowing heads on alternating corners.
+  const lampPole = new T.InstancedMesh(new T.CylinderGeometry(.12, .16, 5.4, 6), lampMat, 56);
+  const lampHead = new T.InstancedMesh(new T.BoxGeometry(1.15, .16, .34), lampGlow, 56);
+  let lampIndex = 0;
+  for (let i = 0; i < axes.length; i++) for (let j = 0; j < 4; j++) {
+    const x = axes[i] + (j % 2 ? 13 : -13);
+    const z = axes[(i + j) % axes.length] + (j < 2 ? 13 : -13);
+    dummy.position.set(x, 2.7, z); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    lampPole.setMatrixAt(lampIndex, dummy.matrix);
+    dummy.position.set(x - 0.35, 5.35, z); dummy.updateMatrix();
+    lampHead.setMatrixAt(lampIndex, dummy.matrix);
+    lampIndex++;
+  }
+  lampPole.instanceMatrix.needsUpdate = true;
+  lampHead.instanceMatrix.needsUpdate = true;
+  root.add(lampPole, lampHead);
+
+  function nearestAxis(value) {
+    return THREE.MathUtils.clamp(Math.round((value + half) / spacing), 0, 6) * spacing - half;
+  }
+  function getRoadInfo(x, z) {
+    const dx = Math.abs(x - nearestAxis(x));
+    const dz = Math.abs(z - nearestAxis(z));
+    const onRoad = dx <= roadWidth * .5 || dz <= roadWidth * .5;
+    const streetX = nearestAxis(x), streetZ = nearestAxis(z);
+    return {
+      onRoad,
+      intersection: dx <= roadWidth * .5 && dz <= roadWidth * .5,
+      street: 'TOKYO GRID · ' + Math.round(streetX + half) + ' / ' + Math.round(streetZ + half),
+      distanceToRoad: Math.min(dx, dz)
+    };
+  }
+  function resetVehicle(vehicle) {
+    vehicle.position.set(0, 0, 4);
+    vehicle.rotation.set(0, 0, 0);
+  }
+  return {
+    root, axes, spacing, getRoadInfo, resetVehicle,
+    diagnostics: () => ({
+      intersections: axes.length * axes.length,
+      roadSegments: axes.length * 2,
+      instancedBuildingCount: counts.reduce((sum, n) => sum + n, 0),
+      buildingDrawCalls: buildings.length,
+      roadWidth
+    })
+  };
+}
