@@ -308,8 +308,10 @@ for(const x of [-1,1])for(const z of [-1.35,1.35]){
  carWheels.push(wheelGroup);
 }
 
+const playerHeadlights=[];
+const playerBumper=new THREE.Mesh(new THREE.BoxGeometry(2.08,.2,.22),new THREE.MeshStandardMaterial({color:0x242a35,metalness:.62,roughness:.34}));playerBumper.position.set(0,.42,-2.12);car.add(playerBumper);car.userData.frontBumper=playerBumper;car.userData.headlights=playerHeadlights;
 for(const x of [-.72,.72]){
- const lamp=new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.08),new THREE.MeshBasicMaterial({color:0xe9f8ff}));lamp.position.set(x,.85,-2.16);car.add(lamp);
+ const lamp=new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.08),new THREE.MeshBasicMaterial({color:0xe9f8ff}));lamp.position.set(x,.85,-2.16);car.add(lamp);playerHeadlights.push(lamp);
  const beam=new THREE.SpotLight(0xc6e8ff,42,72,.38,.55,1.5);beam.position.set(x,.95,-2);beam.target.position.set(x,0,-35);car.add(beam,beam.target);
  const tail=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.08),new THREE.MeshBasicMaterial({color:0xff183f}));tail.position.set(x,.82,2.16);car.add(tail);
 }
@@ -320,14 +322,19 @@ function spawnTraffic(z,lane){
  const g=new THREE.Group();const c=new THREE.MeshStandardMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038][Math.floor(Math.random()*4)],metalness:.55,roughness:.3});
  const b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.62,3.7,8,4,12),c);b.position.y=.65;g.add(b);
  const top=new THREE.Mesh(new THREE.BoxGeometry(1.45,.55,1.5),glass);top.position.set(0,1.2,.15);g.add(top);
- for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshBasicMaterial({color:0xff253f}));l.position.set(x,.8,1.88);g.add(l)}
- g.position.set(lane,0,z);scene.add(g);traffic.push({group:g,body:b,hitCooldown:0});
+ const rearLamps=[];
+ for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshBasicMaterial({color:0xff253f}));l.position.set(x,.8,1.88);g.add(l);rearLamps.push(l)}
+ const frontLamps=[];for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshBasicMaterial({color:0xeaf7ff,emissive:0x8aaaff}));l.position.set(x,.8,-1.88);g.add(l);frontLamps.push(l)}
+ const bumpers=[];
+ for(const zB of [-1.91,1.91]){const bumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.18,.2),new THREE.MeshStandardMaterial({color:0x242a35,metalness:.55,roughness:.42}));bumper.position.set(0,.43,zB);g.add(bumper);bumpers.push(bumper)}
+ const wheels=[];for(const sx of [-1,1])for(const sz of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.22,16),new THREE.MeshStandardMaterial({color:0x090b10,roughness:.95}));w.rotation.z=Math.PI/2;w.position.set(sx*.92,.36,sz*1.25);g.add(w);wheels.push(w)}
+ g.position.set(lane,0,z);scene.add(g);traffic.push({group:g,body:b,hitCooldown:0,bumpers,rearLamps,frontLamps,wheels,damage:{bumper:false,lamps:false,wheels:0}});
 }
 for(let i=0;i<9;i++)spawnTraffic(-75-i*57,[-5.3,-1.8,1.8,5.3][i%4]);
 const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.BufferGeometry();const rainCount=850;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*38;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=-Math.random()*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bcfff,size:.075,transparent:true,opacity:.58}));rainGroup.add(rain);
 let rainOn=true,speed=0,steer=0,lateral=0,wetness=1,crashed=0,score=0;
 let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0,vehicleSpeedMultiplier=1;
-const skidMarks=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
+const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
 let wallet=(()=>{try{return Number(localStorage.getItem('tnr-wallet')||0)}catch{return 0}})(), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
 const toastEl=document.querySelector('#toast');
 function toast(message){toastEl.textContent=message;toastEl.style.opacity=1;toastTimer=2.4}
@@ -402,7 +409,7 @@ function startTaxi(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FI
 function startRace(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FIRST');return}raceRun=0.01;setActivity('Street race · reach the finish');toast('RACE STARTED · KEEP IT CLEAN')}
 function tickStreetHustle(dt,travel){
  if(arrested){arrestTimer-=dt;if(arrestTimer<=0){arrested=false;document.querySelector('#arrest').style.display='none';document.querySelector('#status').textContent='NIGHT DRIVE · WET ASPHALT · FREE RUN'}return}
- for(const p of parkedCars){p.group.position.z+=travel;if(p.group.position.z>24){p.group.position.z-=620;p.stolen=[false,false,false,false];p.wheels.forEach(w=>w.visible=true);p.supports.forEach(b=>b.visible=false)}if(p.hitCooldown>0)p.hitCooldown-=dt;if(p.hitCooldown<=0&&Math.abs(p.group.position.z-car.position.z)<2.4&&Math.abs(p.group.position.x-car.position.x)<1.7&&speed>5){const impact=new THREE.Vector3(car.position.x,.72,car.position.z);applyDent(p.shell,p.shell.worldToLocal(impact.clone()),speed/55);applyDent(body,body.worldToLocal(impact.clone()),speed/55);speed*=.58;p.hitCooldown=1.5;toast('PARKED CAR COLLISION · DENTED BODYWORK')}}
+ for(const p of parkedCars){p.group.position.z+=travel;if(p.group.position.z>24){p.group.position.z-=620;p.stolen=[false,false,false,false];p.wheels.forEach(w=>w.visible=true);p.supports.forEach(b=>b.visible=false)}if(p.hitCooldown>0)p.hitCooldown-=dt;if(p.hitCooldown<=0&&Math.abs(p.group.position.z-car.position.z)<2.4&&Math.abs(p.group.position.x-car.position.x)<1.7&&speed>5){const impact=new THREE.Vector3(car.position.x,.72,car.position.z);applyDent(p.shell,p.shell.worldToLocal(impact.clone()),speed/55);applyDent(body,body.worldToLocal(impact.clone()),speed/55);damagePlayerCar(impact,Math.max(.8,speed*.075));speed*=.58;p.hitCooldown=1.5;toast('PARKED CAR IMPACT · BODYWORK ABRADED')}}
  if(keys.KeyE){theftHold+=dt;if(theftHold>1.15){doWheelTheft();theftHold=0;keys.KeyE=false}}else theftHold=0;
  const near=nearestParked();document.querySelector('#interact').textContent=near?'STEAL WHEEL [E]':'ACTION [E]';
  if(taxiTrip>0){taxiTrip-=travel;if(taxiTrip<=0){taxiTrip=0;addPoints(400,'TAXI FARE');setActivity('Taxi fare completed · free roam')}}
@@ -483,6 +490,60 @@ function updateSkids(dt,hand,slip,travel){
  }else{tireHeat=Math.max(24,tireHeat-dt*2.4);tireWear=Math.max(0,tireWear-dt*.002)}
  for(let i=skidMarks.length-1;i>=0;i--){const mark=skidMarks[i];mark.life+=dt;mark.mesh.position.z+=travel;if(mark.life>mark.maxLife){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();skidMarks.splice(i,1)}else mark.mesh.material.opacity*=Math.pow(.999,dt*60)}
 }
+
+/* Collision debris: detached vehicle parts keep their world transform and use gravity, bounce, drag and angular momentum. */
+function detachPart(vehicle,part,impact,impulse){
+ if(!part||!part.parent)return;
+ const pos=new THREE.Vector3(),quat=new THREE.Quaternion(),scale=new THREE.Vector3();part.getWorldPosition(pos);part.getWorldQuaternion(quat);part.getWorldScale(scale);
+ part.parent.remove(part);scene.add(part);part.position.copy(pos);part.quaternion.copy(quat);part.scale.copy(scale);
+ const away=pos.clone().sub(impact);if(away.lengthSq()<.01)away.set(Math.random()-.5,.3,Math.random()-.5);away.normalize();
+ const velocity=away.multiplyScalar(impulse*.45).add(new THREE.Vector3((Math.random()-.5)*impulse*.32,impulse*.28,(Math.random()-.5)*impulse*.4));
+ debrisPieces.push({mesh:part,velocity,spin:new THREE.Vector3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),life:0,maxLife:13,bounces:0});
+}
+function spawnGlassShards(point,force){
+ for(let i=0;i<Math.min(9,Math.ceil(force*1.3));i++){
+  const shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.055+Math.random()*.055),new THREE.MeshStandardMaterial({color:0x9ddfff,metalness:.1,roughness:.12,transparent:true,opacity:.85}));
+  shard.position.copy(point).add(new THREE.Vector3((Math.random()-.5)*.8,Math.random()*.6,(Math.random()-.5)*.8));scene.add(shard);
+  debrisPieces.push({mesh:shard,velocity:new THREE.Vector3((Math.random()-.5)*force*.8,Math.random()*force*.65,(Math.random()-.5)*force*.9),spin:new THREE.Vector3(Math.random()*12,Math.random()*12,Math.random()*12),life:0,maxLife:5,bounces:0});
+ }
+}
+function updateCollisionDebris(dt,travel){
+ for(let i=debrisPieces.length-1;i>=0;i--){
+  const d=debrisPieces[i],m=d.mesh;d.life+=dt;d.velocity.y-=9.81*dt;
+  d.velocity.multiplyScalar(Math.max(.0,1-dt*(d.life<1?0.18:0.42)));
+  m.position.addScaledVector(d.velocity,dt);m.rotation.x+=d.spin.x*dt;m.rotation.y+=d.spin.y*dt;m.rotation.z+=d.spin.z*dt;
+  if(m.position.y<.055){m.position.y=.055;if(d.velocity.y<-.8&&d.bounces<3){d.velocity.y=-d.velocity.y*.32;d.velocity.x*=.72;d.velocity.z*=.72;d.spin.multiplyScalar(.65);d.bounces++}else{d.velocity.y=0;d.velocity.x*=Math.max(0,1-dt*2.8);d.velocity.z*=Math.max(0,1-dt*2.8);d.spin.multiplyScalar(Math.max(0,1-dt*2.4))}}
+  m.position.z+=travel*.72;
+  if(d.life>d.maxLife){scene.remove(m);m.geometry?.dispose();if(Array.isArray(m.material))m.material.forEach(x=>x.dispose());else m.material?.dispose();debrisPieces.splice(i,1)}
+ }
+}
+function addCollisionScuff(vehicle,worldPoint,force){
+ const local=vehicle.worldToLocal(worldPoint.clone());
+ const count=Math.min(8,Math.max(2,Math.floor(force*1.5)));
+ for(let i=0;i<count;i++){
+  const length=.12+Math.random()*.34,width=.012+Math.random()*.018;
+  const scratch=new THREE.Mesh(new THREE.BoxGeometry(width,.009,length),new THREE.MeshBasicMaterial({color:Math.random()<.55?0x252b34:0xb8bdc3,transparent:true,opacity:.55+Math.random()*.35,depthWrite:false}));
+  scratch.position.set(local.x+(Math.random()-.5)*.55,Math.max(.15,local.y+(Math.random()-.5)*.16),local.z+(Math.random()-.5)*.55);
+  scratch.rotation.y=(Math.random()-.5)*1.2;scratch.rotation.z=(Math.random()-.5)*.3;vehicle.add(scratch);collisionScuffs.push(scratch);
+ }
+ while(collisionScuffs.length>260){const old=collisionScuffs.shift();old.parent?.remove(old);old.geometry.dispose();old.material.dispose()}
+}
+function damageTrafficCar(t,point,force){
+ const threshold=Math.max(.8,force);
+ if(!t.damage.bumper&&threshold>1.4){const part=t.bumpers[Math.random()<.5?0:1];detachPart(t,part,point,threshold);t.damage.bumper=true}
+ if(t.damage.lamps<2&&threshold>2.1){const part=t.frontLamps[t.damage.lamps];if(part)detachPart(t,part,point,threshold*.8);t.damage.lamps++}
+ if(t.damage.wheels<2&&threshold>3.2){const part=t.wheels[t.damage.wheels];if(part)detachPart(t,part,point,threshold*.65);t.damage.wheels++}
+ spawnGlassShards(point,threshold);
+ addCollisionScuff(t.body.parent,point,threshold);
+}
+function damagePlayerCar(point,force){
+ addCollisionScuff(car,point,force);
+ const threshold=Math.max(.8,force);
+ if(threshold>2.4&&car.userData.frontBumper&&!car.userData.frontBumper.userData.detached){detachPart(car,car.userData.frontBumper,point,threshold);car.userData.frontBumper.userData.detached=true}
+ if(threshold>3.4&&car.userData.headlights){const idx=Math.floor(Math.random()*car.userData.headlights.length);const lamp=car.userData.headlights[idx];if(lamp?.parent)detachPart(car,lamp,point,threshold*.7)}
+ spawnGlassShards(point,threshold);
+}
+
 function down(k){return !!keys[k]}
 document.querySelector('#taxi').onclick=startTaxi;document.querySelector('#race').onclick=startRace;document.querySelector('#interact').onclick=doWheelTheft;
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')startTaxi();if(e.code==='KeyG')startRace();if(e.code==='KeyE')theftHold=0});
@@ -629,7 +690,13 @@ function animate(){
  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=620}
  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=620}
  for(const t of traffic){t.group.position.z+=travel*.88;if(t.group.position.z>12){t.group.position.z=-480-Math.random()*100;t.group.position.x=[-5.3,-1.8,1.8,5.3][Math.floor(Math.random()*4)]}
-  if(Math.abs(t.group.position.z-car.position.z)<2.5&&Math.abs(t.group.position.x-car.position.x)<1.7&&t.hitCooldown<=0){const impact=new THREE.Vector3(car.position.x,.75,car.position.z);applyDent(body,body.worldToLocal(impact.clone()),Math.max(.3,speed/45));applyDent(t.body,t.body.worldToLocal(impact.clone()),Math.max(.3,speed/45));speed*=.58;t.group.position.z-=5;t.hitCooldown=1.2;toast('COLLISION · BODYWORK DAMAGED')}
+  if(Math.abs(t.group.position.z-car.position.z)<2.5&&Math.abs(t.group.position.x-car.position.x)<1.7&&t.hitCooldown<=0){
+  const impact=new THREE.Vector3((car.position.x+t.group.position.x)*.5,.72,(car.position.z+t.group.position.z)*.5);
+  const force=Math.max(.6,Math.abs(speed)*.085+Math.abs(t.group.position.z-car.position.z)*.12);
+  applyDent(body,body.worldToLocal(impact.clone()),force);applyDent(t.body,t.body.worldToLocal(impact.clone()),force);
+  damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);
+  speed*=.58;t.group.position.z-=5;t.hitCooldown=1.2;toast('IMPACT DAMAGE · PARTS DETACHED · BODYWORK ABRADED')
+ }
   t.hitCooldown=Math.max(0,t.hitCooldown-dt);
  }
  const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let z=p.array[i*3+2]+travel*.15;if(y<0){y=22;z=-Math.random()*90}p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
@@ -647,6 +714,7 @@ function animate(){
 
  document.querySelector('#gear').textContent='GEAR '+(speed<1? 'N':Math.min(6,Math.floor(speed/9)+1));
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
+ updateCollisionDebris(dt,travel);
  renderer.render(scene,camera);
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
