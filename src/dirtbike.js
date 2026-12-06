@@ -97,9 +97,6 @@ export function createDirtbike(scene, environment) {
   // High-gloss tank shrouds, front/rear fenders, number plates and seat.
   const tank=addMesh(root,new THREE.SphereGeometry(1,32,20),plastic,[0,1.28,-1.02]);
   tank.scale.set(.39,.31,.57);
-  const leftShroud=addMesh(root,new THREE.BufferGeometry(),plasticLight,[0,0,0]);
-  leftShroud.geometry.dispose();
-  root.remove(leftShroud);
   for(const side of [-1,1]){
     const shroud=addMesh(root,new THREE.ShapeGeometry((()=>{const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(.34,.08);sh.lineTo(.24,.58);sh.lineTo(.02,.72);sh.lineTo(-.08,.32);sh.closePath();return sh})()),plasticLight,[side*.25,1.12,-1.08],[0,side*.12,side*.08]);
     shroud.scale.set(side,1,1);
@@ -168,7 +165,6 @@ export function createDirtbike(scene, environment) {
   const wheeliePivot=new THREE.Group();
   // Wheelie pivot is located at the rear axle so the front end rises naturally.
   const model=new THREE.Group();
-  root.remove(tank); root.remove(seat); root.remove(rearFender); root.remove(frontFender); root.remove(plate); root.remove(number);
   // Move all bike geometry except the rear wheel into the pivoting assembly.
   const excluded=new Set([rearWheel,frontWheel,cockpit]);
   const children=[...root.children];
@@ -195,6 +191,7 @@ export function createDirtbike(scene, environment) {
       return {combo:true};
     }
     state.emote=Math.max(0,state.emote-dt);
+    rider.rotation.z=THREE.MathUtils.damp(rider.rotation.z,state.emote>0?-.22:0,7,dt);
     return {combo:false};
   }
   function setFirstPerson(enabled){state.firstPerson=!!enabled;return state.firstPerson;}
@@ -206,5 +203,5 @@ export function createDirtbike(scene, environment) {
     if(red){ctx.fillStyle='#ff3048';ctx.font='bold 26px sans-serif';ctx.textAlign='center';ctx.fillText('OVERSPEED',256,232);}
     displayTexture.needsUpdate=true;
   }
-  return {root,wheels,frontWheel,rearWheel,cockpit,wheeliePivot,state,update,setFirstPerson,drawDisplay};
+  return {root,wheels,frontWheel,rearWheel,cockpit,wheeliePivot,rider,state,update,setFirstPerson,drawDisplay};
 }
