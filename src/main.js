@@ -365,7 +365,7 @@ function spawnTraffic(z,lane){
  }
  g.scale.set(...spec.scale);
  g.position.set(lane,0,z);g.traverse(o=>{if(o.isMesh&&o!==b)o.userData.lodDetail=true});scene.add(g);
- traffic.push({group:g,body:b,hood,deck,sidePanels,hitCooldown:0,bumpers,rearLamps,frontLamps,wheels,glassPanels:{windshield,rearWindow},damage:{bumper:false,frontLamps:0,rearLamps:0,wheels:0,glass:{windshield:false,'rear-window':false}},type,underglow,routeAxis:'z',routeFixed:lane,routeDirection:1,routeSpeed:5+(traffic.length%5)});
+ g.userData.glassPanels={windshield,rearWindow};traffic.push({group:g,body:b,hood,deck,sidePanels,damagePanels:{body:b,hood,deck,sides:sidePanels},hitCooldown:0,bumpers,rearLamps,frontLamps,wheels,glassPanels:{windshield,rearWindow},damage:{bumperFront:false,bumperRear:false,frontLampBroken:[false,false],rearLampBroken:[false,false],wheels:0},type,underglow,routeAxis:'z',routeFixed:lane,routeDirection:1,routeSpeed:5+(traffic.length%5)});
 }
 // Put visible traffic close enough to the starting camera to be unmistakable.
 for(let i=0;i<18;i++)spawnTraffic(-24-i*29,[-7.2,-2.4,2.4,7.2][i%4]);
@@ -856,13 +856,24 @@ function showDriverBesideCar(target){
 function applyDent(mesh,localPoint,force=1){
  if(!mesh?.geometry?.attributes?.position)return;
  const geometry=mesh.geometry,positions=geometry.attributes.position;
- const radius=.38+Math.random()*.22,depth=Math.min(.22,.055+force*.09),seed=Math.random()*Math.PI*2;
+ geometry.computeVertexNormals();
+ const normals=geometry.attributes.normal,radius=.42+Math.random()*.34;
+ const depth=Math.min(.32,.045+force*.082),seed=Math.random()*Math.PI*2;
  for(let i=0;i<positions.count;i++){
-  const dx=positions.getX(i)-localPoint.x,dy=positions.getY(i)-localPoint.y,dz=positions.getZ(i)-localPoint.z;
+  const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
+  const dx=x-localPoint.x,dy=y-localPoint.y,dz=z-localPoint.z;
   const d=Math.sqrt(dx*dx+dy*dy+dz*dz);
-  if(d<radius){const falloff=(1-d/radius);const ripple=.82+.18*Math.sin(i*1.7+seed);positions.setY(i,positions.getY(i)-depth*falloff*ripple);positions.setZ(i,positions.getZ(i)+depth*.24*falloff)}
+  if(d<radius){
+   const falloff=(1-d/radius);const smooth=falloff*falloff*(3-2*falloff);
+   const ripple=.86+.14*Math.sin(i*1.71+seed);
+   const nx=normals.getX(i),ny=normals.getY(i),nz=normals.getZ(i);
+   const push=-depth*smooth*ripple;
+   const crease=Math.sin((1-falloff)*Math.PI)*depth*.12;
+   positions.setXYZ(i,x+nx*push+dx/Math.max(d,.001)*crease,y+ny*push+dy/Math.max(d,.001)*crease,z+nz*push+dz/Math.max(d,.001)*crease);
+  }
  }
- positions.needsUpdate=true;geometry.computeVertexNormals();mesh.userData.dentCount=(mesh.userData.dentCount||0)+1;
+ positions.needsUpdate=true;geometry.computeVertexNormals();
+ mesh.userData.dentCount=(mesh.userData.dentCount||0)+1;
 }
 /* Sidewalk pedestrians and destructible roadside fixtures use lightweight impulse/gravity physics. */
 const pedestrians=[],streetProps=[];
