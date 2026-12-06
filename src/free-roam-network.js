@@ -13,6 +13,11 @@ export function createFreeRoamNetwork(T, scene) {
   const half = 300;
   const roadWidth = 18;
   const axes = Array.from({ length: 7 }, (_, i) => -half + i * spacing);
+  const cityGround = new T.Mesh(new T.PlaneGeometry(720, 720), new T.MeshStandardMaterial({ color: 0x101722, roughness: .98 }));
+  cityGround.rotation.x = -Math.PI / 2;
+  cityGround.position.y = -.14;
+  cityGround.receiveShadow = true;
+  root.add(cityGround);
   const roadMat = new T.MeshStandardMaterial({ color: 0x202833, roughness: .94, metalness: .04 });
   const sidewalkMat = new T.MeshStandardMaterial({ color: 0x555963, roughness: .96 });
   const curbMat = new T.MeshStandardMaterial({ color: 0xa1a8b2, roughness: .82 });
