@@ -102,5 +102,5 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
       pond.ripples.instanceMatrix.needsUpdate=true;
     }
   }
-  return {root,update,diagnostics:()=>({ponds:ponds.length,fish:ponds.reduce((n,p)=>n+p.fish.length,0),expresswayPonds:ponds.filter(p=>p.expressway).length,freeRoamPonds:ponds.filter(p=>!p.expressway).length,estimatedPondDrawCalls:ponds.length*(5+fishLimit*2)})};
+  return {root,update,diagnostics:()=>({ponds:ponds.length,fish:ponds.reduce((n,p)=>n+p.fish.length,0),expresswayPonds:ponds.filter(p=>p.expressway).length,freeRoamPonds:ponds.filter(p=>!p.expressway).length,estimatedPondDrawCalls:ponds.length*(7+fishLimit*2)})};
 }
