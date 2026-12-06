@@ -41,7 +41,8 @@ try {
   await page.locator('#profileForm button[type="submit"]').click();
 
   try {
-    await page.waitForFunction(() => window.__tnrGameReady === true, { timeout: 45000 });
+    await page.waitForFunction(() => window.__tnrGameReady === true || document.querySelector('#gameError')?.style.display === 'block', null, { timeout: 45000 });
+    if (!(await page.evaluate(() => window.__tnrGameReady === true))) throw new Error('Runtime error before first frame');
   } catch {
     const overlay = await page.locator('#gameError').innerText().catch(() => '');
     let mapped = '';
@@ -62,7 +63,7 @@ try {
     throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
   }
 
-  await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 10000 });
   await page.waitForTimeout(1000);
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
