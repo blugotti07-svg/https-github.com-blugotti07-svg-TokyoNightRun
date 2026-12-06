@@ -5,6 +5,7 @@ import { createDevicePerformanceManager } from './device-performance.js';
 import { createDirtbike } from './dirtbike.js';
 import { createStreetEffects } from './street-effects.js';
 import { createKoiPonds } from './koi-ponds.js';
+import { runFirstLaunchHardwareScan, getSavedHardwareScan } from './hardware-scan.js';
 // Keep the taxi side-job control available to both module and legacy UI code.
 const taxi = document.getElementById('taxi');
 if (taxi) window.taxi = taxi;
@@ -12,6 +13,8 @@ const loading=document.querySelector('#loading');
 const scene=new THREE.Scene();
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const devicePerformance=createDevicePerformanceManager();
+const savedHardwareScan=getSavedHardwareScan();
+if(savedHardwareScan?.profile)devicePerformance.setScanResults(savedHardwareScan.profile);
 
 /* Procedural sky + cloud + sun environment map. This is image-based reflection lighting,
    not hardware ray tracing; it gives car clearcoat a live scene environment. */
@@ -67,34 +70,34 @@ const moon=new THREE.DirectionalLight(0x9abaff,1.3);moon.position.set(-18,35,14)
 const warmFill=new THREE.DirectionalLight(0xffb58a,.42);warmFill.position.set(24,12,-35);scene.add(warmFill);
 
 const qualityPresets={
- LOW:{pixel:.8,shadow:512,fog:.0038,rain:false,lights:.65},
- MEDIUM:{pixel:1,shadow:1024,fog:.0048,rain:true,lights:.8},
- HIGH:{pixel:1.35,shadow:1536,fog:.0062,rain:true,lights:1},
- 'VERY HIGH':{pixel:1.65,shadow:2048,fog:.007,rain:true,lights:1.12},
- ULTIMATE:{pixel:2,shadow:3072,fog:.0078,rain:true,lights:1.25}
+ LOW:{pixel:.82,shadow:512,fog:.0038,rain:false,lights:.72,anisotropy:1,particles:.45,worldScale:.62,reflections:.72,detail:0.62},
+ MEDIUM:{pixel:1,shadow:1024,fog:.0048,rain:true,lights:.88,anisotropy:2,particles:.65,worldScale:.82,reflections:1,detail:.82},
+ HIGH:{pixel:1.2,shadow:1536,fog:.0062,rain:true,lights:1.04,anisotropy:4,particles:.85,worldScale:1,reflections:1.55,detail:1},
+ 'VERY HIGH':{pixel:1.45,shadow:2048,fog:.007,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.05,detail:1.18},
+ ULTIMATE:{pixel:1.75,shadow:3072,fog:.0078,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.65,detail:1.38}
 };
-let qualityLevel=(new URLSearchParams(location.search).get('quality')||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
+let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
+let graphicsPreference='balanced';
 if(!qualityPresets[qualityLevel])qualityLevel=isMobileDevice?'LOW':'MEDIUM';
 let adaptivePixelRatio=Math.min(devicePixelRatio,isMobileDevice?1.2:1.5);
 let frameSampleTime=0,frameSampleCount=0,smoothedFrameMs=16.7,adaptiveScaleTimer=0;
 function applyQuality(level){
  qualityLevel=qualityPresets[level]?level:'HIGH';
  const q=qualityPresets[qualityLevel];
- adaptivePixelRatio=Math.min(devicePixelRatio,q.pixel,isMobileDevice?1.2:1.75,devicePerformance.getProfile().maxPixelRatio);
+ adaptivePixelRatio=Math.min(devicePixelRatio,q.pixel,devicePerformance.getProfile().maxPixelRatio||1.15,2.25);
  renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
- renderer.shadowMap.enabled=(!isMobileDevice||devicePerformance.getProfile().shadows)&&qualityLevel!=='LOW';moon.castShadow=renderer.shadowMap.enabled;
- const shadowSize=isMobileDevice?512:Math.min(q.shadow,2048);moon.shadow.mapSize.set(shadowSize,shadowSize);
+ renderer.shadowMap.enabled=!!devicePerformance.getProfile().shadows&&qualityLevel!=='LOW';moon.castShadow=renderer.shadowMap.enabled;
+ const shadowSize=Math.min(q.shadow,devicePerformance.getProfile().maxShadowMap||3072);moon.shadow.mapSize.set(shadowSize,shadowSize);
  scene.fog.density=q.fog*(.82+wetness*.18);
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
  scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});moon.intensity=1.3*q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=1.18*q.lights;
  document.querySelector('#qualitySelect').value=qualityLevel;
- paint.envMapIntensity=qualityLevel==='LOW'?.75:qualityLevel==='MEDIUM'?1:qualityLevel==='HIGH'?1.45:qualityLevel==='VERY HIGH'?1.8:2.15;
+ paint.envMapIntensity=q.reflections;glass.envMapIntensity=q.reflections*1.15;scene.environmentIntensity=q.reflections;
  applyHardwareBudget();
 }
 
 devicePerformance.onChange(()=>applyQuality(qualityLevel));
-devicePerformance.initialize();
 
 const roadMat=new THREE.MeshPhysicalMaterial({color:0x292f3a,map:asphaltMap,bumpMap:asphaltBump,bumpScale:.075,roughness:.88,metalness:.12,clearcoat:.12,clearcoatRoughness:.42});
 // Broad, unmistakable asphalt ribbon centred on the playable start area.
@@ -982,31 +985,31 @@ const savedProfile=(()=>{try{return JSON.parse(localStorage.getItem('tnr-driver-
 if(savedProfile&&savedProfile.username){driverProfile={...driverProfile,...savedProfile,timeZone:savedProfile.timeZone||driverProfile.timeZone};document.querySelector('#profileBadge').textContent='DRIVER // '+savedProfile.username.toUpperCase();document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style;const zone=document.querySelector('#driverTimeZone');if(zone&&[...zone.options].some(option=>option.value===driverProfile.timeZone))zone.value=driverProfile.timeZone;renderGameClock()}
 let adaptiveQualityStep=0,adaptiveSimulationHz=30,physicsAccumulator=0,physicsTravelAccumulator=0,trafficFrameCounter=0,shouldUpdateTraffic=true,adaptiveBudgetTimer=0,slowFrameSeconds=0,fastFrameSeconds=0,activePedestrianCount=pedestrians.length;
 function applyHardwareBudget(){
- const profile=devicePerformance.getProfile();const tier=profile.tier||'mobile-balanced';
+ const profile=devicePerformance.getProfile();const tier=profile.tier||'mobile-balanced',q=qualityPresets[qualityLevel];
  const tierScale=profile.platform==='web'?1:/ultra/.test(tier)?1:/high/.test(tier)?.82:/efficient/.test(tier)?.34:.58;
  const pressure=adaptiveQualityStep<0?.72:adaptiveQualityStep>0?1.08:1;
- const scale=Math.max(.25,Math.min(1,tierScale*pressure));
- const particleScale=Math.max(.25,Math.min(1,(profile.platform==='web'?1:(Number(profile.maxParticles)||180)/650)*pressure));
+ const scale=Math.max(.25,Math.min(profile.platform==='web'?1.25:1.15,tierScale*q.worldScale*pressure));
+ const particleScale=Math.max(.2,Math.min(1.35,(profile.platform==='web'?1:(Number(profile.maxParticles)||180)/650)*q.particles*pressure));
  activeRainCount=Math.max(0,Math.floor(rainCount*particleScale));rainGeo.setDrawRange(0,activeRainCount);rain.visible=rainOn&&qualityPresets[qualityLevel].rain&&activeRainCount>0;
  activePedestrianCount=Math.max(4,Math.floor(pedestrians.length*scale));activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*particleScale));pedestrians.forEach((p,i)=>{p.group.visible=!freeRoam&&i<activePedestrianCount});
  adaptiveSimulationHz=scale<.45?20:scale<.7?30:60;
  const trafficLimit=Math.max(4,Math.min(traffic.length,Number(profile.maxTraffic)||10,Math.round(traffic.length*scale)));
  traffic.forEach((t,i)=>{t.group.visible=i<trafficLimit;t.group.userData.adaptiveActive=i<trafficLimit});
- const detailDistance=scale<.45?24:scale<.7?42:72;
+ const detailDistance=(scale<.45?24:scale<.7?42:72)*q.detail;
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
  for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*particleScale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=!freeRoam&&i<activeSakuraPetalCount});
  freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?120:220)*scale)));
- const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();const anisotropy=scale<.45?1:scale<.7?Math.min(2,maxAnisotropy):Math.min(8,maxAnisotropy);
+ const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();const anisotropy=Math.min(q.anisotropy,maxAnisotropy,scale<.45?1:scale<.7?2:q.anisotropy);
  const textureSet=[asphaltMap,facadeMap,concreteMap,rubberMap,asphaltBump,facadeBump,paintFlake];for(const texture of textureSet)texture.anisotropy=anisotropy;
  scene.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){if(!mat)continue;if(mat.bumpMap){if(!Object.prototype.hasOwnProperty.call(mat.userData,'tnrOriginalBumpMap'))mat.userData.tnrOriginalBumpMap=mat.bumpMap;mat.bumpMap=scale<.45?null:mat.userData.tnrOriginalBumpMap}}});
- paint.envMapIntensity=scale<.45?1.05:scale<.7?1.55:2.25;glass.envMapIntensity=scale<.45?1.25:2.35;scene.environmentIntensity=scale<.45?1:1.35;
- const allowShadows=(!isMobileDevice||profile.shadows)&&scale>=.55&&qualityLevel!=='LOW';renderer.shadowMap.enabled=allowShadows;moon.castShadow=allowShadows;
- window.__tnrAdaptiveBudget={tier,scale,particleScale,traffic:trafficLimit,rain:activeRainCount,snow:snowFlakes.reduce((n,x)=>n+x.activeCount,0),pedestrians:activePedestrianCount,simulationHz:adaptiveSimulationHz,shadows:allowShadows,anisotropy};
+ paint.envMapIntensity=q.reflections*(scale<.45?.62:scale<.7?.82:1);glass.envMapIntensity=q.reflections*(scale<.45?.7:scale<.7?.9:1.15);scene.environmentIntensity=q.reflections*(scale<.45?.65:scale<.7?.85:1);
+ const allowShadows=!!profile.shadows&&scale>=.55&&qualityLevel!=='LOW';renderer.shadowMap.enabled=allowShadows;moon.castShadow=allowShadows;
+ window.__tnrAdaptiveBudget={tier,scale,particleScale,traffic:trafficLimit,rain:activeRainCount,snow:snowFlakes.reduce((n,x)=>n+x.activeCount,0),pedestrians:activePedestrianCount,simulationHz:adaptiveSimulationHz,shadows:allowShadows,anisotropy,quality:qualityLevel,detailDistance,reflectionScale:q.reflections};
 }
 function refreshAdaptiveLod(){
- const scale=window.__tnrAdaptiveBudget?.scale??.58;const detailDistance=scale<.45?24:scale<.7?42:72;
+ const scale=window.__tnrAdaptiveBudget?.scale??.58;const detailDistance=(scale<.45?24:scale<.7?42:72)*qualityPresets[qualityLevel].detail;
  freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(12,Math.floor(72*scale)));
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
@@ -1143,15 +1146,53 @@ function animate(){
  updateCollisionDebris(dt,travel);
  const frameNow=performance.now();
  if(frameSampleTime){const frameMs=frameNow-frameSampleTime;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;updateAdaptiveQuality(smoothedFrameMs,dt);trafficFrameCounter++;shouldUpdateTraffic=adaptiveQualityStep>=0||trafficFrameCounter%2===0;
-  if(adaptiveScaleTimer>2500&&frameSampleCount>45){const targetRatio=Math.min(qualityPresets[qualityLevel].pixel,devicePerformance.getProfile().maxPixelRatio);if(smoothedFrameMs>19&&adaptivePixelRatio>.68)adaptivePixelRatio=Math.max(.68,adaptivePixelRatio-.08);else if(smoothedFrameMs<14&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.04);renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);adaptiveScaleTimer=0;frameSampleCount=0;}
+  if(adaptiveScaleTimer>2500&&frameSampleCount>45){const targetRatio=Math.min(qualityPresets[qualityLevel].pixel,devicePerformance.getProfile().maxPixelRatio||1.15,2.25);if(smoothedFrameMs>19&&adaptivePixelRatio>.68)adaptivePixelRatio=Math.max(.68,adaptivePixelRatio-.08);else if(smoothedFrameMs<14&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.04);renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);adaptiveScaleTimer=0;frameSampleCount=0;}
  }
  frameSampleTime=frameNow;renderer.render(scene,camera);
  window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
  if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
 }
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
 rain.visible=true;applyQuality(qualityLevel);setWeather('rain');
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
-window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote}});
+window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote}});
 setFreeRoamMode(true,false);
 animate();
+
+async function initializeHardwareExperience(){
+ const panel=document.querySelector('#hardwareScanScreen');
+ const status=document.querySelector('#hardwareScanStatus');
+ const metrics=document.querySelector('#hardwareScanMetrics');
+ const choice=document.querySelector('#hardwareQualityChoice');
+ const preference=document.querySelector('#hardwarePreference');
+ const applyButton=document.querySelector('#hardwareContinue');
+ const rescanButton=document.querySelector('#hardwareRescan');
+ const params=new URLSearchParams(location.search);
+ if(params.has('quality')||params.get('skipHardwareScan')==='1'){if(panel)panel.style.display='none';return}
+ const cached=getSavedHardwareScan();
+ if(cached?.profile){devicePerformance.setScanResults(cached.profile);applyQuality(cached.recommendedPreset);if(panel)panel.style.display='none';return}
+ if(!panel||!status||!choice||!preference||!applyButton)return;
+ panel.style.display='grid';
+ status.textContent='RUNNING LOCAL GPU + CPU CAPABILITY TEST…';
+ applyButton.disabled=true;choice.disabled=true;preference.disabled=true;
+ const run=async(force=false)=>{
+  status.textContent=force?'RE-SCANNING GRAPHICS HARDWARE…':'MEASURING GPU, CPU, MEMORY AND DISPLAY…';
+  applyButton.disabled=true;choice.disabled=true;preference.disabled=true;
+  const result=await runFirstLaunchHardwareScan({devicePerformance,force});
+  const m=result.metrics||{},p=result.profile||{};
+  const gpu=m.gpuMs==null?'GPU test unavailable':m.gpuMs.toFixed(1)+' ms';
+  const memory=m.memoryGb?m.memoryGb+' GB':'Not exposed by browser';
+  const resolution=m.screen||'Unknown';
+  metrics.innerHTML='<div class="hardware-metric"><b>'+result.score+'/100</b><span>DEVICE SCORE</span></div><div class="hardware-metric"><b>'+gpu+'</b><span>GPU TEST</span></div><div class="hardware-metric"><b>'+memory+'</b><span>MEMORY HINT</span></div><div class="hardware-metric"><b>'+m.logicalCores+'</b><span>LOGICAL CPU CORES</span></div><div class="hardware-metric"><b>'+resolution+'</b><span>DISPLAY RESOLUTION</span></div><div class="hardware-metric"><b>'+((p.platform||'web').toUpperCase())+'</b><span>RUNTIME PLATFORM</span></div>';
+  status.textContent='SCAN COMPLETE · RECOMMENDED PRESET: '+result.recommendedPreset;
+  choice.value=result.recommendedPreset;choice.disabled=false;preference.disabled=false;applyButton.disabled=false;applyButton.textContent='APPLY GRAPHICS AND CONTINUE';
+  const presets=Object.keys(qualityPresets);
+  preference.onchange=()=>{const base=presets.indexOf(result.recommendedPreset),offset=preference.value==='smooth'?-1:preference.value==='visual'?1:0;choice.value=presets[Math.max(0,Math.min(presets.length-1,base+offset))]};
+  rescanButton.disabled=false;
+  window.__tnrHardwareScanResult=result;
+ };
+ try{await run(false)}catch(error){status.textContent='HARDWARE TEST LIMITED · USING SAFE DEFAULTS';metrics.textContent='The browser did not expose all hardware metrics. You can still choose a preset.';choice.value='MEDIUM';choice.disabled=false;preference.disabled=false;applyButton.disabled=false;applyButton.textContent='USE SAFE DEFAULTS';window.__tnrHardwareScanError=String(error)}
+ rescanButton?.addEventListener('click',()=>run(true).catch(error=>{status.textContent='RESCAN FAILED · KEEPING LAST RECOMMENDATION';console.warn(error)}),{once:false});
+ applyButton.addEventListener('click',()=>{graphicsPreference=preference.value;applyQuality(choice.value);panel.style.display='none';window.__tnrGraphicsPreference=graphicsPreference});
+}
+initializeHardwareExperience();
