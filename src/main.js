@@ -408,7 +408,7 @@ function startRace(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FI
 function tickStreetHustle(dt,travel){
  if(arrested){arrestTimer-=dt;if(arrestTimer<=0){arrested=false;document.querySelector('#arrest').style.display='none';document.querySelector('#status').textContent='NIGHT DRIVE · WET ASPHALT · FREE RUN'}return}
  for(const p of parkedCars){p.group.position.z+=travel;if(p.group.position.z>24){p.group.position.z-=620;p.stolen=[false,false,false,false];p.wheels.forEach(w=>w.visible=true);p.supports.forEach(b=>b.visible=false)}if(p.hitCooldown>0)p.hitCooldown-=dt;if(p.hitCooldown<=0&&Math.abs(p.group.position.z-car.position.z)<2.4&&Math.abs(p.group.position.x-car.position.x)<1.7&&speed>5){const impact=new THREE.Vector3(car.position.x,.72,car.position.z);applyDent(p.shell,p.shell.worldToLocal(impact.clone()),speed/55);applyDent(body,body.worldToLocal(impact.clone()),speed/55);damagePlayerCar(impact,Math.max(.8,speed*.075));speed*=.58;p.hitCooldown=1.5;toast('PARKED CAR IMPACT · BODYWORK ABRADED')}}
- if(keys.KeyE){theftHold+=dt;if(theftHold>1.15){doWheelTheft();theftHold=0;keys.KeyE=false}}else theftHold=0;
+ if(keys.KeyE&&!pendingTheft){theftHold+=dt;if(theftHold>1.15){theftHold=0;doWheelTheft();keys.KeyE=false}}else if(!pendingTheft)theftHold=0;
  const near=nearestParked();document.querySelector('#interact').textContent=near?'STEAL WHEEL [E]':'ACTION [E]';
  if(taxiTrip>0){taxiTrip-=travel;if(taxiTrip<=0){taxiTrip=0;addPoints(400,'TAXI SIDE JOB');setActivity('Taxi side job complete · back to street racing')}}
  if(raceRun>0){raceRun+=travel;if(raceRun>1150){raceRun=0;addPoints(750,'RACE VICTORY');setActivity('Race won · free roam')}}
@@ -590,7 +590,7 @@ function damagePlayerCar(point,force){
 function down(k){return !!keys[k]}
 if(taxi){taxi.addEventListener('click',startTaxi)}else{throw new Error('TOKYO NIGHT RUN: missing TAXI SIDE JOB button (#taxi)')}
 document.querySelector('#race').addEventListener('click',startRace);document.querySelector('#interact').addEventListener('click',doWheelTheft);
-window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')window.startTaxi();if(e.code==='KeyG')startRace();if(e.code==='KeyE')doWheelTheft()});
+window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')window.startTaxi();if(e.code==='KeyG')startRace()});
 document.querySelector('#qualitySelect').addEventListener('change',e=>applyQuality(e.target.value));
 document.querySelector('#bank').textContent=wallet.toLocaleString();
 
