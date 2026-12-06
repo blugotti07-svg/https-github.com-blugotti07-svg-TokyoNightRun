@@ -193,7 +193,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   }
 
   function update(dt, opts={}){
-    const {player,speed=0,travel=0,freeRoam=false,rainOn=false,wetness=0,burnout=false,firstPerson=false,wind=.3,time=0}=opts;
+    const {player,speed=0,travel=0,freeRoam=false,rainOn=false,wetness=0,burnout=false,bike=false,firstPerson=false,wind=.3,time=0}=opts;
     const playerPos=player?.position||new THREE.Vector3();
     // Bars and flags recycle down the expressway with the city corridor.
     if(!freeRoam){
@@ -259,7 +259,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
       if(Math.abs(p.mesh.position.z-playerPos.z)<2.2&&Math.abs(p.mesh.position.x-playerPos.x)<2.4)overWater=true;
     }
     if(overWater&&speed>4&&splashCooldown<=0){spray(playerPos,mobile?12:24,Math.min(11,speed*.28),.9);splashCooldown=.22}
-    if(burnout&&wetness>.18&&(overWater||rainOn)&&splashCooldown<=0){spray(playerPos,mobile?14:28,4.4,1.15);splashCooldown=.16}
+    if(burnout&&wetness>.18&&(overWater||rainOn)&&splashCooldown<=0){if(bike){const rear=player.localToWorld(new THREE.Vector3(0,.35,.12));spray(rear,mobile?14:28,4.4,1.15)}else{const leftRear=player.localToWorld(new THREE.Vector3(-.92,.32,1.18)),rightRear=player.localToWorld(new THREE.Vector3(.92,.32,1.18));spray(leftRear,mobile?7:14,4.4,1.15);spray(rightRear,mobile?7:14,4.4,1.15)}splashCooldown=.16}
     for(let i=0;i<dropPool.length;i++){
       const d=dropPool[i];
       if(d.active){d.life-=dt;d.v.y-=9.81*dt;d.p.addScaledVector(d.v,dt);if(d.p.y<.035){d.p.y=.035;d.v.y=Math.abs(d.v.y)*.16;d.v.x*=.62;d.v.z*=.62;d.life-=.14}if(d.life<=0)d.active=false}
