@@ -129,7 +129,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     tube(root,[side*.36,1.59,-1.72],[side*.63,1.91,-1.88],.018,alloyMat,8);
     addMesh(root,new THREE.SphereGeometry(.105,20,12),darkMat,[side*.65,1.94,-1.9]);
     const mirrorMesh=addMesh(root,new THREE.BoxGeometry(.16,.12,.025),new THREE.MeshPhysicalMaterial({
-      color:0xa9bdca,metalness:1,roughness:.045,clearcoat:1,envMap:environment,envMapIntensity:3
+      color:0xa9bdca,metalness:1,roughness:.045,clearcoat:1,envMap:mirrorTarget.texture,envMapIntensity:2.7
     }),[side*.67,1.95,-1.93]);mirrorGlass.push(mirrorMesh);
   }
   // Compact LED headlight and rear tail.
@@ -180,7 +180,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   root.add(wheeliePivot);
   const state={wheelie:0,wheelieVelocity:0,emoteCooldown:0,emote:0,firstPerson:false,mph:0};
   function update(dt,{wheelie=false,emote=false,mph=0,steer=0}={}) {
-    if(root.visible&&renderer&&++mirrorRefreshFrames>=24){mirrorRefreshFrames=0;const wasVisible=mirrorGlass.map(mesh=>mesh.visible);mirrorGlass.forEach(mesh=>mesh.visible=false);mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.88;mirrorCamera.update(renderer,scene);mirrorGlass.forEach((mesh,i)=>mesh.visible=wasVisible[i]);mirrorGlass.forEach(mesh=>{mesh.material.envMap=mirrorTarget.texture;mesh.material.envMapIntensity=2.7;mesh.material.needsUpdate=true})}
+    if(root.visible&&renderer&&++mirrorRefreshFrames>=24){mirrorRefreshFrames=0;const wasVisible=mirrorGlass.map(mesh=>mesh.visible);mirrorGlass.forEach(mesh=>mesh.visible=false);mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.88;mirrorCamera.update(renderer,scene);mirrorGlass.forEach((mesh,i)=>mesh.visible=wasVisible[i])}
     const target=wheelie&&mph>8?THREE.MathUtils.clamp(.22+(mph-8)*.004,.22,.48):0;
     const torque=target-state.wheelie;
     state.wheelieVelocity+=torque*dt*5.5-state.wheelieVelocity*dt*2.8;
