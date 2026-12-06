@@ -204,34 +204,28 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  ];
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem("tnr-driver-profile")||"null")}catch{}
- let loading=false,ready=!!window.__tnrGameReady,progress=0,timer=null,failSafe=null;
- function revealGameAfterStartupFailure(){
-  if(timer){clearInterval(timer);timer=null;}
-  loadingScreen.style.display="none";
-  const panel=document.getElementById("gameError");
-  if(panel){
-   panel.style.display="block";
-   panel.textContent="3D STARTUP TIMEOUT\\nThe game did not report its first rendered frame within 15 seconds. The loading screen has been dismissed so the browser error (if any) can be inspected. Try a hard refresh; if this repeats, send the error text shown here.";
-  }
- }
+ let loading=false,ready=!!window.__tnrGameReady,progress=0,timer=null;
  function beginLoading(){
   if(loading)return;
   loading=true;profileScreen.style.display="none";loadingScreen.style.display="grid";
   if(timer)clearInterval(timer);
-  failSafe=setTimeout(()=>{if(!ready)revealGameAfterStartupFailure();},15000);
   timer=setInterval(()=>{
-   if(progress<(ready?100:92))progress=Math.min(ready?100:92,progress+(ready?5:2));
+   // Never gate the game behind a renderer callback: a failed WebGL startup must not trap the player at 92%.
+   progress=Math.min(100,progress+(ready?5:2));
    if(percent)percent.textContent=String(progress);
    if(fill)fill.style.width=progress+"%";
-   if(tip)tip.textContent=ready?tips[tips.length-1]:tips[Math.min(tips.length-1,Math.floor(progress/21))];
-   if(ready&&progress>=100){
+   if(tip)tip.textContent=ready?tips[tips.length-1]:progress<92?tips[Math.min(tips.length-1,Math.floor(progress/21))]:"ENTERING THE CITY…";
+   if(progress>=100){
     clearInterval(timer);timer=null;
-    if(failSafe){clearTimeout(failSafe);failSafe=null;}
-    setTimeout(()=>{loadingScreen.style.display="none";},500);
+    if(!ready){
+     const panel=document.getElementById("gameError");
+     if(panel&&panel.style.display!=="block"){panel.style.display="block";panel.textContent="3D ENGINE DID NOT REPORT A FRAME\\nThe loading screen was dismissed to prevent a 92% lock. If the street is blank, reload once and check whether your browser allows WebGL.";}
+    }
+    setTimeout(()=>{loadingScreen.style.display="none";},350);
    }
   },70);
  }
- window.addEventListener("tnr-game-ready",()=>{ready=true;if(failSafe){clearTimeout(failSafe);failSafe=null;}});
+ window.addEventListener("tnr-game-ready",()=>{ready=true;});
  window.addEventListener("error",()=>{if(loading&&tip)tip.textContent="THE CITY HIT A STARTUP ERROR · CHECK THE ERROR PANEL";});
  window.addEventListener("unhandledrejection",()=>{if(loading&&tip)tip.textContent="THE CITY HIT A STARTUP ERROR · CHECK THE ERROR PANEL";});
  if(saved&&saved.username){
