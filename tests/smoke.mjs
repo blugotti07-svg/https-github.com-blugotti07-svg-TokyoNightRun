@@ -192,6 +192,8 @@ try {
   await scanPage.waitForFunction(() => window.__tnrGameReady === true, null, { timeout: 30000 });
   const cachedScanState = await scanPage.evaluate(() => ({visible:document.querySelector('#hardwareScanScreen')?.style.display!=='none',scan:JSON.parse(localStorage.getItem('tnr-hardware-scan-v1')||'null')}));
   if (cachedScanState.visible || cachedScanState.scan?.version !== 1) throw new Error('First-run hardware scan was not cached and skipped on subsequent launches.');
+  const persistedGraphics = await scanPage.evaluate(() => ({quality:document.querySelector('#qualitySelect')?.value,preference:window.__tnrDiagnostics?.().graphicsPreference}));
+  if (persistedGraphics.quality !== selectedPreset || persistedGraphics.preference !== 'visual') throw new Error('Player graphics selection did not persist across launches: ' + JSON.stringify(persistedGraphics));
   await scanContext.close();
   console.log('First-launch hardware scan, graphics recommendation and cached second-launch behavior passed');
 
