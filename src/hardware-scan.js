@@ -50,7 +50,7 @@ export async function runFirstLaunchHardwareScan({devicePerformance,force=false}
   const score=clamp(nativeScore==null?measuredScore:measuredScore*.72+nativeScore*.28,10,100);
   const recommendedPreset=classify(score),lowPower=!!nativeProfile.lowPowerMode;
   const thermal=String(nativeProfile.thermalState||'unknown').toLowerCase();
-  let maxPixelRatio=mobile?(score<30?.82:score<43?.95:score<59?1.1:score<76?1.3:1.55):(score<30?.9:score<43?1.1:score<59?1.35:score<76?1.65:2);
+  let maxPixelRatio=mobile?(score<30?.82:score<43?.95:score<59?1.1:score<76?1.35:1.7):(score<30?.9:score<43?1.1:score<59?1.4:score<76?1.75:2.1);
   let maxParticles=mobile?(score<30?120:score<43?180:score<59?260:score<76?380:520):(score<30?160:score<43?240:score<59?360:score<76?500:650);
   let maxTraffic=mobile?(score<30?8:score<43?10:score<59?14:18):(score<30?10:score<43?12:score<59?14:score<76?16:18);
   if(lowPower||/serious|critical|severe|shutdown|emergency/.test(thermal)){maxPixelRatio=Math.min(maxPixelRatio,.85);maxParticles=Math.floor(maxParticles*.55);maxTraffic=Math.max(6,Math.floor(maxTraffic*.65))}
@@ -60,7 +60,7 @@ export async function runFirstLaunchHardwareScan({devicePerformance,force=false}
     tier:score>=78?'mobile-ultra':score>=62?'mobile-high':score>=43?'mobile-balanced':'mobile-efficient',
     family:gl.webgl2?'webgl2-benchmarked':'webgl-benchmarked',
     benchmarkScore:Number(score.toFixed(1)),gpuScore:Number(gpuScore.toFixed(1)),cpuScore:Number(cpuScore.toFixed(1)),
-    maxPixelRatio,maxParticles,maxTraffic,shadows:score>=57&&!lowPower&&!/serious|critical|severe/.test(thermal),
+    maxPixelRatio,maxParticles,maxTraffic,maxShadowMap:score<43?1024:score<60?1536:score<78?2048:3072,shadows:score>=57&&!lowPower&&!/serious|critical|severe/.test(thermal),
     targetFps:60,headroomTarget:.15,lowPowerMode:lowPower,thermalState:thermal,native:!!nativeProfile.native
   };
   try{devicePerformance?.setScanResults?.(profile)}catch{}
