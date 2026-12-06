@@ -358,7 +358,7 @@ function hypeRetaliation(hitCar){
  toast('HYPE CREW ACTIVATED · THEY’RE BACKING YOU UP');
 }
 
-/* Parked target vehicles and four removable wheel meshes per vehicle.
+/* Parked target vehicles and four removable wheel meshes per vehicle. */
 const parkedCars=[];
 const parkedPaint=[0x286c9a,0x8e304c,0x8d8b80,0x286b55].map(c=>new THREE.MeshStandardMaterial({color:c,metalness:.55,roughness:.3}));
 function makeParkedCar(x,z,index){
