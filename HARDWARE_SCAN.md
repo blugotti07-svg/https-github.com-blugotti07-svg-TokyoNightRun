@@ -31,7 +31,7 @@ The ULTIMATE preset is **4K-ready, not a promise of 4K**. It renders at the disp
 - Balanced starts at the measured recommendation.
 - Smoother driving selects one tier below the recommendation and allows the adaptive renderer to reduce resolution sooner.
 - Visual quality selects one tier above the recommendation where available, retains richer world detail longer and can enable shadows on a device that did not qualify for them in automatic mode. Low Power Mode and critical/serious thermal conditions remain hard safety limits.
-- The in-game graphics selector remains available so the player can change the preset manually.
+- Both the in-game graphics preset and graphics-priority selectors remain available after setup. Preset and preference are saved locally and restored on later launches.
 
 ## Adaptive runtime behavior
 The renderer continues to sample frame cadence and adjusts render resolution and world update budgets over time. Balanced and smooth preferences prioritize the 60 FPS target. Visual preference accepts lower FPS for longer, but critical thermal/low-power conditions still reduce the load. The OS retains final control over CPU/GPU clocks and scheduling.
