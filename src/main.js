@@ -654,46 +654,52 @@ function animate(){
  nitroActive=(down('ShiftLeft')||down('ShiftRight')||touch.nitro)&&nitro>0&&gas;
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
  const max=((rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
- // Longitudinal road model: engine force, rolling resistance and aerodynamic drag.
- const dryGrip=1-wetness*.43;
+ // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
  const tireCondition=THREE.MathUtils.clamp(1-tireWear*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
- const surfaceGrip=THREE.MathUtils.clamp(dryGrip*tireCondition,.38,1);
- const aeroDrag=.0028*speed*speed;
- const rollingResistance=speed>0?.72:0;
- if(gas)speed+=((nitroActive?31:17)*surfaceGrip-aeroDrag-rollingResistance)*dt;
- else speed-=Math.min(speed,(.65+aeroDrag+rollingResistance)*dt);
- if(brake)speed-=((rainOn?17:23)*surfaceGrip+1.2)*dt;
- if(hand)speed-=((rainOn?7.5:10.5)*surfaceGrip+1)*dt;
+ const waterPenalty=rainOn?wetness*.30:wetness*.12;
+ const surfaceGrip=THREE.MathUtils.clamp((1-waterPenalty)*tireCondition,.48,1);
+ const previousSpeed=speed;
+ const aeroDrag=.00092*speed*speed;
+ const rollingResistance=speed>.05?.18:0;
+ // Engine force tapers near the limiter instead of accelerating at full force at every speed.
+ const powerBand=THREE.MathUtils.clamp(1-Math.pow(speed/Math.max(1,max),2)*.58,.38,1);
+ const engineAcceleration=(nitroActive?9.2:6.8)*powerBand;
+ if(gas)speed+=(engineAcceleration*surfaceGrip-aeroDrag-rollingResistance)*dt;
+ else speed-=Math.min(speed,(.22+aeroDrag+rollingResistance)*dt);
+ // Wet roads lengthen stopping distances; braking remains strong but traction-limited.
+ if(brake)speed-=Math.min(speed,(rainOn?11.5:13.8)*surfaceGrip*dt);
+ if(hand)speed-=Math.min(speed,(rainOn?4.8:5.8)*surfaceGrip*dt);
+ const longitudinalAccel=(speed-previousSpeed)/Math.max(dt,.001);
  const brakeLampPower=brake?5.5:2.8;for(const lamp of playerTailLights){lamp.material.emissiveIntensity=brakeLampPower;lamp.material.color.set(brake?0xff5268:0xff102e)}
  burnoutActive=hand&&gas&&speed<2.2;
  if(burnoutActive){speed=Math.min(speed,1.8);wheelSpin=Math.min(42,wheelSpin+dt*26)}else{wheelSpin=Math.max(0,wheelSpin-dt*30)}
  speed=THREE.MathUtils.clamp(speed,0,max);
  const steerInput=(right?1:0)-(left?1:0);
- steer=THREE.MathUtils.damp(steer,steerInput,5.8,dt);
-
- const baseGrip=surfaceGrip;
- const rearGrip=baseGrip*(hand?.34:1);
- const slip=Math.abs(steer)*speed/Math.max(1,66-wetness*13);
- // Bicycle-model steering with a friction-circle limit; handbrake unloads rear grip.
- const wheelbase=2.65,steeringAngle=steer*.43;
- const desiredYaw=speed>0.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
- const yawLimit=THREE.MathUtils.lerp(1.75,.82,1-baseGrip);
- yawRate=THREE.MathUtils.damp(yawRate,THREE.MathUtils.clamp(desiredYaw,-yawLimit,yawLimit)*(hand?1.3:1),hand?2.8:5.2,dt);
- const corneringDemand=Math.abs(desiredYaw*speed);
- const lateralLimit=9.81*baseGrip*(hand?.58:1);
- const lateralForce=THREE.MathUtils.clamp(steer*speed*speed*.105,-lateralLimit,lateralLimit);
- driftVelocity+=lateralForce*dt*(hand?1.15:.42);
- driftVelocity*=Math.pow(hand?.997:.91,dt*60);
- driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.62,speed*.62);
+ steer=THREE.MathUtils.damp(steer,steerInput,4.2,dt);
+ // Speed-sensitive steering and a friction circle keep cornering demand inside available tire grip.
+ const wheelbase=2.65;
+ const steeringAngle=steer*(.43/(1+speed*.018));
+ const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
+ const rearGrip=surfaceGrip*(hand?.40:1);
+ const lateralLimit=9.81*Math.min(surfaceGrip,rearGrip);
+ const maxYawRate=lateralLimit/Math.max(2.5,speed);
+ const targetYaw=THREE.MathUtils.clamp(desiredYaw,-maxYawRate,maxYawRate)*(hand?1.18:1);
+ yawRate=THREE.MathUtils.damp(yawRate,targetYaw,hand?3.4:6.8,dt);
+ // Lateral velocity builds under cornering, then tire force recentres it; handbrake releases rear grip.
+ const corneringAccel=THREE.MathUtils.clamp(steer*speed*speed*.105,-lateralLimit,lateralLimit);
+ driftVelocity+=(corneringAccel-driftVelocity*(hand?1.05:3.8))*dt;
+ driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.48,speed*.48);
  lateral+=driftVelocity*dt;
  lateral=THREE.MathUtils.clamp(lateral,-8.4,8.4);
- const yawSlip=THREE.MathUtils.clamp(driftVelocity/Math.max(5,speed),-.32,.32);
- car.position.x=THREE.MathUtils.damp(car.position.x,lateral,hand?2.8:4.6,dt);
- car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-yawSlip+ yawRate*.12,hand?2.3:4.2,dt);
+ car.position.x=lateral;
+ const yawSlip=THREE.MathUtils.clamp(driftVelocity/Math.max(5,speed),-.38,.38);
+ car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-yawSlip+yawRate*.12,hand?2.8:5.5,dt);
  car.rotation.y+=yawRate*dt;
- car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.075-driftVelocity*.012,4.5,dt);
+ // Subtle body pitch/roll communicates acceleration, braking and cornering load.
+ car.rotation.x=THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*.0035,-.055,.075),3.8,dt);
+ car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.045-driftVelocity*.009,4.2,dt);
  driftAngle=Math.abs(Math.atan2(driftVelocity,Math.max(1,speed))*180/Math.PI);
- const grip=baseGrip*(1-Math.min(.45,driftAngle/95));
+ const grip=surfaceGrip*(1-Math.min(.45,driftAngle/95));
  const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);updateMeet(dt);for(let wi=0;wi<carWheels.length;wi++)carWheels[wi].rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:travel*1.8;
  updateBurnoutSmoke(dt);
  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
