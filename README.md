@@ -9,7 +9,7 @@ The active development line is committed directly to `main`. The repository is p
 ## First boot: driver creation
 
 - The first screen asks the player for a username and age, then lets them choose skin tone, hairstyle, hair color and outfit color.
-- The prototype stores this profile in browser/device local storage only. It does not create an online account or transmit age/profile data.
+- The prototype stores this profile in browser/device local storage only. It does not create an online account or transmit age/profile data. After the first setup, the saved driver is loaded automatically on later boots.
 - The customized avatar appears beside a parked vehicle only during a wheel-removal action. The player cannot freely exit the car or walk around the world.
 
 ## Loading screen
