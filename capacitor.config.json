@@ -1,0 +1,6 @@
+{
+  "appId": "com.tokyonightrun.game",
+  "appName": "Tokyo Night Run",
+  "webDir": "dist",
+  "server": {"androidScheme":"https"}
+}
