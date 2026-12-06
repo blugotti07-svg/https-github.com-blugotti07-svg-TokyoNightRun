@@ -331,10 +331,17 @@ function applyQuality(level){
 const roadMat=new THREE.MeshPhysicalMaterial({color:0x171d28,roughness:.2,metalness:.48,clearcoat:.72,clearcoatRoughness:.12,envMapIntensity:1.35});
 const road=new THREE.Mesh(new THREE.PlaneGeometry(18,1250),roadMat);road.rotation.x=-Math.PI/2;road.position.z=-565;road.receiveShadow=true;scene.add(road);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,1450),new THREE.MeshStandardMaterial({color:0x080e18,roughness:.95}));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,-620);scene.add(ground);
+// Four clearly marked night-racing lanes with reflective dashed dividers.
 const lineMat=new THREE.MeshBasicMaterial({color:0xe4eaf2});
 const dashes=[];
-for(let i=0;i<72;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,5),lineMat);m.position.set(0,.025,-i*17);scene.add(m);dashes.push(m)}
-for(const x of [-8.65,8.65]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.16,.04,1250),new THREE.MeshBasicMaterial({color:0x5bb9df}));edge.position.set(x,.04,-565);scene.add(edge)}
+for(const laneX of [-3.6,0,3.6]){
+ for(let i=0;i<72;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.105,.026,5.4),lineMat);m.position.set(laneX,.026,-i*17);scene.add(m);dashes.push(m)}
+}
+const shoulderMat=new THREE.MeshBasicMaterial({color:0xe52b50});
+for(const x of [-8.65,8.65]){
+ const edge=new THREE.Mesh(new THREE.BoxGeometry(.19,.045,1250),shoulderMat);edge.position.set(x,.045,-565);scene.add(edge);
+ const curb=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,1250),new THREE.MeshStandardMaterial({color:0x242a35,roughness:.82}));curb.position.set(x+(x<0?-.36:.36),-.015,-565);scene.add(curb);
+}
 // Neon-lit procedural city blocks: deliberately lightweight for mobile GPUs.
 const buildings=[],neonMats=[0xff397d,0x24c9ff,0xa46cff,0xffb84d].map(c=>new THREE.MeshBasicMaterial({color:c}));
 const facadeMats=[0x151d31,0x20283a,0x111b2b,0x292333].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.88,metalness:.12}));
@@ -404,8 +411,18 @@ car.position.set(0,0,4);
 const traffic=[];
 function spawnTraffic(z,lane){
  const g=new THREE.Group();const c=new THREE.MeshStandardMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038][Math.floor(Math.random()*4)],metalness:.55,roughness:.3});
- const b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.62,3.7,8,4,12),c);b.position.y=.65;g.add(b);
- const top=new THREE.Mesh(new THREE.BoxGeometry(1.45,.55,1.5),glass);top.position.set(0,1.2,.15);g.add(top);
+ const b=new THREE.Mesh(new THREE.BoxGeometry(1.86,.58,3.72,8,4,12),c);b.position.y=.66;g.add(b);
+ // Sculpted hood, rear deck and lower aero trim give traffic a recognisable tuner-car profile.
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,1.12),c);hood.position.set(0,.96,-1.22);g.add(hood);
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(1.72,.14,.86),c);deck.position.set(0,.94,1.36);g.add(deck);
+ const skirtMat=new THREE.MeshStandardMaterial({color:0x10141d,metalness:.48,roughness:.38});
+ for(const side of [-1,1]){
+  const skirt=new THREE.Mesh(new THREE.BoxGeometry(.12,.2,2.65),skirtMat);skirt.position.set(side*.91,.43,0);g.add(skirt);
+  const mirror=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,.24),skirtMat);mirror.position.set(side*.83,1.05,-.48);g.add(mirror);
+ }
+ const grille=new THREE.Mesh(new THREE.BoxGeometry(.78,.18,.045),new THREE.MeshStandardMaterial({color:0x080b10,metalness:.35,roughness:.5}));grille.position.set(0,.55,-1.89);g.add(grille);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(1.42,.52,1.58),glass);top.position.set(0,1.18,.12);g.add(top);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.18,.09,1.1),new THREE.MeshStandardMaterial({color:0x111827,metalness:.38,roughness:.24}));roof.position.set(0,1.48,.16);g.add(roof);
  const rearLamps=[];
  for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshBasicMaterial({color:0xff253f}));l.position.set(x,.8,1.88);g.add(l);rearLamps.push(l)}
  const frontLamps=[];for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshBasicMaterial({color:0xeaf7ff,emissive:0x8aaaff}));l.position.set(x,.8,-1.88);g.add(l);frontLamps.push(l)}
