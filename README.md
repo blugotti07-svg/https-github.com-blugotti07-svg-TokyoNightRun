@@ -20,7 +20,9 @@ The active development line is committed directly to `main`. The repository is p
 
 Five selectable presets are available: LOW, MEDIUM, HIGH, VERY HIGH and ULTIMATE. They adjust render resolution, shadow-map resolution, fog and effects. ULTIMATE is experimental and may be too demanding for some devices; no preset guarantees 60 FPS.
 
-The renderer currently uses Three.js WebGL. These settings do not add hardware ray tracing. Real ray tracing would require a different rendering path and compatible desktop/mobile hardware.
+The HUD now shows MPH in a glossy white speed readout that gradually shifts red above 100 MPH. Hold Shift (or the mobile NITRO button) while accelerating to use the boost meter. Nitro drains under boost and regenerates when released.
+
+The car body uses a procedural sky/cloud/sun environment map and clearcoat material for image-based reflections. This is not hardware ray tracing. Real ray tracing would require a different rendering path and compatible desktop/mobile hardware.
 
 ## Current gameplay
 
@@ -29,6 +31,18 @@ The renderer currently uses Three.js WebGL. These settings do not add hardware r
 - Wheel theft can trigger a police pursuit. A pull-over deducts 1,000 points; the custom stop treatment is original and does not copy GTA branding or assets.
 - Start a taxi fare with T for 400 points or a street race with G for 750 points.
 - Character customization is visual; the driver appears beside the target car during tyre theft only.
+
+## Tire behavior and surface effects
+
+- The player car uses rounded tire geometry, sidewall/rim detail and tread blocks.
+- Sustained handbrake use and high slip generate separate rear-tire skid decals. Tire abrasion/heat are approximated and gradually affect available grip; this is an arcade model, not a calibrated tire solver.
+- Nitro is a temporary acceleration boost with a regenerating meter.
+
+## Super Ultra Resolution texture pack
+
+The in-game Texture Pack panel includes the requested 5.2 GB storage confirmation and platform-specific heat/battery warnings (Android, iPhone, or desktop), followed by an Install Textures step. The installer is wired to look for `assets/super-ultra-resolution/manifest.json`, cache each listed asset, and restart only after successful installation.
+
+**The actual 5.2 GB texture payload and manifest are not included or published yet.** Until those assets are authored, packaged, hosted and tested on Android/iOS, installation will report that the package is unavailable and will not falsely mark it as installed. The Super Ultra Resolution city density, high-resolution materials, advanced rain and sun-ray assets are therefore planned pack content, not currently delivered content.
 
 ## World interactions and damage
 
@@ -48,7 +62,7 @@ npm run dev
 
 Open the local URL printed by Vite. Do not open `index.html` directly because ES modules need an HTTP server.
 
-Controls: W/Up accelerate, S/Down brake, A/D or arrows steer, Space handbrake, E hold to remove a wheel, T start a taxi fare, G start a street race, R toggle rain, F fullscreen.
+Controls: W/Up accelerate, S/Down brake, A/D or arrows steer, Space handbrake, Shift nitro, E hold to remove a wheel, T start a taxi fare, G start a street race, R toggle rain, F fullscreen.
 
 ## Android
 
