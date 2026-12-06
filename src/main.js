@@ -216,7 +216,7 @@ for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
 const openWorld=createOpenWorld(THREE,scene);
 const freeRoamNetwork=createFreeRoamNetwork(THREE,scene,{mobile:isMobileDevice});
 const koiPonds=createKoiPonds(THREE,scene,{mobile:isMobileDevice});
-let freeRoam=true;
+let freeRoam=false;
 function setFreeRoamMode(enabled,notify=true){
  const changed=freeRoam!==!!enabled;freeRoam=!!enabled;freeRoamNetwork.root.visible=freeRoam;
  if(changed){speed=0;steer=0;lateral=0;driftVelocity=0;yawRate=0;car.position.set(0,0,4);car.rotation.set(0,0,0)}
@@ -909,7 +909,7 @@ function makePedestrian(x,z,i){
  for(const sx of [-.12,.12]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.42,3,6),dark);leg.position.set(sx,.42,0);g.add(leg)}
  scene.add(g);pedestrians.push({group:g,torso,velocity:new THREE.Vector3(0,0,0),state:'walking',cooldown:0,phase:Math.random()*6,snowballCooldown:1+Math.random()*4,stun:0});
 }
-for(let i=0;i<14;i++)makePedestrian(i%2?7.25:-7.25,-45-i*43,i);
+for(let i=0;i<28;i++)makePedestrian(i%2?7.25:-7.25,-45-i*22,i);
 function makeStreetProp(kind,x,z){
  const g=new THREE.Group();g.position.set(x,0,z);
  if(kind==='lamp'){
@@ -986,13 +986,13 @@ function applyHardwareBudget(){
  activePedestrianCount=Math.max(4,Math.floor(pedestrians.length*scale));activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*particleScale));pedestrians.forEach((p,i)=>{p.group.visible=!freeRoam&&i<activePedestrianCount});
  adaptiveSimulationHz=scale<.45?20:scale<.7?30:60;
  const trafficLimit=Math.max(4,Math.min(traffic.length,Number(profile.maxTraffic)||10,Math.round(traffic.length*scale)));
- traffic.forEach((t,i)=>{t.group.visible=!freeRoam&&i<trafficLimit;t.group.userData.adaptiveActive=i<trafficLimit});
+ traffic.forEach((t,i)=>{t.group.visible=i<trafficLimit;t.group.userData.adaptiveActive=i<trafficLimit});
  const detailDistance=scale<.45?24:scale<.7?42:72;
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
  for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*particleScale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=!freeRoam&&i<activeSakuraPetalCount});
- freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(12,Math.floor(72*scale)));
+ freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?120:220)*scale)));
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();const anisotropy=scale<.45?1:scale<.7?Math.min(2,maxAnisotropy):Math.min(8,maxAnisotropy);
  const textureSet=[asphaltMap,facadeMap,concreteMap,rubberMap,asphaltBump,facadeBump,paintFlake];for(const texture of textureSet)texture.anisotropy=anisotropy;
  scene.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){if(!mat)continue;if(mat.bumpMap){if(!Object.prototype.hasOwnProperty.call(mat.userData,'tnrOriginalBumpMap'))mat.userData.tnrOriginalBumpMap=mat.bumpMap;mat.bumpMap=scale<.45?null:mat.userData.tnrOriginalBumpMap}}});
