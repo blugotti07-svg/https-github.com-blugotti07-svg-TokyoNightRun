@@ -186,6 +186,8 @@ try {
   await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');
   const visualPreset = await scanPage.locator('#qualitySelect').inputValue();
   const appliedPreference = await scanPage.evaluate(() => window.__tnrGraphicsPreference);
+  const hudPreference = await scanPage.locator('#graphicsPreferenceSelect').inputValue();
+  if (hudPreference !== 'visual') throw new Error('In-game graphics priority selector did not reflect the first-run choice.');
   if (appliedPreference !== 'visual') throw new Error('Visual-quality preference was not applied.');
   if (!['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'].includes(visualPreset)) throw new Error('Hardware scan did not apply a valid graphics preset.');
   // Verify persistence at the efficient tier so software-rendered CI does not spend its reload budget rendering ULTIMATE.
@@ -196,10 +198,10 @@ try {
     panel.style.display = 'grid';
     const applied = window.__tnrApplyCachedHardwareSetup?.() || false;
     return {applied,visible:panel.style.display!=='none',scan:JSON.parse(localStorage.getItem('tnr-hardware-scan-v1')||'null'),
-      quality:document.querySelector('#qualitySelect')?.value,preference:window.__tnrDiagnostics?.().graphicsPreference};
+      quality:document.querySelector('#qualitySelect')?.value,preference:window.__tnrDiagnostics?.().graphicsPreference,hudPreference:document.querySelector('#graphicsPreferenceSelect')?.value};
   });
   if (!cachedScanState.applied || cachedScanState.visible || cachedScanState.scan?.version !== 1) throw new Error('Cached hardware profile did not skip first-run setup: ' + JSON.stringify(cachedScanState));
-  if (cachedScanState.quality !== selectedPreset || cachedScanState.preference !== 'visual') throw new Error('Player graphics selection did not persist in cached startup: ' + JSON.stringify(cachedScanState));
+  if (cachedScanState.quality !== selectedPreset || cachedScanState.preference !== 'visual' || cachedScanState.hudPreference !== 'visual') throw new Error('Player graphics selection did not persist in cached startup: ' + JSON.stringify(cachedScanState));
   await scanContext.close();
   console.log('First-launch hardware scan, graphics recommendation and cached second-launch behavior passed');
 
