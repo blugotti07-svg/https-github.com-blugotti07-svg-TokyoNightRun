@@ -33,7 +33,7 @@ export function createDevicePerformanceManager(){
  const notify=()=>listeners.forEach(fn=>{try{fn(profile)}catch(error){console.warn('TNR performance listener',error)}});
  const mergeNative=()=>{
   const base=profileFromNative(nativeInfo||{},platform),scan=scanOverride||{};
-  return Object.freeze({...base,...scan,
+  return Object.freeze({...base,...scan,family:base.family,benchmarkFamily:scan.family||'unknown',
    maxPixelRatio:Math.min(base.maxPixelRatio,scan.maxPixelRatio??base.maxPixelRatio),
    maxParticles:Math.min(base.maxParticles,scan.maxParticles??base.maxParticles),
    maxTraffic:Math.min(base.maxTraffic,scan.maxTraffic??base.maxTraffic),
