@@ -741,7 +741,7 @@ function animate(){
  const max=((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
  const tireCondition=THREE.MathUtils.clamp(1-tireWear*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
- const waterPenalty=snowOn?.48:rainOn?wetness*.30:wetness*.12;
+ const waterPenalty=snowOn ? .48 : rainOn ? wetness*.30 : wetness*.12;
  const surfaceGrip=THREE.MathUtils.clamp((1-waterPenalty)*tireCondition,.48,1);
  const previousSpeed=speed;
  const aeroDrag=.00092*speed*speed;
