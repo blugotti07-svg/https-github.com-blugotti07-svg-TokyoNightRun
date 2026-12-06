@@ -78,7 +78,7 @@ try {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
   }
 
-  if (!diagnostics.streetEffects || diagnostics.streetEffects.bars < 12 || diagnostics.streetEffects.flags !== 7 || diagnostics.streetEffects.fireworks !== 3 || diagnostics.streetEffects.truckWheels !== 18) {
+  if (!diagnostics.streetEffects || diagnostics.streetEffects.bars < 12 || diagnostics.streetEffects.flags !== 7 || diagnostics.streetEffects.fireworks !== 3 || diagnostics.streetEffects.puddles !== 12 || diagnostics.streetEffects.waterDropletPool < 50 || diagnostics.streetEffects.truckWheels !== 18) {
     throw new Error('Neon atmosphere, fireworks, flags or 18-wheel gravel truck failed to initialize: ' + JSON.stringify(diagnostics.streetEffects));
   }
   console.log('Neon bars, fireworks, wind flags, water and gravel truck systems initialized');
@@ -109,6 +109,8 @@ try {
   await page.keyboard.press('m');
   const expresswayMode = await page.evaluate(() => !window.__tnrDiagnostics().freeRoam);
   if (!expresswayMode) throw new Error('M-key did not switch to expressway mode.');
+  const expresswayEffects = await page.evaluate(() => window.__tnrDiagnostics().streetEffects);
+  if (!expresswayEffects.truckVisible) throw new Error('Gravel truck did not enter expressway mode.');
   await page.keyboard.press('m');
   const freeRoamRestored = await page.evaluate(() => window.__tnrDiagnostics().freeRoam);
   if (!freeRoamRestored) throw new Error('M-key did not restore free-roam mode.');
