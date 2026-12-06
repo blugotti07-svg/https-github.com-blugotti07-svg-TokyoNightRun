@@ -122,9 +122,9 @@ export function createDirtbike(scene, environment) {
     // Mirror stalks and housings cast shadows; the glass uses the scene's reflective environment.
     tube(root,[side*.36,1.59,-1.72],[side*.63,1.91,-1.88],.018,alloyMat,8);
     addMesh(root,new THREE.SphereGeometry(.105,20,12),darkMat,[side*.65,1.94,-1.9]);
-    addMesh(root,new THREE.SphereGeometry(.082,24,16),new THREE.MeshPhysicalMaterial({
-      color:0x9db7c7,metalness:1,roughness:.055,clearcoat:1,envMap:environment,envMapIntensity:3
-    }),[side*.67,1.95,-1.93]).scale.set(.08,.064,.018);
+    addMesh(root,new THREE.BoxGeometry(.16,.12,.025),new THREE.MeshPhysicalMaterial({
+      color:0xa9bdca,metalness:1,roughness:.045,clearcoat:1,envMap:environment,envMapIntensity:3
+    }),[side*.67,1.95,-1.93]);
   }
   // Compact LED headlight and rear tail.
   addMesh(root,new THREE.SphereGeometry(.14,20,12),new THREE.MeshStandardMaterial({color:0xbcefff,emissive:0x7bdfff,emissiveIntensity:2}),[0,1.53,-1.84]);
