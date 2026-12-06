@@ -208,7 +208,7 @@ function setFreeRoamMode(enabled,notify=true){
  const changed=freeRoam!==!!enabled;freeRoam=!!enabled;freeRoamNetwork.root.visible=freeRoam;
  if(changed){speed=0;steer=0;lateral=0;driftVelocity=0;yawRate=0;car.position.set(0,0,4);car.rotation.set(0,0,0)}
  const showExpressway=!freeRoam;
- road.visible=showExpressway;ground.visible=showExpressway;parkGroup.visible=showExpressway;
+ road.visible=showExpressway;ground.visible=showExpressway;parkGroup.visible=showExpressway;snowRoad.visible=showExpressway&&snowOn;snowPark.visible=showExpressway&&snowOn;
  roadShoulders.forEach(o=>o.visible=showExpressway);dashes.forEach(o=>o.visible=showExpressway);centerStripe.visible=showExpressway;expresswayEdges.forEach(o=>o.visible=showExpressway);
  buildings.forEach(o=>o.group.visible=showExpressway);lamps.forEach(o=>o.visible=showExpressway);openWorld.chunks.forEach(o=>o.root.visible=showExpressway);
  traffic.forEach(o=>o.group.visible=showExpressway);sakuraPetals.forEach(o=>o.mesh.visible=showExpressway);
@@ -503,7 +503,7 @@ function setWeather(mode){
  weatherMode=mode;rainOn=mode==='rain';snowOn=mode==='snow';
  rain.visible=rainOn&&qualityPresets[qualityLevel].rain;
  snowFlakes.forEach(layer=>layer.points.visible=snowOn);
- snowRoad.visible=snowOn||snowAccumulation>.05;snowPark.visible=snowOn||snowAccumulation>.05;
+ snowRoad.visible=!freeRoam&&(snowOn||snowAccumulation>.05);snowPark.visible=!freeRoam&&(snowOn||snowAccumulation>.05);
  document.querySelector('#weather').textContent=mode==='rain'?'WEATHER: RAIN':mode==='snow'?'WEATHER: SNOW':'WEATHER: CLEAR';
  toast(mode==='snow'?'SNOWFALL STARTED · SNOW IS COVERING THE ROAD':mode==='rain'?'RAIN MOVING IN · WET ROAD GRIP REDUCED':'PRECIPITATION CLEARED');
 }
@@ -882,6 +882,7 @@ function animate(){
   const info=freeRoamNetwork.getRoadInfo(car.position.x,car.position.z);
   const districtHud=document.querySelector('#districtName');if(districtHud)districtHud.textContent=info.street;
   const mapLabel=document.querySelector('#miniMapLabel');if(mapLabel)mapLabel.textContent='TOKYO GRID · '+(info.intersection?'INTERSECTION':'STREET');
+  updateSnowTracks(dt,0);updateSnowParticles(dt,0);
  }
  if(theftHold>0){theftHold=Math.max(0,theftHold-dt);if(theftHold===0)finishWheelTheft()}drawMiniMap();
 
