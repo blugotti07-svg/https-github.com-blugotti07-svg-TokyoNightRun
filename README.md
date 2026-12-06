@@ -135,3 +135,8 @@ See [RENDERING_SYSTEM.md](./RENDERING_SYSTEM.md) for the subsystem matrix, imple
 An original motocross-inspired dirtbike is available alongside the street cars, with glossy clearcoated plastic bodywork, dynamic mirror reflections, shadow-casting mirror housings, detailed wheels and frame, and a helmeted rider wearing a jersey and gloves. Dirtbikes can enter street races or a dedicated 1,100 m dirtbike sprint for points. Hold **Q** / **WHEELIE** to lift the front wheel; use **E** / **EMOTE** during a wheelie for a rider gesture and combo reward. **C** / **1P VIEW** switches to the cockpit with a digital mph display, handlebars, gloves and mirrors. The digital speed display turns red above 120 mph.
 
 See [DIRTBIKE_MODE.md](./DIRTBIKE_MODE.md) for controls, physics and rendering details.
+
+
+## Neon nightlife, fireworks and road events
+
+The world now has blue neon bar frontage and lighting, distant neon fireworks (more prominent from the dirtbike cockpit), wind-deformed flags, wet-road puddles and ballistic water splash droplets. Wet burnouts throw water spray. An original 18-wheel gravel truck opens its rear hatch, spills instanced gravel into a persistent trail, and passing vehicles kick the pieces into the air. See [WORLD_EFFECTS.md](./WORLD_EFFECTS.md) for implementation and performance details.
