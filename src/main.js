@@ -254,15 +254,15 @@ const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughnes
 const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughness:.075,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.25,reflectivity:1});
 const bodyShape=new THREE.Shape();bodyShape.moveTo(-.91,0);bodyShape.quadraticCurveTo(-1.04,.015,-1.02,.16);bodyShape.lineTo(-.91,.51);bodyShape.quadraticCurveTo(-.88,.63,-.73,.63);bodyShape.lineTo(.73,.63);bodyShape.quadraticCurveTo(.88,.63,.91,.51);bodyShape.lineTo(1.02,.16);bodyShape.quadraticCurveTo(1.04,.015,.91,0);bodyShape.closePath();
 const bodyGeometry=new THREE.ExtrudeGeometry(bodyShape,{depth:4.18,steps:1,bevelEnabled:true,bevelSegments:4,bevelSize:.055,bevelThickness:.045,curveSegments:16});bodyGeometry.translate(0,0,-2.09);bodyGeometry.computeVertexNormals();
-const body=new THREE.Mesh(bodyGeometry,paint);body.position.y=.42;body.castShadow=true;body.receiveShadow=true;car.add(body);
-const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.2,1.25,12,3,12),paint);hood.position.set(0,1.05,-1.25);car.add(hood);
+const body=new THREE.Mesh(bodyGeometry,paint);body.position.y=.42;body.castShadow=true;body.receiveShadow=true;body.userData.paintSurface=true;car.add(body);
+const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.2,1.25,12,3,12),paint);hood.position.set(0,1.05,-1.25);hood.userData.paintSurface=true;car.add(hood);
 const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.58,.72,1.85),glass);cabin.position.set(0,1.35,.25);cabin.castShadow=true;car.add(cabin);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(1.52,.1,1.55),dark);roof.position.set(0,1.73,.25);car.add(roof);
 const playerWindshield=new THREE.Mesh(new THREE.PlaneGeometry(1.38,.56),glass.clone());playerWindshield.position.set(0,1.42,-.69);playerWindshield.rotation.y=Math.PI;car.add(playerWindshield);
 const playerRearWindow=new THREE.Mesh(new THREE.PlaneGeometry(1.34,.52),glass.clone());playerRearWindow.position.set(0,1.42,1.19);car.add(playerRearWindow);
 const playerSidePanels=[];
-for(const side of [-1,1]){const panel=new THREE.Mesh(new THREE.BoxGeometry(.07,.43,1.72,2,5,12),paint);panel.position.set(side*.98,.78,.15);car.add(panel);playerSidePanels.push(panel)}
-const playerTrunk=new THREE.Mesh(new THREE.BoxGeometry(1.82,.13,.72,10,2,5),paint);playerTrunk.position.set(0,1.01,1.48);car.add(playerTrunk);
+for(const side of [-1,1]){const panel=new THREE.Mesh(new THREE.BoxGeometry(.07,.43,1.72,2,5,12),paint);panel.position.set(side*.98,.78,.15);panel.userData.paintSurface=true;car.add(panel);playerSidePanels.push(panel)}
+const playerTrunk=new THREE.Mesh(new THREE.BoxGeometry(1.82,.13,.72,10,2,5),paint);playerTrunk.position.set(0,1.01,1.48);playerTrunk.userData.paintSurface=true;car.add(playerTrunk);
 car.userData.glassPanels={windshield:playerWindshield,rearWindow:playerRearWindow};
 car.userData.damagePanels={body,hood,trunk:playerTrunk,sides:playerSidePanels};
 
@@ -334,14 +334,14 @@ function spawnTraffic(z,lane){
   :{scale:[1,1,1],roof:[1.34,.5,1.42],roofY:1.45,underglow:false};
  const g=new THREE.Group();g.userData.vehicleType=type;
  const c=new THREE.MeshPhysicalMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038,0x6e7c89,0xb8a17b][Math.floor(Math.random()*6)],metalness:.76,roughness:.23,clearcoat:.95,clearcoatRoughness:.075,envMapIntensity:1.65});
- const b=new THREE.Mesh(trafficBodyGeometryTemplate.clone(),c);b.position.y=.37;b.castShadow=true;b.receiveShadow=true;g.add(b);
- const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,1.12,10,3,8),c);hood.position.set(0,.96,-1.22);g.add(hood);
- const deck=new THREE.Mesh(new THREE.BoxGeometry(1.72,.14,.86,10,2,6),c);deck.position.set(0,.94,1.36);g.add(deck);
+ const b=new THREE.Mesh(trafficBodyGeometryTemplate.clone(),c);b.position.y=.37;b.castShadow=true;b.receiveShadow=true;b.userData.paintSurface=true;g.add(b);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,1.12,10,3,8),c);hood.position.set(0,.96,-1.22);hood.userData.paintSurface=true;g.add(hood);
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(1.72,.14,.86,10,2,6),c);deck.position.set(0,.94,1.36);deck.userData.paintSurface=true;g.add(deck);
  const skirtMat=new THREE.MeshStandardMaterial({color:0x10141d,metalness:.48,roughness:.38});
  const sidePanels=[];
  for(const side of [-1,1]){
   const skirt=new THREE.Mesh(new THREE.BoxGeometry(.12,.2,2.65),skirtMat);skirt.position.set(side*.91,.43,0);g.add(skirt);
-  const door=new THREE.Mesh(new THREE.BoxGeometry(.075,.4,1.72,2,5,12),c);door.position.set(side*.91,.78,.15);g.add(door);sidePanels.push(door);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.075,.4,1.72,2,5,12),c);door.position.set(side*.91,.78,.15);door.userData.paintSurface=true;g.add(door);sidePanels.push(door);
   const mirror=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,.24),skirtMat);mirror.position.set(side*.83,1.05,-.48);g.add(mirror);
  }
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.78,.18,.045),new THREE.MeshStandardMaterial({color:0x080b10,metalness:.35,roughness:.5}));grille.position.set(0,.55,-1.89);g.add(grille);
@@ -747,6 +747,8 @@ function addCollisionScuff(vehicle,worldPoint,force){
  const local=vehicle.worldToLocal(worldPoint.clone());
  vehicle.userData.abrasionLevel=THREE.MathUtils.clamp((vehicle.userData.abrasionLevel||0)+force*.012,0,1);
  vehicle.userData.collisionCount=(vehicle.userData.collisionCount||0)+1;
+ const abrasion=vehicle.userData.abrasionLevel;
+ vehicle.traverse(o=>{if(!o.userData.paintSurface||!o.material?.color)return;const mat=o.material;if(!mat.userData.tnrBaseRoughness){mat.userData.tnrBaseRoughness=mat.roughness;mat.userData.tnrBaseClearcoat=mat.clearcoat??0;mat.userData.tnrBaseColor=mat.color.clone()}mat.roughness=THREE.MathUtils.clamp(mat.userData.tnrBaseRoughness+abrasion*.22,.08,.82);if('clearcoat'in mat)mat.clearcoat=THREE.MathUtils.clamp(mat.userData.tnrBaseClearcoat-abrasion*.42,.12,1);mat.color.copy(mat.userData.tnrBaseColor).lerp(new THREE.Color(0x777777),abrasion*.1)});
  const count=Math.min(12,Math.max(3,Math.floor(force*1.8)));
  for(let i=0;i<count;i++){
   const length=.12+Math.random()*(.24+Math.min(.42,force*.035)),width=.009+Math.random()*.025;
