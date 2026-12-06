@@ -82,11 +82,21 @@ try {
     throw new Error('Neon atmosphere, fireworks, flags or 18-wheel gravel truck failed to initialize: ' + JSON.stringify(diagnostics.streetEffects));
   }
   console.log('Neon bars, fireworks, wind flags, water and gravel truck systems initialized');
+  if (!diagnostics.koiPonds || diagnostics.koiPonds.ponds !== 8 || diagnostics.koiPonds.fish < 12 || diagnostics.koiPonds.expresswayPonds !== 4) {
+    throw new Error('Koi pond decoration or animated fish failed to initialize: ' + JSON.stringify(diagnostics.koiPonds));
+  }
+  if (diagnostics.traffic !== 18 || !diagnostics.trafficTypes?.sedan || !diagnostics.trafficTypes?.suv || !diagnostics.trafficTypes?.['drift-coupe'] || !diagnostics.underglowTraffic) {
+    throw new Error('Original sedan/SUV/drift traffic fleet failed to initialize: ' + JSON.stringify(diagnostics.trafficTypes));
+  }
+  if (!diagnostics.damageSystem || diagnostics.damageSystem.playerGlassPanels !== 2 || diagnostics.damageSystem.trafficGlassPanels !== 36 || diagnostics.damageSystem.trafficDamagePanels < 72 || diagnostics.damageSystem.playerBodyVertices < 100) {
+    throw new Error('Vehicle dent, glass or panel damage systems failed to initialize: ' + JSON.stringify(diagnostics.damageSystem));
+  }
+  console.log('Koi ponds, expanded traffic fleet, vehicle glass and panel damage systems initialized');
 
-  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 6 || diagnostics.openWorld.cityChunks !== 6) {
+  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 9 || diagnostics.openWorld.cityChunks !== 9) {
     throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
   }
-  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 49 || diagnostics.streetGrid?.instancedBuildingCount < 60) {
+  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 81 || diagnostics.streetGrid?.instancedBuildingCount < 240 || diagnostics.streetGrid?.mapWidth !== 800 || diagnostics.streetGrid?.pedestrianCount < 24) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
   if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
