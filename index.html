@@ -157,9 +157,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  </form>
 </div>
 <script>
+/* Driver registration runs outside the 3D module. Never reload after loading: the game is already running behind this screen. */
 (()=>{
  const form=document.getElementById("profileForm");
  if(!form)return;
+ let existing=null;
+ try{existing=JSON.parse(localStorage.getItem("tnr-driver-profile")||"null")}catch{}
+ if(existing&&existing.username){document.getElementById("profileScreen").style.display="none";}
  form.addEventListener("submit",event=>{
   event.preventDefault();
   const name=document.getElementById("driverName").value.trim();
@@ -169,6 +173,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   if(!Number.isInteger(age)||age<13||age>99){error.textContent="Enter an age between 13 and 99.";return;}
   const profile={username:name,age,skin:document.getElementById("skinTone").value,hair:document.getElementById("hairColor").value,outfit:document.getElementById("outfitColor").value,style:document.getElementById("hairStyle").value};
   try{localStorage.setItem("tnr-driver-profile",JSON.stringify(profile));}catch(e){error.textContent="Browser storage is blocked. Allow site storage and try again.";return;}
+  window.dispatchEvent(new CustomEvent("tnr-profile-created",{detail:profile}));
   document.getElementById("profileScreen").style.display="none";
   const screen=document.getElementById("loadingScreen");screen.style.display="grid";
   const tips=["TIP: Brake before a wet corner to keep grip.","TIP: Hold E beside a parked car to remove a wheel.","TIP: Taxi fares and races earn coins.","TIP: Choose a graphics preset for your device.","TIP: Avoid pedestrians and roadside objects."];
@@ -178,7 +183,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
    document.getElementById("loadPercent").textContent=progress;
    document.getElementById("loadingFill").style.width=progress+"%";
    document.getElementById("loadingTip").textContent=tips[Math.min(tips.length-1,Math.floor(progress/21))];
-   if(progress>=100){clearInterval(timer);setTimeout(()=>location.reload(),350);}
+   if(progress>=100){clearInterval(timer);setTimeout(()=>{screen.style.display="none";},450);}
   },90);
  });
 })();
@@ -720,6 +725,7 @@ document.querySelector('#bank').textContent=wallet.toLocaleString();
 
 /* Custom driver avatar: the player remains in the car except during a tyre theft action. */
 let driverProfile={username:'',age:0,skin:'#c98b63',hair:'#201a27',outfit:'#7a36c8',style:'short'};
+window.addEventListener('tnr-profile-created',event=>{driverProfile=event.detail;document.querySelector('#profileBadge').textContent='DRIVER // '+driverProfile.username.toUpperCase();});
 let avatarTimer=0;
 const driverAvatar=new THREE.Group();scene.add(driverAvatar);driverAvatar.visible=false;
 function buildDriverAvatar(){
@@ -814,7 +820,7 @@ function updateWorldPhysics(dt,travel){
 }
 // Registration is handled by the standalone script above, independent of the 3D module.
 const savedProfile=(()=>{try{return JSON.parse(localStorage.getItem('tnr-driver-profile')||'null')}catch{return null}})();
-if(savedProfile&&savedProfile.username){driverProfile=savedProfile;document.querySelector('#profileScreen').style.display='none';document.querySelector('#profileBadge').textContent='DRIVER // '+savedProfile.username.toUpperCase();document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style}
+if(savedProfile&&savedProfile.username){driverProfile=savedProfile;document.querySelector('#profileScreen').style.display='none';document.querySelector('#loadingScreen').style.display='none';document.querySelector('#profileBadge').textContent='DRIVER // '+savedProfile.username.toUpperCase();document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style}
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
