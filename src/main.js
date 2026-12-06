@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createOpenWorld } from './open-world.js';
+import { createFreeRoamNetwork } from './free-roam-network.js';
 // Keep the taxi side-job control available to both module and legacy UI code.
 const taxi = document.getElementById('taxi');
 if (taxi) window.taxi = taxi;
@@ -63,15 +64,18 @@ const qualityPresets={
  'VERY HIGH':{pixel:1.65,shadow:2048,fog:.007,rain:true,lights:1.12},
  ULTIMATE:{pixel:2,shadow:3072,fog:.0078,rain:true,lights:1.25}
 };
-let qualityLevel=(new URLSearchParams(location.search).get('quality')||'MEDIUM').toUpperCase();
-if(!qualityPresets[qualityLevel])qualityLevel='MEDIUM';
+const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+let qualityLevel=(new URLSearchParams(location.search).get('quality')||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
+if(!qualityPresets[qualityLevel])qualityLevel=isMobileDevice?'LOW':'MEDIUM';
+let adaptivePixelRatio=Math.min(devicePixelRatio,isMobileDevice?1.2:1.5);
+let frameSampleTime=0,frameSampleCount=0,smoothedFrameMs=16.7,adaptiveScaleTimer=0;
 function applyQuality(level){
  qualityLevel=qualityPresets[level]?level:'HIGH';
  const q=qualityPresets[qualityLevel];
- renderer.setPixelRatio(Math.min(devicePixelRatio,q.pixel));
- renderer.setSize(innerWidth,innerHeight);
- renderer.shadowMap.enabled=qualityLevel!=='LOW';
- moon.shadow.mapSize.set(q.shadow,q.shadow);
+ adaptivePixelRatio=Math.min(devicePixelRatio,q.pixel,isMobileDevice?1.2:1.75);
+ renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled=!isMobileDevice&&qualityLevel!=='LOW';moon.castShadow=!isMobileDevice&&qualityLevel!=='LOW';
+ moon.shadow.mapSize.set(isMobileDevice?512:Math.min(q.shadow,2048),isMobileDevice?512:Math.min(q.shadow,2048));
  scene.fog.density=q.fog*(.82+wetness*.18);
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
@@ -84,9 +88,8 @@ const roadMat=new THREE.MeshPhysicalMaterial({color:0x292f3a,map:asphaltMap,bump
 // Broad, unmistakable asphalt ribbon centred on the playable start area.
 const road=new THREE.Mesh(new THREE.PlaneGeometry(22,900),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,0,-390);road.receiveShadow=true;scene.add(road);
 const roadShoulderMat=new THREE.MeshStandardMaterial({color:0x343b48,roughness:.86});
-for(const sx of [-11.25,11.25]){
- const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,900),roadShoulderMat);shoulder.position.set(sx,-.035,-390);scene.add(shoulder);
-}
+const roadShoulders=[];
+for(const sx of [-11.25,11.25]){const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,900),roadShoulderMat);shoulder.position.set(sx,-.035,-390);scene.add(shoulder);roadShoulders.push(shoulder);}
 
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,1100),new THREE.MeshStandardMaterial({color:0x080e18,roughness:.95}));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,-390);scene.add(ground);
 // Four clearly marked night-racing lanes with reflective dashed dividers.
@@ -165,9 +168,10 @@ function updateSakuraWorld(dt,travel){
 }
 
 const shoulderMat=new THREE.MeshBasicMaterial({color:0xe52b50});
+const expresswayEdges=[];
 for(const x of [-8.65,8.65]){
- const edge=new THREE.Mesh(new THREE.BoxGeometry(.19,.045,1250),shoulderMat);edge.position.set(x,.045,-565);scene.add(edge);
- const curb=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,1250),new THREE.MeshStandardMaterial({color:0x242a35,roughness:.82}));curb.position.set(x+(x<0?-.36:.36),-.015,-565);scene.add(curb);
+ const edge=new THREE.Mesh(new THREE.BoxGeometry(.19,.045,1250),shoulderMat);edge.position.set(x,.045,-565);scene.add(edge);expresswayEdges.push(edge);
+ const curb=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,1250),new THREE.MeshStandardMaterial({color:0x242a35,roughness:.82}));curb.position.set(x+(x<0?-.36:.36),-.015,-565);scene.add(curb);expresswayEdges.push(curb);
 }
 // Neon-lit procedural city blocks: deliberately lightweight for mobile GPUs.
 const buildings=[],neonMats=[0xff397d,0x24c9ff,0xa46cff,0xffb84d].map(c=>new THREE.MeshBasicMaterial({color:c}));
@@ -190,6 +194,19 @@ for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
 
 // Six connected Tokyo districts add a navigable city grid beyond the expressway corridor.
 const openWorld=createOpenWorld(THREE,scene);
+const freeRoamNetwork=createFreeRoamNetwork(THREE,scene);
+let freeRoam=true;
+function setFreeRoamMode(enabled,notify=true){
+ freeRoam=!!enabled;freeRoamNetwork.root.visible=freeRoam;const showExpressway=!freeRoam;
+ road.visible=showExpressway;ground.visible=showExpressway;parkGroup.visible=showExpressway;
+ roadShoulders.forEach(o=>o.visible=showExpressway);dashes.forEach(o=>o.visible=showExpressway);centerStripe.visible=showExpressway;expresswayEdges.forEach(o=>o.visible=showExpressway);
+ buildings.forEach(o=>o.group.visible=showExpressway);lamps.forEach(o=>o.visible=showExpressway);openWorld.chunks.forEach(o=>o.root.visible=showExpressway);
+ traffic.forEach(o=>o.group.visible=showExpressway);sakuraPetals.forEach(o=>o.mesh.visible=showExpressway);
+ document.querySelector('#driveMode').textContent=freeRoam?'EXPRESSWAY MODE [M]':'FREE ROAM MODE [M]';
+ document.querySelector('#status').textContent=freeRoam?'TOKYO STREET GRID · FREE ROAM':'NIGHT DRIVE · EXPRESSWAY';
+ document.querySelector('#districtName').textContent=freeRoam?'TOKYO · CONNECTED STREET GRID':'SHINJUKU · NEON CORE';
+ if(notify)toast(freeRoam?'FREE ROAM ENABLED · 49 CONNECTED INTERSECTIONS':'EXPRESSWAY MODE ENABLED');
+}
 // Roadside lamps with emissive heads.
 const lamps=[];
 const lampPoolMat=new THREE.MeshBasicMaterial({color:0x4baeff,transparent:true,opacity:.075,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
@@ -458,7 +475,8 @@ function tickStreetHustle(dt,travel){
 }
 
 const keys={};const touch={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR')toggleRain();if(e.code==='KeyF')toggleFullscreen();if(e.code==='KeyZ'){turnSignal=turnSignal==='left'?'off':'left';hazardLights=false}if(e.code==='KeyX'){turnSignal=turnSignal==='right'?'off':'right';hazardLights=false}if(e.code==='KeyV'){hazardLights=!hazardLights;turnSignal='off'}});
+document.querySelector('#driveMode').addEventListener('click',()=>setFreeRoamMode(!freeRoam));
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyM'&&!e.repeat)setFreeRoamMode(!freeRoam);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR')toggleRain();if(e.code==='KeyF')toggleFullscreen();if(e.code==='KeyZ'){turnSignal=turnSignal==='left'?'off':'left';hazardLights=false}if(e.code==='KeyX'){turnSignal=turnSignal==='right'?'off':'right';hazardLights=false}if(e.code==='KeyV'){hazardLights=!hazardLights;turnSignal='off'}});
 addEventListener('keyup',e=>keys[e.code]=false);
 const nitroTouch=document.querySelector('#nitroTouch');nitroTouch.addEventListener('pointerdown',e=>{e.preventDefault();touch.nitro=true;nitroTouch.classList.add('active')});['pointerup','pointercancel','pointerleave'].forEach(ev=>nitroTouch.addEventListener(ev,e=>{e.preventDefault();touch.nitro=false;nitroTouch.classList.remove('active')}));
 document.querySelectorAll('[data-control]').forEach(btn=>{
