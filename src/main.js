@@ -287,7 +287,7 @@ for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*
 car.position.set(0,0,4);
 
 // Separate original dirtbike and motocross rider, with its own wheelie and cockpit systems.
-const dirtbike=createDirtbike(scene,skyEnvironment);
+const dirtbike=createDirtbike(scene,skyEnvironment,renderer,()=>devicePerformance.getProfile());
 let dirtbikeMode=false,bikeFirstPerson=false,dirtbikeRaceActive=false,dirtbikeRaceDistance=0,dirtbikeRaceTimer=0,bikeDashTimer=0;
 function setDirtbikeMode(enabled,notify=true){
  if(dirtbikeRaceActive&&!enabled){toast('FINISH THE DIRTBIKE RACE FIRST');return}
