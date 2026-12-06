@@ -133,6 +133,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .garage-footer{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
 #garageStatus{font-size:11px;color:#d4b5ff;min-height:18px;margin-top:10px}
 @media(max-width:700px){#garageBtn{left:14px;top:220px;padding:7px 9px;font-size:8px}.garage-grid{grid-template-columns:1fr}.garage-card{padding:17px}}
+
+/* Sakura park + compact navigation map */
+#miniMap{position:absolute;right:22px;top:18px;width:158px;height:158px;border:1px solid #f4a9ca88;border-radius:13px;background:#07101ddd;box-shadow:0 8px 28px #0009;pointer-events:none}
+#miniMap canvas{width:100%;height:100%;border-radius:12px}
+#miniMapLabel{position:absolute;left:9px;top:7px;font-size:8px;letter-spacing:.2em;color:#ffd1e5;text-shadow:0 1px 4px #000}
+@media(max-width:700px){#miniMap{right:12px;top:92px;width:112px;height:112px}#qualityBox{top:215px!important}}
+
 </style>
 </head>
 <body>
@@ -209,6 +216,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="hud">
  <div class="brand">TOKYO NIGHT RUN<small>SHINJUKU EXPRESS // PRE-ALPHA</small></div>
  <div id="status">NIGHT DRIVE · WET ASPHALT · FREE RUN</div>
+ <div id="miniMap"><canvas id="miniMapCanvas" width="316" height="316"></canvas><div id="miniMapLabel">AREA MAP · SAKURA PARK</div></div>
  <div id="profileBadge"></div>
  <label id="qualityBox">GRAPHICS QUALITY<select id="qualitySelect"><option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>VERY HIGH</option><option>ULTIMATE</option></select></label>
  <button class="ui-btn" id="texturePackBtn">SUPER ULTRA RESOLUTION · 5.2GB</button>
@@ -344,6 +352,73 @@ for(const laneX of [-3.65,3.65]){
  for(let i=0;i<88;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.14,.035,6.8),lineMat);m.position.set(laneX,.035,12-i*10);scene.add(m);dashes.push(m)}
 }
 const centerStripe=new THREE.Mesh(new THREE.BoxGeometry(.09,.03,900),new THREE.MeshBasicMaterial({color:0x6d7788}));centerStripe.position.set(0,.03,-390);scene.add(centerStripe);
+
+/* Riverside Sakura Park: a continuous green space beside the expressway. */
+const parkGroup=new THREE.Group();scene.add(parkGroup);
+const parkGrass=new THREE.Mesh(new THREE.PlaneGeometry(55,390),new THREE.MeshStandardMaterial({color:0x183c32,roughness:1}));
+parkGrass.rotation.x=-Math.PI/2;parkGrass.position.set(41,-.105,-170);parkGrass.receiveShadow=true;parkGroup.add(parkGrass);
+const parkPath=new THREE.Mesh(new THREE.PlaneGeometry(3.8,370),new THREE.MeshStandardMaterial({color:0x77716b,roughness:.96}));
+parkPath.rotation.x=-Math.PI/2;parkPath.position.set(23.5,-.075,-170);parkGroup.add(parkPath);
+const parkEdgeMat=new THREE.MeshStandardMaterial({color:0x8a8790,roughness:.8});
+for(const x of [19.8,27.2]){const curb=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,380),parkEdgeMat);curb.position.set(x,-.02,-170);parkGroup.add(curb)}
+const sakuraTrees=[];
+const sakuraPetalMat=new THREE.MeshStandardMaterial({color:0xff9fc9,roughness:.72,side:THREE.DoubleSide});
+const petalGroundMat=new THREE.MeshStandardMaterial({color:0xf5a5c5,roughness:.95,side:THREE.DoubleSide});
+function makeSakuraTree(x,z,scale=1){
+ const root=new THREE.Group();root.position.set(x,0,z);root.scale.setScalar(scale);
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x49332c,roughness:1});
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,4.1,8),trunkMat);trunk.position.y=2.05;root.add(trunk);
+ for(let b=0;b<4;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.055,.11,1.8,6),trunkMat);branch.position.set(Math.cos(b*1.57)*.45,3.15,Math.sin(b*1.57)*.45);branch.rotation.z=(b%2?-.55:.55);branch.rotation.x=Math.sin(b*1.57)*.5;root.add(branch)}
+ const blossoms=[];
+ for(let k=0;k<9;k++){const a=k*2.399,r=.65+(k%3)*.34;const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.88+(k%3)*.12,1),new THREE.MeshStandardMaterial({color:[0xf49ac1,0xffb8d4,0xe982b1][k%3],roughness:.9}));crown.position.set(Math.cos(a)*r,4.15+(k%4)*.34,Math.sin(a)*r);crown.scale.set(1.05,.82,1);crown.castShadow=true;root.add(crown);blossoms.push(crown)}
+ parkGroup.add(root);sakuraTrees.push({root,blossoms,phase:Math.random()*6.28,baseX:x,baseZ:z});
+}
+for(let row=0;row<5;row++)for(let col=0;col<3;col++)makeSakuraTree(31+col*13,-24-row*70+(col%2)*18,.82+Math.random()*.32);
+const parkBenches=[];
+for(let i=0;i<7;i++){const z=-42-i*48;const bench=new THREE.Group();const wood=new THREE.MeshStandardMaterial({color:0x77503f,roughness:.9});const seat=new THREE.Mesh(new THREE.BoxGeometry(2,.14,.55),wood);seat.position.y=.65;bench.add(seat);const back=new THREE.Mesh(new THREE.BoxGeometry(2,.65,.12),wood);back.position.set(0,1,.22);bench.add(back);bench.position.set(22,z,0);parkGroup.add(bench);parkBenches.push(bench)}
+// Ground petals are individual lightweight meshes; wind and the player's wake lift them into the air.
+const sakuraPetals=[];
+for(let i=0;i<230;i++){
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(.16+Math.random()*.12,.09+Math.random()*.08),petalGroundMat);
+ m.rotation.x=-Math.PI/2;m.rotation.z=Math.random()*6.28;
+ const inPark=i<145; m.position.set(inPark?20+Math.random()*45:-9+Math.random()*18,.012,-Math.random()*380);
+ scene.add(m);sakuraPetals.push({mesh:m,air:false,vx:0,vy:0,vz:0,spin:(Math.random()-.5)*5,phase:Math.random()*6.28});
+}
+const miniMapCanvas=document.querySelector('#miniMapCanvas'),miniMapCtx=miniMapCanvas.getContext('2d');
+function drawMiniMap(){
+ const c=miniMapCtx,w=316,h=316;c.clearRect(0,0,w,h);c.fillStyle='#09121b';c.fillRect(0,0,w,h);
+ // local window: 160 m across and 430 m ahead of the player
+ const X=x=>w/2+(x/160)*w, Y=z=>22+((z+420)/450)*(h-36);
+ c.fillStyle='#173b31';c.fillRect(X(17),Y(-420),X(72)-X(17),Y(25)-Y(-420));
+ c.fillStyle='#77736f';c.fillRect(X(22),Y(-420),Math.max(3,X(25)-X(22)),Y(25)-Y(-420));
+ c.fillStyle='#313c4b';c.fillRect(X(-11),Y(-420),X(11)-X(-11),Y(25)-Y(-420));
+ c.strokeStyle='#e5e9ee';c.setLineDash([8,9]);c.beginPath();c.moveTo(X(0),Y(-420));c.lineTo(X(0),Y(25));c.stroke();c.setLineDash([]);
+ c.fillStyle='#f39bc2';for(const t of sakuraTrees){const y=Y(t.root.position.z-car.position.z);if(y>0&&y<h){c.beginPath();c.arc(X(t.root.position.x),y,3.5,0,Math.PI*2);c.fill()}}
+ c.fillStyle='#ff526d';c.beginPath();c.arc(X(car.position.x),Y(0),6,0,Math.PI*2);c.fill();
+ c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(X(car.position.x),Y(0)-10);c.lineTo(X(car.position.x)-5,Y(0)+2);c.lineTo(X(car.position.x)+5,Y(0)+2);c.closePath();c.stroke();
+ c.fillStyle='#ffbf67';for(const t of traffic){const dx=t.group.position.x,dy=t.group.position.z-car.position.z;if(Math.abs(dx)<80&&dy<25&&dy>-420){c.beginPath();c.arc(X(dx),Y(dy),3,0,Math.PI*2);c.fill()}}
+ c.fillStyle='#ffd4e7';c.font='bold 10px sans-serif';c.fillText('SAKURA PARK',X(32),Y(-390));
+}
+function updateSakuraWorld(dt,travel){
+ for(const t of sakuraTrees){t.root.position.z+=travel;t.root.rotation.z=Math.sin(weatherClock*1.15+t.phase)*(.025+windStrength*.075);t.root.rotation.x=Math.cos(weatherClock*.82+t.phase)*(.018+windStrength*.045);for(let j=0;j<t.blossoms.length;j++)t.blossoms[j].rotation.y=Math.sin(weatherClock*1.4+t.phase+j)*.12}
+ for(const b of parkBenches)b.position.z+=travel;
+ for(const p of sakuraPetals){
+  const m=p.mesh;
+  if(!p.air){m.position.z+=travel;
+   const dx=m.position.x-car.position.x,dz=m.position.z-car.position.z;
+   const wake=Math.abs(dx)<5.4&&Math.abs(dz)<(2.8+speed*.055)&&speed>3;
+   const breeze=Math.random()<dt*(.035+windStrength*.12);
+   if(wake||breeze){p.air=true;p.vx=windStrength*(.7+Math.random()*1.5)+(wake?car.rotation.y*2:0);p.vy=.8+Math.random()*2.5+(wake?speed*.045:0);p.vz=-speed*.06+(Math.random()-.5)*1.4;m.position.y=.08+Math.random()*.18}
+  }else{
+   p.vx+=windStrength*.8*dt;p.vy-=2.6*dt;p.vz+=(-speed*.025)*dt;
+   m.position.x+=p.vx*dt;m.position.y+=p.vy*dt;m.position.z+=p.vz*dt+travel;
+   m.rotation.x+=dt*(3+p.spin);m.rotation.z+=dt*(p.spin+windStrength*2);
+   if(m.position.y<.025||m.position.z>18||Math.abs(m.position.x)>85){p.air=false;p.vx=0;p.vy=0;p.vz=0;m.position.set((m.position.x>17?20+Math.random()*45:-9+Math.random()*18),.012,-250-Math.random()*220);m.rotation.set(-Math.PI/2,0,Math.random()*6.28)}
+  }
+  if(!p.air&&m.position.z>16)m.position.z-=390;
+ }
+}
+
 const shoulderMat=new THREE.MeshBasicMaterial({color:0xe52b50});
 for(const x of [-8.65,8.65]){
  const edge=new THREE.Mesh(new THREE.BoxGeometry(.19,.045,1250),shoulderMat);edge.position.set(x,.045,-565);scene.add(edge);
@@ -860,9 +935,16 @@ function animate(){
  nitroActive=(down('ShiftLeft')||down('ShiftRight')||touch.nitro)&&nitro>0&&gas;
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
  const max=((rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
- if(gas)speed+=(nitroActive?43:24)*dt;else speed-=3.5*dt;
- if(brake)speed-=39*dt;
- if(hand)speed-=18*dt;
+ // Longitudinal road model: engine force, rolling resistance and aerodynamic drag.
+ const dryGrip=1-wetness*.43;
+ const tireCondition=THREE.MathUtils.clamp(1-tireWear*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
+ const surfaceGrip=THREE.MathUtils.clamp(dryGrip*tireCondition,.38,1);
+ const aeroDrag=.0028*speed*speed;
+ const rollingResistance=speed>0?.72:0;
+ if(gas)speed+=((nitroActive?31:17)*surfaceGrip-aeroDrag-rollingResistance)*dt;
+ else speed-=Math.min(speed,(.65+aeroDrag+rollingResistance)*dt);
+ if(brake)speed-=((rainOn?17:23)*surfaceGrip+1.2)*dt;
+ if(hand)speed-=((rainOn?7.5:10.5)*surfaceGrip+1)*dt;
  const brakeLampPower=brake?5.5:2.8;for(const lamp of playerTailLights){lamp.material.emissiveIntensity=brakeLampPower;lamp.material.color.set(brake?0xff5268:0xff102e)}
  burnoutActive=hand&&gas&&speed<2.2;
  if(burnoutActive){speed=Math.min(speed,1.8);wheelSpin=Math.min(42,wheelSpin+dt*26)}else{wheelSpin=Math.max(0,wheelSpin-dt*30)}
@@ -870,20 +952,25 @@ function animate(){
  const steerInput=(right?1:0)-(left?1:0);
  steer=THREE.MathUtils.damp(steer,steerInput,5.8,dt);
 
- const baseGrip=(1-wetness*.29)*(1-tireWear*.0025)*(1-Math.min(.12,Math.max(0,tireHeat-95)*.001));
- const rearGrip=baseGrip*(hand?.24:1);
- const slip=Math.abs(steer)*speed/Math.max(1,66-wetness*8);
- // Simplified rear-axle breakaway: handbrake sharply lowers rear grip, while throttle and steering build lateral velocity.
- const lateralAcceleration=steer*speed*(hand?.72:.2)*rearGrip;
- driftVelocity+=lateralAcceleration*dt;
- driftVelocity*=Math.pow(hand?.994:.965,dt*60);
- driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.78,speed*.78);
+ const baseGrip=surfaceGrip;
+ const rearGrip=baseGrip*(hand?.34:1);
+ const slip=Math.abs(steer)*speed/Math.max(1,66-wetness*13);
+ // Bicycle-model steering with a friction-circle limit; handbrake unloads rear grip.
+ const wheelbase=2.65,steeringAngle=steer*.43;
+ const desiredYaw=speed>0.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
+ const yawLimit=THREE.MathUtils.lerp(1.75,.82,1-baseGrip);
+ yawRate=THREE.MathUtils.damp(yawRate,THREE.MathUtils.clamp(desiredYaw,-yawLimit,yawLimit)*(hand?1.3:1),hand?2.8:5.2,dt);
+ const corneringDemand=Math.abs(desiredYaw*speed);
+ const lateralLimit=9.81*baseGrip*(hand?.58:1);
+ const lateralForce=THREE.MathUtils.clamp(steer*speed*speed*.105,-lateralLimit,lateralLimit);
+ driftVelocity+=lateralForce*dt*(hand?1.15:.42);
+ driftVelocity*=Math.pow(hand?.997:.91,dt*60);
+ driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.62,speed*.62);
  lateral+=driftVelocity*dt;
- lateral=THREE.MathUtils.clamp(lateral,-7.2,7.2);
- const yawTarget=steer*(.24+speed*.028)*(hand?2.15:1)*baseGrip;
- yawRate=THREE.MathUtils.damp(yawRate,yawTarget,hand?2.2:4.8,dt);
- car.position.x=THREE.MathUtils.damp(car.position.x,lateral,hand?3.8:6.5,dt);
- car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steer*.11+driftVelocity*.018,hand?2.6:5.5,dt);
+ lateral=THREE.MathUtils.clamp(lateral,-8.4,8.4);
+ const yawSlip=THREE.MathUtils.clamp(driftVelocity/Math.max(5,speed),-.32,.32);
+ car.position.x=THREE.MathUtils.damp(car.position.x,lateral,hand?2.8:4.6,dt);
+ car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-yawSlip+ yawRate*.12,hand?2.3:4.2,dt);
  car.rotation.y+=yawRate*dt;
  car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.075-driftVelocity*.012,4.5,dt);
  driftAngle=Math.abs(Math.atan2(driftVelocity,Math.max(1,speed))*180/Math.PI);
@@ -893,6 +980,7 @@ function animate(){
  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
+ updateSakuraWorld(dt,travel);drawMiniMap();
  
  for(const t of traffic){
   t.group.position.z+=travel*.88;
@@ -916,7 +1004,7 @@ function animate(){
  }
   t.hitCooldown=Math.max(0,t.hitCooldown-dt);
  }
- weatherClock+=dt;windStrength=THREE.MathUtils.damp(windStrength,rainOn?.55:.18,.22,dt);wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.92,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.08,wetness);roadMat.envMapIntensity=1+wetness*1.35;scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
+ weatherClock+=dt;windStrength=THREE.MathUtils.damp(windStrength,rainOn?.62:.28,.22,dt);wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.92,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.08,wetness);roadMat.envMapIntensity=1+wetness*1.35;scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
  camera.position.x=THREE.MathUtils.damp(camera.position.x,car.position.x*.55,3,dt);
  camera.position.y=THREE.MathUtils.damp(camera.position.y,5.1+speed*.012,2,dt);
  camera.position.z=THREE.MathUtils.damp(camera.position.z,10.8,3,dt);
