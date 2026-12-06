@@ -233,12 +233,21 @@ function spawnTraffic(z,lane){
 // Put visible traffic close enough to the starting camera to be unmistakable.
 for(let i=0;i<12;i++)spawnTraffic(-24-i*34,[-7.2,-2.4,2.4,7.2][i%4]);
 const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.BufferGeometry();const rainCount=850;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*38;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=-Math.random()*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bcfff,size:.075,transparent:true,opacity:.58}));rainGroup.add(rain);
+// Three distinct procedural snowflake stamps keep flakes visually varied rather than identical dots.
+function makeSnowflakeTexture(style){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.translate(32,32);x.strokeStyle='rgba(255,255,255,.96)';x.lineWidth=style===1?2.1:1.6;x.lineCap='round';for(let a=0;a<6;a++){x.save();x.rotate(a*Math.PI/3);x.beginPath();x.moveTo(0,2);x.lineTo(0,-27);x.stroke();if(style!==2){for(const y of [-10,-17,-23]){x.beginPath();x.moveTo(0,y);x.lineTo(style===0?-5:-4,y-5);x.moveTo(0,y);x.lineTo(style===0?5:4,y-5);x.stroke()}}else{x.beginPath();x.arc(0,-19,4,0,Math.PI*2);x.stroke()}x.restore()}if(style===1){x.fillStyle='#fff';x.beginPath();x.arc(0,0,3,0,Math.PI*2);x.fill()}return new THREE.CanvasTexture(c)}
+const snowFlakes=[];
+for(let style=0;style<3;style++){const geo=new THREE.BufferGeometry(),count=style===0?520:style===1?360:220,pos=new Float32Array(count*3),sizes=new Float32Array(count);for(let i=0;i<count;i++){pos[i*3]=(Math.random()-.5)*42;pos[i*3+1]=Math.random()*24;pos[i*3+2]=-Math.random()*110;sizes[i]=style===0?.12+Math.random()*.09:style===1?.19+Math.random()*.12:.28+Math.random()*.2}geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('size',new THREE.BufferAttribute(sizes,1));const mat=new THREE.PointsMaterial({color:0xf4f8ff,size:style===0?1.6:style===1?2.1:2.8,map:makeSnowflakeTexture(style),transparent:true,opacity:style===2?.92:.8,depthWrite:false,alphaTest:.05,sizeAttenuation:true});const points=new THREE.Points(geo,mat);points.visible=false;scene.add(points);snowFlakes.push({points,geo,count,style})}
+const snowRoad=new THREE.Mesh(new THREE.PlaneGeometry(21.8,900),new THREE.MeshStandardMaterial({color:0xd9e3ef,roughness:.98,transparent:true,opacity:.38,depthWrite:false}));snowRoad.rotation.x=-Math.PI/2;snowRoad.position.set(0,.012,-390);snowRoad.visible=false;scene.add(snowRoad);
+const snowPark=new THREE.Mesh(new THREE.PlaneGeometry(54,390),new THREE.MeshStandardMaterial({color:0xe8eff8,roughness:1,transparent:true,opacity:.86,depthWrite:false}));snowPark.rotation.x=-Math.PI/2;snowPark.position.set(41,-.061,-170);snowPark.visible=false;scene.add(snowPark);
+let snowOn=false,snowAccumulation=0,snowTrackClock=0;
 let rainOn=true,speed=0,steer=0,lateral=0,wetness=.72,crashed=0,score=0,weatherClock=0,windStrength=.35;
 let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0,vehicleSpeedMultiplier=1;
 let driftVelocity=0,yawRate=0,driftAngle=0,hype=0,meetMode='',meetTimer=0,meetScore=0,meetCombo=0,meetBestCombo=0;
 let burnoutActive=false,burnoutClock=0,wheelSpin=0;
 const burnoutSmoke=[];
 const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
+const snowTracks=[],snowTrackMaterial=new THREE.MeshBasicMaterial({color:0x77899e,transparent:true,opacity:.48,depthWrite:false});
+const snowballs=[];let pendingTheft=null;
 let wallet=(()=>{try{return Number(localStorage.getItem('tnr-wallet')||0)}catch{return 0}})(), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
 const toastEl=document.querySelector('#toast');
 function toast(message){toastEl.textContent=message;toastEl.style.opacity=1;toastTimer=2.4}
@@ -378,7 +387,21 @@ const policeLamp=new THREE.PointLight(0x367dff,18,24);policeLamp.position.set(0,
 function triggerPolice(){if(policeState!=='idle')return;policeState='pursuit';policeTimer=0;stoppedTimer=0;policeCar.visible=true;policeCar.position.set(car.position.x,0,car.position.z+24);setActivity('Police alert · evade or pull over');toast('POLICE ALERT · PURSUIT STARTED')}
 function pullOver(){if(arrested)return;arrested=true;policeState='idle';policeCar.visible=false;speed=0;wallet=Math.max(0,wallet-1000);document.querySelector('#bank').textContent=wallet.toLocaleString();document.querySelector('#arrest').style.display='grid';document.querySelector('#status').textContent='TRAFFIC STOP · CITATION';setActivity('Stopped · fine paid');arrestTimer=2.8}
 function nearestParked(){let best=null,dist=1e9;for(const p of parkedCars){const d=p.group.position.distanceTo(car.position);if(d<dist){dist=d;best=p}}return dist<12?{car:best,dist}:null}
-function doWheelTheft(){const near=nearestParked();if(!near){toast('NO PARKED CAR IN REACH');return}if(speed>2){toast('STOP THE CAR FIRST');return}const p=near.car;const idx=p.stolen.findIndex(v=>!v);if(idx<0){toast('ALL FOUR WHEELS REMOVED');return}showDriverBesideCar(p);p.stolen[idx]=true;p.wheels[idx].visible=false;p.supports[idx].visible=true;addPoints(100,'WHEEL SECURED');setActivity('Wheel lifted · '+p.stolen.filter(Boolean).length+'/4 removed');if(Math.random()<.38)triggerPolice()}
+function doWheelTheft(){
+ if(theftHold>0){toast('ALREADY WORKING ON THAT WHEEL');return}
+ const near=nearestParked();if(!near){toast('NO PARKED CAR IN REACH');return}
+ if(speed>2){toast('STOP THE CAR FIRST');return}
+ const idx=near.car.stolen.findIndex(v=>!v);if(idx<0){toast('ALL FOUR WHEELS REMOVED');return}
+ pendingTheft={target:near.car,index:idx};theftHold=1.65;showDriverBesideCar(near.car);
+ toast(snowOn?'REMOVING WHEEL · WATCH FOR SNOWBALLS':'REMOVING WHEEL · HOLD POSITION');
+}
+function finishWheelTheft(){
+ if(!pendingTheft)return;
+ const {target,index}=pendingTheft;pendingTheft=null;theftHold=0;
+ if(target.stolen[index])return;
+ target.stolen[index]=true;target.wheels[index].visible=false;target.supports[index].visible=true;
+ addPoints(100,'WHEEL SECURED');setActivity('Wheel lifted · '+target.stolen.filter(Boolean).length+'/4 removed');if(Math.random()<.38)triggerPolice();
+}
 function startTaxi(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT EVENT FIRST');return}taxiTrip=900;setActivity('Taxi side job · your street car · drive the route');toast('OPTIONAL TAXI SIDE JOB · YOUR OWN CAR · COMPLETE THE FARE FOR 400 COINS')}
 window.startTaxi = startTaxi;
 function startRace(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FIRST');return}raceRun=0.01;setActivity('Street race · reach the finish');toast('RACE STARTED · KEEP IT CLEAN')}
@@ -410,7 +433,16 @@ document.querySelectorAll('[data-control]').forEach(btn=>{
  const up=e=>{e.preventDefault();touch[name]=false;btn.classList.remove('active')};
  btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up);
 });
-function toggleRain(){rainOn=!rainOn;rain.visible=rainOn&&qualityPresets[qualityLevel].rain;document.querySelector('#weather').textContent='RAIN: '+(rainOn?'ON':'OFF');toast(rainOn?'RAIN MOVING IN · ROAD SURFACE WILL GET WET':'RAIN STOPPED · ROAD WILL DRY GRADUALLY')}
+let weatherMode='rain';
+function setWeather(mode){
+ weatherMode=mode;rainOn=mode==='rain';snowOn=mode==='snow';
+ rain.visible=rainOn&&qualityPresets[qualityLevel].rain;
+ snowFlakes.forEach(layer=>layer.points.visible=snowOn);
+ snowRoad.visible=snowOn;snowPark.visible=snowOn;
+ document.querySelector('#weather').textContent=mode==='rain'?'WEATHER: RAIN':mode==='snow'?'WEATHER: SNOW':'WEATHER: CLEAR';
+ toast(mode==='snow'?'SNOWFALL STARTED · SNOW IS COVERING THE ROAD':mode==='rain'?'RAIN MOVING IN · WET ROAD GRIP REDUCED':'PRECIPITATION CLEARED');
+}
+function toggleRain(){setWeather(weatherMode==='rain'?'snow':weatherMode==='snow'?'clear':'rain')}
 function toggleFullscreen(){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}
 document.querySelector('#weather').onclick=toggleRain;document.querySelector('#reset').onclick=()=>{speed=0;lateral=0;steer=0;score=0;crashed=0;car.position.x=0;traffic.forEach((t,i)=>{t.group.position.z=-75-i*57})};
 
@@ -450,6 +482,26 @@ document.querySelector('#textureInstall').addEventListener('click',async()=>{
   localStorage.setItem('tnr-super-ultra-resolution-installed','true');textureStatus.textContent='Installation complete. Restarting Tokyo Night Run…';setTimeout(()=>location.reload(),900);
  }catch(error){textureStatus.textContent=error.message+' No restart was performed and no pack was marked as installed.';button.disabled=false;button.textContent='RETRY INSTALL';}
 });
+function addSnowTrack(x,z){
+ const mark=new THREE.Mesh(new THREE.PlaneGeometry(.22,1.55),snowTrackMaterial.clone());
+ mark.rotation.x=-Math.PI/2;mark.position.set(x,.043,z);mark.material.opacity=.28+Math.random()*.16;scene.add(mark);
+ snowTracks.push({mesh:mark,life:0,maxLife:48});
+ if(snowTracks.length>340){const old=snowTracks.shift();scene.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose()}
+}
+function updateSnowTracks(dt,travel){
+ snowTrackClock-=dt;
+ if(snowOn&&speed>1.5&&snowTrackClock<=0){
+  for(const side of [-1,1])addSnowTrack(car.position.x+side*.76,car.position.z+1.35);
+  snowTrackClock=.12;
+ }
+ for(let i=snowTracks.length-1;i>=0;i--){const t=snowTracks[i];t.life+=dt;t.mesh.position.z+=travel;if(t.life>t.maxLife||!snowOn&&t.life>12){scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();snowTracks.splice(i,1)}else t.mesh.material.opacity=(1-t.life/t.maxLife)*.42}
+}
+function updateSnowParticles(dt,travel){
+ if(!snowOn)return;
+ snowAccumulation=Math.min(1,snowAccumulation+dt*.006);
+ snowRoad.material.opacity=.28+snowAccumulation*.25;snowPark.material.opacity=.68+snowAccumulation*.24;
+ for(const layer of snowFlakes){const a=layer.geo.attributes.position;for(let i=0;i<layer.count;i++){let x=a.array[i*3],y=a.array[i*3+1]-dt*(layer.style===2?2.8:4.1),z=a.array[i*3+2]+travel*.08+dt*(windStrength*2+Math.sin(weatherClock+i*.07)*.18);x+=Math.sin(weatherClock*.8+i*.19)*dt*(.35+layer.style*.3);if(y<0){y=22+Math.random()*4;z=-Math.random()*110;x=(Math.random()-.5)*42}if(z>18)z=-100-Math.random()*20;a.array[i*3]=x;a.array[i*3+1]=y;a.array[i*3+2]=z}a.needsUpdate=true}
+}
 function addSkidMark(x,z,intensity=1){
  const length=.7+Math.min(1.3,intensity*.035);
  const mark=new THREE.Mesh(new THREE.PlaneGeometry(.14,length),skidMaterial.clone());mark.rotation.x=-Math.PI/2;mark.position.set(x,.035,z);mark.material.opacity=.22+Math.min(.34,intensity*.012);scene.add(mark);skidMarks.push({mesh:mark,life:0,maxLife:18});
@@ -538,7 +590,7 @@ function damagePlayerCar(point,force){
 function down(k){return !!keys[k]}
 if(taxi){taxi.addEventListener('click',startTaxi)}else{throw new Error('TOKYO NIGHT RUN: missing TAXI SIDE JOB button (#taxi)')}
 document.querySelector('#race').addEventListener('click',startRace);document.querySelector('#interact').addEventListener('click',doWheelTheft);
-window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')window.startTaxi();if(e.code==='KeyG')startRace();if(e.code==='KeyE')theftHold=0});
+window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')window.startTaxi();if(e.code==='KeyG')startRace();if(e.code==='KeyE')doWheelTheft()});
 document.querySelector('#qualitySelect').addEventListener('change',e=>applyQuality(e.target.value));
 document.querySelector('#bank').textContent=wallet.toLocaleString();
 
@@ -580,13 +632,32 @@ function applyDent(mesh,localPoint,force=1){
 /* Sidewalk pedestrians and destructible roadside fixtures use lightweight impulse/gravity physics. */
 const pedestrians=[],streetProps=[];
 const pedestrianColors=[0x8b6cce,0x347f9b,0xb05a4e,0xc2a66a,0x3c9b70];
+function throwSnowball(from,target,isPlayer=false){
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshStandardMaterial({color:0xf7fbff,roughness:.92}));
+ mesh.position.copy(from);mesh.position.y+=1.35;scene.add(mesh);
+ const aim=target.clone();aim.y=isPlayer?.75:1.2;const dir=aim.sub(mesh.position).normalize();
+ snowballs.push({mesh,velocity:dir.multiplyScalar(isPlayer?13:9),isPlayer,ttl:3.2});
+}
+function updateSnowballs(dt){
+ for(let i=snowballs.length-1;i>=0;i--){
+  const b=snowballs[i];b.ttl-=dt;b.velocity.y-=2.2*dt;b.mesh.position.addScaledVector(b.velocity,dt);b.mesh.rotation.x+=dt*7;b.mesh.rotation.z+=dt*5;
+  let hit=false;
+  if(b.isPlayer&&b.mesh.position.distanceTo(new THREE.Vector3(car.position.x,.75,car.position.z))<1.05){
+   speed*=.32;hit=true;toast('SNOWBALL HIT · YOUR CAR STUMBLES');
+   if(theftHold>0){pendingTheft=null;theftHold=0;toast('SNOWBALL HIT · WHEEL THEFT INTERRUPTED')}
+  }else if(!b.isPlayer){
+   for(const p of pedestrians){if(p.state==='walking'&&b.mesh.position.distanceTo(new THREE.Vector3(p.group.position.x,1.15,p.group.position.z))<.75){p.stun=.65;hit=true;break}}
+  }
+  if(hit||b.ttl<=0||b.mesh.position.y<0){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();snowballs.splice(i,1)}
+ }
+}
 function makePedestrian(x,z,i){
  const g=new THREE.Group();g.position.set(x,0,z);
  const mat=new THREE.MeshStandardMaterial({color:pedestrianColors[i%pedestrianColors.length],roughness:.9});
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.52,4,7),mat);torso.position.y=1.05;g.add(torso);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),new THREE.MeshStandardMaterial({color:0xc99572}));head.position.y=1.52;g.add(head);
  for(const sx of [-.12,.12]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.42,3,6),dark);leg.position.set(sx,.42,0);g.add(leg)}
- scene.add(g);pedestrians.push({group:g,torso,velocity:new THREE.Vector3(0,0,0),state:'walking',cooldown:0,phase:Math.random()*6});
+ scene.add(g);pedestrians.push({group:g,torso,velocity:new THREE.Vector3(0,0,0),state:'walking',cooldown:0,phase:Math.random()*6,snowballCooldown:1+Math.random()*4,stun:0});
 }
 for(let i=0;i<14;i++)makePedestrian(i%2?7.25:-7.25,-45-i*43,i);
 function makeStreetProp(kind,x,z){
@@ -607,6 +678,19 @@ function makeStreetProp(kind,x,z){
 for(let i=0;i<10;i++){const x=i%2?7.65:-7.65;makeStreetProp(i%3===0?'hydrant':'lamp',x,-65-i*62)}
 function updateWorldPhysics(dt,travel){
  for(const p of pedestrians){
+  if(snowOn&&p.state==='walking'){
+   p.snowballCooldown-=dt;
+   if(p.snowballCooldown<=0){
+    const nearPlayer=Math.abs(p.group.position.z-car.position.z)<24&&Math.abs(p.group.position.x-car.position.x)<13;
+    if(nearPlayer&&(theftHold>0||Math.random()<.52))throwSnowball(p.group.position,car.position,true);
+    else{
+     const rivals=pedestrians.filter(q=>q!==p&&q.state==='walking');
+     if(rivals.length){const rival=rivals[Math.floor(Math.random()*rivals.length)];if(p.group.position.distanceTo(rival.group.position)<95)throwSnowball(p.group.position,rival.group.position,false)}
+    }
+    p.snowballCooldown=2.8+Math.random()*4.2;
+   }
+  }
+  if(p.stun>0)p.stun=Math.max(0,p.stun-dt);
   const g=p.group;g.position.z+=travel;
   if(p.state==='walking'){g.position.z+=Math.sin(clock.elapsedTime*.8+p.phase)*dt*.35;g.rotation.z=Math.sin(clock.elapsedTime*5+p.phase)*.035}
   else{
@@ -620,6 +704,7 @@ function updateWorldPhysics(dt,travel){
    speed*=.68;toast('PEDESTRIAN COLLISION · SLOW DOWN');
   }
  }
+ updateSnowballs(dt);
  for(const o of streetProps){
   const g=o.group;
   if(!o.hit)g.position.z+=travel;
@@ -705,7 +790,7 @@ function animate(){
  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
- updateSakuraWorld(dt,travel);drawMiniMap();
+ updateSakuraWorld(dt,travel);updateSnowTracks(dt,travel);updateSnowParticles(dt,travel);if(theftHold>0){theftHold=Math.max(0,theftHold-dt);if(theftHold===0)finishWheelTheft()}drawMiniMap();
  
  for(const t of traffic){
   t.group.position.z+=travel*.88;
@@ -750,4 +835,4 @@ function animate(){
  if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
-rain.visible=true;applyQuality('MEDIUM');animate();
+rain.visible=true;applyQuality('MEDIUM');setWeather('rain');animate();
