@@ -438,7 +438,7 @@ function setWeather(mode){
  weatherMode=mode;rainOn=mode==='rain';snowOn=mode==='snow';
  rain.visible=rainOn&&qualityPresets[qualityLevel].rain;
  snowFlakes.forEach(layer=>layer.points.visible=snowOn);
- snowRoad.visible=snowOn;snowPark.visible=snowOn;
+ snowRoad.visible=snowOn||snowAccumulation>.05;snowPark.visible=snowOn||snowAccumulation>.05;
  document.querySelector('#weather').textContent=mode==='rain'?'WEATHER: RAIN':mode==='snow'?'WEATHER: SNOW':'WEATHER: CLEAR';
  toast(mode==='snow'?'SNOWFALL STARTED · SNOW IS COVERING THE ROAD':mode==='rain'?'RAIN MOVING IN · WET ROAD GRIP REDUCED':'PRECIPITATION CLEARED');
 }
@@ -738,10 +738,10 @@ function animate(){
  const lampPulse=(Math.sin(clock.elapsedTime*7)>0)?1:0;const signalOn=hazardLights||turnSignal!=='off';for(let si=0;si<playerIndicators.length;si++){const active=hazardLights||(turnSignal==='left'&&si%4<2)||(turnSignal==='right'&&si%4>=2);playerIndicators[si].material.emissiveIntensity=active?lampPulse*2.4:0;playerIndicators[si].material.color.set(active&&lampPulse?0xffb347:0x6b421c)}
  nitroActive=(down('ShiftLeft')||down('ShiftRight')||touch.nitro)&&nitro>0&&gas;
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
- const max=((rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
+ const max=((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
  const tireCondition=THREE.MathUtils.clamp(1-tireWear*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
- const waterPenalty=rainOn?wetness*.30:wetness*.12;
+ const waterPenalty=snowOn?.48:rainOn?wetness*.30:wetness*.12;
  const surfaceGrip=THREE.MathUtils.clamp((1-waterPenalty)*tireCondition,.48,1);
  const previousSpeed=speed;
  const aeroDrag=.00092*speed*speed;
