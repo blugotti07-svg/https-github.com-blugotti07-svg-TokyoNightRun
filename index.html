@@ -39,16 +39,84 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 @media(max-width:700px){#economy{left:14px;top:68px;font-size:10px}#missions{left:14px;top:126px;gap:4px}#missions .ui-btn{padding:7px 8px;font-size:8px}}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#050914;z-index:5;letter-spacing:.3em;font-size:12px;color:#8feaff}
 @media(max-width:700px){.brand{left:14px;top:14px;font-size:10px}#speedbox{right:14px;top:14px}#status{top:68px;font-size:8px}#help{display:none}#actions{right:14px;bottom:100px}#mobile{display:flex}.ui-btn{padding:8px;font-size:9px}}
+
+/* First-boot identity, quality controls and the red loading transition. */
+#profileScreen,#loadingScreen{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#07050d;color:#fff;padding:22px}
+#profileScreen{background:radial-gradient(ellipse at 50% 10%,#26133e 0,#100a1d 48%,#05040a 100%)}
+.profile-card{width:min(560px,96vw);padding:clamp(22px,5vw,42px);border:1px solid #9b62d866;border-radius:18px;background:#0b0814ee;box-shadow:0 25px 90px #000a}
+.profile-kicker{font-size:10px;letter-spacing:.38em;color:#c99aff}
+.profile-card h1{font-size:clamp(26px,5vw,42px);letter-spacing:.1em;margin:12px 0 8px}
+.profile-card p{color:#b9adc9;font-size:13px;line-height:1.6}
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:22px}
+.profile-field{display:grid;gap:7px;color:#c8b9dc;font-size:10px;letter-spacing:.15em}
+.profile-field input,.profile-field select{width:100%;min-width:0;padding:12px;border-radius:8px;border:1px solid #65418a;background:#120d1e;color:#fff;font:inherit;letter-spacing:normal}
+.profile-field input:focus,.profile-field select:focus{outline:2px solid #b57bff}
+.profile-wide{grid-column:1/-1}
+.profile-create{width:100%;margin-top:22px;padding:14px;border:0;border-radius:8px;background:linear-gradient(90deg,#7536c5,#b45cf5);color:white;font-weight:900;letter-spacing:.22em;cursor:pointer}
+.profile-note{font-size:10px!important;color:#8f829e!important}
+#loadingScreen{z-index:29;display:none;background:radial-gradient(ellipse at 50% 35%,#250810 0,#0c0609 45%,#030304 100%)}
+.loading-card{width:min(850px,94vw);text-align:center}
+.loading-brand{font-size:11px;letter-spacing:.45em;color:#ff5367}
+.loading-card h2{font-size:clamp(26px,5vw,48px);letter-spacing:.16em;margin:12px 0 4px}
+.loading-art{width:100%;height:auto;max-height:310px;margin:10px auto;display:block}
+.loading-tip{min-height:24px;color:#fff;font-size:13px;letter-spacing:.04em}
+.loading-percent{font-size:11px;letter-spacing:.25em;color:#fff;margin:18px 0 9px}
+.loading-track{height:3px;width:min(600px,90%);margin:auto;background:#4b2028;overflow:hidden}
+.loading-fill{height:100%;width:0;background:#ff263f;box-shadow:0 0 14px #ff263f;transition:width .12s linear}
+#arrest{z-index:40}
+#qualityBox{position:absolute;right:24px;top:112px;pointer-events:auto;text-align:right;color:#dce5f3;font-size:9px;letter-spacing:.15em}
+#qualityBox select{display:block;margin-top:6px;margin-left:auto;background:#07111f;border:1px solid #63809a;color:#fff;border-radius:6px;padding:7px;font-size:10px}
+#profileBadge{position:absolute;left:24px;top:49px;color:#c6a6ff;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 8px #000}
+@media(max-width:700px){.profile-grid{grid-template-columns:1fr}.profile-wide{grid-column:auto}#qualityBox{right:14px;top:150px}#profileBadge{left:14px;top:40px}}
+
 </style>
 </head>
 <body>
-<div id="loading">INITIALIZING TOKYO AFTER DARK…</div>
+
+<div id="profileScreen">
+ <form class="profile-card" id="profileForm">
+  <div class="profile-kicker">TOKYO NIGHT RUN // DRIVER REGISTRATION</div>
+  <h1>CREATE YOUR DRIVER</h1>
+  <p>Your first stop is the driver studio. Choose your identity and look before entering Tokyo after dark.</p>
+  <div class="profile-grid">
+   <label class="profile-field">USERNAME<input id="driverName" name="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]+" placeholder="NightRunner" required autocomplete="nickname"></label>
+   <label class="profile-field">AGE<input id="driverAge" name="age" type="number" min="13" max="99" placeholder="18" required></label>
+   <label class="profile-field">SKIN TONE<select id="skinTone"><option value="#f0c7a4">Light</option><option value="#c98b63" selected>Medium</option><option value="#945c42">Warm brown</option><option value="#57382e">Deep brown</option></select></label>
+   <label class="profile-field">HAIR STYLE<select id="hairStyle"><option value="short">Short</option><option value="spiky">Spiked</option><option value="long">Long</option><option value="shaved">Shaved</option></select></label>
+   <label class="profile-field">HAIR COLOR<select id="hairColor"><option value="#201a27">Black</option><option value="#59351f">Brown</option><option value="#c8b28b">Blond</option><option value="#8b263b">Burgundy</option><option value="#d7dce8">Silver</option></select></label>
+   <label class="profile-field">OUTFIT COLOR<select id="outfitColor"><option value="#7a36c8">Violet</option><option value="#172c52">Midnight blue</option><option value="#a72b3d">Crimson</option><option value="#e0e0e0">White</option><option value="#252525">Black</option></select></label>
+  </div>
+  <button class="profile-create" type="submit">CREATE DRIVER & ENTER TOKYO</button>
+  <p class="profile-note">Username and age are saved only in this browser/device for this prototype. No account or online profile is created.</p>
+ </form>
+</div>
+<div id="loadingScreen">
+ <div class="loading-card">
+  <div class="loading-brand">TOKYO NIGHT RUN // NIGHT SHIFT</div>
+  <h2>THE CITY NEVER SLEEPS</h2>
+  <svg class="loading-art" viewBox="0 0 900 300" role="img" aria-label="Illustration of two sports cars on a neon-lit Tokyo street at night">
+   <defs><linearGradient id="roadGlow" x1="0" x2="1"><stop stop-color="#4d0d1c"/><stop offset=".5" stop-color="#ff243f"/><stop offset="1" stop-color="#4d0d1c"/></linearGradient><linearGradient id="carPaint" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f35a70"/><stop offset="1" stop-color="#5b101f"/></linearGradient></defs>
+   <path d="M0 225 L900 225 L900 300 L0 300Z" fill="#09090d"/><path d="M0 270 L900 270" stroke="url(#roadGlow)" stroke-width="3" opacity=".9"/>
+   <g fill="#17111e" stroke="#5d2638" stroke-width="2"><path d="M35 190V65h65v125M120 190V30h80v160M710 190V50h60v140M795 190V85h70v105"/><path d="M48 88h38v7H48zm0 25h38v7H48zm85-55h54v8h-54zm0 28h54v8h-54zm589 5h32v7h-32zm90 30h44v7h-44z" fill="#ff344e" stroke="none"/></g>
+   <g transform="translate(115 125)"><path d="M0 73l25-37 70-13 62 8 38 42v30H0Z" fill="url(#carPaint)" stroke="#ff9baa" stroke-width="3"/><path d="M42 39l19-25 72 5 31 25Z" fill="#111b2a" stroke="#b8c8d8" stroke-width="2"/><path d="M8 73h178" stroke="#ffbec8" stroke-width="4"/><circle cx="44" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><circle cx="153" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><path d="M0 82h22m154 0h20" stroke="#ff233e" stroke-width="8"/></g>
+   <g transform="translate(490 150) scale(.78)"><path d="M0 73l25-37 70-13 62 8 38 42v30H0Z" fill="#292e3b" stroke="#ff405b" stroke-width="3"/><path d="M42 39l19-25 72 5 31 25Z" fill="#101b2b" stroke="#b8c8d8" stroke-width="2"/><circle cx="44" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><circle cx="153" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><path d="M0 82h22m154 0h20" stroke="#ff233e" stroke-width="8"/></g>
+   <path d="M0 246h900" stroke="#ff263f" stroke-width="1" opacity=".6"/>
+  </svg>
+  <div class="loading-tip" id="loadingTip">TIP: Brake before a wet corner to keep grip.</div>
+  <div class="loading-percent"><span id="loadPercent">0</span>% LOADING</div>
+  <div class="loading-track"><div class="loading-fill" id="loadingFill"></div></div>
+ </div>
+</div>
+<div id="loading" style="display:none">INITIALIZING TOKYO AFTER DARK…</div>
 <div id="hud">
  <div class="brand">TOKYO NIGHT RUN<small>SHINJUKU EXPRESS // PRE-ALPHA</small></div>
  <div id="status">NIGHT DRIVE · WET ASPHALT · FREE RUN</div>
+ <div id="profileBadge"></div>
+ <label id="qualityBox">GRAPHICS QUALITY<select id="qualitySelect"><option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>VERY HIGH</option><option>ULTIMATE</option></select></label>
  <div id="economy">BANK <strong id="bank">0</strong> PTS<br><span id="activity">Free roam · earn your reputation</span></div>
  <div id="missions"><button class="ui-btn" id="taxi">TAXI [T]</button><button class="ui-btn" id="race">RACE [G]</button><button class="ui-btn" id="interact">ACTION [E]</button></div>
  <div id="toast"></div>
+ <div id="arrest"><div><div class="headline">PULLED OVER</div><div class="sub">CITATION ISSUED · 1,000 POINT FINE</div></div></div>
  <div id="speedbox"><div id="speed">000</div><div id="unit">KM/H</div><div id="gear">GEAR 1</div></div>
  <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE<br><b>R</b> TOGGLE RAIN &nbsp; <b>F</b> FULLSCREEN</div>
  <div id="actions"><button class="ui-btn" id="weather">RAIN: ON</button><button class="ui-btn" id="reset">RESET RUN</button></div>
@@ -69,13 +137,35 @@ scene.fog=new THREE.FogExp2(0x081020,0.0105);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,650);
 camera.position.set(0,5.2,10);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
 document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x8ca9d5,0x15111c,1.35));
 const moon=new THREE.DirectionalLight(0x9abaff,1.3);moon.position.set(-18,35,14);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
+
+const qualityPresets={
+ LOW:{pixel:.75,shadow:512,fog:.0065,rain:false,lights:.65},
+ MEDIUM:{pixel:1,shadow:1024,fog:.008,rain:true,lights:.8},
+ HIGH:{pixel:1.35,shadow:1536,fog:.0105,rain:true,lights:1},
+ 'VERY HIGH':{pixel:1.65,shadow:2048,fog:.0115,rain:true,lights:1.12},
+ ULTIMATE:{pixel:2,shadow:3072,fog:.0125,rain:true,lights:1.25}
+};
+let qualityLevel='HIGH';
+function applyQuality(level){
+ qualityLevel=qualityPresets[level]?level:'HIGH';
+ const q=qualityPresets[qualityLevel];
+ renderer.setPixelRatio(Math.min(devicePixelRatio,q.pixel));
+ renderer.shadowMap.enabled=qualityLevel!=='LOW';
+ moon.shadow.mapSize.set(q.shadow,q.shadow);
+ scene.fog.density=q.fog;
+ rain.visible=rainOn&&q.rain;
+ if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
+ scene.traverse(o=>{if(o.isPointLight)o.intensity=o.userData.baseIntensity??o.intensity});
+ document.querySelector('#qualitySelect').value=qualityLevel;
+}
+
 const roadMat=new THREE.MeshStandardMaterial({color:0x171d28,roughness:.26,metalness:.35});
 const road=new THREE.Mesh(new THREE.PlaneGeometry(18,700),roadMat);road.rotation.x=-Math.PI/2;road.position.z=-250;road.receiveShadow=true;scene.add(road);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,900),new THREE.MeshStandardMaterial({color:0x080e18,roughness:.95}));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,-300);scene.add(ground);
@@ -113,7 +203,7 @@ const car=new THREE.Group();scene.add(car);
 const paint=new THREE.MeshStandardMaterial({color:0xb80e37,metalness:.82,roughness:.22});
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.35,roughness:.12,transparent:true,opacity:.83});
-const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.25),paint);body.position.y=.72;body.castShadow=true;car.add(body);
+const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.25,10,5,16),paint);body.position.y=.72;body.castShadow=true;car.add(body);
 const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.2,1.25),paint);hood.position.set(0,1.05,-1.25);car.add(hood);
 const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.58,.72,1.85),glass);cabin.position.set(0,1.35,.25);cabin.castShadow=true;car.add(cabin);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(1.52,.1,1.55),dark);roof.position.set(0,1.73,.25);car.add(roof);
@@ -131,10 +221,10 @@ car.position.set(0,0,4);
 const traffic=[];
 function spawnTraffic(z,lane){
  const g=new THREE.Group();const c=new THREE.MeshStandardMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038][Math.floor(Math.random()*4)],metalness:.55,roughness:.3});
- const b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.62,3.7),c);b.position.y=.65;g.add(b);
+ const b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.62,3.7,8,4,12),c);b.position.y=.65;g.add(b);
  const top=new THREE.Mesh(new THREE.BoxGeometry(1.45,.55,1.5),glass);top.position.set(0,1.2,.15);g.add(top);
  for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshBasicMaterial({color:0xff253f}));l.position.set(x,.8,1.88);g.add(l)}
- g.position.set(lane,0,z);scene.add(g);traffic.push(g);
+ g.position.set(lane,0,z);scene.add(g);traffic.push({group:g,body:b,hitCooldown:0});
 }
 for(let i=0;i<9;i++)spawnTraffic(-75-i*57,[-5.3,-1.8,1.8,5.3][i%4]);
 const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.BufferGeometry();const rainCount=850;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*38;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=-Math.random()*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bcfff,size:.075,transparent:true,opacity:.58}));rainGroup.add(rain);
@@ -149,7 +239,7 @@ const parkedCars=[];
 const parkedPaint=[0x286c9a,0x8e304c,0x8d8b80,0x286b55].map(c=>new THREE.MeshStandardMaterial({color:c,metalness:.55,roughness:.3}));
 function makeParkedCar(x,z,index){
  const g=new THREE.Group();g.position.set(x,0,z);
- const shell=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.1),parkedPaint[index%parkedPaint.length]);shell.position.y=.72;g.add(shell);
+ const shell=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.1,8,4,12),parkedPaint[index%parkedPaint.length]);shell.position.y=.72;g.add(shell);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.7,1.75),glass);cabin.position.set(0,1.3,.2);g.add(cabin);
  const wheels=[];
  for(const sx of [-1,1])for(const sz of [-1,1]){
@@ -173,7 +263,7 @@ const policeLamp=new THREE.PointLight(0x367dff,18,24);policeLamp.position.set(0,
 function triggerPolice(){if(policeState!=='idle')return;policeState='pursuit';policeTimer=0;stoppedTimer=0;policeCar.visible=true;policeCar.position.set(car.position.x,0,car.position.z+24);setActivity('Police alert · evade or pull over');toast('POLICE ALERT · PURSUIT STARTED')}
 function pullOver(){if(arrested)return;arrested=true;policeState='idle';policeCar.visible=false;speed=0;wallet=Math.max(0,wallet-1000);document.querySelector('#bank').textContent=wallet.toLocaleString();document.querySelector('#arrest').style.display='grid';document.querySelector('#status').textContent='TRAFFIC STOP · CITATION';setActivity('Stopped · fine paid');arrestTimer=2.8}
 function nearestParked(){let best=null,dist=1e9;for(const p of parkedCars){const d=p.group.position.distanceTo(car.position);if(d<dist){dist=d;best=p}}return dist<12?{car:best,dist}:null}
-function doWheelTheft(){const near=nearestParked();if(!near){toast('NO PARKED CAR IN REACH');return}if(speed>2){toast('STOP THE CAR FIRST');return}const p=near.car;const idx=p.stolen.findIndex(v=>!v);if(idx<0){toast('ALL FOUR WHEELS REMOVED');return}p.stolen[idx]=true;p.wheels[idx].visible=false;p.supports[idx].visible=true;addPoints(100,'WHEEL SECURED');setActivity('Wheel lifted · '+p.stolen.filter(Boolean).length+'/4 removed');if(Math.random()<.38)triggerPolice()}
+function doWheelTheft(){const near=nearestParked();if(!near){toast('NO PARKED CAR IN REACH');return}if(speed>2){toast('STOP THE CAR FIRST');return}const p=near.car;showDriverBesideCar(p);const idx=p.stolen.findIndex(v=>!v);if(idx<0){toast('ALL FOUR WHEELS REMOVED');return}p.stolen[idx]=true;p.wheels[idx].visible=false;p.supports[idx].visible=true;addPoints(100,'WHEEL SECURED');setActivity('Wheel lifted · '+p.stolen.filter(Boolean).length+'/4 removed');if(Math.random()<.38)triggerPolice()}
 function startTaxi(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FIRST');return}taxiTrip=900;setActivity('Taxi fare · drive the route');toast('PASSENGER ON BOARD · REACH THE DESTINATION')}
 function startRace(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FIRST');return}raceRun=0.01;setActivity('Street race · reach the finish');toast('RACE STARTED · KEEP IT CLEAN')}
 function tickStreetHustle(dt,travel){
@@ -205,11 +295,125 @@ document.querySelectorAll('[data-control]').forEach(btn=>{
 });
 function toggleRain(){rainOn=!rainOn;rain.visible=rainOn;document.querySelector('#weather').textContent='RAIN: '+(rainOn?'ON':'OFF');scene.fog.density=rainOn?.0105:.0075;roadMat.roughness=rainOn?.19:.42}
 function toggleFullscreen(){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}
-document.querySelector('#weather').onclick=toggleRain;document.querySelector('#reset').onclick=()=>{speed=0;lateral=0;steer=0;score=0;crashed=0;car.position.x=0;traffic.forEach((t,i)=>{t.position.z=-75-i*57})};
-function down(k){return !!keys[k]}\ndocument.querySelector('#taxi').onclick=startTaxi;document.querySelector('#race').onclick=startRace;document.querySelector('#interact').onclick=doWheelTheft;\naddEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')startTaxi();if(e.code==='KeyG')startRace();if(e.code==='KeyE')theftHold=0});
+document.querySelector('#weather').onclick=toggleRain;document.querySelector('#reset').onclick=()=>{speed=0;lateral=0;steer=0;score=0;crashed=0;car.position.x=0;traffic.forEach((t,i)=>{t.group.position.z=-75-i*57})};
+function down(k){return !!keys[k]}
+document.querySelector('#taxi').onclick=startTaxi;document.querySelector('#race').onclick=startRace;document.querySelector('#interact').onclick=doWheelTheft;
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')startTaxi();if(e.code==='KeyG')startRace();if(e.code==='KeyE')theftHold=0});
+document.querySelector('#qualitySelect').addEventListener('change',e=>applyQuality(e.target.value));
+
+/* Custom driver avatar: the player remains in the car except during a tyre theft action. */
+let driverProfile={username:'',age:0,skin:'#c98b63',hair:'#201a27',outfit:'#7a36c8',style:'short'};
+let avatarTimer=0;
+const driverAvatar=new THREE.Group();scene.add(driverAvatar);driverAvatar.visible=false;
+function buildDriverAvatar(){
+ driverAvatar.clear();
+ const skinMat=new THREE.MeshStandardMaterial({color:driverProfile.skin,roughness:.8});
+ const hairMat=new THREE.MeshStandardMaterial({color:driverProfile.hair,roughness:.9});
+ const outfitMat=new THREE.MeshStandardMaterial({color:driverProfile.outfit,roughness:.8});
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.55,4,8),outfitMat);torso.position.y=1.05;driverAvatar.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),skinMat);head.position.y=1.58;driverAvatar.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.235,12,8,0,Math.PI*2,0,driverProfile.style==='shaved'?.45:1.05),hairMat);hair.position.y=1.68;driverAvatar.add(hair);
+ if(driverProfile.style==='spiky'){for(let i=0;i<5;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.07,.22,6),hairMat);spike.position.set(-.15+i*.075,1.87,.02);driverAvatar.add(spike)}}
+ if(driverProfile.style==='long'){const back=new THREE.Mesh(new THREE.BoxGeometry(.35,.48,.12),hairMat);back.position.set(0,1.42,.18);driverAvatar.add(back)}
+ for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.38,3,6),dark);leg.position.set(x,.48,0);driverAvatar.add(leg)}
+}
+function showDriverBesideCar(target){
+ buildDriverAvatar();
+ driverAvatar.position.set(target.group.position.x+(target.group.position.x<0?1.8:-1.8),0,target.group.position.z);
+ driverAvatar.rotation.y=target.group.position.x<0?-.5:.5;
+ driverAvatar.visible=true;avatarTimer=2.2;
+}
+/* Simple soft-body-style dent deformation. Each impact deforms a different patch on each vehicle mesh. */
+function applyDent(mesh,localPoint,force=1){
+ if(!mesh?.geometry?.attributes?.position)return;
+ const geometry=mesh.geometry,positions=geometry.attributes.position;
+ const radius=.38+Math.random()*.22,depth=Math.min(.22,.055+force*.09),seed=Math.random()*Math.PI*2;
+ for(let i=0;i<positions.count;i++){
+  const dx=positions.getX(i)-localPoint.x,dy=positions.getY(i)-localPoint.y,dz=positions.getZ(i)-localPoint.z;
+  const d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+  if(d<radius){const falloff=(1-d/radius);const ripple=.82+.18*Math.sin(i*1.7+seed);positions.setY(i,positions.getY(i)-depth*falloff*ripple);positions.setZ(i,positions.getZ(i)+depth*.24*falloff)}
+ }
+ positions.needsUpdate=true;geometry.computeVertexNormals();mesh.userData.dentCount=(mesh.userData.dentCount||0)+1;
+}
+/* Sidewalk pedestrians and destructible roadside fixtures use lightweight impulse/gravity physics. */
+const pedestrians=[],streetProps=[];
+const pedestrianColors=[0x8b6cce,0x347f9b,0xb05a4e,0xc2a66a,0x3c9b70];
+function makePedestrian(x,z,i){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ const mat=new THREE.MeshStandardMaterial({color:pedestrianColors[i%pedestrianColors.length],roughness:.9});
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.52,4,7),mat);torso.position.y=1.05;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),new THREE.MeshStandardMaterial({color:0xc99572}));head.position.y=1.52;g.add(head);
+ for(const sx of [-.12,.12]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.42,3,6),dark);leg.position.set(sx,.42,0);g.add(leg)}
+ scene.add(g);pedestrians.push({group:g,torso,velocity:new THREE.Vector3(0,0,0),state:'walking',cooldown:0,phase:Math.random()*6});
+}
+for(let i=0;i<14;i++)makePedestrian(i%2?7.25:-7.25,-45-i*43,i);
+function makeStreetProp(kind,x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ if(kind==='lamp'){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,4.8,8),new THREE.MeshStandardMaterial({color:0x647080,metalness:.7,roughness:.35}));pole.position.y=2.4;g.add(pole);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.7,.13,.3),new THREE.MeshBasicMaterial({color:0xffe0ad}));head.position.set(x<0?.3:-.3,4.75,0);g.add(head);
+  streetProps.push({group:g,kind,velocity:new THREE.Vector3(),hit:false,pole});
+ }else{
+  const red=new THREE.MeshStandardMaterial({color:0xd52c3d,roughness:.55});
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,.32,10),red);base.position.y=.2;g.add(base);
+  const bodyMesh=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.48,10),red);bodyMesh.position.y=.58;g.add(bodyMesh);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),red);cap.position.y=.85;g.add(cap);
+  streetProps.push({group:g,kind,velocity:new THREE.Vector3(),hit:false,body:bodyMesh});
+ }
+ scene.add(g);
+}
+for(let i=0;i<10;i++){const x=i%2?7.65:-7.65;makeStreetProp(i%3===0?'hydrant':'lamp',x,-65-i*62)}
+function updateWorldPhysics(dt,travel){
+ for(const p of pedestrians){
+  const g=p.group;g.position.z+=travel;
+  if(p.state==='walking'){g.position.z+=Math.sin(clock.elapsedTime*.8+p.phase)*dt*.35;g.rotation.z=Math.sin(clock.elapsedTime*5+p.phase)*.035}
+  else{
+   p.velocity.y-=9.8*dt;g.position.addScaledVector(p.velocity,dt);g.rotation.z+=p.velocity.x*dt;
+   if(g.position.y<0){g.position.y=0;p.velocity.y=0;p.velocity.x*=.82;p.velocity.z*=.82}
+   p.cooldown-=dt;if(p.cooldown<=0){g.position.set(g.position.x<0?-7.25:7.25,0,-620-Math.random()*80);p.state='walking';g.rotation.set(0,0,0)}
+  }
+  if(g.position.z>14){g.position.z-=650}
+  if(p.state==='walking'&&Math.abs(g.position.z-car.position.z)<1.8&&Math.abs(g.position.x-car.position.x)<1.35&&speed>5){
+   p.state='stumble';p.velocity.set((g.position.x-car.position.x)*2.4,3.2,3+speed*.07);p.cooldown=3.4;
+   speed*=.68;toast('PEDESTRIAN COLLISION · SLOW DOWN');
+  }
+ }
+ for(const o of streetProps){
+  const g=o.group;
+  if(!o.hit)g.position.z+=travel;
+  if(g.position.z>18&&!o.hit)g.position.z-=650;
+  if(!o.hit&&Math.abs(g.position.z-car.position.z)<2.2&&Math.abs(g.position.x-car.position.x)<1.45&&speed>4){
+   o.hit=true;o.velocity.set((g.position.x-car.position.x)*2,3.8,2+speed*.08);
+   const impact=new THREE.Vector3(car.position.x,.7,car.position.z);applyDent(body,car.worldToLocal(impact.clone()),speed/50);
+   speed*=.55;toast(o.kind==='lamp'?'STREET LAMP STRUCK':'FIRE HYDRANT HIT · WATER SPRAY');
+  }
+  if(o.hit){
+   o.velocity.y-=9.8*dt;g.position.addScaledVector(o.velocity,dt);
+   if(o.kind==='lamp'){g.rotation.z=THREE.MathUtils.damp(g.rotation.z,Math.sign(o.velocity.x||1)*1.15,2.5,dt)}
+   else {g.rotation.x+=o.velocity.z*dt;g.rotation.z+=o.velocity.x*dt}
+   if(g.position.y<-.1||Math.abs(g.position.x)>15){g.position.set(g.position.x<0?-7.65:7.65,0,-650-Math.random()*100);g.rotation.set(0,0,0);o.velocity.set(0,0,0);o.hit=false}
+  }
+ }
+}
+const profileForm=document.querySelector('#profileForm');
+profileForm.addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=document.querySelector('#driverName').value.trim(),age=Number(document.querySelector('#driverAge').value);
+ if(!/^[A-Za-z0-9_]{3,16}$/.test(name)||!Number.isInteger(age)||age<13||age>99)return;
+ driverProfile={username:name,age,skin:document.querySelector('#skinTone').value,hair:document.querySelector('#hairColor').value,outfit:document.querySelector('#outfitColor').value,style:document.querySelector('#hairStyle').value};
+ try{localStorage.setItem('tnr-driver-profile',JSON.stringify(driverProfile))}catch{}
+ document.querySelector('#profileBadge').textContent='DRIVER // '+name.toUpperCase();
+ document.querySelector('#profileScreen').style.display='none';
+ const screen=document.querySelector('#loadingScreen');screen.style.display='grid';
+ const tips=['TIP: Brake before a wet corner to keep grip.','TIP: Hold E beside a parked car to remove a wheel.','TIP: Taxi fares and street races are reliable ways to earn points.','TIP: Choose a graphics preset that suits your device.','TIP: Avoid pedestrians and roadside objects to protect your car.'];
+ let progress=0;const tip=document.querySelector('#loadingTip');
+ const timer=setInterval(()=>{progress=Math.min(100,progress+4+Math.random()*8);document.querySelector('#loadPercent').textContent=Math.floor(progress);document.querySelector('#loadingFill').style.width=progress+'%';tip.textContent=tips[Math.floor(progress/22)%tips.length];if(progress>=100){clearInterval(timer);setTimeout(()=>screen.style.display='none',260)}},75);
+});
+const savedProfile=(()=>{try{return JSON.parse(localStorage.getItem('tnr-driver-profile')||'null')}catch{return null}})();
+if(savedProfile&&savedProfile.username){document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style}
 const clock=new THREE.Clock();
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}updateWorldPhysics(dt,0);
  const gas=down('ArrowUp')||down('KeyW')||touch.gas;
  const brake=down('ArrowDown')||down('KeyS')||touch.brake;
  const left=down('ArrowLeft')||down('KeyA')||touch.left;
@@ -229,12 +433,13 @@ function animate(){
  car.position.x=THREE.MathUtils.damp(car.position.x,lateral,8,dt);
  car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steer*.16-(lateral-car.position.x)*.025,6,dt);
  car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.09,5,dt);
- const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);
+ const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);
  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=646}
  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=620}
  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=620}
- for(const t of traffic){t.position.z+=travel*.88;if(t.position.z>12){t.position.z=-480-Math.random()*100;t.position.x=[-5.3,-1.8,1.8,5.3][Math.floor(Math.random()*4)]}
-  if(Math.abs(t.position.z-car.position.z)<2.5&&Math.abs(t.position.x-car.position.x)<1.7){speed*=.94;t.position.z-=5}
+ for(const t of traffic){t.group.position.z+=travel*.88;if(t.group.position.z>12){t.group.position.z=-480-Math.random()*100;t.group.position.x=[-5.3,-1.8,1.8,5.3][Math.floor(Math.random()*4)]}
+  if(Math.abs(t.group.position.z-car.position.z)<2.5&&Math.abs(t.group.position.x-car.position.x)<1.7&&t.hitCooldown<=0){const impact=new THREE.Vector3(car.position.x,.75,car.position.z);applyDent(body,car.worldToLocal(impact.clone()),Math.max(.3,speed/45));applyDent(t.body,t.group.worldToLocal(impact.clone()),Math.max(.3,speed/45));speed*=.58;t.group.position.z-=5;t.hitCooldown=1.2;toast('COLLISION · BODYWORK DAMAGED')}
+  t.hitCooldown=Math.max(0,t.hitCooldown-dt);
  }
  const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let z=p.array[i*3+2]+travel*.15;if(y<0){y=22;z=-Math.random()*90}p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
  camera.position.x=THREE.MathUtils.damp(camera.position.x,car.position.x*.55,3,dt);
@@ -242,11 +447,12 @@ function animate(){
  camera.position.z=THREE.MathUtils.damp(camera.position.z,10.8,3,dt);
  camera.lookAt(car.position.x*.35,1.0,-10);
  document.querySelector('#speed').textContent=String(Math.round(speed*3.6)).padStart(3,'0');
- document.querySelector('#gear').textContent='GEAR '+(speed<1? 'N':Math.min(6,Math.floor(speed/9)+1));\n if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
+ document.querySelector('#gear').textContent='GEAR '+(speed<1? 'N':Math.min(6,Math.floor(speed/9)+1));
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
  renderer.render(scene,camera);
 }
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});
-rain.visible=true;loading.remove();animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
+rain.visible=true;applyQuality('HIGH');animate();
 </script>
 </body>
 </html>
