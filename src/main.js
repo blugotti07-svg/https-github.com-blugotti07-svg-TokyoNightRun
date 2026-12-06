@@ -845,7 +845,11 @@ function animate(){
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
  updateCollisionDebris(dt,travel);
  renderer.render(scene,camera);
+ window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
  if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
-rain.visible=true;applyQuality('MEDIUM');setWeather('rain');animate();
+rain.visible=true;applyQuality('MEDIUM');setWeather('rain');
+// Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
+window.__tnrDiagnostics=()=>({sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext()});
+animate();
