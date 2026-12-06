@@ -15,10 +15,8 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
   const lilyMat = new T.MeshStandardMaterial({ color: 0x286b4c, roughness: .72, side: T.DoubleSide });
   const orangeMat = new T.MeshStandardMaterial({ color: 0xe65a25, roughness: .42 });
   const whiteMat = new T.MeshPhysicalMaterial({ color: 0xf1eee2, roughness: .38, clearcoat: .35 });
-  const blackMat = new T.MeshStandardMaterial({ color: 0x252b32, roughness: .5 });
   const ponds = [];
   const fishLimit = mobile ? 2 : 3;
-  const dummy = new T.Object3D();
 
   function makeFish(parent, seed, radius) {
     const fish = new T.Group();
