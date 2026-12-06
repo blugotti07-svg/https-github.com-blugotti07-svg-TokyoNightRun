@@ -595,8 +595,19 @@ document.querySelector('#qualitySelect').addEventListener('change',e=>applyQuali
 document.querySelector('#bank').textContent=wallet.toLocaleString();
 
 /* Custom driver avatar: the player remains in the car except during a tyre theft action. */
-let driverProfile={username:'',age:0,skin:'#c98b63',hair:'#201a27',outfit:'#7a36c8',style:'short'};
-window.addEventListener('tnr-profile-created',event=>{driverProfile=event.detail;document.querySelector('#profileBadge').textContent='DRIVER // '+driverProfile.username.toUpperCase();});
+let driverProfile={username:'',age:0,skin:'#c98b63',hair:'#201a27',outfit:'#7a36c8',style:'short',timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'};
+function renderGameClock(){
+ const dateEl=document.querySelector('#gameClockDate'),timeEl=document.querySelector('#gameClockTime'),zoneEl=document.querySelector('#gameClockZone');if(!dateEl||!timeEl||!zoneEl)return;
+ let zone=driverProfile.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+ try{
+  const now=new Date();
+  dateEl.textContent=new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',month:'short',day:'2-digit',year:'numeric'}).format(now);
+  timeEl.textContent=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(now);
+  zoneEl.textContent=new Intl.DateTimeFormat('en-US',{timeZone:zone,timeZoneName:'long'}).formatToParts(now).find(part=>part.type==='timeZoneName')?.value.toUpperCase()||zone.toUpperCase();
+ }catch(error){driverProfile.timeZone='UTC';zoneEl.textContent='UTC';}
+}
+window.addEventListener('tnr-profile-created',event=>{driverProfile=event.detail;driverProfile.timeZone=driverProfile.timeZone||'UTC';document.querySelector('#profileBadge').textContent='DRIVER // '+driverProfile.username.toUpperCase();renderGameClock();});
+renderGameClock();setInterval(renderGameClock,1000);
 let avatarTimer=0;
 const driverAvatar=new THREE.Group();scene.add(driverAvatar);driverAvatar.visible=false;
 function buildDriverAvatar(){
@@ -724,7 +735,7 @@ function updateWorldPhysics(dt,travel){
 }
 // Registration is handled by the standalone script above, independent of the 3D module.
 const savedProfile=(()=>{try{return JSON.parse(localStorage.getItem('tnr-driver-profile')||'null')}catch{return null}})();
-if(savedProfile&&savedProfile.username){driverProfile=savedProfile;document.querySelector('#profileBadge').textContent='DRIVER // '+savedProfile.username.toUpperCase();document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style}
+if(savedProfile&&savedProfile.username){driverProfile={...driverProfile,...savedProfile,timeZone:savedProfile.timeZone||driverProfile.timeZone};document.querySelector('#profileBadge').textContent='DRIVER // '+savedProfile.username.toUpperCase();document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style;const zone=document.querySelector('#driverTimeZone');if(zone&&[...zone.options].some(option=>option.value===driverProfile.timeZone))zone.value=driverProfile.timeZone;renderGameClock()}
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
