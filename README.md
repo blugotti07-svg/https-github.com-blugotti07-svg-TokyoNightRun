@@ -100,3 +100,17 @@ npx cap open ios
 The current browser build now includes a modular six-district Tokyo city belt: Shinjuku neon core, Akihabara electric city, Asakusa old-town/shrine quarter, Yamanote elevated-rail district, Tokyo Bay waterfront and Roppongi skyline. Each 200 m district chunk contains a side-street grid, sidewalks, cross streets, procedural buildings, lit facade windows and district landmarks. Chunks recycle in a bounded 1.2 km loop to control memory and draw-call growth on mobile devices; this is an expanding open-world foundation, not yet a seamless unrestricted driving map.
 
 The district generator lives in `src/open-world.js` and exposes district metadata, update hooks and diagnostics. Its data-driven chunk structure is intended to map to Unreal Engine 5.7 World Partition cells, PCG building placement, spline roads and landmark Blueprints during migration. The present driving controller still uses a forward-scrolling road model; true free-roam street navigation, intersections, route selection and world persistence remain subsequent milestones.
+
+
+## Free-roam Tokyo street grid
+
+The default driving mode is now a bounded free-roam street grid: 7 by 7 street axes create 49 connected intersections, crosswalks, sidewalks and two-way street corridors. The car uses world-space heading and position, so steering changes direction through the road network instead of moving the scenery toward the player. Press **M** or use the HUD mode button to switch between the connected street grid and the original expressway run.
+
+The grid uses instanced building blocks, shared facade textures, instanced road markings and instanced street furniture to reduce draw calls. It is a procedural starter district, not a full-scale map of Tokyo. Collision against individual buildings, traffic AI that navigates the junction graph, traffic-light phases, GPS routing and persistent streamed districts are follow-on tasks.
+
+## Mobile performance strategy
+
+- Touch controls remain available on Android/iOS; mobile/coarse-pointer devices now default to LOW quality.
+- Mobile render pixel ratio is capped at 1.2, shadow maps are disabled on mobile, and the adaptive resolution controller steps down when the rolling frame time exceeds the 60 FPS budget and cautiously scales back up when headroom returns.
+- Runtime diagnostics expose the rolling frame-time estimate, estimated FPS, pixel ratio, device class and street-grid counts.
+- **60 FPS is the target, not a guarantee.** Actual performance depends on device GPU, browser/WebView, thermal state, battery mode and screen resolution. Device profiling and real iPhone/Android testing are still required before claiming a stable 60 FPS.
