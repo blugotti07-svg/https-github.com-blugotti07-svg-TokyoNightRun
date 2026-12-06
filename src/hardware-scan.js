@@ -2,23 +2,23 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const STORAGE_KEY='tnr-hardware-scan-v1';
 
 async function gpuBenchmark(){
-  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+  const canvas=document.createElement('canvas');canvas.width=160;canvas.height=160;
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
   if(!gl)return {gpuMs:null,webgl:false,webgl2:false};
   const webgl2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;
   const vs=webgl2?'#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}':'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
-  const fs=webgl2?'#version 300 es\nprecision highp float;out vec4 c;void main(){vec2 uv=gl_FragCoord.xy/256.0;float v=uv.x+uv.y;for(int i=0;i<8;i++){v=sin(v*1.37+float(i));}c=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}':'precision highp float;void main(){vec2 uv=gl_FragCoord.xy/256.0;float v=uv.x+uv.y;for(int i=0;i<8;i++){v=sin(v*1.37+float(i));}gl_FragColor=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}';
+  const fs=webgl2?'#version 300 es\nprecision highp float;out vec4 c;void main(){vec2 uv=gl_FragCoord.xy/160.0;float v=uv.x+uv.y;for(int i=0;i<5;i++){v=sin(v*1.37+float(i));}c=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}':'precision highp float;void main(){vec2 uv=gl_FragCoord.xy/160.0;float v=uv.x+uv.y;for(int i=0;i<5;i++){v=sin(v*1.37+float(i));}gl_FragColor=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}';
   const compile=(type,source)=>{const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader)||'shader compile failed');return shader};
   try{
     const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vs));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'program link failed');
     gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
     const location=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0);gl.viewport(0,0,256,256);gl.disable(gl.DITHER);
-    for(let i=0;i<2;i++)gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();
+    gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();
     // Split the benchmark into short batches so a rescan never freezes input or the game loop.
     let gpuMs=0;
-    for(let batch=0;batch<7;batch++){
-      const batchStart=performance.now();for(let draw=0;draw<4;draw++)gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();gpuMs+=performance.now()-batchStart;
+    for(let batch=0;batch<4;batch++){
+      const batchStart=performance.now();for(let draw=0;draw<2;draw++)gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();gpuMs+=performance.now()-batchStart;
       await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
     }
     gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();
