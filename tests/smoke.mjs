@@ -81,6 +81,13 @@ try {
   if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 6 || diagnostics.openWorld.cityChunks !== 6) {
     throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
   }
+  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 49 || diagnostics.streetGrid?.instancedBuildingCount < 60) {
+    throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
+  }
+  if (!diagnostics.mobile || diagnostics.pixelRatio > 1.21) {
+    throw new Error('Mobile render profile is not capped as expected: ' + JSON.stringify({mobile: diagnostics.mobile, pixelRatio: diagnostics.pixelRatio}));
+  }
+  console.log('Free-roam and mobile diagnostics passed: ' + JSON.stringify({streetGrid: diagnostics.streetGrid, mobile: diagnostics.mobile, quality: diagnostics.quality, pixelRatio: diagnostics.pixelRatio, estimatedFps: diagnostics.estimatedFps}));
   console.log('3D scene diagnostics passed: ' + JSON.stringify(diagnostics));
   await page.keyboard.down('w');
   await page.waitForTimeout(150);
