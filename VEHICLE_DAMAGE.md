@@ -1,7 +1,7 @@
 # Vehicle damage and glass simulation
 
 ## Per-vehicle damage state
-Every player/traffic vehicle tracks collision count and cumulative abrasion. Collision marks are generated at the impact location with per-impact variation in scratch count, length, direction, exposed-metal chips and opacity. The abrasion level is tracked separately per vehicle.
+Every player/traffic vehicle tracks collision count and cumulative abrasion. Collision marks are generated at the impact location with per-impact variation in scratch count, length, direction, exposed-metal chips and opacity. The abrasion level is tracked separately per vehicle and progressively raises paint roughness, lowers clearcoat and subtly changes the surface color.
 
 ## Localized panel deformation
 The body shell, hood, deck/trunk and side panels use subdivided geometry. A collision transforms the world impact point into each panel's local space and deforms nearby vertices along their surface normals. A smooth radial falloff, crease lip and per-impact ripple seed make each dent different. This is a real-time arcade deformation approximation, not an engineering crash solver.
