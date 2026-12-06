@@ -826,23 +826,27 @@ function animate(){
  steer=THREE.MathUtils.damp(steer,steerInput,4.2,dt);
  // Speed-sensitive steering and a friction circle keep cornering demand inside available tire grip.
  const wheelbase=2.65;
- const steeringAngle=steer*(.43/(1+speed*.018));
- const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
- const rearGrip=surfaceGrip*(hand?.40:1);
- const lateralLimit=9.81*Math.min(surfaceGrip,rearGrip);
- const maxYawRate=lateralLimit/Math.max(2.5,speed);
- const targetYaw=THREE.MathUtils.clamp(desiredYaw,-maxYawRate,maxYawRate)*(hand?1.18:1);
- yawRate=THREE.MathUtils.damp(yawRate,targetYaw,hand?3.4:6.8,dt);
- // Lateral velocity builds under cornering, then tire force recentres it; handbrake releases rear grip.
- const corneringAccel=THREE.MathUtils.clamp(steer*speed*speed*.105,-lateralLimit,lateralLimit);
- driftVelocity+=(corneringAccel-driftVelocity*(hand?1.05:3.8))*dt;
- driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.48,speed*.48);
- lateral+=driftVelocity*dt;
- lateral=THREE.MathUtils.clamp(lateral,-8.4,8.4);
- car.position.x=lateral;
- const yawSlip=THREE.MathUtils.clamp(driftVelocity/Math.max(5,speed),-.38,.38);
- car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-yawSlip+yawRate*.12,hand?2.8:5.5,dt);
- car.rotation.y+=yawRate*dt;
+  const steeringAngle=steer*(.43/(1+speed*.018));
+  const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
+  const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip);
+  if(freeRoam){
+   const turnRate=steer*(.12+Math.min(speed,38)*.018)*(hand?1.18:1)*surfaceGrip;
+   yawRate=THREE.MathUtils.damp(yawRate,turnRate,hand?3.1:5.2,dt);car.rotation.y+=yawRate*dt;
+   const heading=car.rotation.y,forward=speed*dt*.72;
+   car.position.x-=Math.sin(heading)*forward;car.position.z-=Math.cos(heading)*forward;
+   car.position.x+=Math.cos(heading)*driftVelocity*dt*.18;car.position.z-=Math.sin(heading)*driftVelocity*dt*.18;
+   const roadInfo=freeRoamNetwork.getRoadInfo(car.position.x,car.position.z);
+   if(!roadInfo.onRoad){speed=Math.min(speed,7.5);speed=Math.max(0,speed-2.2*dt)}
+   lateral=car.position.x;
+  }else{
+   const maxYawRate=lateralLimit/Math.max(2.5,speed),targetYaw=THREE.MathUtils.clamp(desiredYaw,-maxYawRate,maxYawRate)*(hand?1.18:1);
+   yawRate=THREE.MathUtils.damp(yawRate,targetYaw,hand?3.4:6.8,dt);
+   const corneringAccel=THREE.MathUtils.clamp(steer*speed*speed*.105,-lateralLimit,lateralLimit);
+   driftVelocity+=(corneringAccel-driftVelocity*(hand?1.05:3.8))*dt;driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.48,speed*.48);
+   lateral+=driftVelocity*dt;lateral=THREE.MathUtils.clamp(lateral,-8.4,8.4);car.position.x=lateral;
+   const yawSlip=THREE.MathUtils.clamp(driftVelocity/Math.max(5,speed),-.38,.38);
+   car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-yawSlip+yawRate*.12,hand?2.8:5.5,dt);car.rotation.y+=yawRate*dt;
+  }
  // Subtle body pitch/roll communicates acceleration, braking and cornering load.
  car.rotation.x=THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*.0035,-.055,.075),3.8,dt);
  car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.045-driftVelocity*.009,4.2,dt);
@@ -850,33 +854,28 @@ function animate(){
  // Normalized lateral slip is consumed by the tire-mark and wear system below.
  const slip=THREE.MathUtils.clamp(Math.abs(driftVelocity)/Math.max(5,speed),0,1);
  const grip=surfaceGrip*(1-Math.min(.45,driftAngle/95));
- const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);updateMeet(dt);for(let wi=0;wi<carWheels.length;wi++)carWheels[wi].rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:travel*1.8;
+ const travel=freeRoam?0:speed*dt*.72;score+=speed*dt*.72;
+ tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);updateMeet(dt);
+ for(let wi=0;wi<carWheels.length;wi++)carWheels[wi].rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:travel*1.8;
  updateBurnoutSmoke(dt);
- for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
- for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
- for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
- openWorld.update(travel);const districtName=openWorld.getDistrictName(score);const districtHud=document.querySelector('#districtName');if(districtHud)districtHud.textContent=districtName;const mapLabel=document.querySelector('#miniMapLabel');if(mapLabel)mapLabel.textContent='AREA MAP · '+districtName.split(' · ')[0];updateSakuraWorld(dt,travel);updateSnowTracks(dt,travel);updateSnowParticles(dt,travel);if(theftHold>0){theftHold=Math.max(0,theftHold-dt);if(theftHold===0)finishWheelTheft()}drawMiniMap();
- 
- for(const t of traffic){
-  t.group.position.z+=travel*.88;
-  if(t.group.userData.hypeTimer>0){
-   t.group.userData.hypeTimer-=dt;
-   const target=t.group.userData.hypeTarget;
-   if(target&&target.group.parent){
-    const side=t.group.userData.hypeSide||1;
-    t.group.position.x=THREE.MathUtils.damp(t.group.position.x,target.group.position.x+side*2.35,2.2,dt);
-    target.group.position.x=THREE.MathUtils.damp(target.group.position.x,side>0?7.4:-7.4,1.25,dt);
-    if(Math.abs(t.group.position.z-target.group.position.z)<3){target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+side*1.3,-8,8);target.group.position.z-=1.8;t.group.userData.hypeTimer=0}
-   }
-  }
-  if(t.group.position.z>12){t.group.position.z=-360-Math.random()*180;t.group.position.x=[-7.2,-2.4,2.4,7.2][Math.floor(Math.random()*4)]}
-  if(Math.abs(t.group.position.z-car.position.z)<2.5&&Math.abs(t.group.position.x-car.position.x)<1.7&&t.hitCooldown<=0){
-  const impact=new THREE.Vector3((car.position.x+t.group.position.x)*.5,.72,(car.position.z+t.group.position.z)*.5);
-  const force=Math.max(.6,Math.abs(speed)*.085+Math.abs(t.group.position.z-car.position.z)*.12);
-  applyDent(body,body.worldToLocal(impact.clone()),force);applyDent(t.body,t.body.worldToLocal(impact.clone()),force);
-  damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);hypeRetaliation(t);
-  speed*=.58;t.group.position.z-=5;t.hitCooldown=1.2;toast('IMPACT DAMAGE · PARTS DETACHED · BODYWORK ABRADED')
+ if(!freeRoam){
+  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
+  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
+  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
+  openWorld.update(travel);const districtName=openWorld.getDistrictName(score);const districtHud=document.querySelector('#districtName');if(districtHud)districtHud.textContent=districtName;const mapLabel=document.querySelector('#miniMapLabel');if(mapLabel)mapLabel.textContent='AREA MAP · '+districtName.split(' · ')[0];
+  updateSakuraWorld(dt,travel);updateSnowTracks(dt,travel);updateSnowParticles(dt,travel);
+ }else{
+  const info=freeRoamNetwork.getRoadInfo(car.position.x,car.position.z);
+  const districtHud=document.querySelector('#districtName');if(districtHud)districtHud.textContent=info.street;
+  const mapLabel=document.querySelector('#miniMapLabel');if(mapLabel)mapLabel.textContent='TOKYO GRID · '+(info.intersection?'INTERSECTION':'STREET');
  }
+ if(theftHold>0){theftHold=Math.max(0,theftHold-dt);if(theftHold===0)finishWheelTheft()}drawMiniMap();
+
+ if(!freeRoam)for(const t of traffic){
+  t.group.position.z+=travel*.88;
+  if(t.group.userData.hypeTimer>0){t.group.userData.hypeTimer-=dt;const target=t.group.userData.hypeTarget;if(target&&target.group.parent){const side=t.group.userData.hypeSide||1;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,target.group.position.x+side*2.35,2.2,dt);target.group.position.x=THREE.MathUtils.damp(target.group.position.x,side>0?7.4:-7.4,1.25,dt);if(Math.abs(t.group.position.z-target.group.position.z)<3){target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+side*1.3,-8,8);target.group.position.z-=1.8;t.group.userData.hypeTimer=0}}}
+  if(t.group.position.z>12){t.group.position.z=-360-Math.random()*180;t.group.position.x=[-7.2,-2.4,2.4,7.2][Math.floor(Math.random()*4)]}
+  if(Math.abs(t.group.position.z-car.position.z)<2.5&&Math.abs(t.group.position.x-car.position.x)<1.7&&t.hitCooldown<=0){const impact=new THREE.Vector3((car.position.x+t.group.position.x)*.5,.72,(car.position.z+t.group.position.z)*.5);const force=Math.max(.6,Math.abs(speed)*.085+Math.abs(t.group.position.z-car.position.z)*.12);applyDent(body,body.worldToLocal(impact.clone()),force);applyDent(t.body,t.body.worldToLocal(impact.clone()),force);damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);hypeRetaliation(t);speed*=.58;t.group.position.z-=5;t.hitCooldown=1.2;toast('IMPACT DAMAGE · PARTS DETACHED · BODYWORK ABRADED')}
   t.hitCooldown=Math.max(0,t.hitCooldown-dt);
  }
  weatherClock+=dt;windStrength=THREE.MathUtils.damp(windStrength,rainOn?.62:.28,.22,dt);wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
