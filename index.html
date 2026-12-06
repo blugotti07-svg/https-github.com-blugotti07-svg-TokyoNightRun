@@ -52,6 +52,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .profile-field input,.profile-field select{width:100%;min-width:0;padding:12px;border-radius:8px;border:1px solid #65418a;background:#120d1e;color:#fff;font:inherit;letter-spacing:normal}
 .profile-field input:focus,.profile-field select:focus{outline:2px solid #b57bff}
 .profile-wide{grid-column:1/-1}
+#gameClock{position:absolute;right:24px;top:18px;z-index:2;min-width:210px;text-align:right;padding:9px 12px;border:1px solid #ffffff30;border-radius:10px;background:linear-gradient(145deg,#101b2bd9,#05070dcc);backdrop-filter:blur(10px);box-shadow:0 6px 22px #0008;text-shadow:0 2px 8px #000;font-variant-numeric:tabular-nums;pointer-events:none}
+#gameClockDate{font-size:10px;letter-spacing:.13em;color:#a9bfd5}
+#gameClockTime{font-size:21px;font-weight:800;letter-spacing:.04em;color:#f4f8ff;margin-top:2px}
+#gameClockZone{font-size:8px;letter-spacing:.16em;color:#8eeaff;margin-top:3px}
+#editDriverBtn{position:absolute;left:24px;top:50px;pointer-events:auto;padding:6px 9px;font-size:8px}
+@media(max-width:700px){#gameClock{right:12px;top:12px;min-width:160px;padding:6px 8px}#gameClockTime{font-size:17px}#gameClockDate{font-size:8px}#gameClockZone{font-size:7px}#editDriverBtn{left:14px;top:43px}}
 .profile-create{width:100%;margin-top:22px;padding:14px;border:0;border-radius:8px;background:linear-gradient(105deg,#5720a7 0%,#8b42ed 52%,#c18aff 100%);color:white;font-weight:950;letter-spacing:.24em;cursor:pointer;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);border-radius:0;min-height:54px;text-shadow:0 2px 12px #1b073d;box-shadow:0 0 28px #9b58ff66;transition:filter .18s,transform .18s}
 .profile-create:hover{filter:brightness(1.2);transform:translateY(-2px)}
 .profile-create:active{filter:brightness(.9);transform:translateY(1px)}
@@ -159,6 +165,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
    <label class="profile-field">HAIR STYLE<select id="hairStyle"><option value="short">Short</option><option value="spiky">Spiked</option><option value="long">Long</option><option value="shaved">Shaved</option></select></label>
    <label class="profile-field">HAIR COLOR<select id="hairColor"><option value="#201a27">Black</option><option value="#59351f">Brown</option><option value="#c8b28b">Blond</option><option value="#8b263b">Burgundy</option><option value="#d7dce8">Silver</option></select></label>
    <label class="profile-field">OUTFIT COLOR<select id="outfitColor"><option value="#7a36c8">Violet</option><option value="#172c52">Midnight blue</option><option value="#a72b3d">Crimson</option><option value="#e0e0e0">White</option><option value="#252525">Black</option></select></label>
+   <label class="profile-field profile-wide">TIME ZONE<select id="driverTimeZone" name="timeZone" required></select></label>
   </div>
   <button class="profile-create" type="submit">START ENGINE</button>
   <p class="profile-note">Username and age are saved only in this browser/device for this prototype. No account or online profile is created.</p>
@@ -195,6 +202,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  const fill=document.getElementById("loadingFill");
  const tip=document.getElementById("loadingTip");
  if(!form||!profileScreen||!loadingScreen)return;
+ const zoneSelect=document.getElementById("driverTimeZone");
+ const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+ const zones=typeof Intl.supportedValuesOf==="function"?Intl.supportedValuesOf("timeZone"):["UTC","America/Los_Angeles","America/Denver","America/Chicago","America/New_York","America/Toronto","America/Sao_Paulo","Europe/London","Europe/Paris","Europe/Berlin","Europe/Moscow","Asia/Dubai","Asia/Kolkata","Asia/Singapore","Asia/Tokyo","Asia/Seoul","Australia/Sydney","Pacific/Auckland"];
+ [...new Set(["UTC",...zones])].sort((a,b)=>a.localeCompare(b)).forEach(zone=>{const option=document.createElement("option");option.value=zone;option.textContent=zone.replaceAll("_"," ");zoneSelect.appendChild(option);});
+ zoneSelect.value=localZone;
  const tips=[
   "BUILDING SHINJUKU AFTER DARK…",
   "SETTING UP THE STREET AND TRAFFIC…",
@@ -204,7 +216,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  ];
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem("tnr-driver-profile")||"null")}catch{}
- let loading=false,ready=!!window.__tnrGameReady,progress=0,timer=null;
+ let loading=false,editing=false,ready=!!window.__tnrGameReady,progress=0,timer=null;
  function beginLoading(){
   if(loading)return;
   loading=true;profileScreen.style.display="none";loadingScreen.style.display="grid";
@@ -225,6 +237,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
    }
   },70);
  }
+ document.addEventListener("click",event=>{if(event.target&&event.target.id==="editDriverBtn"){editing=true;form.querySelector(".profile-create").textContent="SAVE DRIVER";profileScreen.style.display="grid";}});
  window.addEventListener("tnr-game-ready",()=>{ready=true;});
  window.addEventListener("error",()=>{if(loading&&tip)tip.textContent="THE CITY HIT A STARTUP ERROR · CHECK THE ERROR PANEL";});
  window.addEventListener("unhandledrejection",()=>{if(loading&&tip)tip.textContent="THE CITY HIT A STARTUP ERROR · CHECK THE ERROR PANEL";});
@@ -235,6 +248,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   if(saved.hair)document.getElementById("hairColor").value=saved.hair;
   if(saved.outfit)document.getElementById("outfitColor").value=saved.outfit;
   if(saved.style)document.getElementById("hairStyle").value=saved.style;
+  if(saved.timeZone&&[...zoneSelect.options].some(option=>option.value===saved.timeZone))zoneSelect.value=saved.timeZone;
+  else zoneSelect.value=localZone;
   beginLoading();
  }else{
   loadingScreen.style.display="none";
@@ -246,9 +261,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   const age=Number(document.getElementById("driverAge").value);
   if(!/^[A-Za-z0-9_]{3,16}$/.test(name)){error.textContent="Use 3–16 characters: letters, numbers or underscores.";return;}
   if(!Number.isInteger(age)||age<13||age>99){error.textContent="Enter an age between 13 and 99.";return;}
-  const profile={username:name,age,skin:document.getElementById("skinTone").value,hair:document.getElementById("hairColor").value,outfit:document.getElementById("outfitColor").value,style:document.getElementById("hairStyle").value};
+  const profile={username:name,age,skin:document.getElementById("skinTone").value,hair:document.getElementById("hairColor").value,outfit:document.getElementById("outfitColor").value,style:document.getElementById("hairStyle").value,timeZone:zoneSelect.value||localZone};
   try{localStorage.setItem("tnr-driver-profile",JSON.stringify(profile));}catch(e){error.textContent="Browser storage is blocked. Allow site storage and try again.";return;}
   window.dispatchEvent(new CustomEvent("tnr-profile-created",{detail:profile}));
+  if(editing){editing=false;profileScreen.style.display="none";form.querySelector(".profile-create").textContent="START ENGINE";return;}
   beginLoading();
  });
 })();</script>
@@ -258,7 +274,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <div class="brand">TOKYO NIGHT RUN<small>SHINJUKU EXPRESS // NIGHT DRIVE</small></div>
  <div id="status">NIGHT DRIVE · WET ASPHALT · FREE RUN</div>
  <div id="miniMap"><canvas id="miniMapCanvas" width="316" height="316"></canvas><div id="miniMapLabel">AREA MAP · SAKURA PARK</div></div>
- <div id="profileBadge"></div>
+ <div id="profileBadge"></div><button class="ui-btn" id="editDriverBtn">EDIT DRIVER</button>
+ <div id="gameClock" aria-live="off"><div id="gameClockDate">—</div><div id="gameClockTime">--:--:--</div><div id="gameClockZone">LOCAL TIME</div></div>
  <label id="qualityBox">GRAPHICS QUALITY<select id="qualitySelect"><option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>VERY HIGH</option><option>ULTIMATE</option></select></label>
  <button class="ui-btn" id="texturePackBtn">SUPER ULTRA RESOLUTION · 5.2GB</button>
  <div id="economy">BANK <strong id="bank">0</strong> COINS<br><span id="activity">Free roam · earn your reputation</span></div>
