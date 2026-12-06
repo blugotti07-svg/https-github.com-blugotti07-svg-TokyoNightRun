@@ -1,0 +1,258 @@
+import * as THREE from 'three';
+
+/**
+ * Tokyo Night Run ambient world systems:
+ * neon izakaya/bar frontage, distant fireworks, wind-driven flags,
+ * puddle splashes and a rolling 18-wheel gravel truck with a spill trail.
+ * Effects use pooled/instanced geometry to keep per-frame allocations low.
+ */
+export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
+  const root = new THREE.Group();
+  root.name = 'TNR street atmosphere and roadside events';
+  scene.add(root);
+
+  // Neon blue bar frontage: emissive sign panels plus restrained local light pools.
+  const bars = [];
+  const blueGlass = new THREE.MeshStandardMaterial({
+    color: 0x087cae, emissive: 0x087bce, emissiveIntensity: 3.2,
+    metalness: .28, roughness: .25
+  });
+  const tubeMat = new THREE.MeshBasicMaterial({ color: 0x36d9ff });
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x111b2b, metalness: .72, roughness: .35 });
+  const signTexture = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = '#041323'; x.fillRect(0,0,512,128);
+    x.shadowColor = '#21cfff'; x.shadowBlur = 24;
+    x.fillStyle = '#67eaff'; x.font = '900 76px sans-serif'; x.textAlign = 'center';
+    x.fillText('NIGHT BAR',256,91);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const signMat = new THREE.MeshBasicMaterial({ map: signTexture, transparent: true });
+  for (let i=0;i<8;i++) for (const side of [-1,1]) {
+    const g = new THREE.Group(); g.position.set(side*14.1,0,-34-i*88+(side>0?22:0));
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.6,.22,2.3),frameMat); canopy.position.set(0,3.2,0); canopy.castShadow=true; g.add(canopy);
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(5.2,1.08,.2),blueGlass); fascia.position.set(0,2.55,-1.08); fascia.castShadow=true; g.add(fascia);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.8,.78),signMat); sign.position.set(0,2.57,-1.195); g.add(sign);
+    for (const x of [-2.5,2.5]) { const post=new THREE.Mesh(new THREE.BoxGeometry(.16,3.1,.18),frameMat);post.position.set(x,1.55,-.7);post.castShadow=true;g.add(post); }
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(5.1,.055,.07),tubeMat);strip.position.set(0,3.76,-1.06);g.add(strip);
+    const glow = new THREE.PointLight(0x168fff,mobile?2.2:4.2,mobile?13:23,2);glow.position.set(0,2.65,-1.4);g.add(glow);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(7,8),new THREE.MeshBasicMaterial({color:0x087dff,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide}));
+    pool.rotation.x=-Math.PI/2;pool.position.set(0,.018,1.5);g.add(pool);
+    root.add(g); bars.push(g);
+  }
+
+  // Subdivided cloth flags. The pinned pole edge stays fixed; the free edge follows wind.
+  const flags = [];
+  const poleMat = new THREE.MeshStandardMaterial({color:0x8795a7,metalness:.8,roughness:.3});
+  const flagMats = [0x16c9ff,0xff438f,0x9d70ff].map(color=>new THREE.MeshStandardMaterial({color,roughness:.78,side:THREE.DoubleSide}));
+  for(let i=0;i<7;i++){
+    const g=new THREE.Group();g.position.set(i%2?12.6:-12.6,0,-24-i*112);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,7.2,8),poleMat);pole.position.y=3.6;pole.castShadow=true;g.add(pole);
+    const geo=new THREE.PlaneGeometry(2.35,1.35,12,8);geo.translate(1.175,5.95,0);
+    const cloth=new THREE.Mesh(geo,flagMats[i%flagMats.length]);cloth.castShadow=true;cloth.receiveShadow=true;g.add(cloth);
+    const base=geo.attributes.position.array.slice();
+    flags.push({g,geo,base,phase:i*.91,cloth});
+    root.add(g);
+  }
+
+  // Firework point pools. The bursts are deliberately far in front of the player;
+  // first-person framing brings them slightly closer/larger without obscuring the road.
+  const fireworks=[];
+  const fireworkColors=[0x22d8ff,0xff3c9e,0x9b70ff,0xffc65e,0x75ffcf];
+  const particleCount=mobile?34:64;
+  for(let b=0;b<3;b++){
+    const geo=new THREE.BufferGeometry();
+    const positions=new Float32Array(particleCount*3);
+    const colors=new Float32Array(particleCount*3);
+    geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+    geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    const mat=new THREE.PointsMaterial({size:mobile?1.35:2.1,vertexColors:true,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
+    const points=new THREE.Points(geo,mat);points.frustumCulled=false;points.visible=false;root.add(points);
+    fireworks.push({geo,points,positions,colors,vel:[],life:0,active:false,phase:0,offset:b});
+  }
+  let fireworkClock=2.8;
+  const colorScratch=new THREE.Color();
+
+  // Puddles on the expressway and instanced droplets for spray/splash/burnout effects.
+  const puddles=[];
+  const puddleMat=new THREE.MeshPhysicalMaterial({color:0x244b68,metalness:.58,roughness:.075,clearcoat:1,clearcoatRoughness:.035,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide});
+  for(let i=0;i<12;i++){
+    const x=[-6.5,-3.2,2.6,6.1][i%4],z=-18-Math.floor(i/4)*78;
+    const mesh=new THREE.Mesh(new THREE.CircleGeometry(1.7+(i%3)*.55,24),puddleMat);
+    mesh.rotation.x=-Math.PI/2;mesh.scale.set(1.4,.65,1);mesh.position.set(x,.026,z);mesh.receiveShadow=true;root.add(mesh);
+    puddles.push({mesh,x,z,cooldown:0});
+  }
+  const dropletGeo=new THREE.SphereGeometry(.045,6,5);
+  const dropletMat=new THREE.MeshStandardMaterial({color:0x8ddfff,metalness:.2,roughness:.12,transparent:true,opacity:.78});
+  const droplets=new THREE.InstancedMesh(dropletGeo,dropletMat,mobile?64:120);droplets.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(droplets);
+  const dropPool=Array.from({length:droplets.count},()=>({active:false,p:new THREE.Vector3(),v:new THREE.Vector3(),life:0,scale:.6}));
+  const dummy=new THREE.Object3D();
+  let splashCooldown=0;
+  function spray(position, count, power, upward=.7){
+    let spawned=0;
+    for(const d of dropPool){if(d.active)continue;
+      const a=Math.random()*Math.PI*2,side=.4+Math.random()*.9;
+      d.active=true;d.life=.35+Math.random()*.55;d.p.copy(position).add(new THREE.Vector3((Math.random()-.5)*.9,.08, (Math.random()-.5)*.9));
+      d.v.set(Math.cos(a)*side*power,(.35+Math.random()*upward)*power,Math.sin(a)*side*power);
+      d.scale=.45+Math.random()*.9;
+      if(++spawned>=count)break;
+    }
+  }
+
+  // Original 18-wheel articulated gravel truck.
+  const truck=new THREE.Group();truck.name='TNR 18-wheel gravel truck';root.add(truck);
+  const truckPaint=new THREE.MeshPhysicalMaterial({color:0xc2c9d1,metalness:.7,roughness:.29,clearcoat:.8});
+  const truckDark=new THREE.MeshStandardMaterial({color:0x202832,metalness:.55,roughness:.52});
+  const windowMat=new THREE.MeshPhysicalMaterial({color:0x152b3c,metalness:.35,roughness:.09,transparent:true,opacity:.88,clearcoat:1});
+  const tireMat=new THREE.MeshStandardMaterial({color:0x090b0e,roughness:.98});
+  const metalMat=new THREE.MeshStandardMaterial({color:0x778493,metalness:.9,roughness:.27});
+  const cab=new THREE.Group();cab.position.set(0,0,-3);truck.add(cab);
+  const cabBody=new THREE.Mesh(new THREE.BoxGeometry(2.55,2.25,2.55),truckPaint);cabBody.position.set(0,1.75,0);cabBody.castShadow=true;cabBody.receiveShadow=true;cab.add(cabBody);
+  const windshield=new THREE.Mesh(new THREE.BoxGeometry(2.25,.92,.08),windowMat);windshield.position.set(0,2.2,-1.31);cab.add(windshield);
+  const cabRoof=new THREE.Mesh(new THREE.BoxGeometry(2.4,.18,1.7),truckDark);cabRoof.position.set(0,2.92,.12);cab.add(cabRoof);
+  const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.7,.28,.28),metalMat);bumper.position.set(0,.68,-1.42);cab.add(bumper);
+  for(const x of [-1,1]){const mirror=new THREE.Mesh(new THREE.BoxGeometry(.18,.32,.18),metalMat);mirror.position.set(x*1.42,2.1,-1);cab.add(mirror);mirror.castShadow=true}
+  const trailer=new THREE.Group();trailer.position.set(0,0,5.1);truck.add(trailer);
+  const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.48,.35,12.2),truckDark);chassis.position.set(0,.85,1.4);chassis.castShadow=true;trailer.add(chassis);
+  const bed=new THREE.Mesh(new THREE.BoxGeometry(2.55,1.55,11.7),truckPaint);bed.position.set(0,2.02,1.45);bed.castShadow=true;bed.receiveShadow=true;trailer.add(bed);
+  const load=new THREE.Mesh(new THREE.BoxGeometry(2.35,.85,10.8),new THREE.MeshStandardMaterial({color:0x77736c,roughness:1}));load.position.set(0,3.17,1.4);trailer.add(load);
+  const hatchPivot=new THREE.Group();hatchPivot.position.set(0,2.05,7.35);trailer.add(hatchPivot);
+  const hatch=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.62,.12),metalMat);hatch.position.set(0,-.05,.02);hatch.castShadow=true;hatchPivot.add(hatch);
+  const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,2.55,10),truckDark);hinge.rotation.z=Math.PI/2;hinge.position.y=.82;hatchPivot.add(hinge);
+  const wheelGeo=new THREE.CylinderGeometry(.53,.53,.32,18);wheelGeo.rotateZ=Math.PI/2;
+  const axles=[-1.5,.4,2.3,4.2,6.1,8,9.9,11.8,13.7];
+  for(const z of axles)for(const side of [-1,1]){
+    const wheel=new THREE.Group();wheel.position.set(side*1.34,.55,z);trailer.add(wheel);
+    const tire=new THREE.Mesh(new THREE.TorusGeometry(.43,.13,10,24),tireMat);tire.rotation.y=Math.PI/2;wheel.add(tire);
+    const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.22,16),metalMat);rim.rotation.z=Math.PI/2;wheel.add(rim);
+    wheel.castShadow=true;
+  }
+  // Tractor steering axle pair: 18 wheels total across nine axles.
+  truck.position.set(3.7,0,-88);
+  let hatchPhase=0,truckClock=0,pourClock=0,gravelCursor=0;
+  const gravelGeo=new THREE.IcosahedronGeometry(.11,0);
+  const gravelMat=new THREE.MeshStandardMaterial({color:0x77766f,roughness:1});
+  const gravelCapacity=mobile?150:280;
+  const gravel=new THREE.InstancedMesh(gravelGeo,gravelMat,gravelCapacity);gravel.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(gravel);
+  const gravelBits=Array.from({length:gravelCapacity},()=>({active:false,settled:false,p:new THREE.Vector3(),v:new THREE.Vector3(),rot:new THREE.Euler(),scale:.5+Math.random()*1.1}));
+  function pourGravel(){
+    let spawned=0;
+    for(let k=0;k<3;k++){
+      let bit=gravelBits[gravelCursor++%gravelCapacity];
+      bit.active=true;bit.settled=false;
+      const local=new THREE.Vector3((Math.random()-.5)*1.5,2.65,13.5+Math.random()*.7);
+      bit.p.copy(local.applyMatrix4(truck.matrixWorld));
+      bit.v.set((Math.random()-.5)*1.4,-.5-Math.random()*1.5,.8+Math.random()*1.8);
+      bit.rot.set(Math.random()*6,Math.random()*6,Math.random()*6);
+      spawned++;
+    }
+  }
+  let gravelOpenTimer=0;
+  const gravelTrail=[];
+
+  function spawnFirework(player, firstPerson, time){
+    const burst=fireworks.find(f=>!f.active)||fireworks[Math.floor(Math.random()*fireworks.length)];
+    burst.active=true;burst.phase=0;burst.life=2.3;burst.points.visible=true;
+    const ahead=firstPerson?112:166;
+    const x=player.position.x+(Math.random()-.5)*(firstPerson?40:66);
+    const y=firstPerson?43+Math.random()*15:58+Math.random()*20;
+    const z=player.position.z-ahead-Math.random()*35;
+    burst.origin=new THREE.Vector3(x,y,z);
+    const baseColor=new THREE.Color(fireworkColors[Math.floor(Math.random()*fireworkColors.length)]);
+    burst.vel.length=0;
+    for(let i=0;i<burst.positions.length/3;i++){
+      const u=Math.random()*2-1,theta=Math.random()*Math.PI*2;
+      const r=Math.sqrt(1-u*u),speed=(firstPerson?13:10)+Math.random()*9;
+      burst.vel.push(new THREE.Vector3(Math.cos(theta)*r*speed,u*speed,Math.sin(theta)*r*speed));
+      colorScratch.copy(baseColor).multiplyScalar(.72+Math.random()*.55);
+      burst.colors[i*3]=colorScratch.r;burst.colors[i*3+1]=colorScratch.g;burst.colors[i*3+2]=colorScratch.b;
+      burst.positions[i*3]=x;burst.positions[i*3+1]=y;burst.positions[i*3+2]=z;
+    }
+    burst.geo.attributes.color.needsUpdate=true;
+    burst.geo.attributes.position.needsUpdate=true;
+  }
+
+  function update(dt, opts={}){
+    const {player,speed=0,travel=0,freeRoam=false,rainOn=false,wetness=0,burnout=false,firstPerson=false,wind=.3,time=0}=opts;
+    const playerPos=player?.position||new THREE.Vector3();
+    // Bars and flags recycle down the expressway with the city corridor.
+    if(!freeRoam){
+      for(const b of bars){b.position.z+=travel;if(b.position.z>28)b.position.z-=720}
+      for(const f of flags){f.g.position.z+=travel;if(f.g.position.z>28)f.g.position.z-=784}
+      for(const p of puddles){p.mesh.position.z+=travel;if(p.mesh.position.z>22)p.mesh.position.z-=312;p.cooldown=Math.max(0,p.cooldown-dt)}
+    }
+    // Cloth vertex motion: pinned left edge, progressive wave amplitude toward free edge.
+    for(const flag of flags){
+      const a=flag.geo.attributes.position,base=flag.base;
+      for(let i=0;i<a.count;i++){
+        const x=base[i*3],y=base[i*3+1],z=base[i*3+2];
+        const u=x/2.35,v=(y-5.95)/1.35;
+        const wave=Math.sin(time*3.1+flag.phase+u*5.4+v*1.1)*(.025+wind*.2)*u;
+        const flutter=Math.sin(time*8.4+flag.phase+u*11)*(.008+wind*.055)*u;
+        a.array[i*3]=x;a.array[i*3+1]=y+wave*.32;a.array[i*3+2]=z+wave+flutter;
+      }
+      a.needsUpdate=true;flag.geo.computeVertexNormals();
+    }
+    // Fireworks launch/burst at the horizon, slightly more prominent from the bike cockpit.
+    fireworkClock-=dt;
+    if(fireworkClock<=0){spawnFirework(player,firstPerson,time);fireworkClock=4.2+Math.random()*3.4}
+    for(const f of fireworks)if(f.active){
+      f.life-=dt;f.phase+=dt;
+      for(let i=0;i<f.vel.length;i++){
+        const v=f.vel[i];v.y-=5.8*dt;
+        const ix=i*3;f.positions[ix]+=v.x*dt;f.positions[ix+1]+=v.y*dt;f.positions[ix+2]+=v.z*dt;
+      }
+      f.geo.attributes.position.needsUpdate=true;
+      f.points.material.opacity=THREE.MathUtils.clamp(f.life/.8,0,1);
+      if(f.life<=0){f.active=false;f.points.visible=false}
+    }
+    // Puddles create a brief crown of droplets; wet burnouts keep throwing water sideways.
+    splashCooldown=Math.max(0,splashCooldown-dt);
+    let overWater=false;
+    if(!freeRoam){
+      for(const p of puddles){
+        if(Math.abs(p.mesh.position.z-playerPos.z)<2.2&&Math.abs(p.mesh.position.x-playerPos.x)<2.4)overWater=true;
+      }
+    }
+    if(overWater&&speed>4&&splashCooldown<=0){spray(playerPos,mobile?12:24,Math.min(11,speed*.28),.9);splashCooldown=.22}
+    if(burnout&&wetness>.18&&splashCooldown<=0){spray(playerPos,mobile?14:28,4.4,1.15);splashCooldown=.16}
+    for(let i=0;i<dropPool.length;i++){
+      const d=dropPool[i];
+      if(d.active){d.life-=dt;d.v.y-=9.81*dt;d.p.addScaledVector(d.v,dt);if(d.p.y<.035||d.life<=0)d.active=false}
+      if(d.active){dummy.position.copy(d.p);dummy.scale.setScalar(d.scale);dummy.rotation.set(d.v.z*.04,0,-d.v.x*.04);dummy.updateMatrix();droplets.setMatrixAt(i,dummy.matrix)}
+      else{dummy.position.set(0,-20,0);dummy.scale.setScalar(0);dummy.updateMatrix();droplets.setMatrixAt(i,dummy.matrix)}
+    }
+    droplets.instanceMatrix.needsUpdate=true;
+    // Truck rolls through the expressway lane, with an automatic tailgate / gravel-spill cycle.
+    truck.visible=!freeRoam;
+    if(!freeRoam){
+      truckClock+=dt;truck.position.z+=travel*.78;
+      if(truck.position.z>34){truck.position.z=-360-Math.random()*100;truck.position.x=(Math.random()>.5?3.7:-3.7);truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0}
+      if(truckClock>4&&truckClock<17){hatchPhase=THREE.MathUtils.damp(hatchPhase,1,2.2,dt);hatchPivot.rotation.x=-hatchPhase*1.1;pourClock+=dt;if(pourClock>.055){pourClock=0;pourGravel()}}
+      else{hatchPhase=THREE.MathUtils.damp(hatchPhase,0,2.2,dt);pourClock=0}
+      truck.updateMatrixWorld(true);
+    }
+    // Settling gravel pieces form a visible trail; a passing vehicle kicks them up in a fan.
+    for(let i=0;i<gravelBits.length;i++){
+      const bit=gravelBits[i];
+      if(bit.active){
+        bit.p.z+=travel;
+        if(!bit.settled){
+          bit.v.y-=9.81*dt;bit.p.addScaledVector(bit.v,dt);
+          bit.p.x+=bit.v.x*dt;bit.p.z+=bit.v.z*dt;
+          if(bit.p.y<=.12){bit.p.y=.12;bit.v.y*= -.24;if(Math.abs(bit.v.y)<.8){bit.v.y=0;bit.settled=true;bit.v.x*=.2;bit.v.z=0}}
+        }else if(!freeRoam&&speed>7&&Math.abs(bit.p.z-playerPos.z)<2.4&&Math.abs(bit.p.x-playerPos.x)<2.1){
+          bit.settled=false;bit.v.set((bit.p.x-playerPos.x)*2+(Math.random()-.5)*6,3+Math.random()*5,1+Math.random()*4);bit.p.y+=.06;
+          if(Math.random()<.28)spray(bit.p,mobile?3:6,3,.6);
+        }else if(Math.abs(bit.p.z-playerPos.z)>280||bit.p.z>playerPos.z+22){bit.active=false}
+        if(bit.active){
+          dummy.position.copy(bit.p);dummy.rotation.copy(bit.rot);dummy.scale.setScalar(bit.scale);dummy.updateMatrix();gravel.setMatrixAt(i,dummy.matrix);
+        }
+      }
+      if(!bit.active){dummy.position.set(0,-30,0);dummy.scale.setScalar(0);dummy.updateMatrix();gravel.setMatrixAt(i,dummy.matrix)}
+    }
+    gravel.instanceMatrix.needsUpdate=true;
+  }
+  return {root,bars,flags,puddles,truck,fireworks,gravel,update,diagnostics:()=>({bars:bars.length,flags:flags.length,fireworks:fireworks.length,gravelPieces:gravelBits.filter(x=>x.active).length,truckWheels:18})};
+}
