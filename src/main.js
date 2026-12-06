@@ -82,10 +82,21 @@ let graphicsPreference=['balanced','smooth','visual'].includes(savedGraphicsSett
 if(!qualityPresets[qualityLevel])qualityLevel=isMobileDevice?'LOW':'MEDIUM';
 let adaptivePixelRatio=Math.min(devicePixelRatio,isMobileDevice?1.2:1.5);
 let frameSampleTime=0,frameSampleCount=0,smoothedFrameMs=16.7,adaptiveScaleTimer=0;
+function getQualityPixelCap(q=qualityPresets[qualityLevel]){
+ const profile=devicePerformance.getProfile();
+ let cap=profile.maxPixelRatio||1.15;
+ const visualOverride=graphicsPreference==='visual'&&!profile.lowPowerMode&&!/serious|critical|severe/.test(String(profile.thermalState));
+ if(visualOverride&&!profile.native){
+  const score=Number(profile.benchmarkScore)||50;
+  const visualCap=score<30?1:score<43?1.15:score<59?1.35:score<76?1.55:2.1;
+  cap=Math.max(cap,visualCap);
+ }
+ return Math.min(q.pixel,cap,2.25);
+}
 function applyQuality(level){
  qualityLevel=qualityPresets[level]?level:'HIGH';
  const q=qualityPresets[qualityLevel];
- adaptivePixelRatio=Math.min(devicePixelRatio,q.pixel,devicePerformance.getProfile().maxPixelRatio||1.15,2.25);
+ adaptivePixelRatio=Math.min(devicePixelRatio,getQualityPixelCap(q));
  renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
  renderer.shadowMap.enabled=!!devicePerformance.getProfile().shadows&&qualityLevel!=='LOW';moon.castShadow=renderer.shadowMap.enabled;
  const hardwareProfile=devicePerformance.getProfile();const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit);moon.shadow.mapSize.set(shadowSize,shadowSize);moon.shadow.radius=qualityLevel==='ULTIMATE'?5:qualityLevel==='VERY HIGH'?3:2;
@@ -1151,7 +1162,7 @@ function animate(){
  updateCollisionDebris(dt,travel);
  const frameNow=performance.now();
  if(frameSampleTime){const frameMs=frameNow-frameSampleTime;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;updateAdaptiveQuality(smoothedFrameMs,dt);trafficFrameCounter++;shouldUpdateTraffic=adaptiveQualityStep>=0||trafficFrameCounter%2===0;
-  if(adaptiveScaleTimer>2500&&frameSampleCount>45){const targetRatio=Math.min(qualityPresets[qualityLevel].pixel,devicePerformance.getProfile().maxPixelRatio||1.15,2.25);if(smoothedFrameMs>(graphicsPreference==='visual'?27:19)&&adaptivePixelRatio>.68)adaptivePixelRatio=Math.max(.68,adaptivePixelRatio-.08);else if(smoothedFrameMs<(graphicsPreference==='smooth'?14.8:14)&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.04);renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);adaptiveScaleTimer=0;frameSampleCount=0;}
+  if(adaptiveScaleTimer>2500&&frameSampleCount>45){const targetRatio=Math.min(devicePixelRatio,getQualityPixelCap());if(smoothedFrameMs>(graphicsPreference==='visual'?27:19)&&adaptivePixelRatio>.68)adaptivePixelRatio=Math.max(.68,adaptivePixelRatio-.08);else if(smoothedFrameMs<(graphicsPreference==='smooth'?14.8:14)&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.04);renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);adaptiveScaleTimer=0;frameSampleCount=0;}
  }
  frameSampleTime=frameNow;renderer.render(scene,camera);
  window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
