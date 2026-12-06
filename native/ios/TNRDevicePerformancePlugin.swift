@@ -21,10 +21,11 @@ public class TNRDevicePerformancePlugin: CAPPlugin, CAPBridgedPlugin {
         let gpu = MTLCreateSystemDefaultDevice()
         var families: [Int] = []
         if let gpu = gpu {
-            let candidates: [(Int, MTLGPUFamily)] = [
-                (9, .apple9), (8, .apple8), (7, .apple7),
-                (6, .apple6), (5, .apple5), (4, .apple4)
+            var candidates: [(Int, MTLGPUFamily)] = [
+                (7, .apple7), (6, .apple6), (5, .apple5), (4, .apple4)
             ]
+            if #available(iOS 16.0, *) { candidates.append((8, .apple8)) }
+            if #available(iOS 17.0, *) { candidates.append((9, .apple9)) }
             families = candidates.filter { gpu.supportsFamily($0.1) }.map { $0.0 }
         }
         let thermal: String
