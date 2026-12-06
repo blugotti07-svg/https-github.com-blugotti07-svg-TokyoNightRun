@@ -219,7 +219,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  let loading=false,editing=false,ready=!!window.__tnrGameReady,progress=0,timer=null;
  function beginLoading(){
   if(loading)return;
-  loading=true;profileScreen.style.display="none";loadingScreen.style.display="grid";
+  loading=true;profileScreen.style.display="none";
+  if(ready){loadingScreen.style.display="none";return;}
+  loadingScreen.style.display="grid";
   if(timer)clearInterval(timer);
   timer=setInterval(()=>{
    // Never gate the game behind a renderer callback: a failed WebGL startup must not trap the player at 92%.
@@ -238,7 +240,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   },70);
  }
  document.addEventListener("click",event=>{if(event.target&&event.target.id==="editDriverBtn"){editing=true;form.querySelector(".profile-create").textContent="SAVE DRIVER";profileScreen.style.display="grid";}});
- window.addEventListener("tnr-game-ready",()=>{ready=true;});
+ window.addEventListener("tnr-game-ready",()=>{
+  ready=true;
+  if(loading){
+   if(timer){clearInterval(timer);timer=null;}
+   progress=100;
+   if(percent)percent.textContent="100";
+   if(fill)fill.style.width="100%";
+   loadingScreen.style.display="none";
+  }
+ });
  window.addEventListener("error",()=>{if(loading&&tip)tip.textContent="THE CITY HIT A STARTUP ERROR · CHECK THE ERROR PANEL";});
  window.addEventListener("unhandledrejection",()=>{if(loading&&tip)tip.textContent="THE CITY HIT A STARTUP ERROR · CHECK THE ERROR PANEL";});
  if(saved&&saved.username){
