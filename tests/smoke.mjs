@@ -1,5 +1,7 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
+import { readFile, readdir } from 'node:fs/promises';
+import { SourceMapConsumer } from 'source-map';
 
 const port = 4173;
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
@@ -42,7 +44,22 @@ try {
     await page.waitForFunction(() => window.__tnrGameReady === true, { timeout: 45000 });
   } catch {
     const overlay = await page.locator('#gameError').innerText().catch(() => '');
-    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + '\\nPage errors: ' + pageErrors.join('\\n') + '\\nConsole errors: ' + consoleErrors.join('\\n'));
+    let mapped = '';
+    const stack = pageErrors[0] || '';
+    const match = stack.match(/assets\\/([^:]+\\.js):(\\d+):(\\d+)/);
+    if (match) {
+      try {
+        const mapName = (await readdir('./dist/assets')).find(name => name === match[1] + '.map');
+        if (mapName) {
+          const rawMap = JSON.parse(await readFile('./dist/assets/' + mapName, 'utf8'));
+          const consumer = await new SourceMapConsumer(rawMap);
+          const position = consumer.originalPositionFor({ line: Number(match[2]), column: Math.max(0, Number(match[3]) - 1) });
+          mapped = '\\nMapped source: ' + JSON.stringify(position);
+          consumer.destroy();
+        }
+      } catch (mapError) { mapped = '\\nSource-map decode failed: ' + mapError.message; }
+    }
+    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\\nPage errors: ' + pageErrors.join('\\n') + '\\nConsole errors: ' + consoleErrors.join('\\n'));
   }
 
   await page.waitForTimeout(1500);
