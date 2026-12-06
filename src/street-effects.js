@@ -292,5 +292,5 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     }
     gravel.instanceMatrix.needsUpdate=true;
   }
-  return {root,bars,flags,puddles,truck,fireworks,gravel,update,diagnostics:()=>({bars:bars.length,flags:flags.length,fireworks:fireworks.length,gravelPieces:gravelBits.filter(x=>x.active).length,truckWheels:18})};
+  return {root,bars,flags,puddles,truck,fireworks,gravel,update,diagnostics:()=>({bars:bars.length,flags:flags.length,fireworks:fireworks.length,puddles:puddles.length,waterDropletPool:dropPool.length,gravelPool:gravelCapacity,gravelPieces:gravelBits.filter(x=>x.active).length,truckWheels:18,truckVisible:truck.visible})};
 }
