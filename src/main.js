@@ -327,9 +327,9 @@ function makeTrafficGlass(g,z,tag){
  pane.position.set(0,1.22,z);pane.rotation.y=z<0?Math.PI:0;pane.userData.glassPanel=tag;g.add(pane);return pane;
 }
 function spawnTraffic(z,lane){
- const roll=Math.random(),type=roll<.34?'sedan':roll<.62?'suv':roll<.84?'drift-coupe':'hatchback';
+ const type=['sedan','suv','drift-coupe','hatchback'][traffic.length%4];
  const spec=type==='suv'?{scale:[1.1,1.22,1.12],roof:[1.34,.62,1.55],roofY:1.57,underglow:false}
-  :type==='drift-coupe'?{scale:[1.04,.91,1.08],roof:[1.3,.43,1.48],roofY:1.36,underglow:Math.random()<.62}
+  :type==='drift-coupe'?{scale:[1.04,.91,1.08],roof:[1.3,.43,1.48],roofY:1.36,underglow:Math.floor(traffic.length/4)%2===0}
   :type==='hatchback'?{scale:[1.02,1.04,.96],roof:[1.35,.56,1.43],roofY:1.49,underglow:false}
   :{scale:[1,1,1],roof:[1.34,.5,1.42],roofY:1.45,underglow:false};
  const g=new THREE.Group();g.userData.vehicleType=type;
@@ -1147,6 +1147,6 @@ function animate(){
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
 rain.visible=true;applyQuality(qualityLevel);setWeather('rain');
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
-window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),koiPonds:koiPonds.diagnostics(),sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote}});
+window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),koiPonds:koiPonds.diagnostics(),sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote}});
 setFreeRoamMode(true,false);
 animate();
