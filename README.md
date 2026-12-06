@@ -128,3 +128,10 @@ The player car now uses a bevelled procedural body shell, detailed tyre tread, a
 The adaptive renderer adjusts building window detail, vehicle LOD, traffic count/update cadence, rain/snow/petal counts, pedestrian simulation cadence, shadow availability, anisotropic filtering and bump-map use according to device profile and sustained frame time. GPU resolution continues to scale dynamically. The current texture strategy is tier-based filtering and detail reduction; true memory-budgeted streaming/unloading of a large asset pack is not implemented yet.
 
 See [RENDERING_SYSTEM.md](./RENDERING_SYSTEM.md) for the subsystem matrix, implementation details and remaining validation requirements.
+
+
+## Separate dirtbike mode
+
+An original motocross-inspired dirtbike is available alongside the street cars, with glossy clearcoated plastic bodywork, dynamic mirror reflections, shadow-casting mirror housings, detailed wheels and frame, and a helmeted rider wearing a jersey and gloves. Dirtbikes can enter street races or a dedicated 1,100 m dirtbike sprint for points. Hold **Q** / **WHEELIE** to lift the front wheel; use **E** / **EMOTE** during a wheelie for a rider gesture and combo reward. **C** / **1P VIEW** switches to the cockpit with a digital mph display, handlebars, gloves and mirrors. The digital speed display turns red above 120 mph.
+
+See [DIRTBIKE_MODE.md](./DIRTBIKE_MODE.md) for controls, physics and rendering details.
