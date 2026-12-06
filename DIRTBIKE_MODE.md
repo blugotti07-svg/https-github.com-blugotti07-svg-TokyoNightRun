@@ -26,7 +26,7 @@ Tokyo Night Run now includes a separate original dirtbike vehicle path alongside
 ## Reflections, shadows and speed display
 
 - Body plastics use clearcoat, low roughness and the procedural Tokyo environment map for glossy neon reflections.
-- Mirror glass uses a low-resolution dynamic cube-camera capture, updated periodically while the bike is active. The reflective mirror panels and their housings cast/receive shadows when the platform shadow budget allows.
+- Mirror glass uses a low-resolution dynamic cube-camera capture, updated periodically while the bike is active (every 48 frames on web and 72 on native mobile). The reflective mirror panels and their housings cast/receive shadows when the platform shadow budget allows.
 - The mirror capture is an environment reflection, not a separately calibrated rear-view video feed.
 - The digital dashboard changes to red and displays an overspeed warning above 120 mph.
 
