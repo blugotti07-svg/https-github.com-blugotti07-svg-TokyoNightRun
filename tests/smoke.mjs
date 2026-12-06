@@ -95,6 +95,13 @@ try {
   await page.keyboard.up('w');
   if (!throttleRegistered) throw new Error('W-key throttle input did not reach the game controls.');
   console.log('Keyboard throttle input passed');
+  await page.keyboard.press('m');
+  const expresswayMode = await page.evaluate(() => !window.__tnrDiagnostics().freeRoam);
+  if (!expresswayMode) throw new Error('M-key did not switch to expressway mode.');
+  await page.keyboard.press('m');
+  const freeRoamRestored = await page.evaluate(() => window.__tnrDiagnostics().freeRoam);
+  if (!freeRoamRestored) throw new Error('M-key did not restore free-roam mode.');
+  console.log('Free-roam / expressway mode switching passed');
 
   await page.locator('#taxi').click();
   const taxiStarted = await page.evaluate(() => window.__tnrDiagnostics().taxiActive);
