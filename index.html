@@ -162,7 +162,7 @@ function applyQuality(level){
  scene.fog.density=q.fog;
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
- scene.traverse(o=>{if(o.isPointLight)o.intensity=o.userData.baseIntensity??o.intensity});
+ scene.traverse(o=>{if(o.isPointLight&&o.userData.baseIntensity!==undefined)o.intensity=o.userData.baseIntensity});
  document.querySelector('#qualitySelect').value=qualityLevel;
 }
 
@@ -250,7 +250,7 @@ function makeParkedCar(x,z,index){
   const block=new THREE.Mesh(new THREE.BoxGeometry(.48,.34,.48),new THREE.MeshStandardMaterial({color:0xaaa8a0,roughness:.95}));
   block.position.set(sx*1.02,.22,sz*1.35);block.visible=false;g.add(block);supports.push(block);
  }
- scene.add(g);parkedCars.push({group:g,wheels,supports,stolen:[false,false,false,false],index});
+ scene.add(g);parkedCars.push({group:g,shell,wheels,supports,stolen:[false,false,false,false],index,hitCooldown:0});
 }
 for(let i=0;i<6;i++)makeParkedCar(i%2===0?-6.1:6.1,-100-i*88,i);
 // A patrol vehicle is a distinct game object with blue/red emergency lights.
@@ -268,7 +268,7 @@ function startTaxi(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FI
 function startRace(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FIRST');return}raceRun=0.01;setActivity('Street race · reach the finish');toast('RACE STARTED · KEEP IT CLEAN')}
 function tickStreetHustle(dt,travel){
  if(arrested){arrestTimer-=dt;if(arrestTimer<=0){arrested=false;document.querySelector('#arrest').style.display='none';document.querySelector('#status').textContent='NIGHT DRIVE · WET ASPHALT · FREE RUN'}return}
- for(const p of parkedCars){p.group.position.z+=travel;if(p.group.position.z>24){p.group.position.z-=620;p.stolen=[false,false,false,false];p.wheels.forEach(w=>w.visible=true);p.supports.forEach(b=>b.visible=false)}}
+ for(const p of parkedCars){p.group.position.z+=travel;if(p.group.position.z>24){p.group.position.z-=620;p.stolen=[false,false,false,false];p.wheels.forEach(w=>w.visible=true);p.supports.forEach(b=>b.visible=false)}if(p.hitCooldown>0)p.hitCooldown-=dt;if(p.hitCooldown<=0&&Math.abs(p.group.position.z-car.position.z)<2.4&&Math.abs(p.group.position.x-car.position.x)<1.7&&speed>5){const impact=new THREE.Vector3(car.position.x,.72,car.position.z);applyDent(p.shell,p.shell.worldToLocal(impact.clone()),speed/55);applyDent(body,body.worldToLocal(impact.clone()),speed/55);speed*=.58;p.hitCooldown=1.5;toast('PARKED CAR COLLISION · DENTED BODYWORK')}}
  if(keys.KeyE){theftHold+=dt;if(theftHold>1.15){doWheelTheft();theftHold=0;keys.KeyE=false}}else theftHold=0;
  const near=nearestParked();document.querySelector('#interact').textContent=near?'STEAL WHEEL [E]':'ACTION [E]';
  if(taxiTrip>0){taxiTrip-=travel;if(taxiTrip<=0){taxiTrip=0;addPoints(400,'TAXI FARE');setActivity('Taxi fare completed · free roam')}}
@@ -293,7 +293,7 @@ document.querySelectorAll('[data-control]').forEach(btn=>{
  const up=e=>{e.preventDefault();touch[name]=false;btn.classList.remove('active')};
  btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up);
 });
-function toggleRain(){rainOn=!rainOn;rain.visible=rainOn;document.querySelector('#weather').textContent='RAIN: '+(rainOn?'ON':'OFF');scene.fog.density=rainOn?.0105:.0075;roadMat.roughness=rainOn?.19:.42}
+function toggleRain(){rainOn=!rainOn;rain.visible=rainOn&&qualityPresets[qualityLevel].rain;document.querySelector('#weather').textContent='RAIN: '+(rainOn?'ON':'OFF');scene.fog.density=rainOn?.0105:.0075;roadMat.roughness=rainOn?.19:.42}
 function toggleFullscreen(){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}
 document.querySelector('#weather').onclick=toggleRain;document.querySelector('#reset').onclick=()=>{speed=0;lateral=0;steer=0;score=0;crashed=0;car.position.x=0;traffic.forEach((t,i)=>{t.group.position.z=-75-i*57})};
 function down(k){return !!keys[k]}
@@ -384,7 +384,7 @@ function updateWorldPhysics(dt,travel){
   if(g.position.z>18&&!o.hit)g.position.z-=650;
   if(!o.hit&&Math.abs(g.position.z-car.position.z)<2.2&&Math.abs(g.position.x-car.position.x)<1.45&&speed>4){
    o.hit=true;o.velocity.set((g.position.x-car.position.x)*2,3.8,2+speed*.08);
-   const impact=new THREE.Vector3(car.position.x,.7,car.position.z);applyDent(body,car.worldToLocal(impact.clone()),speed/50);
+   const impact=new THREE.Vector3(car.position.x,.7,car.position.z);applyDent(body,body.worldToLocal(impact.clone()),speed/50);
    speed*=.55;toast(o.kind==='lamp'?'STREET LAMP STRUCK':'FIRE HYDRANT HIT · WATER SPRAY');
   }
   if(o.hit){
@@ -413,7 +413,7 @@ const savedProfile=(()=>{try{return JSON.parse(localStorage.getItem('tnr-driver-
 if(savedProfile&&savedProfile.username){document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style}
 const clock=new THREE.Clock();
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}updateWorldPhysics(dt,0);
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
  const gas=down('ArrowUp')||down('KeyW')||touch.gas;
  const brake=down('ArrowDown')||down('KeyS')||touch.brake;
  const left=down('ArrowLeft')||down('KeyA')||touch.left;
@@ -438,7 +438,7 @@ function animate(){
  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=620}
  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=620}
  for(const t of traffic){t.group.position.z+=travel*.88;if(t.group.position.z>12){t.group.position.z=-480-Math.random()*100;t.group.position.x=[-5.3,-1.8,1.8,5.3][Math.floor(Math.random()*4)]}
-  if(Math.abs(t.group.position.z-car.position.z)<2.5&&Math.abs(t.group.position.x-car.position.x)<1.7&&t.hitCooldown<=0){const impact=new THREE.Vector3(car.position.x,.75,car.position.z);applyDent(body,car.worldToLocal(impact.clone()),Math.max(.3,speed/45));applyDent(t.body,t.group.worldToLocal(impact.clone()),Math.max(.3,speed/45));speed*=.58;t.group.position.z-=5;t.hitCooldown=1.2;toast('COLLISION · BODYWORK DAMAGED')}
+  if(Math.abs(t.group.position.z-car.position.z)<2.5&&Math.abs(t.group.position.x-car.position.x)<1.7&&t.hitCooldown<=0){const impact=new THREE.Vector3(car.position.x,.75,car.position.z);applyDent(body,body.worldToLocal(impact.clone()),Math.max(.3,speed/45));applyDent(t.body,t.body.worldToLocal(impact.clone()),Math.max(.3,speed/45));speed*=.58;t.group.position.z-=5;t.hitCooldown=1.2;toast('COLLISION · BODYWORK DAMAGED')}
   t.hitCooldown=Math.max(0,t.hitCooldown-dt);
  }
  const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let z=p.array[i*3+2]+travel*.15;if(y<0){y=22;z=-Math.random()*90}p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
