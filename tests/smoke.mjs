@@ -85,7 +85,6 @@ try {
   if (!taxiStarted) throw new Error('Taxi side-job button did not activate its gameplay event.');
   if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\n'));
 
-  await page.screenshot({ path: 'tokyo-night-run-smoke.png' });
   console.log('TOKYO NIGHT RUN PLAYABILITY SMOKE TEST PASSED');
   console.log(JSON.stringify({ ...diagnostics, throttleRegistered, taxiStarted }));
 } finally {
