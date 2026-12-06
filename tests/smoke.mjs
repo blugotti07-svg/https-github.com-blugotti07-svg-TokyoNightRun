@@ -14,7 +14,7 @@ server.stderr.on('data', chunk => serverOutput += chunk.toString());
 
 let browser;
 try {
-  const base = `http://127.0.0.1:${port}`;
+  const base = \`http://127.0.0.1:\${port}\`;
   let listening = false;
   for (let i = 0; i < 80; i++) {
     try {
@@ -23,7 +23,7 @@ try {
     } catch {}
     await new Promise(resolve => setTimeout(resolve, 250));
   }
-  if (!listening) throw new Error('Vite preview did not start.\\n' + serverOutput);
+  if (!listening) throw new Error('Vite preview did not start.\n' + serverOutput);
 
   browser = await chromium.launch({
     headless: true,
@@ -46,7 +46,7 @@ try {
     const overlay = await page.locator('#gameError').innerText().catch(() => '');
     let mapped = '';
     const stack = pageErrors[0] || '';
-    const match = stack.match(/assets\\/([^:]+\\.js):(\\d+):(\\d+)/);
+    const match = stack.match(/assets\/([^:]+\.js):(\d+):(\d+)/);
     if (match) {
       try {
         const mapName = (await readdir('./dist/assets')).find(name => name === match[1] + '.map');
@@ -54,15 +54,16 @@ try {
           const rawMap = JSON.parse(await readFile('./dist/assets/' + mapName, 'utf8'));
           const consumer = await new SourceMapConsumer(rawMap);
           const position = consumer.originalPositionFor({ line: Number(match[2]), column: Math.max(0, Number(match[3]) - 1) });
-          mapped = '\\nMapped source: ' + JSON.stringify(position);
+          mapped = '\nMapped source: ' + JSON.stringify(position);
           consumer.destroy();
         }
-      } catch (mapError) { mapped = '\\nSource-map decode failed: ' + mapError.message; }
+      } catch (mapError) { mapped = '\nSource-map decode failed: ' + mapError.message; }
     }
-    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\\nPage errors: ' + pageErrors.join('\\n') + '\\nConsole errors: ' + consoleErrors.join('\\n'));
+    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
   }
 
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', { timeout: 10000 });
+  await page.waitForTimeout(1000);
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
   if (!diagnostics.webgl || diagnostics.canvasWidth < 640 || diagnostics.canvasHeight < 360) {
@@ -71,9 +72,16 @@ try {
   if (diagnostics.frameCount < 10 || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
   }
-  if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\\n'));
-  console.log('TOKYO NIGHT RUN SMOKE TEST PASSED');
-  console.log(JSON.stringify(diagnostics));
+
+  await page.keyboard.down('w');
+  await page.waitForTimeout(1800);
+  await page.keyboard.up('w');
+  const speed = Number(await page.locator('#speed').innerText());
+  if (!(speed > 0)) throw new Error('Driving input did not accelerate the player car. Speedometer: ' + speed);
+  if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\n'));
+
+  console.log('TOKYO NIGHT RUN PLAYABILITY SMOKE TEST PASSED');
+  console.log(JSON.stringify({ ...diagnostics, speedAfterThrottleMph: speed }));
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');
