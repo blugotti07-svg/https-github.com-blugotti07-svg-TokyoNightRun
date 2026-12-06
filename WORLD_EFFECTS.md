@@ -13,7 +13,7 @@ Seven subdivided cloth flags are pinned along one edge and use a lightweight Ver
 Roadside puddle meshes use a low-roughness clearcoat material. Driving through them at speed spawns pooled ballistic droplets with gravity, directional streaking, drag, energy loss and a small ground rebound. Wet burnouts add lateral water spray. The road's wetness system also increases clearcoat and lowers roughness as rain accumulates.
 
 ## Gravel truck and spill trail
-An original articulated gravel truck has three tractor axles and six trailer axles: eighteen wheels total. Its rear tailgate opens during the spill cycle. Instanced gravel pieces pour from the back, fall under gravity, bounce and settle into a visible trail. A passing vehicle kicks settled pieces into the air, with a small secondary spray.
+An original articulated gravel truck appears in free roam and expressway driving. It has three tractor axles and six trailer axles: eighteen wheels total. Its rear tailgate opens during the spill cycle. Instanced gravel pieces pour from the back, fall under gravity, bounce and settle into a visible trail. A passing vehicle kicks settled pieces into the air, with a small secondary spray.
 
 ## Performance
 - Fireworks use three pooled Points objects.
