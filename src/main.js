@@ -821,8 +821,9 @@ function applyHardwareBudget(){
  const tierScale=profile.platform==='web'?1:/ultra/.test(tier)?1:/high/.test(tier)?.82:/efficient/.test(tier)?.34:.58;
  const pressure=adaptiveQualityStep<0?.72:adaptiveQualityStep>0?1.08:1;
  const scale=Math.max(.25,Math.min(1,tierScale*pressure));
- activeRainCount=Math.max(0,Math.floor(rainCount*scale));rainGeo.setDrawRange(0,activeRainCount);rain.visible=rainOn&&qualityPresets[qualityLevel].rain&&activeRainCount>0;
- activePedestrianCount=Math.max(4,Math.floor(pedestrians.length*scale));activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*scale));pedestrians.forEach((p,i)=>{p.group.visible=!freeRoam&&i<activePedestrianCount});
+ const particleScale=Math.max(.25,Math.min(1,profile.platform==='web'?1:(Number(profile.maxParticles)||180)/650)*pressure);
+ activeRainCount=Math.max(0,Math.floor(rainCount*particleScale));rainGeo.setDrawRange(0,activeRainCount);rain.visible=rainOn&&qualityPresets[qualityLevel].rain&&activeRainCount>0;
+ activePedestrianCount=Math.max(4,Math.floor(pedestrians.length*scale));activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*particleScale));pedestrians.forEach((p,i)=>{p.group.visible=!freeRoam&&i<activePedestrianCount});
  adaptiveSimulationHz=scale<.45?20:scale<.7?30:60;
  const trafficLimit=Math.max(4,Math.min(traffic.length,Number(profile.maxTraffic)||10,Math.round(traffic.length*scale)));
  traffic.forEach((t,i)=>{t.group.visible=!freeRoam&&i<trafficLimit;t.group.userData.adaptiveActive=i<trafficLimit});
@@ -830,14 +831,14 @@ function applyHardwareBudget(){
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
- for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*scale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=!freeRoam&&i<activeSakuraPetalCount});
+ for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*particleScale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=!freeRoam&&i<activeSakuraPetalCount});
  freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(12,Math.floor(72*scale)));
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();const anisotropy=scale<.45?1:scale<.7?Math.min(2,maxAnisotropy):Math.min(8,maxAnisotropy);
  const textureSet=[asphaltMap,facadeMap,concreteMap,rubberMap,asphaltBump,facadeBump,paintFlake];for(const texture of textureSet)texture.anisotropy=anisotropy;
  scene.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){if(!mat)continue;if(mat.bumpMap){if(!Object.prototype.hasOwnProperty.call(mat.userData,'tnrOriginalBumpMap'))mat.userData.tnrOriginalBumpMap=mat.bumpMap;mat.bumpMap=scale<.45?null:mat.userData.tnrOriginalBumpMap}}});
  paint.envMapIntensity=scale<.45?1.05:scale<.7?1.55:2.25;glass.envMapIntensity=scale<.45?1.25:2.35;scene.environmentIntensity=scale<.45?1:1.35;
  const allowShadows=(!isMobileDevice||profile.shadows)&&scale>=.55&&qualityLevel!=='LOW';renderer.shadowMap.enabled=allowShadows;moon.castShadow=allowShadows;
- window.__tnrAdaptiveBudget={tier,scale,traffic:trafficLimit,rain:activeRainCount,snow:snowFlakes.reduce((n,x)=>n+x.activeCount,0),pedestrians:activePedestrianCount,simulationHz:adaptiveSimulationHz,shadows:allowShadows,anisotropy};
+ window.__tnrAdaptiveBudget={tier,scale,particleScale,traffic:trafficLimit,rain:activeRainCount,snow:snowFlakes.reduce((n,x)=>n+x.activeCount,0),pedestrians:activePedestrianCount,simulationHz:adaptiveSimulationHz,shadows:allowShadows,anisotropy};
 }
 function refreshAdaptiveLod(){
  const scale=window.__tnrAdaptiveBudget?.scale??.58;const detailDistance=scale<.45?24:scale<.7?42:72;
