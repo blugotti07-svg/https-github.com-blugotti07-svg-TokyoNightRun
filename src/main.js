@@ -1175,7 +1175,7 @@ async function initializeHardwareExperience(){
  const params=new URLSearchParams(location.search);
  if(params.has('quality')||params.get('skipHardwareScan')==='1'){if(panel)panel.style.display='none';return}
  const cached=getSavedHardwareScan();
- if(cached?.profile){devicePerformance.setScanResults(cached.profile);applyQuality(cached.recommendedPreset);if(panel)panel.style.display='none';return}
+ if(cached?.profile){devicePerformance.setScanResults(cached.profile);applyQuality(savedGraphicsSettings?.quality||cached.recommendedPreset);if(panel)panel.style.display='none';return}
  if(!panel||!status||!choice||!preference||!applyButton)return;
  panel.style.display='grid';
  status.textContent='RUNNING LOCAL GPU + CPU CAPABILITY TEST…';
