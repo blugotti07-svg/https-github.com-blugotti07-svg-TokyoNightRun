@@ -49,11 +49,11 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   for(let i=0;i<7;i++){
     const g=new THREE.Group();g.position.set(i%2?12.6:-12.6,0,-24-i*112);
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,7.2,8),poleMat);pole.position.y=3.6;pole.castShadow=true;g.add(pole);
-    const geo=new THREE.PlaneGeometry(2.35,1.35,12,8);geo.translate(1.175,5.95,0);
+    const geo=new THREE.PlaneGeometry(2.35,1.35,8,5);geo.translate(1.175,5.95,0);
     const cloth=new THREE.Mesh(geo,flagMats[i%flagMats.length]);cloth.castShadow=true;cloth.receiveShadow=true;g.add(cloth);
     const base=geo.attributes.position.array.slice();
     const sim=base.slice(),previous=base.slice(),constraints=[];
-    const cols=13,rows=9;
+    const cols=9,rows=6;
     const idx=(cx,ry)=>ry*cols+cx;
     for(let ry=0;ry<rows;ry++)for(let cx=0;cx<cols;cx++){
       if(cx<cols-1)constraints.push([idx(cx,ry),idx(cx+1,ry),2.35/(cols-1)]);
@@ -213,7 +213,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
         sim[ix+1]+=vy-5.8*dt*dt;
         sim[ix+2]+=vz+gust*dt*dt*(.8+(i%cols)/cols);
       }
-      for(let pass=0;pass<5;pass++)for(const [ia,ib,rest] of constraints){
+      for(let pass=0;pass<3;pass++)for(const [ia,ib,rest] of constraints){
         const ax=ia*3,bx=ib*3,dx=sim[bx]-sim[ax],dy=sim[bx+1]-sim[ax+1],dz=sim[bx+2]-sim[ax+2];
         const len=Math.max(.0001,Math.hypot(dx,dy,dz)),error=(len-rest)/len*.5;
         const aPinned=(ia%cols)===0,bPinned=(ib%cols)===0;
