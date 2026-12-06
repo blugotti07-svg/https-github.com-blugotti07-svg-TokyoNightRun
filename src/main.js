@@ -36,7 +36,8 @@ const qualityPresets={
  'VERY HIGH':{pixel:1.65,shadow:2048,fog:.007,rain:true,lights:1.12},
  ULTIMATE:{pixel:2,shadow:3072,fog:.0078,rain:true,lights:1.25}
 };
-let qualityLevel='MEDIUM';
+let qualityLevel=(new URLSearchParams(location.search).get('quality')||'MEDIUM').toUpperCase();
+if(!qualityPresets[qualityLevel])qualityLevel='MEDIUM';
 function applyQuality(level){
  qualityLevel=qualityPresets[level]?level:'HIGH';
  const q=qualityPresets[qualityLevel];
@@ -849,7 +850,7 @@ function animate(){
  if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
-rain.visible=true;applyQuality('MEDIUM');setWeather('rain');
+rain.visible=true;applyQuality(qualityLevel);setWeather('rain');
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
 window.__tnrDiagnostics=()=>({sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext()});
 animate();
