@@ -166,6 +166,24 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <p id="profileError" role="alert" aria-live="polite" style="min-height:18px;color:#ff8798;font-size:11px;margin:10px 0 0"></p>
  </form>
 </div>
+
+<div id="loadingScreen">
+ <div class="loading-card">
+  <div class="loading-brand">TOKYO NIGHT RUN // NIGHT SHIFT</div>
+  <h2>THE CITY NEVER SLEEPS</h2>
+  <svg class="loading-art" viewBox="0 0 900 300" role="img" aria-label="Illustration of two sports cars on a neon-lit Tokyo street at night">
+   <defs><linearGradient id="roadGlow" x1="0" x2="1"><stop stop-color="#4d0d1c"/><stop offset=".5" stop-color="#ff243f"/><stop offset="1" stop-color="#4d0d1c"/></linearGradient><linearGradient id="carPaint" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f35a70"/><stop offset="1" stop-color="#5b101f"/></linearGradient></defs>
+   <path d="M0 225 L900 225 L900 300 L0 300Z" fill="#09090d"/><path d="M0 270 L900 270" stroke="url(#roadGlow)" stroke-width="3" opacity=".9"/>
+   <g fill="#17111e" stroke="#5d2638" stroke-width="2"><path d="M35 190V65h65v125M120 190V30h80v160M710 190V50h60v140M795 190V85h70v105"/><path d="M48 88h38v7H48zm0 25h38v7H48zm85-55h54v8h-54zm0 28h54v8h-54zm589 5h32v7h-32zm90 30h44v7h-44z" fill="#ff344e" stroke="none"/></g>
+   <g transform="translate(115 125)"><path d="M0 73l25-37 70-13 62 8 38 42v30H0Z" fill="url(#carPaint)" stroke="#ff9baa" stroke-width="3"/><path d="M42 39l19-25 72 5 31 25Z" fill="#111b2a" stroke="#b8c8d8" stroke-width="2"/><path d="M8 73h178" stroke="#ffbec8" stroke-width="4"/><circle cx="44" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><circle cx="153" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><path d="M0 82h22m154 0h20" stroke="#ff233e" stroke-width="8"/></g>
+   <g transform="translate(490 150) scale(.78)"><path d="M0 73l25-37 70-13 62 8 38 42v30H0Z" fill="#292e3b" stroke="#ff405b" stroke-width="3"/><path d="M42 39l19-25 72 5 31 25Z" fill="#101b2b" stroke="#b8c8d8" stroke-width="2"/><circle cx="44" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><circle cx="153" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><path d="M0 82h22m154 0h20" stroke="#ff233e" stroke-width="8"/></g>
+   <path d="M0 246h900" stroke="#ff263f" stroke-width="1" opacity=".6"/>
+  </svg>
+  <div class="loading-tip" id="loadingTip">TIP: Brake before a wet corner to keep grip.</div>
+  <div class="loading-percent"><span id="loadPercent">0</span>% LOADING</div>
+  <div class="loading-track"><div class="loading-fill" id="loadingFill"></div></div>
+ </div>
+</div>
 <script>
 /* Start flow: wait for the first successfully rendered 3D frame before completing loading. */
 (()=>{
@@ -229,23 +247,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   beginLoading();
  });
 })();</script>
-<div id="loadingScreen">
- <div class="loading-card">
-  <div class="loading-brand">TOKYO NIGHT RUN // NIGHT SHIFT</div>
-  <h2>THE CITY NEVER SLEEPS</h2>
-  <svg class="loading-art" viewBox="0 0 900 300" role="img" aria-label="Illustration of two sports cars on a neon-lit Tokyo street at night">
-   <defs><linearGradient id="roadGlow" x1="0" x2="1"><stop stop-color="#4d0d1c"/><stop offset=".5" stop-color="#ff243f"/><stop offset="1" stop-color="#4d0d1c"/></linearGradient><linearGradient id="carPaint" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f35a70"/><stop offset="1" stop-color="#5b101f"/></linearGradient></defs>
-   <path d="M0 225 L900 225 L900 300 L0 300Z" fill="#09090d"/><path d="M0 270 L900 270" stroke="url(#roadGlow)" stroke-width="3" opacity=".9"/>
-   <g fill="#17111e" stroke="#5d2638" stroke-width="2"><path d="M35 190V65h65v125M120 190V30h80v160M710 190V50h60v140M795 190V85h70v105"/><path d="M48 88h38v7H48zm0 25h38v7H48zm85-55h54v8h-54zm0 28h54v8h-54zm589 5h32v7h-32zm90 30h44v7h-44z" fill="#ff344e" stroke="none"/></g>
-   <g transform="translate(115 125)"><path d="M0 73l25-37 70-13 62 8 38 42v30H0Z" fill="url(#carPaint)" stroke="#ff9baa" stroke-width="3"/><path d="M42 39l19-25 72 5 31 25Z" fill="#111b2a" stroke="#b8c8d8" stroke-width="2"/><path d="M8 73h178" stroke="#ffbec8" stroke-width="4"/><circle cx="44" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><circle cx="153" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><path d="M0 82h22m154 0h20" stroke="#ff233e" stroke-width="8"/></g>
-   <g transform="translate(490 150) scale(.78)"><path d="M0 73l25-37 70-13 62 8 38 42v30H0Z" fill="#292e3b" stroke="#ff405b" stroke-width="3"/><path d="M42 39l19-25 72 5 31 25Z" fill="#101b2b" stroke="#b8c8d8" stroke-width="2"/><circle cx="44" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><circle cx="153" cy="102" r="20" fill="#090a0e" stroke="#b5c1d0" stroke-width="6"/><path d="M0 82h22m154 0h20" stroke="#ff233e" stroke-width="8"/></g>
-   <path d="M0 246h900" stroke="#ff263f" stroke-width="1" opacity=".6"/>
-  </svg>
-  <div class="loading-tip" id="loadingTip">TIP: Brake before a wet corner to keep grip.</div>
-  <div class="loading-percent"><span id="loadPercent">0</span>% LOADING</div>
-  <div class="loading-track"><div class="loading-fill" id="loadingFill"></div></div>
- </div>
-</div>
+
 <div id="loading" style="display:none">INITIALIZING TOKYO AFTER DARK…</div><div id="gameError"></div>
 <div id="hud">
  <div class="brand">TOKYO NIGHT RUN<small>SHINJUKU EXPRESS // NIGHT DRIVE</small></div>
