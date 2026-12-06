@@ -17,7 +17,7 @@ function profileFromNative(info,platform){
   const soc=String(info.socModel||info.hardware||'unknown'),renderer=String(info.gpuRenderer||'').toLowerCase(),hints=renderer+' '+soc+' '+String(info.hardware||'')+' '+String(info.manufacturer||'');
   p.socModel=soc;p.hardware=info.hardware||'unknown';p.manufacturer=info.manufacturer||'unknown';p.model=info.model||'unknown';p.abi=info.abi||'unknown';p.memoryBytes=Number(info.totalMemoryBytes||0);p.thermalState=info.thermalStatus||'unknown';p.lowPowerMode=!!info.powerSaveMode;
   if(/adreno|snapdragon|qcom|qualcomm/i.test(hints))Object.assign(p,{family:'android-adreno-vulkan',tier:'mobile-high',maxPixelRatio:1.45,shadows:true,maxParticles:480,maxTraffic:26});
-  else if(/mali|immortalis|tensor|google|gs\d+/i.test(renderer+' '+soc+' '+String(info.hardware||'')))Object.assign(p,{family:'android-modern-gpu',tier:'mobile-balanced',maxPixelRatio:1.1,shadows:false,maxParticles:260,maxTraffic:16});
+  else if(/mali|immortalis|tensor|google|gs\d+/i.test(hints))Object.assign(p,{family:'android-modern-gpu',tier:'mobile-balanced',maxPixelRatio:1.1,shadows:false,maxParticles:260,maxTraffic:16});
   else Object.assign(p,{family:'android-generic',tier:'mobile-efficient',maxPixelRatio:.9,shadows:false,maxParticles:140,maxTraffic:10});
  }
  if(p.lowPowerMode){p.maxPixelRatio=Math.min(p.maxPixelRatio,.85);p.maxParticles=Math.floor(p.maxParticles*.6);p.maxTraffic=Math.floor(p.maxTraffic*.7);p.shadows=false}
