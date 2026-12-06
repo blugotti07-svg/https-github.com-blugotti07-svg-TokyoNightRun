@@ -191,11 +191,13 @@ try {
   // Verify persistence at the efficient tier so software-rendered CI does not spend its reload budget rendering ULTIMATE.
   await scanPage.locator('#qualitySelect').selectOption('LOW');
   const selectedPreset = await scanPage.locator('#qualitySelect').inputValue();
-  await scanPage.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
-  await scanPage.waitForFunction(() => window.__tnrGameReady === true, null, { timeout: 30000 });
-  const cachedScanState = await scanPage.evaluate(() => ({visible:document.querySelector('#hardwareScanScreen')?.style.display!=='none',scan:JSON.parse(localStorage.getItem('tnr-hardware-scan-v1')||'null')}));
+  await scanPage.close();
+  const cachedPage = await scanContext.newPage();
+  await cachedPage.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await cachedPage.waitForFunction(() => window.__tnrGameReady === true, null, { timeout: 30000 });
+  const cachedScanState = await cachedPage.evaluate(() => ({visible:document.querySelector('#hardwareScanScreen')?.style.display!=='none',scan:JSON.parse(localStorage.getItem('tnr-hardware-scan-v1')||'null')}));
   if (cachedScanState.visible || cachedScanState.scan?.version !== 1) throw new Error('First-run hardware scan was not cached and skipped on subsequent launches.');
-  const persistedGraphics = await scanPage.evaluate(() => ({quality:document.querySelector('#qualitySelect')?.value,preference:window.__tnrDiagnostics?.().graphicsPreference}));
+  const persistedGraphics = await cachedPage.evaluate(() => ({quality:document.querySelector('#qualitySelect')?.value,preference:window.__tnrDiagnostics?.().graphicsPreference}));
   if (persistedGraphics.quality !== selectedPreset || persistedGraphics.preference !== 'visual') throw new Error('Player graphics selection did not persist across launches: ' + JSON.stringify(persistedGraphics));
   await scanContext.close();
   console.log('First-launch hardware scan, graphics recommendation and cached second-launch behavior passed');
