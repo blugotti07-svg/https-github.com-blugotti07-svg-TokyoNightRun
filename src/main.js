@@ -795,6 +795,8 @@ function animate(){
  car.rotation.x=THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*.0035,-.055,.075),3.8,dt);
  car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.045-driftVelocity*.009,4.2,dt);
  driftAngle=Math.abs(Math.atan2(driftVelocity,Math.max(1,speed))*180/Math.PI);
+ // Normalized lateral slip is consumed by the tire-mark and wear system below.
+ const slip=THREE.MathUtils.clamp(Math.abs(driftVelocity)/Math.max(5,speed),0,1);
  const grip=surfaceGrip*(1-Math.min(.45,driftAngle/95));
  const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);updateMeet(dt);for(let wi=0;wi<carWheels.length;wi++)carWheels[wi].rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:travel*1.8;
  updateBurnoutSmoke(dt);
