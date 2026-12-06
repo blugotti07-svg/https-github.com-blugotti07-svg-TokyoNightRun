@@ -74,7 +74,7 @@ const qualityPresets={
  MEDIUM:{pixel:1,shadow:1024,fog:.0048,rain:true,lights:.88,anisotropy:2,particles:.65,worldScale:.82,reflections:1,detail:.82},
  HIGH:{pixel:1.2,shadow:1536,fog:.0062,rain:true,lights:1.04,anisotropy:4,particles:.85,worldScale:1,reflections:1.55,detail:1},
  'VERY HIGH':{pixel:1.45,shadow:2048,fog:.007,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.05,detail:1.18},
- ULTIMATE:{pixel:1.75,shadow:3072,fog:.0078,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.65,detail:1.38}
+ ULTIMATE:{pixel:2.1,shadow:3072,fog:.0078,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.65,detail:1.38}
 };
 let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
 let graphicsPreference='balanced';
@@ -87,7 +87,7 @@ function applyQuality(level){
  adaptivePixelRatio=Math.min(devicePixelRatio,q.pixel,devicePerformance.getProfile().maxPixelRatio||1.15,2.25);
  renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
  renderer.shadowMap.enabled=!!devicePerformance.getProfile().shadows&&qualityLevel!=='LOW';moon.castShadow=renderer.shadowMap.enabled;
- const shadowSize=Math.min(q.shadow,devicePerformance.getProfile().maxShadowMap||3072);moon.shadow.mapSize.set(shadowSize,shadowSize);
+ const shadowSize=Math.min(q.shadow,devicePerformance.getProfile().maxShadowMap||3072);moon.shadow.mapSize.set(shadowSize,shadowSize);moon.shadow.radius=qualityLevel==='ULTIMATE'?5:qualityLevel==='VERY HIGH'?3:2;
  scene.fog.density=q.fog*(.82+wetness*.18);
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
@@ -989,7 +989,7 @@ function applyHardwareBudget(){
  const tierScale=profile.platform==='web'?1:/ultra/.test(tier)?1:/high/.test(tier)?.82:/efficient/.test(tier)?.34:.58;
  const pressure=adaptiveQualityStep<0?.72:adaptiveQualityStep>0?1.08:1;
  const scale=Math.max(.25,Math.min(profile.platform==='web'?1.25:1.15,tierScale*q.worldScale*pressure));
- const particleScale=Math.max(.2,Math.min(1.35,(profile.platform==='web'?1:(Number(profile.maxParticles)||180)/650)*q.particles*pressure));
+ const particleScale=Math.max(.2,Math.min(1,(profile.platform==='web'?1:(Number(profile.maxParticles)||180)/650)*q.particles*pressure));
  activeRainCount=Math.max(0,Math.floor(rainCount*particleScale));rainGeo.setDrawRange(0,activeRainCount);rain.visible=rainOn&&qualityPresets[qualityLevel].rain&&activeRainCount>0;
  activePedestrianCount=Math.max(4,Math.floor(pedestrians.length*scale));activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*particleScale));pedestrians.forEach((p,i)=>{p.group.visible=!freeRoam&&i<activePedestrianCount});
  adaptiveSimulationHz=scale<.45?20:scale<.7?30:60;
@@ -1020,7 +1020,7 @@ let adaptiveLodTimer=0;
 function updateAdaptiveQuality(frameMs,dt){
  adaptiveLodTimer+=dt;if(adaptiveLodTimer>=.5){refreshAdaptiveLod();adaptiveLodTimer=0}
  adaptiveBudgetTimer+=dt;if(frameMs>19.2)slowFrameSeconds+=dt;else slowFrameSeconds=Math.max(0,slowFrameSeconds-dt*.7);if(frameMs<14.8)fastFrameSeconds+=dt;else fastFrameSeconds=Math.max(0,fastFrameSeconds-dt*.5);
- if(adaptiveBudgetTimer>=2.5){let changed=false;if(slowFrameSeconds>1.5&&adaptiveQualityStep>-2){adaptiveQualityStep--;changed=true;slowFrameSeconds=0;fastFrameSeconds=0}else if(fastFrameSeconds>7&&adaptiveQualityStep<1){adaptiveQualityStep++;changed=true;slowFrameSeconds=0;fastFrameSeconds=0}if(changed)applyHardwareBudget();adaptiveBudgetTimer=0}
+ if(adaptiveBudgetTimer>=2.5){let changed=false;const visualMode=graphicsPreference==='visual';if(slowFrameSeconds>(visualMode?4:1.5)&&adaptiveQualityStep>(visualMode?-1:-2)){adaptiveQualityStep--;changed=true;slowFrameSeconds=0;fastFrameSeconds=0}else if(fastFrameSeconds>7&&adaptiveQualityStep<1){adaptiveQualityStep++;changed=true;slowFrameSeconds=0;fastFrameSeconds=0}if(changed)applyHardwareBudget();adaptiveBudgetTimer=0}
 }
 const clock=new THREE.Clock();
 function animate(){
@@ -1146,7 +1146,7 @@ function animate(){
  updateCollisionDebris(dt,travel);
  const frameNow=performance.now();
  if(frameSampleTime){const frameMs=frameNow-frameSampleTime;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;updateAdaptiveQuality(smoothedFrameMs,dt);trafficFrameCounter++;shouldUpdateTraffic=adaptiveQualityStep>=0||trafficFrameCounter%2===0;
-  if(adaptiveScaleTimer>2500&&frameSampleCount>45){const targetRatio=Math.min(qualityPresets[qualityLevel].pixel,devicePerformance.getProfile().maxPixelRatio||1.15,2.25);if(smoothedFrameMs>19&&adaptivePixelRatio>.68)adaptivePixelRatio=Math.max(.68,adaptivePixelRatio-.08);else if(smoothedFrameMs<14&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.04);renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);adaptiveScaleTimer=0;frameSampleCount=0;}
+  if(adaptiveScaleTimer>2500&&frameSampleCount>45){const targetRatio=Math.min(qualityPresets[qualityLevel].pixel,devicePerformance.getProfile().maxPixelRatio||1.15,2.25);if(smoothedFrameMs>(graphicsPreference==='visual'?27:19)&&adaptivePixelRatio>.68)adaptivePixelRatio=Math.max(.68,adaptivePixelRatio-.08);else if(smoothedFrameMs<(graphicsPreference==='smooth'?14.8:14)&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.04);renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);adaptiveScaleTimer=0;frameSampleCount=0;}
  }
  frameSampleTime=frameNow;renderer.render(scene,camera);
  window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
@@ -1155,7 +1155,7 @@ function animate(){
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
 rain.visible=true;applyQuality(qualityLevel);setWeather('rain');
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
-window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote}});
+window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,qualitySettings:qualityPresets[qualityLevel],pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote}});
 setFreeRoamMode(true,false);
 animate();
 
