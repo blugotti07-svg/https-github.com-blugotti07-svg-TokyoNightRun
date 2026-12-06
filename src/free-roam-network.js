@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Bounded, data-driven 9x9 Tokyo street grid for free-roam driving.
+ * Bounded, data-driven 13x13 Tokyo street grid for free-roam driving.
  * Geometry is instanced (buildings, road paint and street lights) to keep
  * draw calls predictable on mobile GPUs. Coordinates are world metres.
  */
@@ -10,10 +10,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   root.name = 'TokyoFreeRoamStreetGrid';
   scene.add(root);
   const spacing = 100;
-  const half = 400;
+  const half = 600;
   const roadWidth = 18;
-  const axes = Array.from({ length: 9 }, (_, i) => -half + i * spacing);
-  const cityGround = new T.Mesh(new T.PlaneGeometry(920, 920), new T.MeshStandardMaterial({ color: 0x101722, roughness: .98 }));
+  const axes = Array.from({ length: 13 }, (_, i) => -half + i * spacing);
+  const cityGround = new T.Mesh(new T.PlaneGeometry(1320, 1320), new T.MeshStandardMaterial({ color: 0x101722, roughness: .98 }));
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = -.14;
   cityGround.receiveShadow = true;
@@ -32,14 +32,14 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
 
   // Asphalt ribbons: each east-west and north-south street is one mesh.
   for (const z of axes) {
-    const road = new T.Mesh(new T.PlaneGeometry(900, roadWidth), roadMat);
+    const road = new T.Mesh(new T.PlaneGeometry(1300, roadWidth), roadMat);
     road.rotation.x = -Math.PI / 2;
     road.position.set(0, .012, z);
     road.receiveShadow = true;
     root.add(road);
   }
   for (const x of axes) {
-    const road = new T.Mesh(new T.PlaneGeometry(roadWidth, 900), roadMat);
+    const road = new T.Mesh(new T.PlaneGeometry(roadWidth, 1300), roadMat);
     road.rotation.x = -Math.PI / 2;
     road.position.set(x, .014, 0);
     road.receiveShadow = true;
@@ -48,20 +48,20 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
 
   // Sidewalk ribbons run parallel to each street, outside the curb.
   for (const z of axes) for (const side of [-1, 1]) {
-    const walk = new T.Mesh(new T.PlaneGeometry(900, 3.2), sidewalkMat);
+    const walk = new T.Mesh(new T.PlaneGeometry(1300, 3.2), sidewalkMat);
     walk.rotation.x = -Math.PI / 2;
     walk.position.set(0, .025, z + side * 11.1);
     root.add(walk);
-    const curb = new T.Mesh(new T.BoxGeometry(900, .18, .22), curbMat);
+    const curb = new T.Mesh(new T.BoxGeometry(1300, .18, .22), curbMat);
     curb.position.set(0, .11, z + side * 9.15);
     root.add(curb);
   }
   for (const x of axes) for (const side of [-1, 1]) {
-    const walk = new T.Mesh(new T.PlaneGeometry(3.2, 900), sidewalkMat);
+    const walk = new T.Mesh(new T.PlaneGeometry(3.2, 1300), sidewalkMat);
     walk.rotation.x = -Math.PI / 2;
     walk.position.set(x + side * 11.1, .027, 0);
     root.add(walk);
-    const curb = new T.Mesh(new T.BoxGeometry(.22, .18, 900), curbMat);
+    const curb = new T.Mesh(new T.BoxGeometry(.22, .18, 1300), curbMat);
     curb.position.set(x + side * 9.15, .11, 0);
     root.add(curb);
   }
@@ -120,7 +120,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
 
   const buildingGeometry = new T.BoxGeometry(1, 1, 1);
   const buildings = buildingMats.map((mat, i) => {
-    const mesh = new T.InstancedMesh(buildingGeometry, mat, 180);
+    const mesh = new T.InstancedMesh(buildingGeometry, mat, 260);
     mesh.name = 'TokyoBlockBuildings_' + i;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
@@ -132,9 +132,9 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   const counts = [0, 0, 0];
   const buildingInstances = [[], [], []];
   const solidBounds = [];
-  for (let gx = 0; gx < 8; gx++) for (let gz = 0; gz < 8; gz++) {
-    const blockX = -350 + gx * spacing;
-    const blockZ = -350 + gz * spacing;
+  for (let gx = 0; gx < 12; gx++) for (let gz = 0; gz < 12; gz++) {
+    const blockX = -550 + gx * spacing;
+    const blockZ = -550 + gz * spacing;
     for (let b = 0; b < 4; b++) {
       const x = blockX + (b % 2 ? 22 : -22) + (random() - .5) * 7;
       const z = blockZ + (b > 1 ? -22 : 22) + (random() - .5) * 7;
@@ -230,7 +230,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   updateCrowd(0);
 
   function nearestAxis(value) {
-    return THREE.MathUtils.clamp(Math.round((value + half) / spacing), 0, 6) * spacing - half;
+    return THREE.MathUtils.clamp(Math.round((value + half) / spacing), 0, axes.length - 1) * spacing - half;
   }
   function getRoadInfo(x, z) {
     const dx = Math.abs(x - nearestAxis(x));

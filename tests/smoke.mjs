@@ -93,10 +93,10 @@ try {
   }
   console.log('Koi ponds, expanded traffic fleet, vehicle glass and panel damage systems initialized');
 
-  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 9 || diagnostics.openWorld.cityChunks !== 9) {
+  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16) {
     throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
   }
-  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 81 || diagnostics.streetGrid?.instancedBuildingCount < 240 || diagnostics.streetGrid?.mapWidth !== 800 || diagnostics.streetGrid?.pedestrianCount < 24) {
+  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 169 || diagnostics.streetGrid?.instancedBuildingCount < 240 || diagnostics.streetGrid?.mapWidth !== 1200 || diagnostics.streetGrid?.pedestrianCount < 24) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
   if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
@@ -128,6 +128,20 @@ try {
   await page.keyboard.up('w');
   if (!throttleRegistered) throw new Error('W-key throttle input did not reach the game controls.');
   console.log('Keyboard throttle input passed');
+  await page.locator('#controlsBtn').click();
+  await page.locator('[data-bind-action="accelerate"]').click();
+  await page.keyboard.press('i');
+  await page.waitForFunction(() => window.__tnrDiagnostics().input.controlBindings.accelerate === 'KeyI');
+  await page.keyboard.down('i');await page.waitForTimeout(120);
+  const remappedThrottle = await page.evaluate(() => window.__tnrDiagnostics().input.throttle);
+  await page.keyboard.up('i');
+  if (!remappedThrottle) throw new Error('Remapped accelerator key did not drive the car.');
+  await page.locator('#controlsClose').click();
+  await page.locator('#cameraReset').click();
+  await page.mouse.move(700,450);await page.mouse.down();await page.mouse.move(940,450,{steps:8});await page.mouse.up();
+  const orbitYaw = await page.evaluate(() => window.__tnrDiagnostics().input.cameraOrbitYaw);
+  if (Math.abs(orbitYaw) < .4) throw new Error('360 camera pointer orbit did not update.');
+  console.log('Remappable keyboard controls and 360-degree camera orbit passed');
   await page.keyboard.press('m');
   const expresswayMode = await page.evaluate(() => !window.__tnrDiagnostics().freeRoam);
   if (!expresswayMode) throw new Error('M-key did not switch to expressway mode.');
@@ -181,6 +195,9 @@ try {
   if (!firstRunScan.metrics || typeof firstRunScan.metrics.cpuOpsPerSecond !== 'number' || !firstRunScan.metrics.webgl) {
     throw new Error('Hardware scan did not measure CPU and WebGL capabilities: ' + JSON.stringify(firstRunScan));
   }
+  await scanPage.locator('#hardwareRescan').click();
+  await scanPage.waitForFunction(() => window.__tnrHardwareScanResult?.cached === false && document.querySelector('#hardwareScanStatus')?.textContent.includes('SCAN COMPLETE'), null, { timeout: 30000 });
+  console.log('Hardware rescan button reran the local benchmark');
   await scanPage.locator('#hardwarePreference').selectOption('visual');
   await scanPage.locator('#hardwareContinue').click();
   await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');

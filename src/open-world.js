@@ -9,7 +9,7 @@ import * as THREE from 'three';
 export function createOpenWorld(THREERef, scene) {
   const T = THREERef || THREE;
   const CHUNK_LENGTH = 200;
-  const LOOP_LENGTH = CHUNK_LENGTH * 9;
+  const LOOP_LENGTH = CHUNK_LENGTH * 16;
   const chunks = [];
   const districts = [
     { id: 'shinjuku', name: 'SHINJUKU · NEON CORE', palette: [0x18233a, 0x25304a, 0x111a2c], sign: 0xff397d, height: 1.45 },
@@ -20,7 +20,14 @@ export function createOpenWorld(THREERef, scene) {
     { id: 'roppongi', name: 'ROPPONGI · SKYLINE', palette: [0x25233a, 0x342744, 0x171b2d], sign: 0xb88aff, height: 1.65 },
     { id: 'ikebukuro', name: 'IKEBUKURO · URBAN CROSSROADS', palette: [0x202d43, 0x33445a, 0x182337], sign: 0x36c8e8, height: 1.32 },
     { id: 'odaiba', name: 'ODAIBA · BAY PROMENADE', palette: [0x1b3445, 0x31536a, 0x162b3b], sign: 0x57d6c5, height: 1.08 },
-    { id: 'ueno', name: 'UENO · PARK AND CULTURE', palette: [0x354337, 0x4a4c3d, 0x252f2d], sign: 0xd7b56d, height: .88 }
+    { id: 'ueno', name: 'UENO · PARK AND CULTURE', palette: [0x354337, 0x4a4c3d, 0x252f2d], sign: 0xd7b56d, height: .88 },
+    { id: 'yokohama', name: 'YOKOHAMA · HARBOR AND BAY', palette: [0x1c3b50, 0x2d5268, 0x172c40], sign: 0x55d9ff, height: 1.08 },
+    { id: 'hakone', name: 'HAKONE · MOUNTAIN PASS', palette: [0x304438, 0x465d49, 0x1c302a], sign: 0x8bd69a, height: .72 },
+    { id: 'fuji', name: 'FUJI FIVE LAKES · ALPINE ROUTE', palette: [0x344c65, 0x516a83, 0x24364b], sign: 0x9edcff, height: 1.22 },
+    { id: 'kyoto', name: 'KYOTO · HIGASHIYAMA', palette: [0x503b34, 0x685044, 0x332b2c], sign: 0xffbd72, height: .78 },
+    { id: 'osaka', name: 'OSAKA · DOTONBORI NIGHT', palette: [0x322342, 0x453050, 0x211d35], sign: 0xff4e9b, height: 1.18 },
+    { id: 'hokkaido', name: 'HOKKAIDO · SNOW COUNTRY', palette: [0x3e5267, 0x607487, 0x26394e], sign: 0xa9eaff, height: .92 },
+    { id: 'okinawa', name: 'OKINAWA · ISLAND COAST', palette: [0x2c5960, 0x3b7472, 0x1b414c], sign: 0x7ef2d2, height: .76 }
   ];
 
   const asphalt = new T.MeshStandardMaterial({ color: 0x252b35, roughness: .9, metalness: .08 });
@@ -200,6 +207,29 @@ export function createOpenWorld(THREERef, scene) {
       for (let z = -24; z > -190; z -= 32) box(root, 36, 5, 18, concrete, 78, 2.5, z);
     }
     if (district.id === 'roppongi') makeFerrisWheel(root);
+    if (district.id === 'yokohama') {
+      makeFerrisWheel(root);const harbor=new T.Mesh(new T.PlaneGeometry(72,CHUNK_LENGTH),new T.MeshPhysicalMaterial({color:0x07516c,metalness:.48,roughness:.18,clearcoat:1}));harbor.rotation.x=-Math.PI/2;harbor.position.set(112,-.025,-100);root.add(harbor);
+      for(const x of [-76,-48,48,76]){const crane=new T.Group();crane.position.set(x,0,-120);box(crane,.6,18,.6,steel,0,9,0);box(crane,18,.55,.55,steel,x<0?5:-5,18,0);root.add(crane)}
+    }
+    if (district.id === 'hakone') {
+      for(let i=0;i<9;i++){const mountain=new T.Mesh(new T.ConeGeometry(20+i%3*7,38+i%4*9,7),new T.MeshStandardMaterial({color:i%2?0x3d5b49:0x526b54,roughness:1}));mountain.position.set((i-4)*32,18,-70-(i%3)*38);root.add(mountain)}
+      for(let i=0;i<18;i++){const pine=new T.Group();pine.position.set((i%2?1:-1)*(28+(i%5)*13),0,-12-Math.floor(i/2)*19);const trunk=new T.Mesh(new T.CylinderGeometry(.22,.34,3,6),steel);trunk.position.y=1.5;pine.add(trunk);for(let k=0;k<3;k++){const crown=new T.Mesh(new T.ConeGeometry(2.2-k*.42,4.2,7),new T.MeshStandardMaterial({color:0x214a3a,roughness:1}));crown.position.y=3.1+k*1.7;pine.add(crown)}root.add(pine)}
+    }
+    if (district.id === 'fuji') {
+      const fuji=new T.Mesh(new T.ConeGeometry(57,78,12),new T.MeshStandardMaterial({color:0x52657a,roughness:1}));fuji.position.set(92,36,-126);root.add(fuji);const snowCap=new T.Mesh(new T.ConeGeometry(34,28,12),new T.MeshStandardMaterial({color:0xe4eff6,roughness:.94}));snowCap.position.set(92,61,-126);root.add(snowCap);const lake=new T.Mesh(new T.PlaneGeometry(92,160),new T.MeshPhysicalMaterial({color:0x12617b,metalness:.35,roughness:.16,clearcoat:1}));lake.rotation.x=-Math.PI/2;lake.position.set(-110,-.03,-100);root.add(lake);
+    }
+    if (district.id === 'kyoto') {
+      for(const z of [-32,-82,-132,-172])makeTorii(root,68,z,.95);const pagoda=new T.Group();pagoda.position.set(-76,0,-104);for(let floor=0;floor<5;floor++){const width=15-floor*2.2;box(pagoda,width,2.6,width,floor%2?concrete:new T.MeshStandardMaterial({color:0x9b3038,roughness:.68}),0,2+floor*3,0);const roof=new T.Mesh(new T.ConeGeometry(width*.78,2.2,4),new T.MeshStandardMaterial({color:0x292c35,metalness:.42,roughness:.46}));roof.rotation.y=Math.PI/4;roof.position.y=3.7+floor*3;pagoda.add(roof)}root.add(pagoda);
+    }
+    if (district.id === 'osaka') {
+      const canal=new T.Mesh(new T.PlaneGeometry(62,CHUNK_LENGTH),new T.MeshPhysicalMaterial({color:0x0a4967,metalness:.42,roughness:.16,clearcoat:1}));canal.rotation.x=-Math.PI/2;canal.position.set(112,-.02,-100);root.add(canal);for(let i=0;i<7;i++){const sign=new T.Mesh(new T.BoxGeometry(1.2,5,.25),neonMaterials[i%neonMaterials.length]);sign.position.set((i-3)*15,9,-25-i*22);root.add(sign)}
+    }
+    if (district.id === 'hokkaido') {
+      const snow=new T.Mesh(new T.PlaneGeometry(220,CHUNK_LENGTH),new T.MeshStandardMaterial({color:0xd5e4ed,roughness:.98}));snow.rotation.x=-Math.PI/2;snow.position.set(0,-.07,-100);root.add(snow);for(let i=0;i<15;i++){const pine=new T.Mesh(new T.ConeGeometry(2.7,9,7),new T.MeshStandardMaterial({color:0x294c49,roughness:1}));pine.position.set((i%2?1:-1)*(25+(i%6)*14),4.5,-12-Math.floor(i/2)*22);root.add(pine)}
+    }
+    if (district.id === 'okinawa') {
+      const beach=new T.Mesh(new T.PlaneGeometry(72,CHUNK_LENGTH),new T.MeshStandardMaterial({color:0xc9b58c,roughness:1}));beach.rotation.x=-Math.PI/2;beach.position.set(80,-.06,-100);root.add(beach);const sea=new T.Mesh(new T.PlaneGeometry(100,CHUNK_LENGTH),new T.MeshPhysicalMaterial({color:0x087d94,metalness:.24,roughness:.12,clearcoat:1}));sea.rotation.x=-Math.PI/2;sea.position.set(145,-.025,-100);root.add(sea);for(let i=0;i<10;i++){const palm=new T.Group();palm.position.set((i%2?1:-1)*(30+(i%4)*15),0,-10-Math.floor(i/2)*32);const trunk=new T.Mesh(new T.CylinderGeometry(.18,.3,7,7),steel);trunk.position.y=3.5;palm.add(trunk);for(let k=0;k<5;k++){const leaf=new T.Mesh(new T.ConeGeometry(.45,4,5),new T.MeshStandardMaterial({color:0x2e855e,roughness:1}));leaf.position.set(Math.cos(k*1.256)*1.6,7+Math.sin(k*1.256)*.7,Math.sin(k*1.256)*1.6);leaf.rotation.z=-.35;leaf.rotation.y=k*1.256;palm.add(leaf)}root.add(palm)}
+    }
 
     // District gateway pylons make transitions legible from the road.
     for (const side of [-1, 1]) {
