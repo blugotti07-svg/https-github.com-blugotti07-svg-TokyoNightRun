@@ -251,14 +251,14 @@ const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughne
 const bodyShape=new THREE.Shape();bodyShape.moveTo(-.91,0);bodyShape.quadraticCurveTo(-1.04,.015,-1.02,.16);bodyShape.lineTo(-.91,.51);bodyShape.quadraticCurveTo(-.88,.63,-.73,.63);bodyShape.lineTo(.73,.63);bodyShape.quadraticCurveTo(.88,.63,.91,.51);bodyShape.lineTo(1.02,.16);bodyShape.quadraticCurveTo(1.04,.015,.91,0);bodyShape.closePath();
 const bodyGeometry=new THREE.ExtrudeGeometry(bodyShape,{depth:4.18,steps:1,bevelEnabled:true,bevelSegments:4,bevelSize:.055,bevelThickness:.045,curveSegments:16});bodyGeometry.translate(0,0,-2.09);bodyGeometry.computeVertexNormals();
 const body=new THREE.Mesh(bodyGeometry,paint);body.position.y=.42;body.castShadow=true;body.receiveShadow=true;car.add(body);
-const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.2,1.25),paint);hood.position.set(0,1.05,-1.25);car.add(hood);
+const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.2,1.25,12,3,12),paint);hood.position.set(0,1.05,-1.25);car.add(hood);
 const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.58,.72,1.85),glass);cabin.position.set(0,1.35,.25);cabin.castShadow=true;car.add(cabin);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(1.52,.1,1.55),dark);roof.position.set(0,1.73,.25);car.add(roof);
 const playerWindshield=new THREE.Mesh(new THREE.PlaneGeometry(1.38,.56),glass.clone());playerWindshield.position.set(0,1.42,-.69);playerWindshield.rotation.y=Math.PI;car.add(playerWindshield);
 const playerRearWindow=new THREE.Mesh(new THREE.PlaneGeometry(1.34,.52),glass.clone());playerRearWindow.position.set(0,1.42,1.19);car.add(playerRearWindow);
 const playerSidePanels=[];
-for(const side of [-1,1]){const panel=new THREE.Mesh(new THREE.BoxGeometry(.07,.43,1.72),paint);panel.position.set(side*.98,.78,.15);car.add(panel);playerSidePanels.push(panel)}
-const playerTrunk=new THREE.Mesh(new THREE.BoxGeometry(1.82,.13,.72),paint);playerTrunk.position.set(0,1.01,1.48);car.add(playerTrunk);
+for(const side of [-1,1]){const panel=new THREE.Mesh(new THREE.BoxGeometry(.07,.43,1.72,2,5,12),paint);panel.position.set(side*.98,.78,.15);car.add(panel);playerSidePanels.push(panel)}
+const playerTrunk=new THREE.Mesh(new THREE.BoxGeometry(1.82,.13,.72,10,2,5),paint);playerTrunk.position.set(0,1.01,1.48);car.add(playerTrunk);
 car.userData.glassPanels={windshield:playerWindshield,rearWindow:playerRearWindow};
 car.userData.damagePanels={body,hood,trunk:playerTrunk,sides:playerSidePanels};
 
@@ -281,6 +281,7 @@ for(const x of [-1,1])for(const z of [-1.35,1.35]){
 const playerHeadlights=[],playerHeadlightBeams=[],playerTailLights=[],playerIndicators=[],wiperArms=[];
 let turnSignal='off',hazardLights=false,wiperPhase=0;
 const playerBumper=new THREE.Mesh(new THREE.BoxGeometry(2.08,.2,.22),new THREE.MeshStandardMaterial({color:0x242a35,metalness:.62,roughness:.34}));playerBumper.position.set(0,.42,-2.12);car.add(playerBumper);car.userData.frontBumper=playerBumper;car.userData.headlights=playerHeadlights;car.userData.tailLights=playerTailLights;
+const playerRearBumper=new THREE.Mesh(new THREE.BoxGeometry(2.08,.2,.22),new THREE.MeshStandardMaterial({color:0x242a35,metalness:.62,roughness:.34}));playerRearBumper.position.set(0,.42,2.12);car.add(playerRearBumper);car.userData.rearBumper=playerRearBumper;
 for(const x of [-.72,.72]){
  const headLens=new THREE.Mesh(new THREE.BoxGeometry(.43,.2,.09),new THREE.MeshPhysicalMaterial({color:0xdceeff,emissive:0xc9e7ff,emissiveIntensity:2.2,metalness:.25,roughness:.12,clearcoat:1}));headLens.position.set(x,.85,-2.16);car.add(headLens);playerHeadlights.push(headLens);
  const projector=new THREE.Mesh(new THREE.CylinderGeometry( .105,.105,.035,24),new THREE.MeshBasicMaterial({color:0xffffff}));projector.rotation.x=Math.PI/2;projector.position.set(x,.85,-2.215);car.add(projector);
@@ -330,13 +331,13 @@ function spawnTraffic(z,lane){
  const g=new THREE.Group();g.userData.vehicleType=type;
  const c=new THREE.MeshPhysicalMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038,0x6e7c89,0xb8a17b][Math.floor(Math.random()*6)],metalness:.76,roughness:.23,clearcoat:.95,clearcoatRoughness:.075,envMapIntensity:1.65});
  const b=new THREE.Mesh(trafficBodyGeometryTemplate.clone(),c);b.position.y=.37;b.castShadow=true;b.receiveShadow=true;g.add(b);
- const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,1.12),c);hood.position.set(0,.96,-1.22);g.add(hood);
- const deck=new THREE.Mesh(new THREE.BoxGeometry(1.72,.14,.86),c);deck.position.set(0,.94,1.36);g.add(deck);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,1.12,10,3,8),c);hood.position.set(0,.96,-1.22);g.add(hood);
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(1.72,.14,.86,10,2,6),c);deck.position.set(0,.94,1.36);g.add(deck);
  const skirtMat=new THREE.MeshStandardMaterial({color:0x10141d,metalness:.48,roughness:.38});
  const sidePanels=[];
  for(const side of [-1,1]){
   const skirt=new THREE.Mesh(new THREE.BoxGeometry(.12,.2,2.65),skirtMat);skirt.position.set(side*.91,.43,0);g.add(skirt);
-  const door=new THREE.Mesh(new THREE.BoxGeometry(.075,.4,1.72),c);door.position.set(side*.91,.78,.15);g.add(door);sidePanels.push(door);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.075,.4,1.72,2,5,12),c);door.position.set(side*.91,.78,.15);g.add(door);sidePanels.push(door);
   const mirror=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,.24),skirtMat);mirror.position.set(side*.83,1.05,-.48);g.add(mirror);
  }
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.78,.18,.045),new THREE.MeshStandardMaterial({color:0x080b10,metalness:.35,roughness:.5}));grille.position.set(0,.55,-1.89);g.add(grille);
