@@ -82,10 +82,10 @@ try {
     throw new Error('Neon atmosphere, fireworks, flags or 18-wheel gravel truck failed to initialize: ' + JSON.stringify(diagnostics.streetEffects));
   }
   console.log('Neon bars, fireworks, wind flags, water and gravel truck systems initialized');
-  if (!diagnostics.koiPonds || diagnostics.koiPonds.ponds !== 8 || diagnostics.koiPonds.fish < 12 || diagnostics.koiPonds.expresswayPonds !== 4) {
+  if (!diagnostics.koiPonds || diagnostics.koiPonds.ponds !== 8 || diagnostics.koiPonds.fish < 12 || diagnostics.koiPonds.expresswayPonds !== 4 || diagnostics.koiPonds.estimatedPondDrawCalls > 110) {
     throw new Error('Koi pond decoration or animated fish failed to initialize: ' + JSON.stringify(diagnostics.koiPonds));
   }
-  if (diagnostics.traffic !== 18 || !diagnostics.trafficTypes?.sedan || !diagnostics.trafficTypes?.suv || !diagnostics.trafficTypes?.['drift-coupe'] || !diagnostics.underglowTraffic) {
+  if (diagnostics.traffic !== 18 || diagnostics.trafficActive < 1 || !diagnostics.trafficTypes?.sedan || !diagnostics.trafficTypes?.suv || !diagnostics.trafficTypes?.['drift-coupe'] || !diagnostics.underglowTraffic) {
     throw new Error('Original sedan/SUV/drift traffic fleet failed to initialize: ' + JSON.stringify(diagnostics.trafficTypes));
   }
   if (!diagnostics.damageSystem || diagnostics.damageSystem.playerGlassPanels !== 2 || diagnostics.damageSystem.trafficGlassPanels !== 36 || diagnostics.damageSystem.trafficDamagePanels < 72 || diagnostics.damageSystem.playerBodyVertices < 100) {
