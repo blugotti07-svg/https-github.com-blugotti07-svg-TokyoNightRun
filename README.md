@@ -18,7 +18,7 @@ The active development line is committed directly to `main`. The repository is p
 
 ## Graphics settings
 
-Five selectable presets are available: LOW, MEDIUM, HIGH, VERY HIGH and ULTIMATE. They adjust render resolution, shadow-map resolution, fog and effects. ULTIMATE is experimental and may be too demanding for some devices; no preset guarantees 60 FPS.
+Five selectable presets are available: LOW, MEDIUM, HIGH, VERY HIGH and ULTIMATE. The first launch performs a local GPU shader and CPU throughput scan, then recommends a preset using benchmark results and browser-exposed memory/display hints. Players can prioritize smoother driving, balanced performance or visual quality. The presets make substantial changes to render scale, shadow-map size, anisotropic filtering, environment reflections, lighting, weather, detail distance and world density. ULTIMATE targets native 4K where the display and hardware support it; it is not a 4K guarantee on phones. No preset guarantees 60 FPS. See HARDWARE_SCAN.md.
 
 The HUD now shows MPH in a glossy white speed readout that gradually shifts red above 100 MPH. Hold Shift (or the mobile NITRO button) while accelerating to use the boost meter. Nitro drains under boost and regenerates when released.
 
@@ -110,15 +110,15 @@ The grid uses 256 instanced building blocks, a 24/48-person instanced pedestrian
 
 ## Mobile performance strategy
 
-- Touch controls remain available on Android/iOS; mobile/coarse-pointer devices now default to LOW quality.
-- Mobile render pixel ratio is capped at 1.2, shadow maps are disabled on mobile, and the adaptive resolution controller steps down when the rolling frame time exceeds the 60 FPS budget and cautiously scales back up when headroom returns.
+- Touch controls remain available on Android/iOS; first-run hardware benchmarking recommends a quality tier rather than assuming all phones are equivalent.
+- Render pixel ratio, shadow maps, reflections, anisotropy, particles, traffic and detail distance are capped by measured capability and adaptive frame-time pressure. Capable iPhones and Android flagships can use higher settings; older or thermally constrained devices receive conservative limits.
 - Runtime diagnostics expose the rolling frame-time estimate, estimated FPS, pixel ratio, device class and street-grid counts.
 - **60 FPS is the target, not a guarantee.** Actual performance depends on device GPU, browser/WebView, thermal state, battery mode and screen resolution. Device profiling and real iPhone/Android testing are still required before claiming a stable 60 FPS.
 
 
 ## Separate mobile hardware profiles
 
-The iOS and Android Capacitor deliverables use a platform performance manager rather than one generic mobile preset. The iOS native bridge source probes Metal GPU families, processor count, memory, Low Power Mode and thermal state. The Android bridge source reports manufacturer, model, SoC, ABI, power-save mode and thermal status; production Android integration should add ADPF Performance Hint and Game Mode support. See `DEVICE_PERFORMANCE.md` and `native/README.md` for the platform setup and physical-device validation matrix. The runtime targets 60 FPS and a 15% workload reserve, but operating systems retain CPU/GPU scheduling and the reserve must be verified with native profilers. Native bridge source must be added/registered in the generated Xcode and Android projects before native telemetry is active.
+The iOS and Android Capacitor deliverables use a platform performance manager rather than one generic mobile preset. The first-run WebGL/CPU scan works in the browser and WebView. The iOS native bridge source can probe Metal GPU families, processor count, memory, Low Power Mode and thermal state once registered. The Android native bridge and ADPF integration are still incomplete; see HARDWARE_SCAN.md and native/README.md. See `DEVICE_PERFORMANCE.md` and `native/README.md` for the platform setup and physical-device validation matrix. The runtime targets 60 FPS and a 15% workload reserve, but operating systems retain CPU/GPU scheduling and the reserve must be verified with native profilers. Native bridge source must be added/registered in the generated Xcode and Android projects before native telemetry is active.
 
 
 ## Realistic cars and adaptive rendering
@@ -165,3 +165,8 @@ The optional Super Ultra Resolution pack remains a separate high-storage install
 
 
 Implementation notes: [city density and koi ponds](./CITY_DENSITY.md), [vehicle abrasion and glass damage](./VEHICLE_DAMAGE.md), and [environment effects](./WORLD_EFFECTS.md).
+
+
+## First-run hardware scan and graphics choice
+
+The first launch performs a short local WebGL GPU benchmark and JavaScript CPU throughput test, reads available memory/core/display hints, and recommends a preset. Results are cached on-device and not uploaded. The player can choose smoothness, balance or higher visual quality. ULTIMATE is 4K-ready only when display resolution and device capability permit; the current procedural assets are not yet photorealistic authored content. See [HARDWARE_SCAN.md](./HARDWARE_SCAN.md).
