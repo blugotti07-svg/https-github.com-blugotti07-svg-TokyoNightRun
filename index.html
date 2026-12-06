@@ -183,7 +183,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   window.dispatchEvent(new CustomEvent("tnr-profile-created",{detail:profile}));
   document.getElementById("profileScreen").style.display="none";
   const screen=document.getElementById("loadingScreen");screen.style.display="grid";
-  const tips=["TIP: Brake before a wet corner to keep grip.","TIP: Hold E beside a parked car to remove a wheel.","TIP: Taxi fares and races earn coins.","TIP: Choose a graphics preset for your device.","TIP: Avoid pedestrians and roadside objects."];
+  const tips=["TIP: Brake before a wet corner to keep grip.","TIP: Hold E beside a parked car to remove a wheel.","TIP: Street races are the main event; optional taxi side jobs in your own car earn coins.","TIP: Choose a graphics preset for your device.","TIP: Avoid pedestrians and roadside objects."];
   let progress=0;
   const timer=setInterval(()=>{
    progress=Math.min(100,progress+7);
@@ -221,7 +221,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <label id="qualityBox">GRAPHICS QUALITY<select id="qualitySelect"><option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>VERY HIGH</option><option>ULTIMATE</option></select></label>
  <button class="ui-btn" id="texturePackBtn">SUPER ULTRA RESOLUTION · 5.2GB</button>
  <div id="economy">BANK <strong id="bank">0</strong> COINS<br><span id="activity">Free roam · earn your reputation</span></div>
- <div id="missions"><button class="ui-btn" id="taxi">TAXI [T]</button><button class="ui-btn" id="race">RACE [G]</button><button class="ui-btn" id="interact">ACTION [E]</button></div>
+ <div id="missions"><button class="ui-btn" id="taxi">TAXI SIDE JOB [T]</button><button class="ui-btn" id="race">RACE [G]</button><button class="ui-btn" id="interact">ACTION [E]</button></div>
  <button class="ui-btn" id="garageBtn">🔑 LOCKED GARAGE</button>
  <button class="ui-btn" id="meetBtn">LOCAL CAR MEETS</button>
  <div id="hypeBox">HYPE <b id="hypeValue">0</b>% · CREW RESPECT<div id="hypeTrack"><div id="hypeFill"></div></div></div>
@@ -254,7 +254,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="garageModal">
  <section class="garage-card" role="dialog" aria-modal="true" aria-labelledby="garageTitle">
   <div class="garage-top"><div><div class="garage-kicker">TOKYO NIGHT RUN // PRIVATE MOTOR CLUB</div><h2 id="garageTitle">THE GARAGE</h2></div><div class="garage-wallet">BANK <b id="garageBank">0</b> COINS<br>KEYS <b id="garageKeys">0</b></div></div>
-  <p class="garage-copy" id="garageIntro">Your garage is secured. Earn points from taxi jobs and street races, then purchase a one-time garage key to unlock your collection permanently.</p>
+  <p class="garage-copy" id="garageIntro">Your garage is secured. Earn coins from street races, car meets, and optional taxi side jobs in your own street car, then buy a one-time garage key.</p>
   <div class="garage-grid" id="garageItems"></div>
   <div class="garage-footer"><span class="garage-copy">Purchases use earned in-game points. No real-money payment is connected in this prototype.</span><button id="garageClose">CLOSE GARAGE</button></div>
   <div id="garageStatus" aria-live="polite"></div>
