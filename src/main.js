@@ -788,16 +788,16 @@ function shatterVehicleWindow(root,name,localX,force){
  queueGlassBreak(panel,impact,force);
 }
 function damageTrafficCar(t,point,force){
- const threshold=Math.max(.8,force),local=t.group.worldToLocal(point.clone()),front=local.z<0;
+ const threshold=Math.max(.8,force),local=t.group.worldToLocal(point.clone()),sideImpact=Math.abs(local.x)>.55&&Math.abs(local.x)>Math.abs(local.z)*.85,front=!sideImpact&&local.z<0;
  damageVehiclePanels(t.group,t.damagePanels,point,threshold);
- if(threshold>1.5){
+ if(!sideImpact&&threshold>1.5){
   const bumperIndex=front?0:1,key=front?'front':'rear';
   if(!t.damage['bumper'+(front?'Front':'Rear')]){
    const part=t.bumpers[bumperIndex];if(part?.parent){detachPart(t.group,part,point,threshold);part.userData.detached=true}
    t.damage['bumper'+(front?'Front':'Rear')]=true;
   }
  }
- if(threshold>2.1){
+ if(!sideImpact&&threshold>2.1){
   const lights=front?t.frontLamps:t.rearLamps,flag=front?'frontLampBroken':'rearLampBroken';
   t.damage[flag]=t.damage[flag]||[false,false];
   const available=lights.map((lamp,i)=>({lamp,i})).filter(v=>v.lamp.parent&&!t.damage[flag][v.i]);
@@ -807,16 +807,16 @@ function damageTrafficCar(t,point,force){
   let nearest=null,best=Infinity;for(const wheel of t.wheels){const d=wheel.getWorldPosition(new THREE.Vector3()).distanceToSquared(point);if(d<best){best=d;nearest=wheel}}
   if(nearest&&!nearest.userData.detached){detachPart(t.group,nearest,point,threshold*.52);nearest.userData.detached=true}
  }
- if(threshold>4.1)shatterVehicleWindow(t.group,front?'windshield':'rearWindow',local.x*.42,threshold);
+ if(!sideImpact&&threshold>4.1)shatterVehicleWindow(t.group,front?'windshield':'rearWindow',local.x*.42,threshold);
  addCollisionScuff(t.group,point,threshold);
 }
 function damagePlayerCar(point,force){
- const threshold=Math.max(.8,force),local=car.worldToLocal(point.clone()),front=local.z<0;
+ const threshold=Math.max(.8,force),local=car.worldToLocal(point.clone()),sideImpact=Math.abs(local.x)>.55&&Math.abs(local.x)>Math.abs(local.z)*.85,front=!sideImpact&&local.z<0;
  damageVehiclePanels(car,car.userData.damagePanels,point,threshold);
- const bumper=front?car.userData.frontBumper:car.userData.rearBumper;
+ const bumper=sideImpact?null:front?car.userData.frontBumper:car.userData.rearBumper;
  if(threshold>2.4&&bumper?.parent&&!bumper.userData.detached){detachPart(car,bumper,point,threshold);bumper.userData.detached=true}
- if(threshold>2.1)breakNearestLamp(car,front?playerHeadlights:playerTailLights,point,threshold);
- if(threshold>4.1)shatterVehicleWindow(car,front?'windshield':'rearWindow',local.x*.42,threshold);
+ if(!sideImpact&&threshold>2.1)breakNearestLamp(car,front?playerHeadlights:playerTailLights,point,threshold);
+ if(!sideImpact&&threshold>4.1)shatterVehicleWindow(car,front?'windshield':'rearWindow',local.x*.42,threshold);
  addCollisionScuff(car,point,threshold);
 }
 
