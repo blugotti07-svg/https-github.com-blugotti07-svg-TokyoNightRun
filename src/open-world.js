@@ -60,13 +60,16 @@ export function createOpenWorld(THREERef, scene) {
     texture.repeat.set(1, 1);
     return texture;
   }
+  const facadeTextures = new Map();
   function makeTower(parent, random, district, x, z, warm = false) {
     const w = 9 + random() * 13;
     const d = 10 + random() * 13;
     const h = (12 + random() * 35) * district.height;
+    const textureKey = district.id + (warm ? '-warm' : '-cool');
+    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97, warm));
     const mat = new T.MeshStandardMaterial({
       color: district.palette[Math.floor(random() * district.palette.length)],
-      map: makeFacadeTexture(Math.floor(random() * 100000), warm),
+      map: facadeTextures.get(textureKey),
       emissive: district.palette[0], emissiveIntensity: .12,
       roughness: .68, metalness: .24
     });
@@ -87,10 +90,10 @@ export function createOpenWorld(THREERef, scene) {
     for (const sx of [-1, 1]) {
       const post = box(parent, .72 * scale, 8 * scale, .72 * scale, red, x + sx * 3.2 * scale, 4 * scale, z);
       post.rotation.z = sx * -.025;
-      box(parent, 9.2 * scale, .72 * scale, 1.15 * scale, red, x, 8.1 * scale, z);
-      box(parent, 10.4 * scale, .42 * scale, 1.5 * scale, red, x, 8.65 * scale, z);
       box(parent, 1.15 * scale, .5 * scale, 1.15 * scale, stone, x + sx * 3.2 * scale, .25 * scale, z);
     }
+    box(parent, 9.2 * scale, .72 * scale, 1.15 * scale, red, x, 8.1 * scale, z);
+    box(parent, 10.4 * scale, .42 * scale, 1.5 * scale, red, x, 8.65 * scale, z);
   }
   function makeRail(parent) {
     const track = box(parent, 12, .8, CHUNK_LENGTH, steel, 0, 10.2, -100);
@@ -117,8 +120,7 @@ export function createOpenWorld(THREERef, scene) {
       pod.position.set(Math.sin(a) * 18, Math.cos(a) * 18, 0);
       wheel.add(pod);
     }
-    box(parent, 2, 24, 2, concrete, 74, 12, -105);
-    box(parent, 2, 24, 2, concrete, 74, 12, -105);
+    for (const sx of [-1, 1]) box(parent, 2, 24, 2, concrete, 74 + sx * 10, 12, -105);
     parent.add(wheel);
   }
   function makeCrane(parent, x, z, sign) {
