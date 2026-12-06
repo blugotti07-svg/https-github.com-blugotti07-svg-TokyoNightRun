@@ -495,9 +495,9 @@ function finishWheelTheft(){
  target.stolen[index]=true;target.wheels[index].visible=false;target.supports[index].visible=true;
  addPoints(100,'WHEEL SECURED');setActivity('Wheel lifted · '+target.stolen.filter(Boolean).length+'/4 removed');if(Math.random()<.38)triggerPolice();
 }
-function startTaxi(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT EVENT FIRST');return}taxiTrip=900;setActivity('Taxi side job · your street car · drive the route');toast('OPTIONAL TAXI SIDE JOB · YOUR OWN CAR · COMPLETE THE FARE FOR 400 COINS')}
+function startTaxi(){if(dirtbikeMode){toast('TAXI SIDE JOBS REQUIRE YOUR STREET CAR');return}if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT EVENT FIRST');return}taxiTrip=900;setActivity('Taxi side job · your street car · drive the route');toast('OPTIONAL TAXI SIDE JOB · YOUR OWN CAR · COMPLETE THE FARE FOR 400 COINS')}
 window.startTaxi = startTaxi;
-function startRace(){if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast('FINISH YOUR CURRENT JOB FIRST');return}raceRun=0.01;setActivity(dirtbikeMode?'Dirtbike street race · reach the finish':'Street race · reach the finish');toast(dirtbikeMode?'DIRTBIKE STREET RACE STARTED':'RACE STARTED · KEEP IT CLEAN')}
+function startRace(){if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast('FINISH YOUR CURRENT JOB FIRST');return}setFreeRoamMode(false,false);raceRun=0.01;setActivity(dirtbikeMode?'Dirtbike street race · reach the finish':'Street race · reach the finish');toast(dirtbikeMode?'DIRTBIKE STREET RACE STARTED':'RACE STARTED · KEEP IT CLEAN')}
 function startDirtbikeRace(){if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast('FINISH YOUR CURRENT EVENT FIRST');return}setDirtbikeMode(true,false);setFreeRoamMode(false,false);dirtbikeRaceActive=true;dirtbikeRaceDistance=0;dirtbikeRaceTimer=100;setActivity('Dirtbike championship · 1,100 m sprint');toast('DIRTBIKE RACE · FINISH THE 1,100 M SPRINT')}
 window.startDirtbikeRace=startDirtbikeRace;
 function tickStreetHustle(dt,travel){
@@ -520,8 +520,13 @@ function tickStreetHustle(dt,travel){
 
 const keys={};const touch={};
 document.querySelector('#driveMode').addEventListener('click',()=>setFreeRoamMode(!freeRoam));
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyM'&&!e.repeat)setFreeRoamMode(!freeRoam);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR')toggleRain();if(e.code==='KeyF')toggleFullscreen();if(e.code==='KeyZ'){turnSignal=turnSignal==='left'?'off':'left';hazardLights=false}if(e.code==='KeyX'){turnSignal=turnSignal==='right'?'off':'right';hazardLights=false}if(e.code==='KeyV'){hazardLights=!hazardLights;turnSignal='off'}});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyM'&&!e.repeat)setFreeRoamMode(!freeRoam);if(e.code==='KeyC'&&!e.repeat)toggleBikeView();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR')toggleRain();if(e.code==='KeyF')toggleFullscreen();if(e.code==='KeyZ'){turnSignal=turnSignal==='left'?'off':'left';hazardLights=false}if(e.code==='KeyX'){turnSignal=turnSignal==='right'?'off':'right';hazardLights=false}if(e.code==='KeyV'){hazardLights=!hazardLights;turnSignal='off'}});
 addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelector('#bikeMode').addEventListener('click',()=>setDirtbikeMode(!dirtbikeMode));
+document.querySelector('#dirtbikeRace').addEventListener('click',startDirtbikeRace);
+document.querySelector('#bikeView').addEventListener('click',toggleBikeView);
+function bindBikeHold(id,name){const button=document.querySelector(id);const down=e=>{e.preventDefault();touch[name]=true;button.classList.add('active')};const up=e=>{e.preventDefault();touch[name]=false;button.classList.remove('active')};button.addEventListener('pointerdown',down);button.addEventListener('pointerup',up);button.addEventListener('pointercancel',up);button.addEventListener('pointerleave',up)}
+bindBikeHold('#wheelieControl','wheelie');bindBikeHold('#emoteControl','emote');
 const nitroTouch=document.querySelector('#nitroTouch');nitroTouch.addEventListener('pointerdown',e=>{e.preventDefault();touch.nitro=true;nitroTouch.classList.add('active')});['pointerup','pointercancel','pointerleave'].forEach(ev=>nitroTouch.addEventListener(ev,e=>{e.preventDefault();touch.nitro=false;nitroTouch.classList.remove('active')}));
 document.querySelectorAll('[data-control]').forEach(btn=>{
  const name=btn.dataset.control;
