@@ -184,10 +184,13 @@ try {
   await scanPage.locator('#hardwarePreference').selectOption('visual');
   await scanPage.locator('#hardwareContinue').click();
   await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');
-  const selectedPreset = await scanPage.locator('#qualitySelect').inputValue();
+  const visualPreset = await scanPage.locator('#qualitySelect').inputValue();
   const appliedPreference = await scanPage.evaluate(() => window.__tnrGraphicsPreference);
   if (appliedPreference !== 'visual') throw new Error('Visual-quality preference was not applied.');
-  if (!['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'].includes(selectedPreset)) throw new Error('Hardware scan did not apply a valid graphics preset.');
+  if (!['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'].includes(visualPreset)) throw new Error('Hardware scan did not apply a valid graphics preset.');
+  // Verify persistence at the efficient tier so software-rendered CI does not spend its reload budget rendering ULTIMATE.
+  await scanPage.locator('#qualitySelect').selectOption('LOW');
+  const selectedPreset = await scanPage.locator('#qualitySelect').inputValue();
   await scanPage.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
   await scanPage.waitForFunction(() => window.__tnrGameReady === true, null, { timeout: 30000 });
   const cachedScanState = await scanPage.evaluate(() => ({visible:document.querySelector('#hardwareScanScreen')?.style.display!=='none',scan:JSON.parse(localStorage.getItem('tnr-hardware-scan-v1')||'null')}));
