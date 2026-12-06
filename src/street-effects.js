@@ -143,7 +143,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   for(const z of [-4.25,-2.55,-.85])addTruckAxle(truck,z);
   for(const z of [4.7,6.45,8.2,9.95,11.7,13.45])addTruckAxle(trailer,z);
   // Tractor steering axle pair: 18 wheels total across nine axles.
-  truck.position.set(3.7,0,-88);
+  truck.position.set(3.7,0,-138);
   let hatchPhase=0,truckClock=0,pourClock=0,gravelCursor=0;
   const gravelGeo=new THREE.IcosahedronGeometry(.11,0);
   const gravelMat=new THREE.MeshStandardMaterial({color:0x77766f,roughness:1});
@@ -264,14 +264,19 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     }
     droplets.instanceMatrix.needsUpdate=true;
     // Truck rolls through the expressway lane, with an automatic tailgate / gravel-spill cycle.
-    truck.visible=!freeRoam;
+    truck.visible=true;
+    truckClock+=dt;
     if(!freeRoam){
-      truckClock+=dt;truck.position.z+=travel*.78;
+      truck.position.z+=travel*.78;
       if(truck.position.z>34){truck.position.z=-360-Math.random()*100;truck.position.x=(Math.random()>.5?3.7:-3.7);truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0}
-      if(truckClock>4&&truckClock<17){hatchPhase=THREE.MathUtils.damp(hatchPhase,1,2.2,dt);hatchPivot.rotation.x=-hatchPhase*1.1;pourClock+=dt;if(pourClock>.055){pourClock=0;pourGravel()}}
-      else{hatchPhase=THREE.MathUtils.damp(hatchPhase,0,2.2,dt);pourClock=0}
-      truck.updateMatrixWorld(true);
+    }else if(truck.position.z>playerPos.z+35||playerPos.z-truck.position.z>360){
+      truck.position.set(playerPos.x+(Math.random()>.5?3.7:-3.7),0,playerPos.z-180);
+      truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0;
     }
+    const openAt=freeRoam?1.5:4,closeAt=freeRoam?13:17;
+    if(truckClock>openAt&&truckClock<closeAt){hatchPhase=THREE.MathUtils.damp(hatchPhase,1,2.2,dt);hatchPivot.rotation.x=-hatchPhase*1.1;pourClock+=dt;if(pourClock>.055){pourClock=0;truck.updateMatrixWorld(true);pourGravel()}}
+    else{hatchPhase=THREE.MathUtils.damp(hatchPhase,0,2.2,dt);pourClock=0}
+    truck.updateMatrixWorld(true);
     // Settling gravel pieces form a visible trail; a passing vehicle kicks them up in a fan.
     for(let i=0;i<gravelBits.length;i++){
       const bit=gravelBits[i];
