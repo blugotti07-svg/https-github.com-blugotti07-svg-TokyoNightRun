@@ -162,9 +162,57 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 @media(max-width:700px){#miniMap{right:12px;top:72px;width:108px;height:108px}#qualityBox{top:215px!important}}
 
 #gameError{display:none;position:fixed;z-index:100;left:12px;right:12px;bottom:12px;padding:12px;background:#5b1019ee;border:1px solid #ff7080;color:white;font:12px/1.5 monospace;white-space:pre-wrap;pointer-events:none}</style>
+
+<style>
+#hardwareScanScreen{position:fixed;inset:0;z-index:110;display:none;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 0,#172a49f5,#050812f8 72%);color:#f5f8ff}
+.hardware-card{width:min(640px,96vw);max-height:94vh;overflow:auto;padding:clamp(22px,4vw,38px);border:1px solid #58bfff66;border-radius:18px;background:linear-gradient(145deg,#0b1829f5,#080c18f8);box-shadow:0 28px 100px #000d}
+.hardware-kicker{font-size:9px;letter-spacing:.32em;color:#7ce5ff}
+.hardware-card h1{font-size:clamp(23px,4.5vw,36px);letter-spacing:.08em;margin:13px 0}
+.hardware-copy{font-size:12px;line-height:1.65;color:#b7c8dc}
+#hardwareScanStatus{margin:17px 0 10px;padding:12px;border:1px solid #42617b66;border-radius:9px;background:#07111f;color:#8feaff;font-size:11px;letter-spacing:.08em}
+#hardwareScanMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 18px}
+.hardware-metric{padding:11px;border:1px solid #ffffff18;border-radius:9px;background:#ffffff08;min-width:0}
+.hardware-metric b{display:block;font-size:16px;color:#f4f8ff;overflow-wrap:anywhere}
+.hardware-metric span{display:block;margin-top:5px;font-size:8px;letter-spacing:.13em;color:#91a9c1}
+.hardware-field{display:grid;gap:7px;margin-top:13px;font-size:9px;letter-spacing:.16em;color:#a9c6df}
+.hardware-field select{width:100%;padding:12px;border-radius:8px;border:1px solid #47708f;background:#071321;color:#fff;font:inherit;font-size:12px;letter-spacing:.03em}
+.hardware-continue{width:100%;margin-top:18px;padding:14px;border:0;border-radius:8px;background:linear-gradient(100deg,#007ca8,#2bcbef);color:#00121d;font-weight:950;letter-spacing:.18em;min-height:48px}
+.hardware-continue:disabled{opacity:.5}
+.hardware-rescan{width:100%;margin-top:9px;padding:10px;border:1px solid #53708a88;border-radius:8px;background:#0a1726;color:#b9d8ed;font-size:10px;letter-spacing:.14em}
+.hardware-footnote{font-size:10px;line-height:1.6;color:#8299ad;margin:14px 0 0}
+@media(max-width:520px){#hardwareScanMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hardware-card{padding:20px}}
+</style>
 </head>
 <body>
 
+<div id="hardwareScanScreen" role="dialog" aria-modal="true" aria-labelledby="hardwareScanTitle" style="display:none">
+ <section class="hardware-card">
+  <div class="hardware-kicker">TOKYO NIGHT RUN // FIRST-RUN HARDWARE CHECK</div>
+  <h1 id="hardwareScanTitle">FIND YOUR GRAPHICS SWEET SPOT</h1>
+  <p class="hardware-copy">A short local GPU and CPU test will recommend a graphics preset for this device. The scan stays on this device; it does not upload hardware details.</p>
+  <div id="hardwareScanStatus" aria-live="polite">Checking graphics capabilities…</div>
+  <div id="hardwareScanMetrics"></div>
+  <label class="hardware-field">GRAPHICS PRESET
+   <select id="hardwareQualityChoice" disabled>
+    <option value="LOW">LOW · Smoothest performance</option>
+    <option value="MEDIUM">MEDIUM · Balanced</option>
+    <option value="HIGH">HIGH · Detailed visuals</option>
+    <option value="VERY HIGH">VERY HIGH · High fidelity</option>
+    <option value="ULTIMATE">ULTIMATE · Maximum detail / 4K where supported</option>
+   </select>
+  </label>
+  <label class="hardware-field">WHAT MATTERS MOST?
+   <select id="hardwarePreference" disabled>
+    <option value="balanced">Balanced · Recommended</option>
+    <option value="smooth">Smoother driving · Prioritize frame rate</option>
+    <option value="visual">Visual quality · Prioritize resolution and effects</option>
+   </select>
+  </label>
+  <button id="hardwareContinue" class="hardware-continue" disabled>SCANNING DEVICE…</button>
+  <button id="hardwareRescan" class="hardware-rescan" type="button">RUN SCAN AGAIN</button>
+  <p class="hardware-footnote">4K output is used only when the display, browser and GPU support it. ULTIMATE can lower FPS and increase heat and battery use. You can change this choice later.</p>
+ </section>
+</div>
 <div id="profileScreen">
  <form class="profile-card" id="profileForm">
   <div class="profile-kicker">TOKYO NIGHT RUN // DRIVER REGISTRATION</div>
