@@ -69,6 +69,36 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #profileBadge{position:absolute;left:24px;top:49px;color:#c6a6ff;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 8px #000}
 @media(max-width:700px){.profile-grid{grid-template-columns:1fr}.profile-wide{grid-column:auto}#qualityBox{right:14px;top:150px}#profileBadge{left:14px;top:40px}}
 
+
+/* MPH cluster, boost controls and texture-pack manager */
+#speedbox{position:absolute;right:24px;bottom:24px;top:auto;text-align:right;padding:12px 16px;border:1px solid #ffffff22;border-radius:14px;background:linear-gradient(145deg,#ffffff14,#05070dbb);backdrop-filter:blur(12px);box-shadow:0 8px 32px #0008,inset 0 1px #ffffff20}
+#speed{font-size:clamp(44px,7vw,76px);font-weight:900;letter-spacing:-.055em;color:#f7fbff;text-shadow:0 0 7px #fff9,0 0 24px #dceaff88;transition:color .12s,text-shadow .12s}
+#unit{color:#e8eef7;font-size:10px;letter-spacing:.28em}
+#gear{color:#d3e5fa}
+#nitroMeter{width:160px;height:4px;background:#ffffff22;border-radius:9px;margin:9px 0 0 auto;overflow:hidden}
+#nitroFill{height:100%;width:100%;background:linear-gradient(90deg,#5beaff,#b5faff);box-shadow:0 0 10px #6deaff;transition:width .12s}
+#nitroLabel{font-size:8px;color:#d9faff;letter-spacing:.2em;margin-top:5px}
+#actions{right:24px;bottom:150px}
+#texturePackBtn{position:absolute;right:24px;top:158px;pointer-events:auto}
+#textureModal{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#02040beF;padding:18px;pointer-events:auto}
+.texture-card{width:min(540px,96vw);padding:26px;border:1px solid #ff526a77;border-radius:16px;background:linear-gradient(145deg,#171018,#07090f);box-shadow:0 24px 100px #000c;color:#fff}
+.texture-card h2{font-size:22px;letter-spacing:.12em;margin:0 0 12px}
+.texture-card p{font-size:13px;line-height:1.65;color:#d6dce6}
+.texture-warning{color:#ff8998!important;font-weight:800}
+.texture-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+.texture-actions button{border:1px solid #ffffff33;background:#151c29;color:white;padding:11px 15px;border-radius:7px;font-weight:800;letter-spacing:.08em;cursor:pointer}
+.texture-actions .primary{background:#b91e37;border-color:#ff526a}
+#textureStatus{font-size:11px;color:#ffb4bd;min-height:32px;margin-top:12px}
+#nitroTouch{display:none}
+@media(max-width:700px){
+ #speedbox{right:12px;bottom:14px;padding:8px 11px}
+ #speed{font-size:48px}
+ #nitroMeter{width:110px}
+ #actions{right:12px;bottom:165px}
+ #texturePackBtn{right:12px;top:185px}
+ #nitroTouch{display:block;width:64px;height:64px;border-radius:18px;border:1px solid #9df2ff77;background:#063247dd;color:#fff;font-size:10px;font-weight:900;pointer-events:auto}
+}
+
 </style>
 </head>
 <body>
@@ -113,17 +143,31 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <div id="status">NIGHT DRIVE · WET ASPHALT · FREE RUN</div>
  <div id="profileBadge"></div>
  <label id="qualityBox">GRAPHICS QUALITY<select id="qualitySelect"><option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>VERY HIGH</option><option>ULTIMATE</option></select></label>
+ <button class="ui-btn" id="texturePackBtn">TEXTURE PACK</button>
  <div id="economy">BANK <strong id="bank">0</strong> PTS<br><span id="activity">Free roam · earn your reputation</span></div>
  <div id="missions"><button class="ui-btn" id="taxi">TAXI [T]</button><button class="ui-btn" id="race">RACE [G]</button><button class="ui-btn" id="interact">ACTION [E]</button></div>
  <div id="toast"></div>
  <div id="arrest"><div><div class="headline">PULLED OVER</div><div class="sub">CITATION ISSUED · 1,000 POINT FINE</div></div></div>
- <div id="speedbox"><div id="speed">000</div><div id="unit">KM/H</div><div id="gear">GEAR 1</div></div>
- <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE<br><b>R</b> TOGGLE RAIN &nbsp; <b>F</b> FULLSCREEN</div>
+ <div id="speedbox"><div id="speed">000</div><div id="unit">MPH</div><div id="gear">GEAR 1</div><div id="nitroMeter"><div id="nitroFill"></div></div><div id="nitroLabel">NITRO 100% · HOLD SHIFT</div></div>
+ <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE<br><b>SHIFT</b> NITRO &nbsp; <b>R</b> RAIN &nbsp; <b>F</b> FULLSCREEN</div>
  <div id="actions"><button class="ui-btn" id="weather">RAIN: ON</button><button class="ui-btn" id="reset">RESET RUN</button></div>
  <div id="mobile">
   <div class="pad"><button class="control" data-control="left">‹</button><button class="control" data-control="right">›</button></div>
-  <div class="pedals"><button class="control wide" data-control="brake">BRAKE</button><button class="control wide" data-control="gas">GAS</button></div>
+  <div class="pedals"><button class="control wide" data-control="brake">BRAKE</button><button class="control wide" data-control="gas">GAS</button><button id="nitroTouch">NITRO</button></div>
  </div>
+
+</div>
+<div id="textureModal">
+ <section class="texture-card" role="dialog" aria-modal="true" aria-labelledby="textureTitle">
+  <h2 id="textureTitle">SUPER ULTRA RESOLUTION</h2>
+  <div id="textureWarning"></div>
+  <p id="textureStatus">This optional pack is designed for higher-detail surfaces, denser city dressing, enhanced rain, lighting and environment assets.</p>
+  <div class="texture-actions">
+   <button id="textureCancel">CANCEL</button>
+   <button class="primary" id="textureContinue">YES, CONTINUE</button>
+   <button class="primary" id="textureInstall" style="display:none">INSTALL TEXTURES</button>
+  </div>
+ </section>
 </div>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
@@ -132,7 +176,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 import * as THREE from 'three';
 const loading=document.querySelector('#loading');
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x070d1b);
+
+/* Procedural sky + cloud + sun environment map. This is image-based reflection lighting,
+   not hardware ray tracing; it gives car clearcoat a live scene environment. */
+function makeSkyEnvironment(){
+ const c=document.createElement('canvas');c.width=1024;c.height=512;const ctx=c.getContext('2d');
+ const sky=ctx.createLinearGradient(0,0,0,512);sky.addColorStop(0,'#102b53');sky.addColorStop(.48,'#536d8b');sky.addColorStop(.76,'#e0a987');sky.addColorStop(1,'#151b2b');ctx.fillStyle=sky;ctx.fillRect(0,0,1024,512);
+ for(let i=0;i<95;i++){const x=(i*137)%1024,y=90+(i*71)%245,rx=35+(i*17)%95,ry=7+(i*11)%20;const cloud=ctx.createRadialGradient(x,y,2,x,y,rx);cloud.addColorStop(0,'rgba(238,241,250,.30)');cloud.addColorStop(1,'rgba(160,184,214,0)');ctx.fillStyle=cloud;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+ const sun=ctx.createRadialGradient(770,185,4,770,185,115);sun.addColorStop(0,'rgba(255,249,224,1)');sun.addColorStop(.12,'rgba(255,226,177,.8)');sun.addColorStop(.42,'rgba(255,187,139,.22)');sun.addColorStop(1,'rgba(255,160,120,0)');ctx.fillStyle=sun;ctx.fillRect(630,45,280,280);
+ const tex=new THREE.CanvasTexture(c);tex.mapping=THREE.EquirectangularReflectionMapping;tex.colorSpace=THREE.SRGBColorSpace;tex.needsUpdate=true;return tex;
+}
+const skyEnvironment=makeSkyEnvironment();scene.background=skyEnvironment;scene.environment=skyEnvironment;scene.environmentIntensity=1.15;
+
 scene.fog=new THREE.FogExp2(0x081020,0.0105);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,650);
 camera.position.set(0,5.2,10);
@@ -164,6 +219,7 @@ function applyQuality(level){
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
  scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});moon.intensity=1.3*q.lights;renderer.toneMappingExposure=1.18*q.lights;
  document.querySelector('#qualitySelect').value=qualityLevel;
+ paint.envMapIntensity=qualityLevel==='LOW'?.75:qualityLevel==='MEDIUM'?1:qualityLevel==='HIGH'?1.45:qualityLevel==='VERY HIGH'?1.8:2.15;
 }
 
 const roadMat=new THREE.MeshStandardMaterial({color:0x171d28,roughness:.26,metalness:.35});
@@ -200,17 +256,27 @@ for(let z=-15;z>-620;z-=34)for(const side of [-1,1]){
 }
 // Player car model assembled from simple meshes; replaceable with licensed detailed vehicle assets later.
 const car=new THREE.Group();scene.add(car);
-const paint=new THREE.MeshStandardMaterial({color:0xb80e37,metalness:.82,roughness:.22});
+const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,metalness:.78,roughness:.19,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.8});
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.35,roughness:.12,transparent:true,opacity:.83});
 const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.25,10,5,16),paint);body.position.y=.72;body.castShadow=true;car.add(body);
 const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.2,1.25),paint);hood.position.set(0,1.05,-1.25);car.add(hood);
 const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.58,.72,1.85),glass);cabin.position.set(0,1.35,.25);cabin.castShadow=true;car.add(cabin);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(1.52,.1,1.55),dark);roof.position.set(0,1.73,.25);car.add(roof);
+
+const carWheels=[];
+const tireMat=new THREE.MeshStandardMaterial({color:0x090b10,roughness:.94,metalness:.02});
+const treadMat=new THREE.MeshStandardMaterial({color:0x252a32,roughness:1});
+const rimMat=new THREE.MeshStandardMaterial({color:0xa9b9c8,metalness:1,roughness:.18});
 for(const x of [-1,1])for(const z of [-1.35,1.35]){
- const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.24,18),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.04,.42,z);car.add(wheel);
- const rim=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.255,12),new THREE.MeshStandardMaterial({color:0x91a8ba,metalness:.9,roughness:.22}));rim.rotation.z=Math.PI/2;rim.position.copy(wheel.position);car.add(rim);
+ const wheelGroup=new THREE.Group();wheelGroup.position.set(x*1.04,.42,z);car.add(wheelGroup);
+ const tire=new THREE.Mesh(new THREE.TorusGeometry(.295,.105,14,40),tireMat);tire.rotation.y=Math.PI/2;wheelGroup.add(tire);
+ const inner=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.24,24),rimMat);inner.rotation.z=Math.PI/2;wheelGroup.add(inner);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.25,16),dark);hub.rotation.z=Math.PI/2;wheelGroup.add(hub);
+ for(let k=0;k<24;k++){const tread=new THREE.Mesh(new THREE.BoxGeometry(.018,.045,.12),treadMat);const a=k/24*Math.PI*2;tread.position.set(Math.cos(a)*.38,Math.sin(a)*.38,0);tread.rotation.z=a;wheelGroup.add(tread)}
+ carWheels.push(wheelGroup);
 }
+
 for(const x of [-.72,.72]){
  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.08),new THREE.MeshBasicMaterial({color:0xe9f8ff}));lamp.position.set(x,.85,-2.16);car.add(lamp);
  const beam=new THREE.SpotLight(0xc6e8ff,42,72,.38,.55,1.5);beam.position.set(x,.95,-2);beam.target.position.set(x,0,-35);car.add(beam,beam.target);
@@ -229,6 +295,8 @@ function spawnTraffic(z,lane){
 for(let i=0;i<9;i++)spawnTraffic(-75-i*57,[-5.3,-1.8,1.8,5.3][i%4]);
 const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.BufferGeometry();const rainCount=850;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*38;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=-Math.random()*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bcfff,size:.075,transparent:true,opacity:.58}));rainGroup.add(rain);
 let rainOn=true,speed=0,steer=0,lateral=0,wetness=1,crashed=0,score=0;
+let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0;
+const skidMarks=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
 let wallet=0, activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
 const toastEl=document.querySelector('#toast');
 function toast(message){toastEl.textContent=message;toastEl.style.opacity=1;toastTimer=2.4}
@@ -287,6 +355,7 @@ function tickStreetHustle(dt,travel){
 const keys={};const touch={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR')toggleRain();if(e.code==='KeyF')toggleFullscreen()});
 addEventListener('keyup',e=>keys[e.code]=false);
+const nitroTouch=document.querySelector('#nitroTouch');nitroTouch.addEventListener('pointerdown',e=>{e.preventDefault();touch.nitro=true;nitroTouch.classList.add('active')});['pointerup','pointercancel','pointerleave'].forEach(ev=>nitroTouch.addEventListener(ev,e=>{e.preventDefault();touch.nitro=false;nitroTouch.classList.remove('active')}));
 document.querySelectorAll('[data-control]').forEach(btn=>{
  const name=btn.dataset.control;
  const down=e=>{e.preventDefault();touch[name]=true;btn.classList.add('active')};
@@ -296,6 +365,58 @@ document.querySelectorAll('[data-control]').forEach(btn=>{
 function toggleRain(){rainOn=!rainOn;rain.visible=rainOn&&qualityPresets[qualityLevel].rain;document.querySelector('#weather').textContent='RAIN: '+(rainOn?'ON':'OFF');scene.fog.density=rainOn?.0105:.0075;roadMat.roughness=rainOn?.19:.42}
 function toggleFullscreen(){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}
 document.querySelector('#weather').onclick=toggleRain;document.querySelector('#reset').onclick=()=>{speed=0;lateral=0;steer=0;score=0;crashed=0;car.position.x=0;traffic.forEach((t,i)=>{t.group.position.z=-75-i*57})};
+
+/* Texture-pack UI: warnings are platform-specific. The 5.2 GB payload is not included
+   in this source checkout; the installer only completes when a real manifest + files ship. */
+const textureModal=document.querySelector('#textureModal');
+const textureWarning=document.querySelector('#textureWarning');
+const textureStatus=document.querySelector('#textureStatus');
+let textureStep=0;
+function detectDevice(){const ua=navigator.userAgent||'';if(/iPhone|iPad|iPod/i.test(ua))return 'ios';if(/Android/i.test(ua))return 'android';return 'desktop'}
+function openTexturePack(){
+ textureStep=0;document.querySelector('#textureContinue').style.display='inline-block';document.querySelector('#textureInstall').style.display='none';
+ const device=detectDevice();
+ const thermal=device==='ios'?'This setting can make your iPhone run hotter and lead to more battery consumption.':device==='android'?'This setting can make your Android run hotter and lead to more battery consumption.':'This setting can make your device run hotter and lead to more battery consumption.';
+ textureWarning.innerHTML='<p class="texture-warning">Are you sure you want to take up 5.2GB of storage?</p><p>'+thermal+'</p><p>The optional pack is called <b>SUPER ULTRA RESOLUTION</b>. It is intended to add denser city assets, higher-resolution surfaces, enhanced rain and lighting effects.</p>';
+ textureStatus.textContent='The game will need to restart after a successful installation.';
+ textureModal.style.display='grid';
+}
+document.querySelector('#texturePackBtn').addEventListener('click',openTexturePack);
+document.querySelector('#textureCancel').addEventListener('click',()=>textureModal.style.display='none');
+document.querySelector('#textureContinue').addEventListener('click',()=>{
+ textureStep=1;document.querySelector('#textureContinue').style.display='none';document.querySelector('#textureInstall').style.display='inline-block';
+ textureStatus.textContent='Review complete. Select INSTALL TEXTURES to check the package and begin installation.';
+});
+document.querySelector('#textureInstall').addEventListener('click',async()=>{
+ const button=document.querySelector('#textureInstall');button.disabled=true;button.textContent='CHECKING PACKAGE…';
+ textureStatus.textContent='Checking for the Super Ultra Resolution asset manifest…';
+ try{
+  const response=await fetch('./assets/super-ultra-resolution/manifest.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('The 5.2 GB texture package has not been published to this build yet.');
+  const manifest=await response.json();
+  if(!Array.isArray(manifest.files)||!manifest.files.length)throw new Error('The texture manifest is empty.');
+  if(!('caches'in window))throw new Error('This browser does not support the required asset cache.');
+  if(navigator.storage?.estimate){const estimate=await navigator.storage.estimate();const free=(estimate.quota||0)-(estimate.usage||0);if(free<5.2*1024**3)throw new Error('There may not be enough available storage for the 5.2 GB pack.');}
+  const cache=await caches.open('tnr-super-ultra-resolution-v1');let done=0;
+  for(const item of manifest.files){const url=new URL(item.url,location.href);const file=await fetch(url);if(!file.ok)throw new Error('Could not download '+item.url);await cache.put(url.href,file);done++;textureStatus.textContent='Installing textures '+Math.round(done/manifest.files.length*100)+'%';}
+  localStorage.setItem('tnr-super-ultra-resolution-installed','true');textureStatus.textContent='Installation complete. Restarting Tokyo Night Run…';setTimeout(()=>location.reload(),900);
+ }catch(error){textureStatus.textContent=error.message+' No restart was performed and no pack was marked as installed.';button.disabled=false;button.textContent='RETRY INSTALL';}
+});
+function addSkidMark(x,z,intensity=1){
+ const length=.7+Math.min(1.3,intensity*.035);
+ const mark=new THREE.Mesh(new THREE.PlaneGeometry(.14,length),skidMaterial.clone());mark.rotation.x=-Math.PI/2;mark.position.set(x,.035,z);mark.material.opacity=.22+Math.min(.34,intensity*.012);scene.add(mark);skidMarks.push({mesh:mark,life:0,maxLife:18});
+ if(skidMarks.length>420){const old=skidMarks.shift();scene.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose()}
+}
+function updateSkids(dt,hand,slip,travel){
+ const intensity=(hand?1:0)+Math.max(0,slip-.12)*3;
+ skidClock-=dt;
+ if(intensity>.25&&speed>9&&skidClock<=0){
+  for(const side of [-1,1])addSkidMark(car.position.x+side*.78,car.position.z+1.35,intensity*speed);
+  skidClock=.075;
+  const abrasion=(hand?1.7:.65)+Math.max(0,slip)*1.4;tireWear=Math.min(100,tireWear+abrasion*dt*2.8);tireHeat=Math.min(145,tireHeat+abrasion*dt*13);
+ }else{tireHeat=Math.max(24,tireHeat-dt*2.4);tireWear=Math.max(0,tireWear-dt*.002)}
+ for(let i=skidMarks.length-1;i>=0;i--){const mark=skidMarks[i];mark.life+=dt;mark.mesh.position.z+=travel;if(mark.life>mark.maxLife){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();skidMarks.splice(i,1)}else mark.mesh.material.opacity*=Math.pow(.999,dt*60)}
+}
 function down(k){return !!keys[k]}
 document.querySelector('#taxi').onclick=startTaxi;document.querySelector('#race').onclick=startRace;document.querySelector('#interact').onclick=doWheelTheft;
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')startTaxi();if(e.code==='KeyG')startRace();if(e.code==='KeyE')theftHold=0});
@@ -419,21 +540,24 @@ function animate(){
  const left=down('ArrowLeft')||down('KeyA')||touch.left;
  const right=down('ArrowRight')||down('KeyD')||touch.right;
  const hand=down('Space');
- const max=rainOn?58:66;
- if(gas)speed+=24*dt;else speed-=3.5*dt;
+ nitroActive=(down('ShiftLeft')||down('ShiftRight')||touch.nitro)&&nitro>0&&gas;
+ if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
+ const max=(rainOn?58:66)+(nitroActive?24:0);
+ if(gas)speed+=(nitroActive?43:24)*dt;else speed-=3.5*dt;
  if(brake)speed-=39*dt;
  if(hand)speed-=18*dt;
  speed=THREE.MathUtils.clamp(speed,0,max);
  const steerInput=(right?1:0)-(left?1:0);
  steer=THREE.MathUtils.damp(steer,steerInput,5.8,dt);
- const grip=rainOn?.73:1;
+ const slip=Math.abs(steer)*speed/Math.max(1,(rainOn?58:66));
+ const grip=(rainOn?.73:1)*(1-tireWear*.0025)*(1-Math.min(.12,Math.max(0,tireHeat-95)*.001));
  lateral+=steer*speed*.105*grip*dt;
  lateral*=Math.pow(hand?.982:.994,dt*60);
  lateral=THREE.MathUtils.clamp(lateral,-7.2,7.2);
  car.position.x=THREE.MathUtils.damp(car.position.x,lateral,8,dt);
  car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steer*.16-(lateral-car.position.x)*.025,6,dt);
  car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.09,5,dt);
- const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);
+ const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);for(const w of carWheels)w.rotation.x-=travel*1.8;
  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=646}
  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=620}
  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=620}
@@ -446,7 +570,14 @@ function animate(){
  camera.position.y=THREE.MathUtils.damp(camera.position.y,5.1+speed*.012,2,dt);
  camera.position.z=THREE.MathUtils.damp(camera.position.z,10.8,3,dt);
  camera.lookAt(car.position.x*.35,1.0,-10);
- document.querySelector('#speed').textContent=String(Math.round(speed*3.6)).padStart(3,'0');
+ 
+ const mph=Math.round(speed*2.236936);
+ document.querySelector('#speed').textContent=String(mph).padStart(3,'0');
+ const red=THREE.MathUtils.clamp((mph-100)/65,0,1);const white=255*(1-red),green=250*(1-red)+35*red,blue=255*(1-red)+65*red;
+ const speedColor='rgb('+Math.round(255*red+white*(1-red))+','+Math.round(green)+','+Math.round(blue)+')';
+ const speedEl=document.querySelector('#speed');speedEl.style.color=speedColor;speedEl.style.textShadow='0 0 '+(8+red*18)+'px '+speedColor+',0 0 '+(22+red*32)+'px rgba(255,20,45,'+(red*.8)+')';
+ document.querySelector('#nitroFill').style.width=nitro+'%';document.querySelector('#nitroLabel').textContent=(nitroActive?'BOOST ACTIVE · ':'NITRO ')+Math.round(nitro)+'% · HOLD SHIFT';
+
  document.querySelector('#gear').textContent='GEAR '+(speed<1? 'N':Math.min(6,Math.floor(speed/9)+1));
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
  renderer.render(scene,camera);
