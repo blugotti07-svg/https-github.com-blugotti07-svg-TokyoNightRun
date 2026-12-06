@@ -186,11 +186,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <div id="toast"></div>
  <div id="arrest"><div><div class="headline">PULLED OVER</div><div class="sub">CITATION ISSUED · 1,000 POINT FINE</div></div></div>
  <div id="speedbox"><div id="speed">000</div><div id="unit">MPH</div><div id="gear">GEAR 1</div><div id="nitroMeter"><div id="nitroFill"></div></div><div id="nitroLabel">NITRO 100% · HOLD SHIFT</div></div>
- <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE<br><b>SHIFT</b> NITRO &nbsp; <b>R</b> RAIN &nbsp; <b>F</b> FULLSCREEN</div>
+ <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE / BURNOUT<br><b>SHIFT</b> NITRO &nbsp; <b>R</b> RAIN &nbsp; <b>F</b> FULLSCREEN</div>
  <div id="actions"><button class="ui-btn" id="weather">RAIN: ON</button><button class="ui-btn" id="reset">RESET RUN</button></div>
  <div id="mobile">
   <div class="pad"><button class="control" data-control="left">‹</button><button class="control" data-control="right">›</button></div>
-  <div class="pedals"><button class="control wide" data-control="brake">BRAKE</button><button class="control wide" data-control="gas">GAS</button><button id="nitroTouch">NITRO</button></div>
+  <div class="pedals"><button class="control wide" data-control="brake">BRAKE</button><button class="control wide" data-control="hand">HANDBRAKE</button><button class="control wide" data-control="gas">GAS</button><button id="nitroTouch">NITRO</button></div>
  </div>
 
 </div>
@@ -765,15 +765,15 @@ function animate(){
  const brake=down('ArrowDown')||down('KeyS')||touch.brake;
  const left=down('ArrowLeft')||down('KeyA')||touch.left;
  const right=down('ArrowRight')||down('KeyD')||touch.right;
- const hand=down('Space');
+ const hand=down('Space')||touch.hand;
  nitroActive=(down('ShiftLeft')||down('ShiftRight')||touch.nitro)&&nitro>0&&gas;
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
  const max=((rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  if(gas)speed+=(nitroActive?43:24)*dt;else speed-=3.5*dt;
  if(brake)speed-=39*dt;
  if(hand)speed-=18*dt;
- burnoutActive=hand&&gas&&speed<8;
- if(burnoutActive){speed=Math.min(speed,3.2);wheelSpin=Math.min(42,wheelSpin+dt*26)}else{wheelSpin=Math.max(0,wheelSpin-dt*30)}
+ burnoutActive=hand&&gas&&speed<2.2;
+ if(burnoutActive){speed=Math.min(speed,1.8);wheelSpin=Math.min(42,wheelSpin+dt*26)}else{wheelSpin=Math.max(0,wheelSpin-dt*30)}
  speed=THREE.MathUtils.clamp(speed,0,max);
  const steerInput=(right?1:0)-(left?1:0);
  steer=THREE.MathUtils.damp(steer,steerInput,5.8,dt);
