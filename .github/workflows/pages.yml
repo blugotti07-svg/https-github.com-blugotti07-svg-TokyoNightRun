@@ -33,12 +33,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify playable 3D startup in Chromium
         run: npm run test:smoke
-      - name: Upload browser-rendered gameplay screenshot
-        uses: actions/upload-artifact@v4
-        with:
-          name: tokyo-night-run-browser-proof
-          path: tokyo-night-run-smoke.png
-          if-no-files-found: error
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
