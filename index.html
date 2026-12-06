@@ -410,7 +410,7 @@ profileForm.addEventListener('submit',e=>{
  const timer=setInterval(()=>{progress=Math.min(100,progress+4+Math.random()*8);document.querySelector('#loadPercent').textContent=Math.floor(progress);document.querySelector('#loadingFill').style.width=progress+'%';tip.textContent=tips[Math.floor(progress/22)%tips.length];if(progress>=100){clearInterval(timer);setTimeout(()=>screen.style.display='none',260)}},75);
 });
 const savedProfile=(()=>{try{return JSON.parse(localStorage.getItem('tnr-driver-profile')||'null')}catch{return null}})();
-if(savedProfile&&savedProfile.username){document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style}
+if(savedProfile&&savedProfile.username){driverProfile=savedProfile;document.querySelector('#profileScreen').style.display='none';document.querySelector('#profileBadge').textContent='DRIVER // '+savedProfile.username.toUpperCase();document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style}
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
