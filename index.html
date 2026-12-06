@@ -99,6 +99,26 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  #nitroTouch{display:block;width:64px;height:64px;border-radius:18px;border:1px solid #9df2ff77;background:#063247dd;color:#fff;font-size:10px;font-weight:900;pointer-events:auto}
 }
 
+
+/* Key-locked garage and in-game storefront */
+#garageBtn{position:absolute;left:24px;top:207px;pointer-events:auto;border-color:#b98aff88;background:linear-gradient(120deg,#211236dd,#090c18ee);color:#f2dcff}
+#garageModal{position:fixed;inset:0;z-index:70;display:none;place-items:center;padding:18px;background:#03040beF;pointer-events:auto}
+.garage-card{width:min(760px,97vw);max-height:92vh;overflow:auto;padding:24px;border:1px solid #a46bff77;border-radius:18px;background:radial-gradient(ellipse at 80% 0,#29143e,#0b0c16 60%);box-shadow:0 24px 100px #000d}
+.garage-top{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.garage-kicker{font-size:9px;letter-spacing:.3em;color:#c69aff}
+.garage-card h2{font-size:clamp(23px,4vw,34px);letter-spacing:.13em;margin:7px 0}
+.garage-wallet{font-size:11px;color:#d7c7ef;text-align:right;line-height:1.8}
+.garage-copy{font-size:12px;color:#c1bfd0;line-height:1.6}
+.garage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.garage-item{border:1px solid #ffffff20;border-radius:12px;padding:14px;background:linear-gradient(145deg,#171729,#0b0d17)}
+.garage-swatch{height:70px;border-radius:8px;margin-bottom:11px;box-shadow:inset 0 0 24px #ffffff22}
+.garage-item h3{font-size:13px;letter-spacing:.1em;margin:0 0 6px}
+.garage-item p{font-size:11px;line-height:1.5;color:#aaaabd;min-height:32px}
+.garage-item button,.garage-footer button{border:1px solid #b78aff66;border-radius:7px;padding:9px 11px;background:#281744;color:#fff;font-weight:800;font-size:9px;letter-spacing:.1em;cursor:pointer}
+.garage-item button:disabled{opacity:.45;cursor:not-allowed}
+.garage-footer{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+#garageStatus{font-size:11px;color:#d4b5ff;min-height:18px;margin-top:10px}
+@media(max-width:700px){#garageBtn{left:14px;top:220px;padding:7px 9px;font-size:8px}.garage-grid{grid-template-columns:1fr}.garage-card{padding:17px}}
 </style>
 </head>
 <body>
@@ -146,6 +166,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <button class="ui-btn" id="texturePackBtn">SUPER ULTRA RESOLUTION · 5.2GB</button>
  <div id="economy">BANK <strong id="bank">0</strong> PTS<br><span id="activity">Free roam · earn your reputation</span></div>
  <div id="missions"><button class="ui-btn" id="taxi">TAXI [T]</button><button class="ui-btn" id="race">RACE [G]</button><button class="ui-btn" id="interact">ACTION [E]</button></div>
+ <button class="ui-btn" id="garageBtn">🔑 LOCKED GARAGE</button>
  <div id="toast"></div>
  <div id="arrest"><div><div class="headline">PULLED OVER</div><div class="sub">CITATION ISSUED · 1,000 POINT FINE</div></div></div>
  <div id="speedbox"><div id="speed">000</div><div id="unit">MPH</div><div id="gear">GEAR 1</div><div id="nitroMeter"><div id="nitroFill"></div></div><div id="nitroLabel">NITRO 100% · HOLD SHIFT</div></div>
@@ -156,6 +177,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div class="pedals"><button class="control wide" data-control="brake">BRAKE</button><button class="control wide" data-control="gas">GAS</button><button id="nitroTouch">NITRO</button></div>
  </div>
 
+</div>
+
+<div id="garageModal">
+ <section class="garage-card" role="dialog" aria-modal="true" aria-labelledby="garageTitle">
+  <div class="garage-top"><div><div class="garage-kicker">TOKYO NIGHT RUN // PRIVATE MOTOR CLUB</div><h2 id="garageTitle">THE GARAGE</h2></div><div class="garage-wallet">BANK <b id="garageBank">0</b> PTS<br>KEYS <b id="garageKeys">0</b></div></div>
+  <p class="garage-copy" id="garageIntro">Your garage is secured. Earn points from taxi jobs and street races, then purchase a one-time garage key to unlock your collection permanently.</p>
+  <div class="garage-grid" id="garageItems"></div>
+  <div class="garage-footer"><span class="garage-copy">Purchases use earned in-game points. No real-money payment is connected in this prototype.</span><button id="garageClose">CLOSE GARAGE</button></div>
+  <div id="garageStatus" aria-live="polite"></div>
+ </section>
 </div>
 <div id="textureModal">
  <section class="texture-card" role="dialog" aria-modal="true" aria-labelledby="textureTitle">
@@ -295,13 +326,48 @@ function spawnTraffic(z,lane){
 for(let i=0;i<9;i++)spawnTraffic(-75-i*57,[-5.3,-1.8,1.8,5.3][i%4]);
 const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.BufferGeometry();const rainCount=850;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*38;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=-Math.random()*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bcfff,size:.075,transparent:true,opacity:.58}));rainGroup.add(rain);
 let rainOn=true,speed=0,steer=0,lateral=0,wetness=1,crashed=0,score=0;
-let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0;
+let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0,vehicleSpeedMultiplier=1;
 const skidMarks=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
-let wallet=0, activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
+let wallet=(()=>{try{return Number(localStorage.getItem('tnr-wallet')||0)}catch{return 0}})(), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
 const toastEl=document.querySelector('#toast');
 function toast(message){toastEl.textContent=message;toastEl.style.opacity=1;toastTimer=2.4}
 function setActivity(message){activeActivity=message;document.querySelector('#activity').textContent=message}
-function addPoints(amount,reason){wallet=Math.max(0,wallet+amount);document.querySelector('#bank').textContent=wallet.toLocaleString();toast((amount>=0?'+':'')+amount+' PTS · '+reason)}
+function addPoints(amount,reason){wallet=Math.max(0,wallet+amount);try{localStorage.setItem('tnr-wallet',String(wallet))}catch{}document.querySelector('#bank').textContent=wallet.toLocaleString();toast((amount>=0?'+':'')+amount+' PTS · '+reason);if(typeof refreshGarage==='function')refreshGarage()}
+
+/* Garage progression/store. Virtual currency only; real app-store billing is not wired. */
+const garageCatalog=[
+ {id:'starter',name:'MIDNIGHT SPRINT',price:0,color:0xb80e37,top:1,desc:'Your balanced starter coupe. Always available.'},
+ {id:'violet',name:'NEON PHANTOM',price:1200,color:0x713bcb,top:1.08,desc:'A violet street coupe with a modest 8% speed upgrade.'},
+ {id:'silver',name:'SHINJUKU GT',price:2200,color:0xb8c5d5,top:1.14,desc:'A silver grand tourer with a 14% speed upgrade.'},
+ {id:'crimson',name:'AKARI RS',price:3500,color:0xe32948,top:1.2,desc:'The club’s premium track build with a 20% speed upgrade.'}
+];
+const garageState=(()=>{try{return JSON.parse(localStorage.getItem('tnr-garage')||'{}')}catch{return {}}})();
+let garageUnlocked=!!garageState.unlocked;
+let garageOwned=new Set(['starter',...(Array.isArray(garageState.owned)?garageState.owned:[])]);
+let selectedCarId=garageState.selected||'starter';
+let garageKeys=Math.max(0,Number(garageState.keys)||0);
+let garageBoosts=Math.max(0,Number(garageState.boosts)||0);
+function saveGarage(){try{localStorage.setItem('tnr-garage',JSON.stringify({unlocked:garageUnlocked,owned:[...garageOwned],selected:selectedCarId,keys:garageKeys,boosts:garageBoosts}))}catch{}}
+function refreshGarage(){
+ const bank=document.querySelector('#garageBank'),keysEl=document.querySelector('#garageKeys');
+ if(bank)bank.textContent=wallet.toLocaleString();if(keysEl)keysEl.textContent=garageKeys;
+ const btn=document.querySelector('#garageBtn');if(btn)btn.textContent=garageUnlocked?'🔑 OPEN GARAGE':'🔒 GARAGE KEY REQUIRED';
+ const intro=document.querySelector('#garageIntro');if(intro)intro.textContent=garageUnlocked?'Welcome to your private motor club. Buy cars and nitro refills with points earned in the city. Your selected car and collection are saved on this device.':'The garage is locked. Purchase a permanent garage key for 500 points to open your collection. The key is not consumed each time you visit.';
+ const grid=document.querySelector('#garageItems');if(!grid)return;
+ if(!garageUnlocked){grid.innerHTML='<article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(120deg,#24123a,#080a13)"></div><h3>PRIVATE GARAGE KEY</h3><p>Unlocks the garage permanently on this device. Earn points through taxi fares and street races.</p><button id="buyGarageKey" '+(wallet<500?'disabled':'')+'>UNLOCK · 500 PTS</button></article>';document.querySelector('#buyGarageKey').onclick=()=>{if(wallet<500)return;wallet-=500;document.querySelector('#bank').textContent=wallet.toLocaleString();garageUnlocked=true;saveGarage();refreshGarage();toast('GARAGE UNLOCKED · KEY ACCEPTED')};return}
+ const cards=garageCatalog.map(v=>{const owned=garageOwned.has(v.id),selected=selectedCarId===v.id;return '<article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(135deg,#ffffff44,transparent),#'+v.color.toString(16).padStart(6,'0')+'"></div><h3>'+v.name+'</h3><p>'+v.desc+'</p><button data-car="'+v.id+'" '+(!owned&&wallet<v.price?'disabled':'')+'>'+(selected?'CURRENT CAR':owned?'SELECT CAR':'BUY · '+v.price.toLocaleString()+' PTS')+'</button></article>'}).join('');
+ grid.innerHTML=cards+'<article class="garage-item"><div class="garage-swatch" style="background:radial-gradient(circle,#9ffaff,#07344c 65%,#07101d)"></div><h3>NITRO CANISTER</h3><p>Instantly refills your nitro tank. Stock up before a race or a police chase.</p><button id="buyNitro" '+(wallet<250?'disabled':'')+'>REFILL · 250 PTS</button></article><article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(110deg,#171b2c,#6b4aff,#1ae3ff)"></div><h3>DOUBLE NITRO PACK</h3><p>Adds two extra nitro refills to your garage inventory. Activate with the nitro control while driving.</p><button id="buyNitroPack" '+(wallet<600?'disabled':'')+'>BUY PACK · 600 PTS</button></article>';
+ grid.querySelectorAll('[data-car]').forEach(button=>button.onclick=()=>{const v=garageCatalog.find(x=>x.id===button.dataset.car);if(!v)return;if(!garageOwned.has(v.id)){if(wallet<v.price)return;wallet-=v.price;garageOwned.add(v.id);document.querySelector('#bank').textContent=wallet.toLocaleString()}selectedCarId=v.id;paint.color.setHex(v.color);vehicleSpeedMultiplier=v.top;saveGarage();refreshGarage();toast(v.name+' SELECTED')});
+ const nitroBtn=document.querySelector('#buyNitro');nitroBtn.onclick=()=>{if(wallet<250)return;wallet-=250;nitro=100;document.querySelector('#bank').textContent=wallet.toLocaleString();saveGarage();refreshGarage();toast('NITRO TANK REFILLED')};
+ const packBtn=document.querySelector('#buyNitroPack');packBtn.onclick=()=>{if(wallet<600)return;wallet-=600;garageBoosts+=2;document.querySelector('#bank').textContent=wallet.toLocaleString();saveGarage();refreshGarage();toast('TWO NITRO REFILLS ADDED')};
+}
+function openGarage(){if(!garageUnlocked&&wallet<500){document.querySelector('#garageModal').style.display='grid';refreshGarage();document.querySelector('#garageStatus').textContent='You need 500 points for a garage key. Complete a taxi job (+400) or street race (+750).';return}document.querySelector('#garageModal').style.display='grid';refreshGarage();document.querySelector('#garageStatus').textContent=garageUnlocked?'Garage access granted.':'Use your points to buy the permanent key.'}
+document.querySelector('#garageBtn').addEventListener('click',openGarage);
+document.querySelector('#garageClose').addEventListener('click',()=>document.querySelector('#garageModal').style.display='none');
+document.querySelector('#garageModal').addEventListener('click',e=>{if(e.target.id==='garageModal')e.currentTarget.style.display='none'});
+if(garageUnlocked){const chosen=garageCatalog.find(v=>v.id===selectedCarId&&garageOwned.has(v.id))||garageCatalog[0];selectedCarId=chosen.id;paint.color.setHex(chosen.color);vehicleSpeedMultiplier=chosen.top}
+refreshGarage();
+
 // Parked target vehicles and four removable wheel meshes per vehicle.
 const parkedCars=[];
 const parkedPaint=[0x286c9a,0x8e304c,0x8d8b80,0x286b55].map(c=>new THREE.MeshStandardMaterial({color:c,metalness:.55,roughness:.3}));
@@ -421,6 +487,7 @@ function down(k){return !!keys[k]}
 document.querySelector('#taxi').onclick=startTaxi;document.querySelector('#race').onclick=startRace;document.querySelector('#interact').onclick=doWheelTheft;
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')startTaxi();if(e.code==='KeyG')startRace();if(e.code==='KeyE')theftHold=0});
 document.querySelector('#qualitySelect').addEventListener('change',e=>applyQuality(e.target.value));
+document.querySelector('#bank').textContent=wallet.toLocaleString();
 
 /* Custom driver avatar: the player remains in the car except during a tyre theft action. */
 let driverProfile={username:'',age:0,skin:'#c98b63',hair:'#201a27',outfit:'#7a36c8',style:'short'};
@@ -542,7 +609,7 @@ function animate(){
  const hand=down('Space');
  nitroActive=(down('ShiftLeft')||down('ShiftRight')||touch.nitro)&&nitro>0&&gas;
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
- const max=(rainOn?58:66)+(nitroActive?24:0);
+ const max=((rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  if(gas)speed+=(nitroActive?43:24)*dt;else speed-=3.5*dt;
  if(brake)speed-=39*dt;
  if(hand)speed-=18*dt;
