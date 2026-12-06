@@ -9,7 +9,7 @@ import * as THREE from 'three';
 export function createOpenWorld(THREERef, scene) {
   const T = THREERef || THREE;
   const CHUNK_LENGTH = 200;
-  const LOOP_LENGTH = CHUNK_LENGTH * 6;
+  const LOOP_LENGTH = CHUNK_LENGTH * 9;
   const chunks = [];
   const districts = [
     { id: 'shinjuku', name: 'SHINJUKU · NEON CORE', palette: [0x18233a, 0x25304a, 0x111a2c], sign: 0xff397d, height: 1.45 },
@@ -17,7 +17,10 @@ export function createOpenWorld(THREERef, scene) {
     { id: 'asakusa', name: 'ASAKUSA · OLD TOKYO', palette: [0x49332d, 0x594137, 0x302a31], sign: 0xffb84d, height: .68 },
     { id: 'rail', name: 'YAMANOTE · RAIL DISTRICT', palette: [0x202b37, 0x263746, 0x151e2a], sign: 0x70e0c1, height: 1.15 },
     { id: 'bay', name: 'TOKYO BAY · WATERFRONT', palette: [0x1a2c3c, 0x253746, 0x14232f], sign: 0x62caff, height: .92 },
-    { id: 'roppongi', name: 'ROPPONGI · SKYLINE', palette: [0x25233a, 0x342744, 0x171b2d], sign: 0xb88aff, height: 1.65 }
+    { id: 'roppongi', name: 'ROPPONGI · SKYLINE', palette: [0x25233a, 0x342744, 0x171b2d], sign: 0xb88aff, height: 1.65 },
+    { id: 'ikebukuro', name: 'IKEBUKURO · URBAN CROSSROADS', palette: [0x202d43, 0x33445a, 0x182337], sign: 0x36c8e8, height: 1.32 },
+    { id: 'odaiba', name: 'ODAIBA · BAY PROMENADE', palette: [0x1b3445, 0x31536a, 0x162b3b], sign: 0x57d6c5, height: 1.08 },
+    { id: 'ueno', name: 'UENO · PARK AND CULTURE', palette: [0x354337, 0x4a4c3d, 0x252f2d], sign: 0xd7b56d, height: .88 }
   ];
 
   const asphalt = new T.MeshStandardMaterial({ color: 0x252b35, roughness: .9, metalness: .08 });
@@ -162,7 +165,7 @@ export function createOpenWorld(THREERef, scene) {
     }
     // Dense but bounded city blocks on both sides of the main expressway.
     for (let side = -1; side <= 1; side += 2) {
-      for (let b = 0; b < 7; b++) {
+      for (let b = 0; b < 9; b++) {
         const x = side * (28 + random() * 72);
         const z = -12 - random() * 174;
         makeTower(root, random, district, x, z, district.id === 'asakusa');
