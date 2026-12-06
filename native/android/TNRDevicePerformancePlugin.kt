@@ -28,7 +28,9 @@ class TNRDevicePerformancePlugin : Plugin() {
         result.put("model", Build.MODEL ?: "unknown")
         result.put("socModel", if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else "unknown")
         result.put("hardware", Build.HARDWARE ?: "unknown")
-        result.put("supportedAbis", JSONArray(Build.SUPPORTED_ABIS))
+        val abis = JSONArray()
+        Build.SUPPORTED_ABIS.forEach { abis.put(it) }
+        result.put("supportedAbis", abis)
         result.put("apiLevel", Build.VERSION.SDK_INT)
         result.put("thermalStatus", thermal)
         result.put("powerSaveMode", power.isPowerSaveMode)
