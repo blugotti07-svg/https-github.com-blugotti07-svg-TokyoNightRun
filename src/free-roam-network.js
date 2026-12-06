@@ -130,8 +130,8 @@ export function createFreeRoamNetwork(T, scene) {
     const blockX = -250 + gx * spacing;
     const blockZ = -250 + gz * spacing;
     for (let b = 0; b < 2; b++) {
-      const x = blockX + (b ? 68 : 32) + (random() - .5) * 9;
-      const z = blockZ + 30 + random() * 40;
+      const x = blockX + (b ? 18 : -18) + (random() - .5) * 5;
+      const z = blockZ + (b ? -18 : 18) + (random() - .5) * 5;
       const w = 17 + random() * 13;
       const d = 18 + random() * 15;
       const h = 13 + random() * (b ? 45 : 27);
