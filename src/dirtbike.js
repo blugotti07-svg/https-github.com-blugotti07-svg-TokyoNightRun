@@ -4,7 +4,7 @@ import * as THREE from 'three';
  * Original TNR dirtbike: a procedural motocross-inspired machine with no copied
  * manufacturer marks or trade dress. Local forward axis is -Z; rear axle is at Z=0.
  */
-export function createDirtbike(scene, environment) {
+export function createDirtbike(scene, environment, renderer, performanceProfile = () => ({platform:'web'})) {
   const root = new THREE.Group();
   root.name = 'TNR Original Dirtbike';
   root.visible = false;
@@ -54,6 +54,12 @@ export function createDirtbike(scene, environment) {
 
   // Wheels, deep motocross tread and alloy spokes.
   const wheels = [];
+  const mirrorGlass=[];
+  const reflectionSize=performanceProfile().platform==='web'?64:32;
+  const mirrorTarget=new THREE.WebGLCubeRenderTarget(reflectionSize,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+  const mirrorCamera=new THREE.CubeCamera(.1,180,mirrorTarget);
+  scene.add(mirrorCamera);
+  let mirrorRefreshFrames=0;
   function makeWheel(z) {
     const wheel = new THREE.Group();
     wheel.position.set(0, .48, z);
@@ -122,9 +128,9 @@ export function createDirtbike(scene, environment) {
     // Mirror stalks and housings cast shadows; the glass uses the scene's reflective environment.
     tube(root,[side*.36,1.59,-1.72],[side*.63,1.91,-1.88],.018,alloyMat,8);
     addMesh(root,new THREE.SphereGeometry(.105,20,12),darkMat,[side*.65,1.94,-1.9]);
-    addMesh(root,new THREE.BoxGeometry(.16,.12,.025),new THREE.MeshPhysicalMaterial({
+    const mirrorMesh=addMesh(root,new THREE.BoxGeometry(.16,.12,.025),new THREE.MeshPhysicalMaterial({
       color:0xa9bdca,metalness:1,roughness:.045,clearcoat:1,envMap:environment,envMapIntensity:3
-    }),[side*.67,1.95,-1.93]);
+    }),[side*.67,1.95,-1.93]);mirrorGlass.push(mirrorMesh);
   }
   // Compact LED headlight and rear tail.
   addMesh(root,new THREE.SphereGeometry(.14,20,12),new THREE.MeshStandardMaterial({color:0xbcefff,emissive:0x7bdfff,emissiveIntensity:2}),[0,1.53,-1.84]);
@@ -174,6 +180,7 @@ export function createDirtbike(scene, environment) {
   root.add(wheeliePivot);
   const state={wheelie:0,wheelieVelocity:0,emoteCooldown:0,emote:0,firstPerson:false,mph:0};
   function update(dt,{wheelie=false,emote=false,mph=0,steer=0}={}) {
+    if(root.visible&&renderer&&++mirrorRefreshFrames>=24){mirrorRefreshFrames=0;const wasVisible=mirrorGlass.map(mesh=>mesh.visible);mirrorGlass.forEach(mesh=>mesh.visible=false);mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.88;mirrorCamera.update(renderer,scene);mirrorGlass.forEach((mesh,i)=>mesh.visible=wasVisible[i]);mirrorGlass.forEach(mesh=>{mesh.material.envMap=mirrorTarget.texture;mesh.material.envMapIntensity=2.7;mesh.material.needsUpdate=true})}
     const target=wheelie&&mph>8?THREE.MathUtils.clamp(.22+(mph-8)*.004,.22,.48):0;
     const torque=target-state.wheelie;
     state.wheelieVelocity+=torque*dt*5.5-state.wheelieVelocity*dt*2.8;
