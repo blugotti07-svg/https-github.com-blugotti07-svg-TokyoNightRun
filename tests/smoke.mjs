@@ -188,7 +188,7 @@ try {
   const appliedPreference = await scanPage.evaluate(() => window.__tnrGraphicsPreference);
   if (appliedPreference !== 'visual') throw new Error('Visual-quality preference was not applied.');
   if (!['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'].includes(selectedPreset)) throw new Error('Hardware scan did not apply a valid graphics preset.');
-  await scanPage.reload({ waitUntil: 'networkidle' });
+  await scanPage.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
   await scanPage.waitForFunction(() => window.__tnrGameReady === true, null, { timeout: 30000 });
   const cachedScanState = await scanPage.evaluate(() => ({visible:document.querySelector('#hardwareScanScreen')?.style.display!=='none',scan:JSON.parse(localStorage.getItem('tnr-hardware-scan-v1')||'null')}));
   if (cachedScanState.visible || cachedScanState.scan?.version !== 1) throw new Error('First-run hardware scan was not cached and skipped on subsequent launches.');
