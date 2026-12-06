@@ -93,3 +93,10 @@ npx cap open ios
 ## Performance and status
 
 60 FPS is a target, not a guarantee. Device profiling, thermal testing and tuning on actual phones/PCs are still required. The current cars and city are procedural placeholders. Detailed authored vehicle assets, advanced tire/suspension simulation, audio, persistent online services, save-data management, QA and store packaging remain future work.
+
+
+## Procedural open-world districts
+
+The current browser build now includes a modular six-district Tokyo city belt: Shinjuku neon core, Akihabara electric city, Asakusa old-town/shrine quarter, Yamanote elevated-rail district, Tokyo Bay waterfront and Roppongi skyline. Each 200 m district chunk contains a side-street grid, sidewalks, cross streets, procedural buildings, lit facade windows and district landmarks. Chunks recycle in a bounded 1.2 km loop to control memory and draw-call growth on mobile devices; this is an expanding open-world foundation, not yet a seamless unrestricted driving map.
+
+The district generator lives in `src/open-world.js` and exposes district metadata, update hooks and diagnostics. Its data-driven chunk structure is intended to map to Unreal Engine 5.7 World Partition cells, PCG building placement, spline roads and landmark Blueprints during migration. The present driving controller still uses a forward-scrolling road model; true free-roam street navigation, intersections, route selection and world persistence remain subsequent milestones.
