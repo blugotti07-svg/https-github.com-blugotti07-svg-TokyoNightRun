@@ -496,7 +496,7 @@ function setWeather(mode){
 }
 function toggleRain(){setWeather(weatherMode==='rain'?'snow':weatherMode==='snow'?'clear':'rain')}
 function toggleFullscreen(){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}
-document.querySelector('#weather').onclick=toggleRain;document.querySelector('#reset').onclick=()=>{speed=0;lateral=0;steer=0;score=0;crashed=0;car.position.x=0;traffic.forEach((t,i)=>{t.group.position.z=-75-i*57})};
+document.querySelector('#weather').onclick=toggleRain;document.querySelector('#reset').onclick=()=>{speed=0;lateral=0;steer=0;yawRate=0;driftVelocity=0;score=0;crashed=0;car.position.set(0,0,4);car.rotation.set(0,0,0);traffic.forEach((t,i)=>{t.group.position.z=-75-i*57})};
 
 /* Texture-pack UI: warnings are platform-specific. The 5.2 GB payload is not included
    in this source checkout; the installer only completes when a real manifest + files ship. */
@@ -830,7 +830,7 @@ function animate(){
   const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip);
   if(freeRoam){
-   const turnRate=steer*(.12+Math.min(speed,38)*.018)*(hand?1.18:1)*surfaceGrip;
+   const turnRate=-steer*(.12+Math.min(speed,38)*.018)*(hand?1.18:1)*surfaceGrip;
    yawRate=THREE.MathUtils.damp(yawRate,turnRate,hand?3.1:5.2,dt);car.rotation.y+=yawRate*dt;
    const heading=car.rotation.y,forward=speed*dt*.72;
    car.position.x-=Math.sin(heading)*forward;car.position.z-=Math.cos(heading)*forward;
@@ -855,7 +855,7 @@ function animate(){
  const slip=THREE.MathUtils.clamp(Math.abs(driftVelocity)/Math.max(5,speed),0,1);
  const grip=surfaceGrip*(1-Math.min(.45,driftAngle/95));
  const travel=freeRoam?0:speed*dt*.72;score+=speed*dt*.72;
- tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);updateMeet(dt);
+ tickStreetHustle(dt,travel);if(!freeRoam)updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);updateMeet(dt);
  for(let wi=0;wi<carWheels.length;wi++)carWheels[wi].rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:travel*1.8;
  updateBurnoutSmoke(dt);
  if(!freeRoam){
