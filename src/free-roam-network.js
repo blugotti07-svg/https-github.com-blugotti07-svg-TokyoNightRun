@@ -68,17 +68,17 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
 
   // Lane dividers and zebra crossings share instanced geometry.
   const dashGeometry = new T.BoxGeometry(5.2, .025, .16);
-  const dashCount = axes.length * 4 * 13;
+  const dashCount = axes.length * 4 * 17;
   const dashes = new T.InstancedMesh(dashGeometry, lineMat, dashCount);
   const dummy = new T.Object3D();
   let dashIndex = 0;
-  for (const z of axes) for (const lane of [-1, 1]) for (let i = 0; i < 13; i++) {
-    dummy.position.set(-285 + i * 47.5, .04, z + lane * 4.4);
+  for (const z of axes) for (const lane of [-1, 1]) for (let i = 0; i < 17; i++) {
+    dummy.position.set(-400 + i * 50, .04, z + lane * 4.4);
     dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
     dashes.setMatrixAt(dashIndex++, dummy.matrix);
   }
-  for (const x of axes) for (const lane of [-1, 1]) for (let i = 0; i < 13; i++) {
-    dummy.position.set(x + lane * 4.4, .04, -285 + i * 47.5);
+  for (const x of axes) for (const lane of [-1, 1]) for (let i = 0; i < 17; i++) {
+    dummy.position.set(x + lane * 4.4, .04, -400 + i * 50);
     dummy.rotation.set(0, Math.PI / 2, 0); dummy.updateMatrix();
     dashes.setMatrixAt(dashIndex++, dummy.matrix);
   }
