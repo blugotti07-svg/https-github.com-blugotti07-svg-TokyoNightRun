@@ -14,6 +14,7 @@ const scene=new THREE.Scene();
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const devicePerformance=createDevicePerformanceManager();
 const savedHardwareScan=getSavedHardwareScan();
+let savedGraphicsSettings=null;try{savedGraphicsSettings=JSON.parse(localStorage.getItem('tnr-graphics-settings-v1')||'null')}catch{}
 if(savedHardwareScan?.profile)devicePerformance.setScanResults(savedHardwareScan.profile);
 
 /* Procedural sky + cloud + sun environment map. This is image-based reflection lighting,
@@ -76,8 +77,8 @@ const qualityPresets={
  'VERY HIGH':{pixel:1.45,shadow:2048,fog:.007,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.05,detail:1.18},
  ULTIMATE:{pixel:2.1,shadow:3072,fog:.0078,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.65,detail:1.38}
 };
-let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
-let graphicsPreference='balanced';
+let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedGraphicsSettings?.quality||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
+let graphicsPreference=['balanced','smooth','visual'].includes(savedGraphicsSettings?.preference)?savedGraphicsSettings.preference:'balanced';
 if(!qualityPresets[qualityLevel])qualityLevel=isMobileDevice?'LOW':'MEDIUM';
 let adaptivePixelRatio=Math.min(devicePixelRatio,isMobileDevice?1.2:1.5);
 let frameSampleTime=0,frameSampleCount=0,smoothedFrameMs=16.7,adaptiveScaleTimer=0;
@@ -827,7 +828,7 @@ function down(k){return !!keys[k]}
 if(taxi){taxi.addEventListener('click',startTaxi)}else{throw new Error('TOKYO NIGHT RUN: missing TAXI SIDE JOB button (#taxi)')}
 document.querySelector('#race').addEventListener('click',startRace);document.querySelector('#interact').addEventListener('click',doWheelTheft);
 window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')window.startTaxi();if(e.code==='KeyG')startRace()});
-document.querySelector('#qualitySelect').addEventListener('change',e=>applyQuality(e.target.value));
+document.querySelector('#qualitySelect').addEventListener('change',e=>{applyQuality(e.target.value);try{localStorage.setItem('tnr-graphics-settings-v1',JSON.stringify({quality:qualityLevel,preference:graphicsPreference}))}catch{}});
 document.querySelector('#bank').textContent=wallet.toLocaleString();
 
 /* Custom driver avatar: the player remains in the car except during a tyre theft action. */
@@ -1197,6 +1198,6 @@ async function initializeHardwareExperience(){
  };
  try{await run(false)}catch(error){status.textContent='HARDWARE TEST LIMITED · USING SAFE DEFAULTS';metrics.textContent='The browser did not expose all hardware metrics. You can still choose a preset.';choice.value='MEDIUM';choice.disabled=false;preference.disabled=false;applyButton.disabled=false;applyButton.textContent='USE SAFE DEFAULTS';window.__tnrHardwareScanError=String(error)}
  rescanButton?.addEventListener('click',()=>run(true).catch(error=>{status.textContent='RESCAN FAILED · KEEPING LAST RECOMMENDATION';console.warn(error)}),{once:false});
- applyButton.addEventListener('click',()=>{graphicsPreference=preference.value;applyQuality(choice.value);panel.style.display='none';window.__tnrGraphicsPreference=graphicsPreference});
+ applyButton.addEventListener('click',()=>{graphicsPreference=preference.value;applyQuality(choice.value);try{localStorage.setItem('tnr-graphics-settings-v1',JSON.stringify({quality:qualityLevel,preference:graphicsPreference}))}catch{}panel.style.display='none';window.__tnrGraphicsPreference=graphicsPreference});
 }
 initializeHardwareExperience();
