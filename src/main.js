@@ -1184,9 +1184,9 @@ async function initializeHardwareExperience(){
  const applyButton=document.querySelector('#hardwareContinue');
  const rescanButton=document.querySelector('#hardwareRescan');
  const params=new URLSearchParams(location.search);
- if(params.has('quality')||params.get('skipHardwareScan')==='1'){if(panel)panel.style.display='none';return}
+ if(params.has('quality')||params.get('skipHardwareScan')==='1'){devicePerformance.initialize().catch(error=>console.info('Native hardware profile unavailable',error));if(panel)panel.style.display='none';return}
  const cached=getSavedHardwareScan();
- if(cached?.profile){devicePerformance.setScanResults(cached.profile);applyQuality(savedGraphicsSettings?.quality||cached.recommendedPreset);if(panel)panel.style.display='none';return}
+ if(cached?.profile){devicePerformance.setScanResults(cached.profile);applyQuality(savedGraphicsSettings?.quality||cached.recommendedPreset);devicePerformance.initialize().catch(error=>console.info('Native hardware profile unavailable',error));if(panel)panel.style.display='none';return}
  if(!panel||!status||!choice||!preference||!applyButton)return;
  panel.style.display='grid';
  status.textContent='RUNNING LOCAL GPU + CPU CAPABILITY TEST…';
