@@ -124,13 +124,16 @@ try {
   bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
   if (!bikeDiagnostics.bikeFirstPerson) throw new Error('Dirtbike first-person cockpit view did not activate.');
   await page.locator('#bikeView').click();
-  await page.keyboard.down('w');
   await page.keyboard.down('q');
+  await page.waitForTimeout(250);
+  const keyboardWheelieRegistered = await page.evaluate(() => window.__tnrDiagnostics().input.wheelie);
+  await page.keyboard.up('q');
+  if (!keyboardWheelieRegistered) throw new Error('Q-key wheelie input was not registered.');
+  await page.locator('#wheelieControl').dispatchEvent('pointerdown', {pointerId:1,pointerType:'mouse',isPrimary:true,button:0});
   await page.waitForTimeout(1800);
   bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
-  await page.keyboard.up('w');
-  await page.keyboard.up('q');
-  if (!(bikeDiagnostics.wheelieAngle > 0)) throw new Error('Dirtbike wheelie input did not raise the front wheel: ' + JSON.stringify(bikeDiagnostics));
+  await page.locator('#wheelieControl').dispatchEvent('pointerup', {pointerId:1,pointerType:'mouse',isPrimary:true,button:0});
+  if (!(bikeDiagnostics.wheelieAngle > 0)) throw new Error('Dirtbike hold control did not raise the front wheel: ' + JSON.stringify(bikeDiagnostics));
   await page.locator('#bikeMode').click();
   console.log('Dirtbike mode, first-person cockpit and wheelie controls passed');
 
