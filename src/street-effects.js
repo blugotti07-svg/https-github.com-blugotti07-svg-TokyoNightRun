@@ -141,7 +141,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   }
   // Three tractor axles plus six trailer axles = eighteen visible wheels.
   for(const z of [-4.25,-2.55,-.85])addTruckAxle(truck,z);
-  for(const z of [4.7,6.45,8.2,9.95,11.7,13.45])addTruckAxle(trailer,z);
+  for(const z of [.4,1.4,2.4,3.4,4.4,5.4])addTruckAxle(trailer,z);
   // Tractor steering axle pair: 18 wheels total across nine axles.
   truck.position.set(3.7,0,-138);
   let hatchPhase=0,truckClock=0,pourClock=0,gravelCursor=0;
