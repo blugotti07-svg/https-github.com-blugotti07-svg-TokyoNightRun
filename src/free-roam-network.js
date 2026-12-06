@@ -63,13 +63,18 @@ export function createFreeRoamNetwork(T, scene) {
 
   // Lane dividers and zebra crossings share instanced geometry.
   const dashGeometry = new T.BoxGeometry(5.2, .025, .16);
-  const dashCount = axes.length * 2 * 13;
+  const dashCount = axes.length * 4 * 13;
   const dashes = new T.InstancedMesh(dashGeometry, lineMat, dashCount);
   const dummy = new T.Object3D();
   let dashIndex = 0;
   for (const z of axes) for (const lane of [-1, 1]) for (let i = 0; i < 13; i++) {
     dummy.position.set(-285 + i * 47.5, .04, z + lane * 4.4);
     dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    dashes.setMatrixAt(dashIndex++, dummy.matrix);
+  }
+  for (const x of axes) for (const lane of [-1, 1]) for (let i = 0; i < 13; i++) {
+    dummy.position.set(x + lane * 4.4, .04, -285 + i * 47.5);
+    dummy.rotation.set(0, Math.PI / 2, 0); dummy.updateMatrix();
     dashes.setMatrixAt(dashIndex++, dummy.matrix);
   }
   dashes.instanceMatrix.needsUpdate = true;
@@ -120,6 +125,7 @@ export function createFreeRoamNetwork(T, scene) {
   const rng = (seed) => { let n = seed >>> 0; return () => ((n = (n * 1664525 + 1013904223) >>> 0) / 4294967296); };
   const random = rng(20261206);
   const counts = [0, 0, 0];
+  const solidBounds = [];
   for (let gx = 0; gx < 6; gx++) for (let gz = 0; gz < 6; gz++) {
     const blockX = -250 + gx * spacing;
     const blockZ = -250 + gz * spacing;
@@ -135,6 +141,7 @@ export function createFreeRoamNetwork(T, scene) {
       dummy.scale.set(w, h, d);
       dummy.updateMatrix();
       buildings[group].setMatrixAt(counts[group]++, dummy.matrix);
+      solidBounds.push({ minX: x - w * .5, maxX: x + w * .5, minZ: z - d * .5, maxZ: z + d * .5 });
     }
   }
   buildings.forEach((mesh, i) => {
@@ -166,9 +173,11 @@ export function createFreeRoamNetwork(T, scene) {
     const dx = Math.abs(x - nearestAxis(x));
     const dz = Math.abs(z - nearestAxis(z));
     const onRoad = dx <= roadWidth * .5 || dz <= roadWidth * .5;
+    const blocked = solidBounds.some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
     const streetX = nearestAxis(x), streetZ = nearestAxis(z);
     return {
       onRoad,
+      blocked,
       intersection: dx <= roadWidth * .5 && dz <= roadWidth * .5,
       street: 'TOKYO GRID · ' + Math.round(streetX + half) + ' / ' + Math.round(streetZ + half),
       distanceToRoad: Math.min(dx, dz)
