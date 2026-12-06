@@ -102,7 +102,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
 /* Key-locked garage and in-game storefront */
 #meetBtn{position:absolute;left:24px;top:251px;pointer-events:auto;border-color:#ff8a5c88;background:linear-gradient(120deg,#351a17dd,#090c18ee);color:#ffe0c8}
-#hypeBox{position:absolute;left:24px;top:112px;width:190px;color:#ffe5d4;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 8px #000}
+#hypeBox{position:absolute;left:24px;top:122px;width:190px;color:#ffe5d4;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 8px #000}
 #hypeTrack{height:6px;margin-top:5px;border-radius:8px;background:#ffffff22;overflow:hidden}
 #hypeFill{height:100%;width:0;background:linear-gradient(90deg,#ff9b55,#ff315e);box-shadow:0 0 12px #ff5b60;transition:width .2s}
 #meetModal{position:fixed;inset:0;z-index:75;display:none;place-items:center;padding:18px;background:#02040beF;pointer-events:auto}
@@ -114,7 +114,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .meet-option b{display:block;font-size:11px;letter-spacing:.08em;margin-bottom:8px}
 .meet-option span{font-size:10px;color:#d5b9bb;line-height:1.5}
 #meetStatus{min-height:18px;margin-top:12px;color:#ffc49c;font-size:11px}
-@media(max-width:700px){#hypeBox{left:14px;top:105px;width:140px}#meetBtn{left:14px;top:263px;padding:7px 9px;font-size:8px}.meet-options{grid-template-columns:1fr}.meet-card{padding:17px}}
+@media(max-width:700px){#hypeBox{left:14px;top:116px;width:140px}#meetBtn{left:14px;top:263px;padding:7px 9px;font-size:8px}.meet-options{grid-template-columns:1fr}.meet-card{padding:17px}}
 #garageBtn{position:absolute;left:24px;top:207px;pointer-events:auto;border-color:#b98aff88;background:linear-gradient(120deg,#211236dd,#090c18ee);color:#f2dcff}
 #garageModal{position:fixed;inset:0;z-index:70;display:none;place-items:center;padding:18px;background:#03040beF;pointer-events:auto}
 .garage-card{width:min(760px,97vw);max-height:92vh;overflow:auto;padding:24px;border:1px solid #a46bff77;border-radius:18px;background:radial-gradient(ellipse at 80% 0,#29143e,#0b0c16 60%);box-shadow:0 24px 100px #000d}
@@ -365,6 +365,8 @@ const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.B
 let rainOn=true,speed=0,steer=0,lateral=0,wetness=1,crashed=0,score=0;
 let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0,vehicleSpeedMultiplier=1;
 let driftVelocity=0,yawRate=0,driftAngle=0,hype=0,meetMode='',meetTimer=0,meetScore=0,meetCombo=0,meetBestCombo=0;
+let burnoutActive=false,burnoutClock=0,wheelSpin=0;
+const burnoutSmoke=[];
 const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
 let wallet=(()=>{try{return Number(localStorage.getItem('tnr-wallet')||0)}catch{return 0}})(), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
 const toastEl=document.querySelector('#toast');
@@ -419,7 +421,7 @@ document.querySelectorAll('[data-meet]').forEach(btn=>btn.addEventListener('clic
  meetMode=btn.dataset.meet;meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;
  document.querySelector('#meetStatus').textContent='MEET LIVE · 45 seconds · Start linking drifts and donuts!';
  setActivity('Local car meet · '+meetMode.toUpperCase());closeMeets();toast('LOCAL CAR MEET STARTED · SHOW THEM YOUR STYLE');
-});
+}));
 function updateMeet(dt){
  if(!meetMode)return;
  meetTimer=Math.max(0,meetTimer-dt);
@@ -563,12 +565,28 @@ function addSkidMark(x,z,intensity=1){
 function updateSkids(dt,hand,slip,travel){
  const intensity=(hand?1:0)+Math.max(0,slip-.12)*3;
  skidClock-=dt;
- if(intensity>.25&&speed>7&&skidClock<=0){
+ if(intensity>.25&&(speed>7||burnoutActive)&&skidClock<=0){
   for(const side of [-1,1])addSkidMark(car.position.x+side*.78,car.position.z+1.35,intensity*speed);
   skidClock=.075;
-  const abrasion=(hand?2.3:.65)+Math.max(0,slip)*1.4;tireWear=Math.min(100,tireWear+abrasion*dt*2.8);tireHeat=Math.min(145,tireHeat+abrasion*dt*13);
+  const abrasion=(burnoutActive?3.6:hand?2.3:.65)+Math.max(0,slip)*1.4;tireWear=Math.min(100,tireWear+abrasion*dt*2.8);tireHeat=Math.min(145,tireHeat+abrasion*dt*13);
  }else{tireHeat=Math.max(24,tireHeat-dt*2.4);tireWear=Math.max(0,tireWear-dt*.002)}
  for(let i=skidMarks.length-1;i>=0;i--){const mark=skidMarks[i];mark.life+=dt;mark.mesh.position.z+=travel;if(mark.life>mark.maxLife){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();skidMarks.splice(i,1)}else mark.mesh.material.opacity*=Math.pow(.999,dt*60)}
+}
+function updateBurnoutSmoke(dt){
+ burnoutClock-=dt;
+ if(burnoutActive&&burnoutClock<=0){
+  for(const index of [2,3]){
+   const wheel=carWheels[index],pos=wheel.getWorldPosition(new THREE.Vector3());
+   const puff=new THREE.Mesh(new THREE.SphereGeometry(.16+Math.random()*.13,7,6),new THREE.MeshBasicMaterial({color:0xc7d0d7,transparent:true,opacity:.24,depthWrite:false}));
+   puff.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.22,.12,.1));scene.add(puff);
+   burnoutSmoke.push({mesh:puff,velocity:new THREE.Vector3((Math.random()-.5)*.5,.45+Math.random()*.45,(Math.random()-.5)*.4),life:0,maxLife:1.35});
+  }
+  burnoutClock=.065;
+ }
+ for(let i=burnoutSmoke.length-1;i>=0;i--){
+  const p=burnoutSmoke[i];p.life+=dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.multiplyScalar(1+dt*1.8);p.mesh.material.opacity=Math.max(0,.24*(1-p.life/p.maxLife));
+  if(p.life>=p.maxLife){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();burnoutSmoke.splice(i,1)}
+ }
 }
 
 /* Collision debris: detached vehicle parts keep their world transform and use gravity, bounce, drag and angular momentum. */
@@ -754,6 +772,8 @@ function animate(){
  if(gas)speed+=(nitroActive?43:24)*dt;else speed-=3.5*dt;
  if(brake)speed-=39*dt;
  if(hand)speed-=18*dt;
+ burnoutActive=hand&&gas&&speed<8;
+ if(burnoutActive){speed=Math.min(speed,3.2);wheelSpin=Math.min(42,wheelSpin+dt*26)}else{wheelSpin=Math.max(0,wheelSpin-dt*30)}
  speed=THREE.MathUtils.clamp(speed,0,max);
  const steerInput=(right?1:0)-(left?1:0);
  steer=THREE.MathUtils.damp(steer,steerInput,5.8,dt);
@@ -776,7 +796,8 @@ function animate(){
  car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.075-driftVelocity*.012,4.5,dt);
  driftAngle=Math.abs(Math.atan2(driftVelocity,Math.max(1,speed))*180/Math.PI);
  const grip=baseGrip*(1-Math.min(.45,driftAngle/95));
- const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);updateMeet(dt);for(const w of carWheels)w.rotation.x-=travel*1.8;
+ const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);updateMeet(dt);for(let wi=0;wi<carWheels.length;wi++)carWheels[wi].rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:travel*1.8;
+ updateBurnoutSmoke(dt);
  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=646}
  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=620}
  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=620}
