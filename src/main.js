@@ -87,7 +87,7 @@ function applyQuality(level){
  adaptivePixelRatio=Math.min(devicePixelRatio,q.pixel,devicePerformance.getProfile().maxPixelRatio||1.15,2.25);
  renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
  renderer.shadowMap.enabled=!!devicePerformance.getProfile().shadows&&qualityLevel!=='LOW';moon.castShadow=renderer.shadowMap.enabled;
- const shadowSize=Math.min(q.shadow,devicePerformance.getProfile().maxShadowMap||3072);moon.shadow.mapSize.set(shadowSize,shadowSize);moon.shadow.radius=qualityLevel==='ULTIMATE'?5:qualityLevel==='VERY HIGH'?3:2;
+ const hardwareProfile=devicePerformance.getProfile();const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit);moon.shadow.mapSize.set(shadowSize,shadowSize);moon.shadow.radius=qualityLevel==='ULTIMATE'?5:qualityLevel==='VERY HIGH'?3:2;
  scene.fog.density=q.fog*(.82+wetness*.18);
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
@@ -986,14 +986,18 @@ if(savedProfile&&savedProfile.username){driverProfile={...driverProfile,...saved
 let adaptiveQualityStep=0,adaptiveSimulationHz=30,physicsAccumulator=0,physicsTravelAccumulator=0,trafficFrameCounter=0,shouldUpdateTraffic=true,adaptiveBudgetTimer=0,slowFrameSeconds=0,fastFrameSeconds=0,activePedestrianCount=pedestrians.length;
 function applyHardwareBudget(){
  const profile=devicePerformance.getProfile();const tier=profile.tier||'mobile-balanced',q=qualityPresets[qualityLevel];
- const tierScale=profile.platform==='web'?1:/ultra/.test(tier)?1:/high/.test(tier)?.82:/efficient/.test(tier)?.34:.58;
+ const baseTierScale=profile.platform==='web'?1:/ultra/.test(tier)?1:/high/.test(tier)?.82:/efficient/.test(tier)?.34:.58;
+ const visualOverride=graphicsPreference==='visual'&&!profile.lowPowerMode&&!/serious|critical|severe/.test(String(profile.thermalState));
+ const tierScale=visualOverride?Math.max(baseTierScale,.78):baseTierScale;
  const pressure=adaptiveQualityStep<0?.72:adaptiveQualityStep>0?1.08:1;
  const scale=Math.max(.25,Math.min(profile.platform==='web'?1.25:1.15,tierScale*q.worldScale*pressure));
- const particleScale=Math.max(.2,Math.min(1,(profile.platform==='web'?1:(Number(profile.maxParticles)||180)/650)*q.particles*pressure));
+ const particleCap=visualOverride?Math.max(Number(profile.maxParticles)||180,380):(Number(profile.maxParticles)||180);
+ const particleScale=Math.max(.2,Math.min(1,(profile.platform==='web'?1:particleCap/650)*q.particles*pressure));
  activeRainCount=Math.max(0,Math.floor(rainCount*particleScale));rainGeo.setDrawRange(0,activeRainCount);rain.visible=rainOn&&qualityPresets[qualityLevel].rain&&activeRainCount>0;
  activePedestrianCount=Math.max(4,Math.floor(pedestrians.length*scale));activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*particleScale));pedestrians.forEach((p,i)=>{p.group.visible=!freeRoam&&i<activePedestrianCount});
  adaptiveSimulationHz=scale<.45?20:scale<.7?30:60;
- const trafficLimit=Math.max(4,Math.min(traffic.length,Number(profile.maxTraffic)||10,Math.round(traffic.length*scale)));
+ const trafficCap=visualOverride?Math.max(Number(profile.maxTraffic)||10,16):(Number(profile.maxTraffic)||10);
+ const trafficLimit=Math.max(4,Math.min(traffic.length,trafficCap,Math.round(traffic.length*scale)));
  traffic.forEach((t,i)=>{t.group.visible=i<trafficLimit;t.group.userData.adaptiveActive=i<trafficLimit});
  const detailDistance=(scale<.45?24:scale<.7?42:72)*q.detail;
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
@@ -1005,7 +1009,7 @@ function applyHardwareBudget(){
  const textureSet=[asphaltMap,facadeMap,concreteMap,rubberMap,asphaltBump,facadeBump,paintFlake];for(const texture of textureSet)texture.anisotropy=anisotropy;
  scene.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){if(!mat)continue;if(mat.bumpMap){if(!Object.prototype.hasOwnProperty.call(mat.userData,'tnrOriginalBumpMap'))mat.userData.tnrOriginalBumpMap=mat.bumpMap;mat.bumpMap=scale<.45?null:mat.userData.tnrOriginalBumpMap}}});
  paint.envMapIntensity=q.reflections*(scale<.45?.62:scale<.7?.82:1);glass.envMapIntensity=q.reflections*(scale<.45?.7:scale<.7?.9:1.15);scene.environmentIntensity=q.reflections*(scale<.45?.65:scale<.7?.85:1);
- const allowShadows=!!profile.shadows&&scale>=.55&&qualityLevel!=='LOW';renderer.shadowMap.enabled=allowShadows;moon.castShadow=allowShadows;
+ const allowShadows=(!!profile.shadows||visualOverride)&&scale>=.55&&qualityLevel!=='LOW';renderer.shadowMap.enabled=allowShadows;moon.castShadow=allowShadows;
  window.__tnrAdaptiveBudget={tier,scale,particleScale,traffic:trafficLimit,rain:activeRainCount,snow:snowFlakes.reduce((n,x)=>n+x.activeCount,0),pedestrians:activePedestrianCount,simulationHz:adaptiveSimulationHz,shadows:allowShadows,anisotropy,quality:qualityLevel,detailDistance,reflectionScale:q.reflections};
 }
 function refreshAdaptiveLod(){
