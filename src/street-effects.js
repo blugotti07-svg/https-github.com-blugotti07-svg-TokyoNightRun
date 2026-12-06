@@ -218,11 +218,11 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
       }
     }
     if(overWater&&speed>4&&splashCooldown<=0){spray(playerPos,mobile?12:24,Math.min(11,speed*.28),.9);splashCooldown=.22}
-    if(burnout&&wetness>.18&&splashCooldown<=0){spray(playerPos,mobile?14:28,4.4,1.15);splashCooldown=.16}
+    if(burnout&&wetness>.18&&(overWater||rainOn)&&splashCooldown<=0){spray(playerPos,mobile?14:28,4.4,1.15);splashCooldown=.16}
     for(let i=0;i<dropPool.length;i++){
       const d=dropPool[i];
       if(d.active){d.life-=dt;d.v.y-=9.81*dt;d.p.addScaledVector(d.v,dt);if(d.p.y<.035||d.life<=0)d.active=false}
-      if(d.active){dummy.position.copy(d.p);dummy.scale.setScalar(d.scale);dummy.rotation.set(d.v.z*.04,0,-d.v.x*.04);dummy.updateMatrix();droplets.setMatrixAt(i,dummy.matrix)}
+      if(d.active){dummy.position.copy(d.p);dummy.scale.set(d.scale*.62,d.scale*1.7,d.scale*.62);dummy.rotation.set(d.v.z*.04,0,-d.v.x*.04);dummy.updateMatrix();droplets.setMatrixAt(i,dummy.matrix)}
       else{dummy.position.set(0,-20,0);dummy.scale.setScalar(0);dummy.updateMatrix();droplets.setMatrixAt(i,dummy.matrix)}
     }
     droplets.instanceMatrix.needsUpdate=true;
