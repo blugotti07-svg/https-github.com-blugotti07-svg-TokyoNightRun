@@ -382,7 +382,7 @@ let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0,vehicleSpeedM
 let driftVelocity=0,yawRate=0,driftAngle=0,hype=0,meetMode='',meetTimer=0,meetScore=0,meetCombo=0,meetBestCombo=0;
 let burnoutActive=false,burnoutClock=0,wheelSpin=0;
 const burnoutSmoke=[];
-const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
+const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const glassBreaks=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
 const snowTracks=[],snowTrackMaterial=new THREE.MeshBasicMaterial({color:0x77899e,transparent:true,opacity:.48,depthWrite:false});
 const snowballs=[];let pendingTheft=null;
 let wallet=(()=>{try{return Number(localStorage.getItem('tnr-wallet')||0)}catch{return 0}})(), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
@@ -688,21 +688,55 @@ function detachPart(vehicle,part,impact,impulse){
  const velocity=away.multiplyScalar(impulse*.45).add(new THREE.Vector3((Math.random()-.5)*impulse*.32,impulse*.28,(Math.random()-.5)*impulse*.4));
  debrisPieces.push({mesh:part,velocity,spin:new THREE.Vector3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),life:0,maxLife:13,bounces:0});
 }
-function spawnGlassShards(point,force){
- for(let i=0;i<Math.min(9,Math.ceil(force*1.3));i++){
-  const shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.055+Math.random()*.055),new THREE.MeshStandardMaterial({color:0x9ddfff,metalness:.1,roughness:.12,transparent:true,opacity:.85}));
-  shard.position.copy(point).add(new THREE.Vector3((Math.random()-.5)*.8,Math.random()*.6,(Math.random()-.5)*.8));scene.add(shard);
-  debrisPieces.push({mesh:shard,velocity:new THREE.Vector3((Math.random()-.5)*force*.8,Math.random()*force*.65,(Math.random()-.5)*force*.9),spin:new THREE.Vector3(Math.random()*12,Math.random()*12,Math.random()*12),life:0,maxLife:5,bounces:0});
+const glassShardMaterial=new THREE.MeshPhysicalMaterial({color:0xaed8eb,metalness:.06,roughness:.08,transparent:true,opacity:.76,transmission:.12,thickness:.025,side:THREE.DoubleSide});
+function queueGlassBreak(panel,worldImpact,force){
+ if(!panel||panel.userData.broken)return;
+ panel.userData.broken=true;panel.updateWorldMatrix(true,false);
+ const worldPosition=panel.getWorldPosition(new THREE.Vector3()),worldQuaternion=panel.getWorldQuaternion(new THREE.Quaternion());
+ const center=panel.worldToLocal(worldImpact.clone()),width=panel.geometry.parameters.width||1.3,height=panel.geometry.parameters.height||.5;
+ const positions=[];
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI*2/10,ex=Math.cos(a)*width*.55,ey=Math.sin(a)*height*.58;
+  positions.push(center.x,center.y,0,ex,ey,0);
+  const bx=center.x+Math.cos(a+.42)*width*.32,by=center.y+Math.sin(a+.42)*height*.32;
+  positions.push(ex,ey,0,bx,by,0);
+ }
+ const crackGeo=new THREE.BufferGeometry();crackGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ const cracks=new THREE.LineSegments(crackGeo,new THREE.LineBasicMaterial({color:0xc6edff,transparent:true,opacity:.9}));
+ cracks.position.copy(worldPosition);cracks.quaternion.copy(worldQuaternion);scene.add(cracks);
+ panel.visible=false;
+ glassBreaks.push({panel,cracks,timer:.12,worldPosition,worldQuaternion,center,width,height,force});
+}
+function updateGlassBreaks(dt){
+ for(let i=glassBreaks.length-1;i>=0;i--){
+  const g=glassBreaks[i];g.timer-=dt;
+  if(g.timer>0)continue;
+  scene.remove(g.cracks);g.cracks.geometry.dispose();g.cracks.material.dispose();
+  const count=Math.min(28,Math.max(16,Math.ceil(g.force*3)));
+  for(let n=0;n<count;n++){
+   const cx=THREE.MathUtils.clamp(g.center.x+(Math.random()-.5)*g.width*.72,-g.width*.48,g.width*.48);
+   const cy=THREE.MathUtils.clamp(g.center.y+(Math.random()-.5)*g.height*.78,-g.height*.48,g.height*.48);
+   const a=Math.random()*Math.PI*2,r=.08+Math.random()*.2;
+   const p1=[(Math.random()-.5)*.22,(Math.random()-.5)*.16,0],p2=[Math.cos(a)*r,Math.sin(a)*r,0],p3=[Math.cos(a+1.5)*r,Math.sin(a+1.5)*r,0];
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([p1[0],p1[1],0,p2[0],p2[1],0,p3[0],p3[1],0],3));geo.setIndex([0,1,2]);geo.computeVertexNormals();
+   const shard=new THREE.Mesh(geo,glassShardMaterial);const localCenter=new THREE.Vector3(cx,cy,0).applyQuaternion(g.worldQuaternion);
+   shard.position.copy(g.worldPosition).add(localCenter);shard.quaternion.copy(g.worldQuaternion);scene.add(shard);
+   const direction=new THREE.Vector3(cx-g.center.x,cy-g.center.y,.08).applyQuaternion(g.worldQuaternion).normalize();
+   const velocity=direction.multiplyScalar(.55+g.force*.2).add(new THREE.Vector3((Math.random()-.5)*.8,.45+g.force*.12,(Math.random()-.5)*.8));
+   debrisPieces.push({mesh:shard,velocity,spin:new THREE.Vector3((Math.random()-.5)*18,(Math.random()-.5)*18,(Math.random()-.5)*18),life:0,maxLife:7,bounces:0});
+  }
+  glassBreaks.splice(i,1);
  }
 }
 function updateCollisionDebris(dt,travel){
+ updateGlassBreaks(dt);
  for(let i=debrisPieces.length-1;i>=0;i--){
   const d=debrisPieces[i],m=d.mesh;d.life+=dt;d.velocity.y-=9.81*dt;
-  d.velocity.multiplyScalar(Math.max(.0,1-dt*(d.life<1?0.18:0.42)));
+  d.velocity.multiplyScalar(Math.max(.0,1-dt*(d.life<1?.18:.42)));
   m.position.addScaledVector(d.velocity,dt);m.rotation.x+=d.spin.x*dt;m.rotation.y+=d.spin.y*dt;m.rotation.z+=d.spin.z*dt;
   if(m.position.y<.055){m.position.y=.055;if(d.velocity.y<-.8&&d.bounces<3){d.velocity.y=-d.velocity.y*.32;d.velocity.x*=.72;d.velocity.z*=.72;d.spin.multiplyScalar(.65);d.bounces++}else{d.velocity.y=0;d.velocity.x*=Math.max(0,1-dt*2.8);d.velocity.z*=Math.max(0,1-dt*2.8);d.spin.multiplyScalar(Math.max(0,1-dt*2.4))}}
   m.position.z+=travel*.72;
-  if(d.life>d.maxLife){scene.remove(m);m.geometry?.dispose();if(Array.isArray(m.material))m.material.forEach(x=>x.dispose());else m.material?.dispose();debrisPieces.splice(i,1)}
+  if(d.life>d.maxLife){scene.remove(m);m.geometry?.dispose();if(Array.isArray(m.material))m.material.forEach(x=>x.dispose());else if(m.material!==glassShardMaterial)m.material?.dispose();debrisPieces.splice(i,1)}
  }
 }
 function addCollisionScuff(vehicle,worldPoint,force){
@@ -716,20 +750,65 @@ function addCollisionScuff(vehicle,worldPoint,force){
  }
  while(collisionScuffs.length>260){const old=collisionScuffs.shift();old.parent?.remove(old);old.geometry.dispose();old.material.dispose()}
 }
+function dentVehiclePanel(panel,worldPoint,force){
+ if(!panel?.parent||panel.userData.detached)return;
+ panel.updateWorldMatrix(true,false);
+ const local=panel.worldToLocal(worldPoint.clone());
+ applyDent(panel,local,force);
+}
+function damageVehiclePanels(root,panels,worldPoint,force){
+ if(!panels)return;
+ dentVehiclePanel(panels.body,worldPoint,force);
+ const local=root.worldToLocal(worldPoint.clone());
+ if(local.z<-.55)dentVehiclePanel(panels.hood,worldPoint,force*.92);
+ else if(local.z>.55)dentVehiclePanel(panels.trunk||panels.deck,worldPoint,force*.92);
+ if(Math.abs(local.x)>.52&&panels.sides?.length){
+  const side=local.x<0?0:1;dentVehiclePanel(panels.sides[side],worldPoint,force*.84);
+ }
+}
+function breakNearestLamp(vehicle,lamps,point,force){
+ const candidates=lamps.filter(l=>l?.parent&&!l.userData.detached);
+ if(!candidates.length)return;
+ let chosen=candidates[0],best=Infinity;
+ for(const lamp of candidates){const p=lamp.getWorldPosition(new THREE.Vector3()),d=p.distanceToSquared(point);if(d<best){best=d;chosen=lamp}}
+ detachPart(vehicle,chosen,point,force*.72);chosen.userData.detached=true;
+}
+function shatterVehicleWindow(root,name,localX,force){
+ const panel=root.userData.glassPanels?.[name];if(!panel||panel.userData.broken)return;
+ const impact=panel.localToWorld(new THREE.Vector3(THREE.MathUtils.clamp(localX,-.42,.42),0,0));
+ queueGlassBreak(panel,impact,force);
+}
 function damageTrafficCar(t,point,force){
- const threshold=Math.max(.8,force);
- if(!t.damage.bumper&&threshold>1.4){const part=t.bumpers[Math.random()<.5?0:1];detachPart(t,part,point,threshold);t.damage.bumper=true}
- if(t.damage.lamps<2&&threshold>2.1){const part=t.frontLamps[t.damage.lamps];if(part)detachPart(t,part,point,threshold*.8);t.damage.lamps++}
- if(t.damage.wheels<2&&threshold>3.2){const part=t.wheels[t.damage.wheels];if(part)detachPart(t,part,point,threshold*.65);t.damage.wheels++}
- spawnGlassShards(point,threshold);
- addCollisionScuff(t.body.parent,point,threshold);
+ const threshold=Math.max(.8,force),local=t.group.worldToLocal(point.clone()),front=local.z<0;
+ damageVehiclePanels(t.group,t.damagePanels,point,threshold);
+ if(threshold>1.5){
+  const bumperIndex=front?0:1,key=front?'front':'rear';
+  if(!t.damage['bumper'+(front?'Front':'Rear')]){
+   const part=t.bumpers[bumperIndex];if(part?.parent){detachPart(t.group,part,point,threshold);part.userData.detached=true}
+   t.damage['bumper'+(front?'Front':'Rear')]=true;
+  }
+ }
+ if(threshold>2.1){
+  const lights=front?t.frontLamps:t.rearLamps,flag=front?'frontLampBroken':'rearLampBroken';
+  t.damage[flag]=t.damage[flag]||[false,false];
+  const available=lights.map((lamp,i)=>({lamp,i})).filter(v=>v.lamp.parent&&!t.damage[flag][v.i]);
+  if(available.length){let best=available[0];for(const v of available)if(v.lamp.getWorldPosition(new THREE.Vector3()).distanceToSquared(point)<best.lamp.getWorldPosition(new THREE.Vector3()).distanceToSquared(point))best=v;detachPart(t.group,best.lamp,point,threshold*.72);t.damage[flag][best.i]=true}
+ }
+ if(threshold>3.4){
+  let nearest=null,best=Infinity;for(const wheel of t.wheels){const d=wheel.getWorldPosition(new THREE.Vector3()).distanceToSquared(point);if(d<best){best=d;nearest=wheel}}
+  if(nearest&&!nearest.userData.detached){detachPart(t.group,nearest,point,threshold*.52);nearest.userData.detached=true}
+ }
+ if(threshold>4.1)shatterVehicleWindow(t.group,front?'windshield':'rearWindow',local.x*.42,threshold);
+ addCollisionScuff(t.group,point,threshold);
 }
 function damagePlayerCar(point,force){
- addCollisionScuff(car,point,force);
- const threshold=Math.max(.8,force);
- if(threshold>2.4&&car.userData.frontBumper&&!car.userData.frontBumper.userData.detached){detachPart(car,car.userData.frontBumper,point,threshold);car.userData.frontBumper.userData.detached=true}
- if(threshold>3.4&&car.userData.headlights){const idx=Math.floor(Math.random()*car.userData.headlights.length);const lamp=car.userData.headlights[idx];if(lamp?.parent)detachPart(car,lamp,point,threshold*.7)}
- spawnGlassShards(point,threshold);
+ const threshold=Math.max(.8,force),local=car.worldToLocal(point.clone()),front=local.z<0;
+ damageVehiclePanels(car,car.userData.damagePanels,point,threshold);
+ const bumper=front?car.userData.frontBumper:car.userData.rearBumper;
+ if(threshold>2.4&&bumper?.parent&&!bumper.userData.detached){detachPart(car,bumper,point,threshold);bumper.userData.detached=true}
+ if(threshold>2.1)breakNearestLamp(car,front?playerHeadlights:playerTailLights,point,threshold);
+ if(threshold>4.1)shatterVehicleWindow(car,front?'windshield':'rearWindow',local.x*.42,threshold);
+ addCollisionScuff(car,point,threshold);
 }
 
 function down(k){return !!keys[k]}
@@ -1010,7 +1089,7 @@ function animate(){
   t.group.position.z+=travel*.88;
   if(t.group.userData.hypeTimer>0){t.group.userData.hypeTimer-=dt;const target=t.group.userData.hypeTarget;if(target&&target.group.parent){const side=t.group.userData.hypeSide||1;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,target.group.position.x+side*2.35,2.2,dt);target.group.position.x=THREE.MathUtils.damp(target.group.position.x,side>0?7.4:-7.4,1.25,dt);if(Math.abs(t.group.position.z-target.group.position.z)<3){target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+side*1.3,-8,8);target.group.position.z-=1.8;t.group.userData.hypeTimer=0}}}
   if(t.group.position.z>12){t.group.position.z=-360-Math.random()*180;t.group.position.x=[-7.2,-2.4,2.4,7.2][Math.floor(Math.random()*4)]}
-  if(Math.abs(t.group.position.z-car.position.z)<2.5&&Math.abs(t.group.position.x-car.position.x)<1.7&&t.hitCooldown<=0){const impact=new THREE.Vector3((car.position.x+t.group.position.x)*.5,.72,(car.position.z+t.group.position.z)*.5);const force=Math.max(.6,Math.abs(speed)*.085+Math.abs(t.group.position.z-car.position.z)*.12);applyDent(body,body.worldToLocal(impact.clone()),force);applyDent(t.body,t.body.worldToLocal(impact.clone()),force);damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);hypeRetaliation(t);speed*=.58;t.group.position.z-=5;t.hitCooldown=1.2;toast('IMPACT DAMAGE · PARTS DETACHED · BODYWORK ABRADED')}
+  if(Math.abs(t.group.position.z-car.position.z)<2.5&&Math.abs(t.group.position.x-car.position.x)<1.7&&t.hitCooldown<=0){const impact=new THREE.Vector3((car.position.x+t.group.position.x)*.5,.72,(car.position.z+t.group.position.z)*.5);const force=Math.max(.6,Math.abs(speed)*.085+Math.abs(t.group.position.z-car.position.z)*.12);damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);hypeRetaliation(t);speed*=.58;t.group.position.z-=5;t.hitCooldown=1.2;toast('IMPACT DAMAGE · PARTS DETACHED · BODYWORK ABRADED')}
   t.hitCooldown=Math.max(0,t.hitCooldown-dt);
  }
  koiPonds.update(dt,{freeRoam,travel});if(freeRoam)freeRoamNetwork.updateCrowd(dt,car.position.x,car.position.z);weatherClock+=dt;windStrength=THREE.MathUtils.damp(windStrength,rainOn?.62:.28,.22,dt);wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
