@@ -14,6 +14,7 @@ server.stderr.on('data', chunk => serverOutput += chunk.toString());
 
 let browser;
 const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 150 seconds'); process.exit(1); }, 150000);
+let testPassed = false;
 try {
   const base = 'http://127.0.0.1:' + port + '/?quality=LOW';
   let listening = false;
@@ -93,8 +94,10 @@ try {
 
   console.log('TOKYO NIGHT RUN PLAYABILITY SMOKE TEST PASSED');
   console.log(JSON.stringify({ ...diagnostics, throttleRegistered, taxiStarted }));
+  testPassed = true;
 } finally {
   clearTimeout(watchdog);
-  if (browser) await browser.close();
+  if (browser) browser.close().catch(() => {});
   server.kill('SIGTERM');
+  if (testPassed) process.exit(0);
 }
