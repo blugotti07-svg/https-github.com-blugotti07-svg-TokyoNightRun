@@ -696,7 +696,7 @@ const glassShardMaterial=new THREE.MeshPhysicalMaterial({color:0xaed8eb,metalnes
 function queueGlassBreak(panel,worldImpact,force){
  if(!panel||panel.userData.broken)return;
  panel.userData.broken=true;panel.updateWorldMatrix(true,false);
- const worldPosition=panel.getWorldPosition(new THREE.Vector3()),worldQuaternion=panel.getWorldQuaternion(new THREE.Quaternion());
+ const worldPosition=panel.getWorldPosition(new THREE.Vector3()),worldQuaternion=panel.getWorldQuaternion(new THREE.Quaternion()),worldScale=panel.getWorldScale(new THREE.Vector3());
  const center=panel.worldToLocal(worldImpact.clone()),width=panel.geometry.parameters.width||1.3,height=panel.geometry.parameters.height||.5;
  const positions=[];
  for(let i=0;i<10;i++){
@@ -707,9 +707,9 @@ function queueGlassBreak(panel,worldImpact,force){
  }
  const crackGeo=new THREE.BufferGeometry();crackGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
  const cracks=new THREE.LineSegments(crackGeo,new THREE.LineBasicMaterial({color:0xc6edff,transparent:true,opacity:.9}));
- cracks.position.copy(worldPosition);cracks.quaternion.copy(worldQuaternion);scene.add(cracks);
+ cracks.position.copy(worldPosition);cracks.quaternion.copy(worldQuaternion);cracks.scale.copy(worldScale);scene.add(cracks);
  panel.visible=false;
- glassBreaks.push({panel,cracks,timer:.12,worldPosition,worldQuaternion,center,width,height,force});
+ glassBreaks.push({panel,cracks,timer:.12,worldPosition,worldQuaternion,worldScale,center,width,height,force});
 }
 function updateGlassBreaks(dt){
  for(let i=glassBreaks.length-1;i>=0;i--){
@@ -723,8 +723,8 @@ function updateGlassBreaks(dt){
    const a=Math.random()*Math.PI*2,r=.08+Math.random()*.2;
    const p1=[(Math.random()-.5)*.22,(Math.random()-.5)*.16,0],p2=[Math.cos(a)*r,Math.sin(a)*r,0],p3=[Math.cos(a+1.5)*r,Math.sin(a+1.5)*r,0];
    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([p1[0],p1[1],0,p2[0],p2[1],0,p3[0],p3[1],0],3));geo.setIndex([0,1,2]);geo.computeVertexNormals();
-   const shard=new THREE.Mesh(geo,glassShardMaterial);const localCenter=new THREE.Vector3(cx,cy,0).applyQuaternion(g.worldQuaternion);
-   shard.position.copy(g.worldPosition).add(localCenter);shard.quaternion.copy(g.worldQuaternion);scene.add(shard);
+   const shard=new THREE.Mesh(geo,glassShardMaterial);const localCenter=new THREE.Vector3(cx,cy,0).multiply(g.worldScale).applyQuaternion(g.worldQuaternion);
+   shard.position.copy(g.worldPosition).add(localCenter);shard.quaternion.copy(g.worldQuaternion);shard.scale.copy(g.worldScale);scene.add(shard);
    const direction=new THREE.Vector3(cx-g.center.x,cy-g.center.y,.08).applyQuaternion(g.worldQuaternion).normalize();
    const velocity=direction.multiplyScalar(.55+g.force*.2).add(new THREE.Vector3((Math.random()-.5)*.8,.45+g.force*.12,(Math.random()-.5)*.8));
    debrisPieces.push({mesh:shard,velocity,spin:new THREE.Vector3((Math.random()-.5)*18,(Math.random()-.5)*18,(Math.random()-.5)*18),life:0,maxLife:7,bounces:0});
