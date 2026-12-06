@@ -52,7 +52,19 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     const geo=new THREE.PlaneGeometry(2.35,1.35,12,8);geo.translate(1.175,5.95,0);
     const cloth=new THREE.Mesh(geo,flagMats[i%flagMats.length]);cloth.castShadow=true;cloth.receiveShadow=true;g.add(cloth);
     const base=geo.attributes.position.array.slice();
-    flags.push({g,geo,base,phase:i*.91,cloth});
+    const sim=base.slice(),previous=base.slice(),constraints=[];
+    const cols=13,rows=9;
+    const idx=(cx,ry)=>ry*cols+cx;
+    for(let ry=0;ry<rows;ry++)for(let cx=0;cx<cols;cx++){
+      if(cx<cols-1)constraints.push([idx(cx,ry),idx(cx+1,ry),2.35/(cols-1)]);
+      if(ry<rows-1)constraints.push([idx(cx,ry),idx(cx,ry+1),1.35/(rows-1)]);
+      if(cx<cols-1&&ry<rows-1){
+        const diagonal=Math.hypot(2.35/(cols-1),1.35/(rows-1));
+        constraints.push([idx(cx,ry),idx(cx+1,ry+1),diagonal]);
+        constraints.push([idx(cx+1,ry),idx(cx,ry+1),diagonal]);
+      }
+    }
+    flags.push({g,geo,base,sim,previous,constraints,phase:i*.91,cloth,cols,rows});
     root.add(g);
   }
 
@@ -184,17 +196,32 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
       for(const f of flags){f.g.position.z+=travel;if(f.g.position.z>28)f.g.position.z-=784}
       for(const p of puddles){p.mesh.position.z+=travel;if(p.mesh.position.z>22)p.mesh.position.z-=312;p.cooldown=Math.max(0,p.cooldown-dt)}
     }
-    // Cloth vertex motion: pinned left edge, progressive wave amplitude toward free edge.
+    // Verlet cloth simulation with pinned pole edge, wind force, gravity and
+    // iterative structural/shear constraints. This is lightweight game cloth, not a full solver.
     for(const flag of flags){
-      const a=flag.geo.attributes.position,base=flag.base;
+      const {geo,base,sim,previous,constraints,phase,cols}=flag;
+      const a=geo.attributes.position;
       for(let i=0;i<a.count;i++){
-        const x=base[i*3],y=base[i*3+1],z=base[i*3+2];
-        const u=x/2.35,v=(y-5.95)/1.35;
-        const wave=Math.sin(time*3.1+flag.phase+u*5.4+v*1.1)*(.025+wind*.2)*u;
-        const flutter=Math.sin(time*8.4+flag.phase+u*11)*(.008+wind*.055)*u;
-        a.array[i*3]=x;a.array[i*3+1]=y+wave*.32;a.array[i*3+2]=z+wave+flutter;
+        const pinned=(i%cols)===0;
+        if(pinned){sim[i*3]=base[i*3];sim[i*3+1]=base[i*3+1];sim[i*3+2]=base[i*3+2];previous[i*3]=sim[i*3];previous[i*3+1]=sim[i*3+1];previous[i*3+2]=sim[i*3+2];continue}
+        const ix=i*3;
+        const vx=(sim[ix]-previous[ix])*.986,vy=(sim[ix+1]-previous[ix+1])*.986,vz=(sim[ix+2]-previous[ix+2])*.986;
+        previous[ix]=sim[ix];previous[ix+1]=sim[ix+1];previous[ix+2]=sim[ix+2];
+        const gust=wind*(.9+Math.sin(time*1.7+phase)*.28);
+        sim[ix]+=vx+Math.sin(time*2.2+phase)*gust*dt*dt*.35;
+        sim[ix+1]+=vy-5.8*dt*dt;
+        sim[ix+2]+=vz+gust*dt*dt*(.8+(i%cols)/cols);
       }
-      a.needsUpdate=true;flag.geo.computeVertexNormals();
+      for(let pass=0;pass<5;pass++)for(const [ia,ib,rest] of constraints){
+        const ax=ia*3,bx=ib*3,dx=sim[bx]-sim[ax],dy=sim[bx+1]-sim[ax+1],dz=sim[bx+2]-sim[ax+2];
+        const len=Math.max(.0001,Math.hypot(dx,dy,dz)),error=(len-rest)/len*.5;
+        const aPinned=(ia%cols)===0,bPinned=(ib%cols)===0;
+        if(!aPinned&&!bPinned){sim[ax]+=dx*error;sim[ax+1]+=dy*error;sim[ax+2]+=dz*error;sim[bx]-=dx*error;sim[bx+1]-=dy*error;sim[bx+2]-=dz*error}
+        else if(aPinned){sim[bx]-=dx*error*2;sim[bx+1]-=dy*error*2;sim[bx+2]-=dz*error*2}
+        else{sim[ax]+=dx*error*2;sim[ax+1]+=dy*error*2;sim[ax+2]+=dz*error*2}
+      }
+      for(let i=0;i<a.count;i++){a.array[i*3]=sim[i*3];a.array[i*3+1]=sim[i*3+1];a.array[i*3+2]=sim[i*3+2]}
+      a.needsUpdate=true;geo.computeVertexNormals();
     }
     // Fireworks launch/burst at the horizon, slightly more prominent from the bike cockpit.
     fireworkClock-=dt;
@@ -212,10 +239,8 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     // Puddles create a brief crown of droplets; wet burnouts keep throwing water sideways.
     splashCooldown=Math.max(0,splashCooldown-dt);
     let overWater=false;
-    if(!freeRoam){
-      for(const p of puddles){
-        if(Math.abs(p.mesh.position.z-playerPos.z)<2.2&&Math.abs(p.mesh.position.x-playerPos.x)<2.4)overWater=true;
-      }
+    for(const p of puddles){
+      if(Math.abs(p.mesh.position.z-playerPos.z)<2.2&&Math.abs(p.mesh.position.x-playerPos.x)<2.4)overWater=true;
     }
     if(overWater&&speed>4&&splashCooldown<=0){spray(playerPos,mobile?12:24,Math.min(11,speed*.28),.9);splashCooldown=.22}
     if(burnout&&wetness>.18&&(overWater||rainOn)&&splashCooldown<=0){spray(playerPos,mobile?14:28,4.4,1.15);splashCooldown=.16}
