@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Bounded, data-driven 7x7 Tokyo street grid for free-roam driving.
+ * Bounded, data-driven 9x9 Tokyo street grid for free-roam driving.
  * Geometry is instanced (buildings, road paint and street lights) to keep
  * draw calls predictable on mobile GPUs. Coordinates are world metres.
  */
@@ -222,7 +222,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
       const sway=Math.sin(p.phase+performance.now()*.002)*.035;
       const x=p.vertical?p.fixed:p.along,z=p.vertical?p.along:p.fixed;
       const distance=Math.hypot(x-playerX,z-playerZ),active=distance<460;
-      dummy.position.set(x,active?.88:0,z);dummy.rotation.set(0,p.vertical?(p.direction>0?0:Math.PI):(p.direction>0?Math.PI/2:-Math.PI/2),sway);dummy.scale.setScalar(active?1:0);dummy.updateMatrix();npcBodyMesh.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x,active?.88:0,z);dummy.rotation.set(0,p.vertical?(p.direction>0?Math.PI:0):(p.direction>0?-Math.PI/2:Math.PI/2),sway);dummy.scale.setScalar(active?1:0);dummy.updateMatrix();npcBodyMesh.setMatrixAt(i,dummy.matrix);
       dummy.position.set(x,active?1.53:0,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(active?1:0);dummy.updateMatrix();npcHeadMesh.setMatrixAt(i,dummy.matrix);
     }
     npcBodyMesh.instanceMatrix.needsUpdate=true;npcHeadMesh.instanceMatrix.needsUpdate=true;
