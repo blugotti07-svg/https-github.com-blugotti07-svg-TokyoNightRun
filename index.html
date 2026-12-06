@@ -21,6 +21,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #help b{color:white}
 #status{position:absolute;left:50%;top:22px;transform:translateX(-50%);font-size:10px;letter-spacing:.2em;color:#8aa9c3;white-space:nowrap}
 #actions{position:absolute;right:24px;bottom:22px;display:flex;gap:8px;pointer-events:auto}
+#driveMode{border-color:#ff4e8a88;color:#ffd8e7;background:#210d1abb}
+#driveMode:active{background:#652047}
 .ui-btn{border:1px solid #5c83a566;background:#071525bb;color:#eaf7ff;border-radius:8px;padding:10px 13px;font:700 10px inherit;letter-spacing:.12em;backdrop-filter:blur(10px)}
 .ui-btn:active{background:#17436b}
 #mobile{display:none;position:absolute;inset:auto 16px 18px;justify-content:space-between;align-items:end;pointer-events:none}
@@ -299,8 +301,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <div id="toast"></div>
  <div id="arrest"><div><div class="headline">PULLED OVER</div><div class="sub">CITATION ISSUED · 1,000 POINT FINE</div></div></div>
  <div id="speedbox"><div id="speed">000</div><div id="unit">MPH</div><div id="gear">GEAR 1</div><div id="nitroMeter"><div id="nitroFill"></div></div><div id="nitroLabel">NITRO 100% · HOLD SHIFT</div></div>
- <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE / BURNOUT<br><b>SHIFT</b> NITRO &nbsp; <b>R</b> RAIN &nbsp; <b>Z/X</b> SIGNALS &nbsp; <b>V</b> HAZARDS &nbsp; <b>F</b> FULLSCREEN</div>
- <div id="actions"><button class="ui-btn" id="weather">RAIN: ON</button><button class="ui-btn" id="reset">RESET RUN</button></div>
+ <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE / BURNOUT<br><b>SHIFT</b> NITRO &nbsp; <b>M</b> FREE ROAM / EXPRESSWAY &nbsp; <b>R</b> RAIN &nbsp; <b>Z/X</b> SIGNALS &nbsp; <b>V</b> HAZARDS &nbsp; <b>F</b> FULLSCREEN</div>
+ <div id="actions"><button class="ui-btn" id="driveMode">EXPRESSWAY MODE [M]</button><button class="ui-btn" id="weather">RAIN: ON</button><button class="ui-btn" id="reset">RESET RUN</button></div>
  <div id="mobile">
   <div class="pad"><button class="control" data-control="left">‹</button><button class="control" data-control="right">›</button></div>
   <div class="pedals"><button class="control wide" data-control="brake">BRAKE</button><button class="control wide" data-control="hand">HANDBRAKE</button><button class="control wide" data-control="gas">GAS</button><button id="nitroTouch">NITRO</button></div>
