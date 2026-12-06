@@ -36,7 +36,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.8,.78),signMat); sign.position.set(0,2.57,-1.195); g.add(sign);
     for (const x of [-2.5,2.5]) { const post=new THREE.Mesh(new THREE.BoxGeometry(.16,3.1,.18),frameMat);post.position.set(x,1.55,-.7);post.castShadow=true;g.add(post); }
     const strip = new THREE.Mesh(new THREE.BoxGeometry(5.1,.055,.07),tubeMat);strip.position.set(0,3.76,-1.06);g.add(strip);
-    const glow = new THREE.PointLight(0x168fff,mobile?2.2:4.2,mobile?13:23,2);glow.position.set(0,2.65,-1.4);g.add(glow);
+    if(i%2===0&&(!mobile||side<0)){const glow=new THREE.PointLight(0x168fff,mobile?1.35:4.2,mobile?10:23,2);glow.position.set(0,2.65,-1.4);g.add(glow)}
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(7,8),new THREE.MeshBasicMaterial({color:0x087dff,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide}));
     pool.rotation.x=-Math.PI/2;pool.position.set(0,.018,1.5);g.add(pool);
     root.add(g); bars.push(g);
