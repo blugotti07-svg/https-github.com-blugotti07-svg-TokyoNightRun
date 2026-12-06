@@ -119,3 +119,12 @@ The grid uses instanced building blocks, shared facade textures, instanced road 
 ## Separate mobile hardware profiles
 
 The iOS and Android Capacitor deliverables use a platform performance manager rather than one generic mobile preset. The iOS native bridge source probes Metal GPU families, processor count, memory, Low Power Mode and thermal state. The Android bridge source reports manufacturer, model, SoC, ABI, power-save mode and thermal status; production Android integration should add ADPF Performance Hint and Game Mode support. See `DEVICE_PERFORMANCE.md` and `native/README.md` for the platform setup and physical-device validation matrix. The runtime targets 60 FPS and a 15% workload reserve, but operating systems retain CPU/GPU scheduling and the reserve must be verified with native profilers. Native bridge source must be added/registered in the generated Xcode and Android projects before native telemetry is active.
+
+
+## Realistic cars and adaptive rendering
+
+The player car now uses a bevelled procedural body shell, detailed tyre tread, alloy spokes, brake discs and calipers. Traffic cars use metallic clearcoat materials and rounded wheel assemblies. A procedural neon Tokyo skyline is included in the environment reflection map so the body paint and glass pick up colored city-light reflections. These are image-based environment reflections, not ray tracing.
+
+The adaptive renderer adjusts building window detail, vehicle LOD, traffic count/update cadence, rain/snow/petal counts, pedestrian simulation cadence, shadow availability, anisotropic filtering and bump-map use according to device profile and sustained frame time. GPU resolution continues to scale dynamically. The current texture strategy is tier-based filtering and detail reduction; true memory-budgeted streaming/unloading of a large asset pack is not implemented yet.
+
+See [RENDERING_SYSTEM.md](./RENDERING_SYSTEM.md) for the subsystem matrix, implementation details and remaining validation requirements.
