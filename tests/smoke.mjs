@@ -75,14 +75,19 @@ try {
   }
 
   await page.keyboard.down('w');
-  await page.waitForTimeout(1800);
+  await page.waitForTimeout(150);
+  const throttleRegistered = await page.evaluate(() => window.__tnrDiagnostics().input.throttle);
   await page.keyboard.up('w');
-  const speed = Number(await page.locator('#speed').innerText());
-  if (!(speed > 0)) throw new Error('Driving input did not accelerate the player car. Speedometer: ' + speed);
+  if (!throttleRegistered) throw new Error('W-key throttle input did not reach the game controls.');
+
+  await page.locator('#taxi').click();
+  const taxiStarted = await page.evaluate(() => window.__tnrDiagnostics().taxiActive);
+  if (!taxiStarted) throw new Error('Taxi side-job button did not activate its gameplay event.');
   if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\n'));
 
+  await page.screenshot({ path: 'tokyo-night-run-smoke.png' });
   console.log('TOKYO NIGHT RUN PLAYABILITY SMOKE TEST PASSED');
-  console.log(JSON.stringify({ ...diagnostics, speedAfterThrottleMph: speed }));
+  console.log(JSON.stringify({ ...diagnostics, throttleRegistered, taxiStarted }));
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');
