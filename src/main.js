@@ -32,14 +32,14 @@ function makeSurfaceTexture(kind,base,seed=1){
  }else if(kind==='rubber'){
   for(let i=0;i<12000;i++){const v=Math.floor(rand()*75);x.fillStyle=`rgba(${v},${v},${v},.12)`;x.fillRect(rand()*512,rand()*512,1+rand()*2,1+rand()*2)}
  }
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
 const asphaltMap=makeSurfaceTexture('asphalt','#252b35',13);asphaltMap.repeat.set(3,34);
 const facadeMap=makeSurfaceTexture('facade','#172235',29);
 const concreteMap=makeSurfaceTexture('concrete','#55545a',41);concreteMap.repeat.set(5,28);
 const rubberMap=makeSurfaceTexture('rubber','#101216',53);rubberMap.repeat.set(2,2);
 const asphaltBump=makeSurfaceTexture('asphalt','#808080',71);asphaltBump.repeat.copy(asphaltMap.repeat);asphaltBump.colorSpace=THREE.NoColorSpace;
-const facadeBump=makeSurfaceTexture('concrete','#808080',83);facadeBump.repeat.copy(concreteMap.repeat);facadeBump.colorSpace=THREE.NoColorSpace;
+const facadeBump=makeSurfaceTexture('concrete','#808080',83);facadeBump.repeat.set(1,1);facadeBump.colorSpace=THREE.NoColorSpace;
 
 scene.fog=new THREE.FogExp2(0x081020,0.0032);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1200);
