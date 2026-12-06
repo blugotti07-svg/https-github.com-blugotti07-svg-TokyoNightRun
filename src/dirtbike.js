@@ -142,9 +142,12 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   addMesh(rider,new THREE.BoxGeometry(.66,.12,.38),plasticLight,[0,2.08,.02]);
   addMesh(rider,new THREE.CapsuleGeometry(.115,.38,4,8),darkMat,[-.16,1.25,.18],[.15,0,-.08]);
   addMesh(rider,new THREE.CapsuleGeometry(.115,.38,4,8),darkMat,[.16,1.25,.18],[.15,0,.08]);
+  const riderArms=[];
   for(const side of [-1,1]){
-    tube(rider,[side*.24,2.03,-.03],[side*.38,1.73,-.92],.095,jerseyMat);
-    addMesh(rider,new THREE.SphereGeometry(.105,12,10),gloveMat,[side*.4,1.7,-.96]);
+    const arm=new THREE.Group();arm.position.set(side*.24,2.03,-.03);rider.add(arm);
+    tube(arm,[0,0,0],[side*.14,-.3,-.89],.095,jerseyMat);
+    addMesh(arm,new THREE.SphereGeometry(.105,12,10),gloveMat,[side*.16,-.33,-.93]);
+    riderArms.push({group:arm,side});
     addMesh(rider,new THREE.BoxGeometry(.16,.3,.24),darkMat,[side*.16,.84,.32]);
   }
   const helmet=addMesh(rider,new THREE.SphereGeometry(.31,32,24),helmetMat,[0,2.55,-.18]);
@@ -198,7 +201,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
       return {combo:true};
     }
     state.emote=Math.max(0,state.emote-dt);
-    rider.rotation.z=THREE.MathUtils.damp(rider.rotation.z,state.emote>0?-.22:0,7,dt);
+    rider.rotation.z=THREE.MathUtils.damp(rider.rotation.z,state.emote>0?-.22:0,7,dt);riderArms[0].group.rotation.x=THREE.MathUtils.damp(riderArms[0].group.rotation.x,state.emote>0?1.18:0,9,dt);
     return {combo:false};
   }
   function setFirstPerson(enabled){state.firstPerson=!!enabled;return state.firstPerson;}
