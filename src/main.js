@@ -288,7 +288,7 @@ car.position.set(0,0,4);
 const traffic=[];
 function spawnTraffic(z,lane){
  const g=new THREE.Group();const c=new THREE.MeshPhysicalMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038][Math.floor(Math.random()*4)],metalness:.76,roughness:.23,clearcoat:.95,clearcoatRoughness:.075,envMapIntensity:1.65});
- const b=new THREE.Mesh(new THREE.BoxGeometry(1.86,.58,3.72,8,4,12),c);b.position.y=.66;g.add(b);
+ const trafficShell=new THREE.Shape();trafficShell.moveTo(-.82,0);trafficShell.quadraticCurveTo(-.95,.015,-.92,.14);trafficShell.lineTo(-.82,.47);trafficShell.quadraticCurveTo(-.79,.58,-.65,.58);trafficShell.lineTo(.65,.58);trafficShell.quadraticCurveTo(.79,.58,.82,.47);trafficShell.lineTo(.92,.14);trafficShell.quadraticCurveTo(.95,.015,.82,0);trafficShell.closePath();const trafficBodyGeometry=new THREE.ExtrudeGeometry(trafficShell,{depth:3.68,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.045,bevelThickness:.035,curveSegments:12});trafficBodyGeometry.translate(0,0,-1.84);trafficBodyGeometry.computeVertexNormals();const b=new THREE.Mesh(trafficBodyGeometry,c);b.position.y=.37;g.add(b);
  // Sculpted hood, rear deck and lower aero trim give traffic a recognisable tuner-car profile.
  const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,1.12),c);hood.position.set(0,.96,-1.22);g.add(hood);
  const deck=new THREE.Mesh(new THREE.BoxGeometry(1.72,.14,.86),c);deck.position.set(0,.94,1.36);g.add(deck);
