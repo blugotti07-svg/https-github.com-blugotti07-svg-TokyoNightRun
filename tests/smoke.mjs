@@ -14,7 +14,7 @@ server.stderr.on('data', chunk => serverOutput += chunk.toString());
 
 let browser;
 try {
-  const base = \`http://127.0.0.1:\${port}\`;
+  const base = 'http://127.0.0.1:' + port;
   let listening = false;
   for (let i = 0; i < 80; i++) {
     try {
