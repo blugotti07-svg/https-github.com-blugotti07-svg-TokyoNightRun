@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { createOpenWorld } from './open-world.js';
 import { createFreeRoamNetwork } from './free-roam-network.js';
+import { createDevicePerformanceManager } from './device-performance.js';
 // Keep the taxi side-job control available to both module and legacy UI code.
 const taxi = document.getElementById('taxi');
 if (taxi) window.taxi = taxi;
 const loading=document.querySelector('#loading');
 const scene=new THREE.Scene();
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+const devicePerformance=createDevicePerformanceManager();
 
 /* Procedural sky + cloud + sun environment map. This is image-based reflection lighting,
    not hardware ray tracing; it gives car clearcoat a live scene environment. */
@@ -72,10 +74,10 @@ let frameSampleTime=0,frameSampleCount=0,smoothedFrameMs=16.7,adaptiveScaleTimer
 function applyQuality(level){
  qualityLevel=qualityPresets[level]?level:'HIGH';
  const q=qualityPresets[qualityLevel];
- adaptivePixelRatio=Math.min(devicePixelRatio,q.pixel,isMobileDevice?1.2:1.75);
+ adaptivePixelRatio=Math.min(devicePixelRatio,q.pixel,isMobileDevice?1.2:1.75,devicePerformance.getProfile().maxPixelRatio);
  renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
- renderer.shadowMap.enabled=!isMobileDevice&&qualityLevel!=='LOW';moon.castShadow=!isMobileDevice&&qualityLevel!=='LOW';
- moon.shadow.mapSize.set(isMobileDevice?512:Math.min(q.shadow,2048),isMobileDevice?512:Math.min(q.shadow,2048));
+ renderer.shadowMap.enabled=(!isMobileDevice||devicePerformance.getProfile().shadows)&&qualityLevel!=='LOW';moon.castShadow=renderer.shadowMap.enabled;
+ const shadowSize=isMobileDevice?512:Math.min(q.shadow,2048);moon.shadow.mapSize.set(shadowSize,shadowSize);
  scene.fog.density=q.fog*(.82+wetness*.18);
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
@@ -83,6 +85,9 @@ function applyQuality(level){
  document.querySelector('#qualitySelect').value=qualityLevel;
  paint.envMapIntensity=qualityLevel==='LOW'?.75:qualityLevel==='MEDIUM'?1:qualityLevel==='HIGH'?1.45:qualityLevel==='VERY HIGH'?1.8:2.15;
 }
+
+devicePerformance.onChange(()=>applyQuality(qualityLevel));
+devicePerformance.initialize();
 
 const roadMat=new THREE.MeshPhysicalMaterial({color:0x292f3a,map:asphaltMap,bumpMap:asphaltBump,bumpScale:.075,roughness:.88,metalness:.12,clearcoat:.12,clearcoatRoughness:.42});
 // Broad, unmistakable asphalt ribbon centred on the playable start area.
@@ -912,7 +917,7 @@ function animate(){
  updateCollisionDebris(dt,travel);
  const frameNow=performance.now();
  if(frameSampleTime){const frameMs=frameNow-frameSampleTime;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;
-  if(isMobileDevice&&adaptiveScaleTimer>2500&&frameSampleCount>45){const targetRatio=Math.min(qualityPresets[qualityLevel].pixel,1.2);if(smoothedFrameMs>19&&adaptivePixelRatio>.68)adaptivePixelRatio=Math.max(.68,adaptivePixelRatio-.08);else if(smoothedFrameMs<14&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.04);renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);adaptiveScaleTimer=0;frameSampleCount=0;}
+  if(isMobileDevice&&adaptiveScaleTimer>2500&&frameSampleCount>45){const targetRatio=Math.min(qualityPresets[qualityLevel].pixel,devicePerformance.getProfile().maxPixelRatio);if(smoothedFrameMs>19&&adaptivePixelRatio>.68)adaptivePixelRatio=Math.max(.68,adaptivePixelRatio-.08);else if(smoothedFrameMs<14&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.04);renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);adaptiveScaleTimer=0;frameSampleCount=0;}
  }
  frameSampleTime=frameNow;renderer.render(scene,camera);
  window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
@@ -921,6 +926,6 @@ function animate(){
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
 rain.visible=true;applyQuality(qualityLevel);setWeather('rain');
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
-window.__tnrDiagnostics=()=>({sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,quality:qualityLevel,pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp}});
+window.__tnrDiagnostics=()=>({sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp}});
 setFreeRoamMode(true,false);
 animate();
