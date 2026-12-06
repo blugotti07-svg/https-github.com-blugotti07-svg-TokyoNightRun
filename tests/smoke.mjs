@@ -109,6 +109,23 @@ try {
   if (!freeRoamRestored) throw new Error('M-key did not restore free-roam mode.');
   console.log('Free-roam / expressway mode switching passed');
 
+  await page.locator('#bikeMode').click();
+  let bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!bikeDiagnostics.dirtbikeMode) throw new Error('Dirtbike mode did not activate.');
+  await page.locator('#bikeView').click();
+  bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!bikeDiagnostics.bikeFirstPerson) throw new Error('Dirtbike first-person cockpit view did not activate.');
+  await page.locator('#bikeView').click();
+  await page.keyboard.down('w');
+  await page.keyboard.down('q');
+  await page.waitForTimeout(1800);
+  bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
+  await page.keyboard.up('w');
+  await page.keyboard.up('q');
+  if (!(bikeDiagnostics.wheelieAngle > 0)) throw new Error('Dirtbike wheelie input did not raise the front wheel: ' + JSON.stringify(bikeDiagnostics));
+  await page.locator('#bikeMode').click();
+  console.log('Dirtbike mode, first-person cockpit and wheelie controls passed');
+
   await page.locator('#taxi').click();
   const taxiStarted = await page.evaluate(() => window.__tnrDiagnostics().taxiActive);
   if (!taxiStarted) throw new Error('Taxi side-job button did not activate its gameplay event.');
