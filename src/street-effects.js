@@ -120,14 +120,16 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   const hatchPivot=new THREE.Group();hatchPivot.position.set(0,2.05,7.35);trailer.add(hatchPivot);
   const hatch=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.62,.12),metalMat);hatch.position.set(0,-.05,.02);hatch.castShadow=true;hatchPivot.add(hatch);
   const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,2.55,10),truckDark);hinge.rotation.z=Math.PI/2;hinge.position.y=.82;hatchPivot.add(hinge);
-  const wheelGeo=new THREE.CylinderGeometry(.53,.53,.32,18);wheelGeo.rotateZ=Math.PI/2;
-  const axles=[-1.5,.4,2.3,4.2,6.1,8,9.9,11.8,13.7];
-  for(const z of axles)for(const side of [-1,1]){
-    const wheel=new THREE.Group();wheel.position.set(side*1.34,.55,z);trailer.add(wheel);
-    const tire=new THREE.Mesh(new THREE.TorusGeometry(.43,.13,10,24),tireMat);tire.rotation.y=Math.PI/2;wheel.add(tire);
-    const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.22,16),metalMat);rim.rotation.z=Math.PI/2;wheel.add(rim);
-    wheel.castShadow=true;
+  function addTruckAxle(parent,z){
+    for(const side of [-1,1]){
+      const wheel=new THREE.Group();wheel.position.set(side*1.34,.55,z);parent.add(wheel);
+      const tire=new THREE.Mesh(new THREE.TorusGeometry(.43,.13,10,24),tireMat);tire.rotation.y=Math.PI/2;tire.castShadow=true;wheel.add(tire);
+      const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.22,16),metalMat);rim.rotation.z=Math.PI/2;rim.castShadow=true;wheel.add(rim);
+    }
   }
+  // Three tractor axles plus six trailer axles = eighteen visible wheels.
+  for(const z of [-4.25,-2.55,-.85])addTruckAxle(truck,z);
+  for(const z of [4.7,6.45,8.2,9.95,11.7,13.45])addTruckAxle(trailer,z);
   // Tractor steering axle pair: 18 wheels total across nine axles.
   truck.position.set(3.7,0,-88);
   let hatchPhase=0,truckClock=0,pourClock=0,gravelCursor=0;
@@ -240,7 +242,6 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
         bit.p.z+=travel;
         if(!bit.settled){
           bit.v.y-=9.81*dt;bit.p.addScaledVector(bit.v,dt);
-          bit.p.x+=bit.v.x*dt;bit.p.z+=bit.v.z*dt;
           if(bit.p.y<=.12){bit.p.y=.12;bit.v.y*= -.24;if(Math.abs(bit.v.y)<.8){bit.v.y=0;bit.settled=true;bit.v.x*=.2;bit.v.z=0}}
         }else if(!freeRoam&&speed>7&&Math.abs(bit.p.z-playerPos.z)<2.4&&Math.abs(bit.p.x-playerPos.x)<2.1){
           bit.settled=false;bit.v.set((bit.p.x-playerPos.x)*2+(Math.random()-.5)*6,3+Math.random()*5,1+Math.random()*4);bit.p.y+=.06;
