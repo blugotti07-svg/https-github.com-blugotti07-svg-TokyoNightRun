@@ -44,7 +44,8 @@ export async function runFirstLaunchHardwareScan({devicePerformance,force=false}
   const gpuScore=gl.gpuMs==null?35:clamp(100*Math.pow(16/(gl.gpuMs+8),.65),12,100);
   const cpuScore=clamp(18+Math.log2(cpu.cpuOpsPerSecond/350000+1)*12,18,100);
   const memoryScore=memoryGb?clamp(memoryGb*10,20,100):55;
-  const nativeScore=nativeProfile.native?({'mobile-ultra':96,'mobile-high':80,'mobile-balanced':62,'mobile-efficient':38}[nativeProfile.tier]??null):null;
+  const recognizedNative=!!nativeProfile.native&&!/(unknown|generic|legacy)/i.test(String(nativeProfile.family||''));
+  const nativeScore=recognizedNative?({'mobile-ultra':96,'mobile-high':80,'mobile-balanced':62,'mobile-efficient':38}[nativeProfile.tier]??null):null;
   const measuredScore=gpuScore*.68+cpuScore*.24+memoryScore*.08;
   const score=clamp(nativeScore==null?measuredScore:measuredScore*.72+nativeScore*.28,10,100);
   const recommendedPreset=classify(score),lowPower=!!nativeProfile.lowPowerMode;
