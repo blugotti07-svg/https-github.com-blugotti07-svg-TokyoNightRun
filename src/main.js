@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+// Keep the taxi side-job control available to both module and legacy UI code.
+const taxi = document.getElementById('taxi');
+if (taxi) window.taxi = taxi;
 const loading=document.querySelector('#loading');
 const scene=new THREE.Scene();
 
@@ -377,6 +380,7 @@ function pullOver(){if(arrested)return;arrested=true;policeState='idle';policeCa
 function nearestParked(){let best=null,dist=1e9;for(const p of parkedCars){const d=p.group.position.distanceTo(car.position);if(d<dist){dist=d;best=p}}return dist<12?{car:best,dist}:null}
 function doWheelTheft(){const near=nearestParked();if(!near){toast('NO PARKED CAR IN REACH');return}if(speed>2){toast('STOP THE CAR FIRST');return}const p=near.car;const idx=p.stolen.findIndex(v=>!v);if(idx<0){toast('ALL FOUR WHEELS REMOVED');return}showDriverBesideCar(p);p.stolen[idx]=true;p.wheels[idx].visible=false;p.supports[idx].visible=true;addPoints(100,'WHEEL SECURED');setActivity('Wheel lifted · '+p.stolen.filter(Boolean).length+'/4 removed');if(Math.random()<.38)triggerPolice()}
 function startTaxi(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT EVENT FIRST');return}taxiTrip=900;setActivity('Taxi side job · your street car · drive the route');toast('OPTIONAL TAXI SIDE JOB · YOUR OWN CAR · COMPLETE THE FARE FOR 400 COINS')}
+window.startTaxi = startTaxi;
 function startRace(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FIRST');return}raceRun=0.01;setActivity('Street race · reach the finish');toast('RACE STARTED · KEEP IT CLEAN')}
 function tickStreetHustle(dt,travel){
  if(arrested){arrestTimer-=dt;if(arrestTimer<=0){arrested=false;document.querySelector('#arrest').style.display='none';document.querySelector('#status').textContent='NIGHT DRIVE · WET ASPHALT · FREE RUN'}return}
@@ -532,8 +536,9 @@ function damagePlayerCar(point,force){
 }
 
 function down(k){return !!keys[k]}
-document.querySelector('#taxi').onclick=startTaxi;document.querySelector('#race').onclick=startRace;document.querySelector('#interact').onclick=doWheelTheft;
-addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')startTaxi();if(e.code==='KeyG')startRace();if(e.code==='KeyE')theftHold=0});
+if(taxi){taxi.addEventListener('click',startTaxi)}else{throw new Error('TOKYO NIGHT RUN: missing TAXI SIDE JOB button (#taxi)')}
+document.querySelector('#race').addEventListener('click',startRace);document.querySelector('#interact').addEventListener('click',doWheelTheft);
+window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')window.startTaxi();if(e.code==='KeyG')startRace();if(e.code==='KeyE')theftHold=0});
 document.querySelector('#qualitySelect').addEventListener('change',e=>applyQuality(e.target.value));
 document.querySelector('#bank').textContent=wallet.toLocaleString();
 
