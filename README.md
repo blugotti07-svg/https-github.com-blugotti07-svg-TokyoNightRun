@@ -162,3 +162,6 @@ The world now has blue neon bar frontage and lighting, distant neon fireworks (m
 The map, traffic fleet, pedestrians, fish, ponds, vehicle damage and environmental decoration add actual playable content rather than padding the download with dummy data. Repeated buildings and crowds use instancing, shared materials and distance-based visibility so the larger world does not require every object to be rendered at once.
 
 The optional Super Ultra Resolution pack remains a separate high-storage install target. Its existing 5.2 GB confirmation screen is not proof that a 5.2 GB payload is already present: the authored high-resolution asset bundle and hosted manifest still need to be produced and tested. The current expanded world is primarily procedural, so its source/build increase is much smaller than a fully authored multi-gigabyte texture and audio library.
+
+
+Implementation notes: [city density and koi ponds](./CITY_DENSITY.md), [vehicle abrasion and glass damage](./VEHICLE_DAMAGE.md), and [environment effects](./WORLD_EFFECTS.md).
