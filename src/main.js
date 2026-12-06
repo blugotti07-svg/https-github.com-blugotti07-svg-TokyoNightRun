@@ -881,8 +881,8 @@ function animate(){
  weatherClock+=dt;windStrength=THREE.MathUtils.damp(windStrength,rainOn?.62:.28,.22,dt);wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
  camera.position.x=THREE.MathUtils.damp(camera.position.x,car.position.x*.55,3,dt);
  camera.position.y=THREE.MathUtils.damp(camera.position.y,5.5+speed*.012,2.4,dt);
- camera.position.z=THREE.MathUtils.damp(camera.position.z,12,3.2,dt);
- camera.lookAt(car.position.x*.35,1.05,-7);
+ camera.position.z=THREE.MathUtils.damp(camera.position.z,freeRoam?car.position.z+12:12,3.2,dt);
+ camera.lookAt(car.position.x*.35,1.05,freeRoam?car.position.z-7:-7);
  
  const mph=Math.round(speed*2.236936);
  document.querySelector('#speed').textContent=String(mph).padStart(3,'0');
@@ -895,12 +895,17 @@ function animate(){
  document.querySelector('#gear').textContent='GEAR '+(speed<1? 'N':Math.min(6,Math.floor(speed/9)+1));
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
  updateCollisionDebris(dt,travel);
- renderer.render(scene,camera);
+ const frameNow=performance.now();
+ if(frameSampleTime){const frameMs=frameNow-frameSampleTime;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;
+  if(isMobileDevice&&adaptiveScaleTimer>2500&&frameSampleCount>45){const targetRatio=Math.min(qualityPresets[qualityLevel].pixel,1.2);if(smoothedFrameMs>19&&adaptivePixelRatio>.68)adaptivePixelRatio=Math.max(.68,adaptivePixelRatio-.08);else if(smoothedFrameMs<14&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.04);renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);adaptiveScaleTimer=0;frameSampleCount=0;}
+ }
+ frameSampleTime=frameNow;renderer.render(scene,camera);
  window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
  if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
 rain.visible=true;applyQuality(qualityLevel);setWeather('rain');
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
-window.__tnrDiagnostics=()=>({sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,openWorld:openWorld.diagnostics(),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp}});
+window.__tnrDiagnostics=()=>({sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),mobile:isMobileDevice,quality:qualityLevel,pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp}});
+setFreeRoamMode(true,false);
 animate();
