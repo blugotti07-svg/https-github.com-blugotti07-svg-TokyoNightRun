@@ -966,7 +966,7 @@ function updateWorldPhysics(dt,travel){
   if(g.position.z>18&&!o.hit)g.position.z-=650;
   if(!o.hit&&Math.abs(g.position.z-car.position.z)<2.2&&Math.abs(g.position.x-car.position.x)<1.45&&speed>4){
    o.hit=true;o.velocity.set((g.position.x-car.position.x)*2,3.8,2+speed*.08);
-   const impact=new THREE.Vector3(car.position.x,.7,car.position.z);applyDent(body,body.worldToLocal(impact.clone()),speed/50);
+   const impact=new THREE.Vector3((car.position.x+g.position.x)*.5,.82,(car.position.z+g.position.z)*.5);damagePlayerCar(impact,Math.max(.8,speed*.085));
    speed*=.55;toast(o.kind==='lamp'?'STREET LAMP STRUCK':'FIRE HYDRANT HIT · WATER SPRAY');
   }
   if(o.hit){
