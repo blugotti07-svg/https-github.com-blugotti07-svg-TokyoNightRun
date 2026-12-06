@@ -134,6 +134,14 @@ for(let i=0;i<230;i++){
 const miniMapCanvas=document.querySelector('#miniMapCanvas'),miniMapCtx=miniMapCanvas.getContext('2d');
 function drawMiniMap(){
  const c=miniMapCtx,w=316,h=316;c.clearRect(0,0,w,h);c.fillStyle='#09121b';c.fillRect(0,0,w,h);
+ if(freeRoam){
+  const X=x=>w/2+(x-car.position.x)*1.35,Y=z=>h/2+(z-car.position.z)*1.35;
+  c.strokeStyle='#5c6879';c.lineWidth=18*1.35;
+  for(const axis of freeRoamNetwork.axes){c.beginPath();c.moveTo(X(axis),Y(-350));c.lineTo(X(axis),Y(350));c.stroke();c.beginPath();c.moveTo(X(-350),Y(axis));c.lineTo(X(350),Y(axis));c.stroke()}
+  c.fillStyle='#d5dce6';for(const x of freeRoamNetwork.axes)for(const z of freeRoamNetwork.axes){const px=X(x),py=Y(z);if(px>-5&&px<w+5&&py>-5&&py<h+5){c.beginPath();c.arc(px,py,2.4,0,Math.PI*2);c.fill()}}
+  c.save();c.translate(w/2,h/2);c.rotate(-car.rotation.y);c.fillStyle='#ff526d';c.beginPath();c.moveTo(0,-10);c.lineTo(-6,7);c.lineTo(6,7);c.closePath();c.fill();c.restore();
+  c.fillStyle='#ffd4e7';c.font='bold 10px sans-serif';c.fillText('TOKYO STREET GRID',12,18);return;
+ }
  // local window: 160 m across and 430 m ahead of the player
  const X=x=>w/2+(x/160)*w, Y=z=>22+((z+420)/450)*(h-36);
  const parkBack=parkGroup.position.z-420,parkFront=parkGroup.position.z+25;
@@ -859,7 +867,7 @@ function animate(){
  const grip=surfaceGrip*(1-Math.min(.45,driftAngle/95));
  const travel=freeRoam?0:speed*dt*.72;score+=speed*dt*.72;
  tickStreetHustle(dt,travel);if(!freeRoam)updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);updateMeet(dt);
- for(let wi=0;wi<carWheels.length;wi++)carWheels[wi].rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:travel*1.8;
+ for(let wi=0;wi<carWheels.length;wi++)carWheels[wi].rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:(freeRoam?speed*dt*.72:travel)*1.8;
  updateBurnoutSmoke(dt);
  if(!freeRoam){
   for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
