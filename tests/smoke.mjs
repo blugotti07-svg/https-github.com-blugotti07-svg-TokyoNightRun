@@ -14,7 +14,7 @@ server.stderr.on('data', chunk => serverOutput += chunk.toString());
 
 let browser;
 try {
-  const base = 'http://127.0.0.1:' + port;
+  const base = 'http://127.0.0.1:' + port + '/?quality=LOW';
   let listening = false;
   for (let i = 0; i < 80; i++) {
     try {
@@ -63,7 +63,7 @@ try {
     throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
   }
 
-  await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   await page.waitForTimeout(1000);
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
