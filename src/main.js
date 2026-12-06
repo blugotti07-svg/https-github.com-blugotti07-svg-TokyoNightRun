@@ -6,11 +6,12 @@ const taxi = document.getElementById('taxi');
 if (taxi) window.taxi = taxi;
 const loading=document.querySelector('#loading');
 const scene=new THREE.Scene();
+const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 
 /* Procedural sky + cloud + sun environment map. This is image-based reflection lighting,
    not hardware ray tracing; it gives car clearcoat a live scene environment. */
 function makeSkyEnvironment(){
- const c=document.createElement('canvas');c.width=2048;c.height=1024;const ctx=c.getContext('2d');
+ const c=document.createElement('canvas');c.width=isMobileDevice?1024:2048;c.height=isMobileDevice?512:1024;const ctx=c.getContext('2d');ctx.scale(c.width/1024,c.height/512);
  const sky=ctx.createLinearGradient(0,0,0,512);sky.addColorStop(0,'#102b53');sky.addColorStop(.48,'#536d8b');sky.addColorStop(.76,'#e0a987');sky.addColorStop(1,'#151b2b');ctx.fillStyle=sky;ctx.fillRect(0,0,1024,512);
  for(let i=0;i<190;i++){const x=(i*137)%1024,y=90+(i*71)%245,rx=35+(i*17)%95,ry=7+(i*11)%20;const cloud=ctx.createRadialGradient(x,y,2,x,y,rx);cloud.addColorStop(0,'rgba(238,241,250,.30)');cloud.addColorStop(1,'rgba(160,184,214,0)');ctx.fillStyle=cloud;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
  const sun=ctx.createRadialGradient(770,185,4,770,185,115);sun.addColorStop(0,'rgba(255,249,224,1)');sun.addColorStop(.12,'rgba(255,226,177,.8)');sun.addColorStop(.42,'rgba(255,187,139,.22)');sun.addColorStop(1,'rgba(255,160,120,0)');ctx.fillStyle=sun;ctx.fillRect(630,45,280,280);
@@ -46,7 +47,7 @@ const facadeBump=makeSurfaceTexture('concrete','#808080',83);facadeBump.repeat.s
 scene.fog=new THREE.FogExp2(0x081020,0.0032);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1200);
 camera.position.set(0,5.5,12);camera.lookAt(0,1,-7);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({antialias:!isMobileDevice,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -64,7 +65,6 @@ const qualityPresets={
  'VERY HIGH':{pixel:1.65,shadow:2048,fog:.007,rain:true,lights:1.12},
  ULTIMATE:{pixel:2,shadow:3072,fog:.0078,rain:true,lights:1.25}
 };
-const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 let qualityLevel=(new URLSearchParams(location.search).get('quality')||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
 if(!qualityPresets[qualityLevel])qualityLevel=isMobileDevice?'LOW':'MEDIUM';
 let adaptivePixelRatio=Math.min(devicePixelRatio,isMobileDevice?1.2:1.5);
