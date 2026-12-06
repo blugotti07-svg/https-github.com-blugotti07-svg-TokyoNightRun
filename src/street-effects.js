@@ -167,12 +167,12 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
 
   function spawnFirework(player, firstPerson, time){
     const burst=fireworks.find(f=>!f.active)||fireworks[Math.floor(Math.random()*fireworks.length)];
-    burst.active=true;burst.phase=0;burst.life=2.3;burst.points.visible=true;
+    burst.active=true;burst.phase=0;burst.life=3.0;burst.exploded=false;burst.points.visible=true;
     const ahead=firstPerson?112:166;
     const x=player.position.x+(Math.random()-.5)*(firstPerson?40:66);
     const y=firstPerson?43+Math.random()*15:58+Math.random()*20;
     const z=player.position.z-ahead-Math.random()*35;
-    burst.origin=new THREE.Vector3(x,y,z);
+    burst.origin=new THREE.Vector3(x,y,z);burst.launchOrigin=new THREE.Vector3(x,3,z);
     const baseColor=new THREE.Color(fireworkColors[Math.floor(Math.random()*fireworkColors.length)]);
     burst.vel.length=0;
     for(let i=0;i<burst.positions.length/3;i++){
@@ -181,8 +181,9 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
       burst.vel.push(new THREE.Vector3(Math.cos(theta)*r*speed,u*speed,Math.sin(theta)*r*speed));
       colorScratch.copy(baseColor).multiplyScalar(.72+Math.random()*.55);
       burst.colors[i*3]=colorScratch.r;burst.colors[i*3+1]=colorScratch.g;burst.colors[i*3+2]=colorScratch.b;
-      burst.positions[i*3]=x;burst.positions[i*3+1]=y;burst.positions[i*3+2]=z;
+      burst.positions[i*3]=x;burst.positions[i*3+1]=i===0?3:-9999;burst.positions[i*3+2]=z;
     }
+    burst.colors[0]=1;burst.colors[1]=1;burst.colors[2]=1;
     burst.geo.attributes.color.needsUpdate=true;
     burst.geo.attributes.position.needsUpdate=true;
   }
@@ -229,9 +230,19 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     if(fireworkClock<=0){spawnFirework(player,firstPerson,time);fireworkClock=4.2+Math.random()*3.4}
     for(const f of fireworks)if(f.active){
       f.life-=dt;f.phase+=dt;
-      for(let i=0;i<f.vel.length;i++){
-        const v=f.vel[i];v.y-=5.8*dt;
-        const ix=i*3;f.positions[ix]+=v.x*dt;f.positions[ix+1]+=v.y*dt;f.positions[ix+2]+=v.z*dt;
+      if(!f.exploded){
+        const launch=THREE.MathUtils.clamp(f.phase/.62,0,1);
+        f.positions[0]=f.launchOrigin.x;f.positions[1]=THREE.MathUtils.lerp(f.launchOrigin.y,f.origin.y,launch);f.positions[2]=f.launchOrigin.z;
+        for(let i=1;i<f.positions.length/3;i++)f.positions[i*3+1]=-9999;
+        if(launch>=1){
+          f.exploded=true;f.phase=0;
+          for(let i=0;i<f.positions.length/3;i++){f.positions[i*3]=f.origin.x;f.positions[i*3+1]=f.origin.y;f.positions[i*3+2]=f.origin.z}
+        }
+      }else{
+        for(let i=0;i<f.vel.length;i++){
+          const v=f.vel[i];v.y-=5.8*dt;
+          const ix=i*3;f.positions[ix]+=v.x*dt;f.positions[ix+1]+=v.y*dt;f.positions[ix+2]+=v.z*dt;
+        }
       }
       f.geo.attributes.position.needsUpdate=true;
       f.points.material.opacity=THREE.MathUtils.clamp(f.life/.8,0,1);
