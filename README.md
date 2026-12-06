@@ -114,3 +114,8 @@ The grid uses instanced building blocks, shared facade textures, instanced road 
 - Mobile render pixel ratio is capped at 1.2, shadow maps are disabled on mobile, and the adaptive resolution controller steps down when the rolling frame time exceeds the 60 FPS budget and cautiously scales back up when headroom returns.
 - Runtime diagnostics expose the rolling frame-time estimate, estimated FPS, pixel ratio, device class and street-grid counts.
 - **60 FPS is the target, not a guarantee.** Actual performance depends on device GPU, browser/WebView, thermal state, battery mode and screen resolution. Device profiling and real iPhone/Android testing are still required before claiming a stable 60 FPS.
+
+
+## Separate mobile hardware profiles
+
+The iOS and Android Capacitor deliverables use a platform performance manager rather than one generic mobile preset. The iOS native bridge source probes Metal GPU families, processor count, memory, Low Power Mode and thermal state. The Android bridge source reports manufacturer, model, SoC, ABI, power-save mode and thermal status; production Android integration should add ADPF Performance Hint and Game Mode support. See `DEVICE_PERFORMANCE.md` and `native/README.md` for the platform setup and physical-device validation matrix. The runtime targets 60 FPS and a 15% workload reserve, but operating systems retain CPU/GPU scheduling and the reserve must be verified with native profilers. Native bridge source must be added/registered in the generated Xcode and Android projects before native telemetry is active.
