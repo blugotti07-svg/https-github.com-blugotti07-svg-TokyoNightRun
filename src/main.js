@@ -197,7 +197,9 @@ const openWorld=createOpenWorld(THREE,scene);
 const freeRoamNetwork=createFreeRoamNetwork(THREE,scene);
 let freeRoam=true;
 function setFreeRoamMode(enabled,notify=true){
- freeRoam=!!enabled;freeRoamNetwork.root.visible=freeRoam;const showExpressway=!freeRoam;
+ const changed=freeRoam!==!!enabled;freeRoam=!!enabled;freeRoamNetwork.root.visible=freeRoam;
+ if(changed){speed=0;steer=0;lateral=0;driftVelocity=0;yawRate=0;car.position.set(0,0,4);car.rotation.set(0,0,0)}
+ const showExpressway=!freeRoam;
  road.visible=showExpressway;ground.visible=showExpressway;parkGroup.visible=showExpressway;
  roadShoulders.forEach(o=>o.visible=showExpressway);dashes.forEach(o=>o.visible=showExpressway);centerStripe.visible=showExpressway;expresswayEdges.forEach(o=>o.visible=showExpressway);
  buildings.forEach(o=>o.group.visible=showExpressway);lamps.forEach(o=>o.visible=showExpressway);openWorld.chunks.forEach(o=>o.root.visible=showExpressway);
@@ -832,11 +834,12 @@ function animate(){
   if(freeRoam){
    const turnRate=-steer*(.12+Math.min(speed,38)*.018)*(hand?1.18:1)*surfaceGrip;
    yawRate=THREE.MathUtils.damp(yawRate,turnRate,hand?3.1:5.2,dt);car.rotation.y+=yawRate*dt;
-   const heading=car.rotation.y,forward=speed*dt*.72;
+   const heading=car.rotation.y,forward=speed*dt*.72,previousX=car.position.x,previousZ=car.position.z;
    car.position.x-=Math.sin(heading)*forward;car.position.z-=Math.cos(heading)*forward;
    car.position.x+=Math.cos(heading)*driftVelocity*dt*.18;car.position.z-=Math.sin(heading)*driftVelocity*dt*.18;
    const roadInfo=freeRoamNetwork.getRoadInfo(car.position.x,car.position.z);
-   if(!roadInfo.onRoad){speed=Math.min(speed,7.5);speed=Math.max(0,speed-2.2*dt)}
+   if(roadInfo.blocked){car.position.set(previousX,0,previousZ);speed*=.35;driftVelocity*=.2}
+   else if(!roadInfo.onRoad){speed=Math.min(speed,7.5);speed=Math.max(0,speed-2.2*dt)}
    lateral=car.position.x;
   }else{
    const maxYawRate=lateralLimit/Math.max(2.5,speed),targetYaw=THREE.MathUtils.clamp(desiredYaw,-maxYawRate,maxYawRate)*(hand?1.18:1);
