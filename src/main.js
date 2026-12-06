@@ -305,30 +305,62 @@ function setDirtbikeMode(enabled,notify=true){
 function toggleBikeView(){if(!dirtbikeMode)return;bikeFirstPerson=!bikeFirstPerson;dirtbike.setFirstPerson(bikeFirstPerson);camera.fov=bikeFirstPerson?78:66;camera.updateProjectionMatrix();toast(bikeFirstPerson?'FIRST-PERSON COCKPIT':'THIRD-PERSON CAMERA')}
 // Traffic cars as moving obstacles.
 const traffic=[];
+const trafficShellTemplate=new THREE.Shape();
+trafficShellTemplate.moveTo(-.82,0);trafficShellTemplate.quadraticCurveTo(-.95,.015,-.92,.14);trafficShellTemplate.lineTo(-.82,.47);trafficShellTemplate.quadraticCurveTo(-.79,.58,-.65,.58);trafficShellTemplate.lineTo(.65,.58);trafficShellTemplate.quadraticCurveTo(.79,.58,.82,.47);trafficShellTemplate.lineTo(.92,.14);trafficShellTemplate.quadraticCurveTo(.95,.015,.82,0);trafficShellTemplate.closePath();
+const trafficBodyGeometryTemplate=new THREE.ExtrudeGeometry(trafficShellTemplate,{depth:3.68,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.045,bevelThickness:.035,curveSegments:12});
+trafficBodyGeometryTemplate.translate(0,0,-1.84);trafficBodyGeometryTemplate.computeVertexNormals();
+const trafficGlassMat=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.35,roughness:.08,transparent:true,opacity:.83,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.9,side:THREE.DoubleSide});
+function makeTrafficGlass(g,z,tag){
+ const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.28,.49),trafficGlassMat.clone());
+ pane.position.set(0,1.22,z);pane.rotation.y=z<0?Math.PI:0;pane.userData.glassPanel=tag;g.add(pane);return pane;
+}
 function spawnTraffic(z,lane){
- const g=new THREE.Group();const c=new THREE.MeshPhysicalMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038][Math.floor(Math.random()*4)],metalness:.76,roughness:.23,clearcoat:.95,clearcoatRoughness:.075,envMapIntensity:1.65});
- const trafficShell=new THREE.Shape();trafficShell.moveTo(-.82,0);trafficShell.quadraticCurveTo(-.95,.015,-.92,.14);trafficShell.lineTo(-.82,.47);trafficShell.quadraticCurveTo(-.79,.58,-.65,.58);trafficShell.lineTo(.65,.58);trafficShell.quadraticCurveTo(.79,.58,.82,.47);trafficShell.lineTo(.92,.14);trafficShell.quadraticCurveTo(.95,.015,.82,0);trafficShell.closePath();const trafficBodyGeometry=new THREE.ExtrudeGeometry(trafficShell,{depth:3.68,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.045,bevelThickness:.035,curveSegments:12});trafficBodyGeometry.translate(0,0,-1.84);trafficBodyGeometry.computeVertexNormals();const b=new THREE.Mesh(trafficBodyGeometry,c);b.position.y=.37;g.add(b);
- // Sculpted hood, rear deck and lower aero trim give traffic a recognisable tuner-car profile.
+ const roll=Math.random(),type=roll<.34?'sedan':roll<.62?'suv':roll<.84?'drift-coupe':'hatchback';
+ const spec=type==='suv'?{scale:[1.1,1.22,1.12],roof:[1.34,.62,1.55],roofY:1.57,underglow:false}
+  :type==='drift-coupe'?{scale:[1.04,.91,1.08],roof:[1.3,.43,1.48],roofY:1.36,underglow:Math.random()<.62}
+  :type==='hatchback'?{scale:[1.02,1.04,.96],roof:[1.35,.56,1.43],roofY:1.49,underglow:false}
+  :{scale:[1,1,1],roof:[1.34,.5,1.42],roofY:1.45,underglow:false};
+ const g=new THREE.Group();g.userData.vehicleType=type;
+ const c=new THREE.MeshPhysicalMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038,0x6e7c89,0xb8a17b][Math.floor(Math.random()*6)],metalness:.76,roughness:.23,clearcoat:.95,clearcoatRoughness:.075,envMapIntensity:1.65});
+ const b=new THREE.Mesh(trafficBodyGeometryTemplate.clone(),c);b.position.y=.37;b.castShadow=true;b.receiveShadow=true;g.add(b);
  const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,1.12),c);hood.position.set(0,.96,-1.22);g.add(hood);
  const deck=new THREE.Mesh(new THREE.BoxGeometry(1.72,.14,.86),c);deck.position.set(0,.94,1.36);g.add(deck);
  const skirtMat=new THREE.MeshStandardMaterial({color:0x10141d,metalness:.48,roughness:.38});
+ const sidePanels=[];
  for(const side of [-1,1]){
   const skirt=new THREE.Mesh(new THREE.BoxGeometry(.12,.2,2.65),skirtMat);skirt.position.set(side*.91,.43,0);g.add(skirt);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.075,.4,1.72),c);door.position.set(side*.91,.78,.15);g.add(door);sidePanels.push(door);
   const mirror=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,.24),skirtMat);mirror.position.set(side*.83,1.05,-.48);g.add(mirror);
  }
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.78,.18,.045),new THREE.MeshStandardMaterial({color:0x080b10,metalness:.35,roughness:.5}));grille.position.set(0,.55,-1.89);g.add(grille);
- const top=new THREE.Mesh(new THREE.BoxGeometry(1.42,.52,1.58),glass);top.position.set(0,1.18,.12);g.add(top);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(1.18,.09,1.1),new THREE.MeshStandardMaterial({color:0x111827,metalness:.38,roughness:.24}));roof.position.set(0,1.48,.16);g.add(roof);
- const rearLamps=[];
- for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshBasicMaterial({color:0xff253f}));l.position.set(x,.8,1.88);g.add(l);rearLamps.push(l)}
- const frontLamps=[];for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshBasicMaterial({color:0xeaf7ff,emissive:0x8aaaff}));l.position.set(x,.8,-1.88);g.add(l);frontLamps.push(l)}
- const bumpers=[];
- for(const zB of [-1.91,1.91]){const bumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.18,.2),new THREE.MeshStandardMaterial({color:0x242a35,metalness:.55,roughness:.42}));bumper.position.set(0,.43,zB);g.add(bumper);bumpers.push(bumper)}
- const wheels=[];for(const sx of [-1,1])for(const sz of [-1,1]){const wheelGroup=new THREE.Group();wheelGroup.position.set(sx*.92,.36,sz*1.25);const tyre=new THREE.Mesh(new THREE.TorusGeometry(.285,.09,12,32),new THREE.MeshStandardMaterial({color:0x090b10,roughness:.96}));tyre.rotation.y=Math.PI/2;wheelGroup.add(tyre);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.23,20),new THREE.MeshStandardMaterial({color:0x9ca9b8,metalness:.95,roughness:.22}));rim.rotation.z=Math.PI/2;wheelGroup.add(rim);for(let sp=0;sp<8;sp++){const a=sp/8*Math.PI*2;const spoke=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,.045),rim.material);spoke.position.set(.12,Math.cos(a)*.12,Math.sin(a)*.12);spoke.userData.lodDetail=true;wheelGroup.add(spoke)}g.add(wheelGroup);wheels.push(wheelGroup)}
- g.position.set(lane,0,z);g.traverse(o=>{if(o.isMesh&&o!==b)o.userData.lodDetail=true});scene.add(g);traffic.push({group:g,body:b,hitCooldown:0,bumpers,rearLamps,frontLamps,wheels,damage:{bumper:false,lamps:false,wheels:0}});
+ const top=new THREE.Mesh(new THREE.BoxGeometry(1.42,.52,1.58),trafficGlassMat);top.position.set(0,1.18,.12);g.add(top);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(...spec.roof),new THREE.MeshStandardMaterial({color:type==='drift-coupe'?0x10111b:0x17202d,metalness:.42,roughness:.24}));roof.position.set(0,spec.roofY,.16);g.add(roof);
+ const windshield=makeTrafficGlass(g,-.68,'windshield');
+ const rearWindow=makeTrafficGlass(g,.92,'rear-window');
+ const rearLamps=[];for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshPhysicalMaterial({color:0xff253f,emissive:0xe50028,emissiveIntensity:1.8,roughness:.2}));l.position.set(x,.8,1.88);g.add(l);rearLamps.push(l)}
+ const frontLamps=[];for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshPhysicalMaterial({color:0xeaf7ff,emissive:0x8aaaff,emissiveIntensity:1.6}));l.position.set(x,.8,-1.88);g.add(l);frontLamps.push(l)}
+ const bumpers=[];for(const zB of [-1.91,1.91]){const bumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.18,.2),new THREE.MeshStandardMaterial({color:0x242a35,metalness:.55,roughness:.42}));bumper.position.set(0,.43,zB);g.add(bumper);bumpers.push(bumper)}
+ const wheels=[];for(const sx of [-1,1])for(const sz of [-1,1]){
+  const wheelGroup=new THREE.Group();wheelGroup.position.set(sx*.92,.36,sz*1.25);
+  const tyre=new THREE.Mesh(new THREE.TorusGeometry(type==='suv'?.31:.285,.09,12,32),new THREE.MeshStandardMaterial({color:0x090b10,roughness:.96}));tyre.rotation.y=Math.PI/2;wheelGroup.add(tyre);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.23,20),new THREE.MeshStandardMaterial({color:0x9ca9b8,metalness:.95,roughness:.22}));rim.rotation.z=Math.PI/2;wheelGroup.add(rim);
+  for(let sp=0;sp<8;sp++){const a=sp/8*Math.PI*2;const spoke=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,.045),rim.material);spoke.position.set(.12,Math.cos(a)*.12,Math.sin(a)*.12);spoke.userData.lodDetail=true;wheelGroup.add(spoke)}
+  g.add(wheelGroup);wheels.push(wheelGroup);
+ }
+ let underglow=null;
+ if(spec.underglow){
+  const color=[0x16dfff,0xf22ca9,0x8b43ff][Math.floor(Math.random()*3)];
+  underglow=new THREE.Mesh(new THREE.PlaneGeometry(2.35,3.35),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+  underglow.rotation.x=-Math.PI/2;underglow.position.y=.11;g.add(underglow);
+  const stripMat=new THREE.MeshBasicMaterial({color});
+  for(const side of [-1,1]){const strip=new THREE.Mesh(new THREE.BoxGeometry(.035,.025,2.65),stripMat);strip.position.set(side*.94,.17,0);g.add(strip)}
+ }
+ g.scale.set(...spec.scale);
+ g.position.set(lane,0,z);g.traverse(o=>{if(o.isMesh&&o!==b)o.userData.lodDetail=true});scene.add(g);
+ traffic.push({group:g,body:b,hood,deck,sidePanels,hitCooldown:0,bumpers,rearLamps,frontLamps,wheels,glassPanels:{windshield,rearWindow},damage:{bumper:false,frontLamps:0,rearLamps:0,wheels:0,glass:{windshield:false,'rear-window':false}},type,underglow,routeAxis:'z',routeFixed:lane,routeDirection:1,routeSpeed:5+(traffic.length%5)});
 }
 // Put visible traffic close enough to the starting camera to be unmistakable.
-for(let i=0;i<12;i++)spawnTraffic(-24-i*34,[-7.2,-2.4,2.4,7.2][i%4]);
+for(let i=0;i<18;i++)spawnTraffic(-24-i*29,[-7.2,-2.4,2.4,7.2][i%4]);
 const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.BufferGeometry();const rainCount=850;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*38;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=-Math.random()*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bcfff,size:.075,transparent:true,opacity:.58}));rainGeo.setDrawRange(0,rainCount);let activeRainCount=rainCount;rainGroup.add(rain);
 // Three distinct procedural snowflake stamps keep flakes visually varied rather than identical dots.
 function makeSnowflakeTexture(style){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.translate(32,32);x.strokeStyle='rgba(255,255,255,.96)';x.lineWidth=style===1?2.1:1.6;x.lineCap='round';for(let a=0;a<6;a++){x.save();x.rotate(a*Math.PI/3);x.beginPath();x.moveTo(0,2);x.lineTo(0,-27);x.stroke();if(style!==2){for(const y of [-10,-17,-23]){x.beginPath();x.moveTo(0,y);x.lineTo(style===0?-5:-4,y-5);x.moveTo(0,y);x.lineTo(style===0?5:4,y-5);x.stroke()}}else{x.beginPath();x.arc(0,-19,4,0,Math.PI*2);x.stroke()}x.restore()}if(style===1){x.fillStyle='#fff';x.beginPath();x.arc(0,0,3,0,Math.PI*2);x.fill()}return new THREE.CanvasTexture(c)}
