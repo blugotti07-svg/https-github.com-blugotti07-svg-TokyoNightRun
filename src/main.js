@@ -821,7 +821,7 @@ function applyHardwareBudget(){
  const tierScale=profile.platform==='web'?1:/ultra/.test(tier)?1:/high/.test(tier)?.82:/efficient/.test(tier)?.34:.58;
  const pressure=adaptiveQualityStep<0?.72:adaptiveQualityStep>0?1.08:1;
  const scale=Math.max(.25,Math.min(1,tierScale*pressure));
- const particleScale=Math.max(.25,Math.min(1,profile.platform==='web'?1:(Number(profile.maxParticles)||180)/650)*pressure);
+ const particleScale=Math.max(.25,Math.min(1,(profile.platform==='web'?1:(Number(profile.maxParticles)||180)/650)*pressure));
  activeRainCount=Math.max(0,Math.floor(rainCount*particleScale));rainGeo.setDrawRange(0,activeRainCount);rain.visible=rainOn&&qualityPresets[qualityLevel].rain&&activeRainCount>0;
  activePedestrianCount=Math.max(4,Math.floor(pedestrians.length*scale));activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*particleScale));pedestrians.forEach((p,i)=>{p.group.visible=!freeRoam&&i<activePedestrianCount});
  adaptiveSimulationHz=scale<.45?20:scale<.7?30:60;
