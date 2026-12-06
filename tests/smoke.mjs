@@ -87,6 +87,9 @@ try {
   if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
     throw new Error('Platform performance policy diagnostics missing: ' + JSON.stringify({profile: diagnostics.platformProfile, headroomTarget: diagnostics.headroomTarget, workloadBudgetMs: diagnostics.workloadBudgetMs}));
   }
+  if (!diagnostics.adaptiveBudget || diagnostics.adaptiveBudget.traffic < 1 || diagnostics.adaptiveBudget.simulationHz < 20 || diagnostics.adaptiveBudget.anisotropy < 1) {
+    throw new Error('Adaptive rendering budget was not initialized: ' + JSON.stringify(diagnostics.adaptiveBudget));
+  }
   if (diagnostics.mobile && diagnostics.pixelRatio > 1.21) {
     throw new Error('Mobile render profile exceeded its pixel-ratio cap: ' + JSON.stringify({mobile: diagnostics.mobile, pixelRatio: diagnostics.pixelRatio}));
   }
