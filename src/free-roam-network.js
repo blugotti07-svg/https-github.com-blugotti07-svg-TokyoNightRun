@@ -10,10 +10,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   root.name = 'TokyoFreeRoamStreetGrid';
   scene.add(root);
   const spacing = 100;
-  const half = 600;
+  const half = 700;
   const roadWidth = 18;
   const axes = Array.from({ length: 13 }, (_, i) => -half + i * spacing);
-  const cityGround = new T.Mesh(new T.PlaneGeometry(1320, 1320), new T.MeshStandardMaterial({ color: 0x101722, roughness: .98 }));
+  const cityGround = new T.Mesh(new T.PlaneGeometry(1520, 1520), new T.MeshStandardMaterial({ color: 0x101722, roughness: .98 }));
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = -.14;
   cityGround.receiveShadow = true;
@@ -32,14 +32,14 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
 
   // Asphalt ribbons: each east-west and north-south street is one mesh.
   for (const z of axes) {
-    const road = new T.Mesh(new T.PlaneGeometry(1300, roadWidth), roadMat);
+    const road = new T.Mesh(new T.PlaneGeometry(1500, roadWidth), roadMat);
     road.rotation.x = -Math.PI / 2;
     road.position.set(0, .012, z);
     road.receiveShadow = true;
     root.add(road);
   }
   for (const x of axes) {
-    const road = new T.Mesh(new T.PlaneGeometry(roadWidth, 1300), roadMat);
+    const road = new T.Mesh(new T.PlaneGeometry(roadWidth, 1500), roadMat);
     road.rotation.x = -Math.PI / 2;
     road.position.set(x, .014, 0);
     road.receiveShadow = true;
@@ -48,37 +48,37 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
 
   // Sidewalk ribbons run parallel to each street, outside the curb.
   for (const z of axes) for (const side of [-1, 1]) {
-    const walk = new T.Mesh(new T.PlaneGeometry(1300, 3.2), sidewalkMat);
+    const walk = new T.Mesh(new T.PlaneGeometry(1500, 3.2), sidewalkMat);
     walk.rotation.x = -Math.PI / 2;
     walk.position.set(0, .025, z + side * 11.1);
     root.add(walk);
-    const curb = new T.Mesh(new T.BoxGeometry(1300, .18, .22), curbMat);
+    const curb = new T.Mesh(new T.BoxGeometry(1500, .18, .22), curbMat);
     curb.position.set(0, .11, z + side * 9.15);
     root.add(curb);
   }
   for (const x of axes) for (const side of [-1, 1]) {
-    const walk = new T.Mesh(new T.PlaneGeometry(3.2, 1300), sidewalkMat);
+    const walk = new T.Mesh(new T.PlaneGeometry(3.2, 1500), sidewalkMat);
     walk.rotation.x = -Math.PI / 2;
     walk.position.set(x + side * 11.1, .027, 0);
     root.add(walk);
-    const curb = new T.Mesh(new T.BoxGeometry(.22, .18, 1300), curbMat);
+    const curb = new T.Mesh(new T.BoxGeometry(.22, .18, 1500), curbMat);
     curb.position.set(x + side * 9.15, .11, 0);
     root.add(curb);
   }
 
   // Lane dividers and zebra crossings share instanced geometry.
   const dashGeometry = new T.BoxGeometry(5.2, .025, .16);
-  const dashCount = axes.length * 4 * 17;
+  const dashCount = axes.length * 4 * 25;
   const dashes = new T.InstancedMesh(dashGeometry, lineMat, dashCount);
   const dummy = new T.Object3D();
   let dashIndex = 0;
-  for (const z of axes) for (const lane of [-1, 1]) for (let i = 0; i < 17; i++) {
-    dummy.position.set(-400 + i * 50, .04, z + lane * 4.4);
+  for (const z of axes) for (const lane of [-1, 1]) for (let i = 0; i < 25; i++) {
+    dummy.position.set(-600 + i * 50, .04, z + lane * 4.4);
     dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
     dashes.setMatrixAt(dashIndex++, dummy.matrix);
   }
-  for (const x of axes) for (const lane of [-1, 1]) for (let i = 0; i < 17; i++) {
-    dummy.position.set(x + lane * 4.4, .04, -400 + i * 50);
+  for (const x of axes) for (const lane of [-1, 1]) for (let i = 0; i < 25; i++) {
+    dummy.position.set(x + lane * 4.4, .04, -600 + i * 50);
     dummy.rotation.set(0, Math.PI / 2, 0); dummy.updateMatrix();
     dashes.setMatrixAt(dashIndex++, dummy.matrix);
   }
@@ -120,7 +120,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
 
   const buildingGeometry = new T.BoxGeometry(1, 1, 1);
   const buildings = buildingMats.map((mat, i) => {
-    const mesh = new T.InstancedMesh(buildingGeometry, mat, 260);
+    const mesh = new T.InstancedMesh(buildingGeometry, mat, 400);
     mesh.name = 'TokyoBlockBuildings_' + i;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
@@ -132,9 +132,9 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   const counts = [0, 0, 0];
   const buildingInstances = [[], [], []];
   const solidBounds = [];
-  for (let gx = 0; gx < 12; gx++) for (let gz = 0; gz < 12; gz++) {
-    const blockX = -550 + gx * spacing;
-    const blockZ = -550 + gz * spacing;
+  for (let gx = 0; gx < 14; gx++) for (let gz = 0; gz < 14; gz++) {
+    const blockX = -650 + gx * spacing;
+    const blockZ = -650 + gz * spacing;
     for (let b = 0; b < 4; b++) {
       const x = blockX + (b % 2 ? 22 : -22) + (random() - .5) * 7;
       const z = blockZ + (b > 1 ? -22 : 22) + (random() - .5) * 7;
@@ -177,8 +177,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   }
 
   // Compact street lamps: instanced poles and glowing heads on alternating corners.
-  const lampPole = new T.InstancedMesh(new T.CylinderGeometry(.12, .16, 5.4, 6), lampMat, 56);
-  const lampHead = new T.InstancedMesh(new T.BoxGeometry(1.15, .16, .34), lampGlow, 56);
+  const lampPole = new T.InstancedMesh(new T.CylinderGeometry(.12, .16, 5.4, 6), lampMat, 72);
+  const lampHead = new T.InstancedMesh(new T.BoxGeometry(1.15, .16, .34), lampGlow, 72);
   let lampIndex = 0;
   for (let i = 0; i < axes.length; i++) for (let j = 0; j < 4; j++) {
     const x = axes[i] + (j % 2 ? 13 : -13);
