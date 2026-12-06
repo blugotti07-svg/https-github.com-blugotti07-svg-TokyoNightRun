@@ -130,6 +130,7 @@ export function createFreeRoamNetwork(T, scene) {
   const rng = (seed) => { let n = seed >>> 0; return () => ((n = (n * 1664525 + 1013904223) >>> 0) / 4294967296); };
   const random = rng(20261206);
   const counts = [0, 0, 0];
+  const buildingInstances = [[], [], []];
   const solidBounds = [];
   for (let gx = 0; gx < 6; gx++) for (let gz = 0; gz < 6; gz++) {
     const blockX = -250 + gx * spacing;
@@ -145,7 +146,8 @@ export function createFreeRoamNetwork(T, scene) {
       dummy.rotation.set(0, (random() - .5) * .08, 0);
       dummy.scale.set(w, h, d);
       dummy.updateMatrix();
-      buildings[group].setMatrixAt(counts[group]++, dummy.matrix);
+      buildingInstances[group].push({ matrix: dummy.matrix.clone(), x, z });
+      counts[group]++;
       solidBounds.push({ minX: x - w * .5, maxX: x + w * .5, minZ: z - d * .5, maxZ: z + d * .5 });
     }
   }
@@ -153,6 +155,26 @@ export function createFreeRoamNetwork(T, scene) {
     mesh.count = counts[i];
     mesh.instanceMatrix.needsUpdate = true;
   });
+  const totalBuildingCount = counts.reduce((sum, n) => sum + n, 0);
+  function updateLod(playerX = 0, playerZ = 0, maxVisible = totalBuildingCount) {
+    const nearest = [];
+    for (let group = 0; group < buildingInstances.length; group++) {
+      for (const record of buildingInstances[group]) {
+        const dx = record.x - playerX, dz = record.z - playerZ;
+        nearest.push({ group, record, distanceSq: dx * dx + dz * dz });
+      }
+    }
+    nearest.sort((a, b) => a.distanceSq - b.distanceSq);
+    const visible = nearest.slice(0, Math.max(12, Math.min(totalBuildingCount, maxVisible)));
+    const perMaterial = [[], [], []];
+    for (const item of visible) perMaterial[item.group].push(item.record.matrix);
+    buildings.forEach((mesh, group) => {
+      const matrices = perMaterial[group];
+      mesh.count = matrices.length;
+      for (let i = 0; i < matrices.length; i++) mesh.setMatrixAt(i, matrices[i]);
+      mesh.instanceMatrix.needsUpdate = true;
+    });
+  }
 
   // Compact street lamps: instanced poles and glowing heads on alternating corners.
   const lampPole = new T.InstancedMesh(new T.CylinderGeometry(.12, .16, 5.4, 6), lampMat, 56);
@@ -195,11 +217,11 @@ export function createFreeRoamNetwork(T, scene) {
     vehicle.rotation.set(0, 0, 0);
   }
   return {
-    root, axes, spacing, getRoadInfo, resetVehicle,
+    root, axes, spacing, getRoadInfo, resetVehicle, updateLod,
     diagnostics: () => ({
       intersections: axes.length * axes.length,
       roadSegments: axes.length * 2,
-      instancedBuildingCount: counts.reduce((sum, n) => sum + n, 0),
+      instancedBuildingCount: totalBuildingCount,
       buildingDrawCalls: buildings.length,
       roadWidth
     })
