@@ -18,7 +18,7 @@ const skyEnvironment=makeSkyEnvironment();scene.background=skyEnvironment;scene.
 
 scene.fog=new THREE.FogExp2(0x081020,0.0032);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1200);
-camera.position.set(0,5.2,10);camera.lookAt(0,1,-35);
+camera.position.set(0,5.5,12);camera.lookAt(0,1,-7);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
@@ -36,7 +36,7 @@ const qualityPresets={
  'VERY HIGH':{pixel:1.65,shadow:2048,fog:.007,rain:true,lights:1.12},
  ULTIMATE:{pixel:2,shadow:3072,fog:.0078,rain:true,lights:1.25}
 };
-let qualityLevel='HIGH';
+let qualityLevel='MEDIUM';
 function applyQuality(level){
  qualityLevel=qualityPresets[level]?level:'HIGH';
  const q=qualityPresets[qualityLevel];
@@ -639,7 +639,7 @@ function updateWorldPhysics(dt,travel){
 }
 // Registration is handled by the standalone script above, independent of the 3D module.
 const savedProfile=(()=>{try{return JSON.parse(localStorage.getItem('tnr-driver-profile')||'null')}catch{return null}})();
-if(savedProfile&&savedProfile.username){driverProfile=savedProfile;document.querySelector('#profileScreen').style.display='none';document.querySelector('#loadingScreen').style.display='none';document.querySelector('#profileBadge').textContent='DRIVER // '+savedProfile.username.toUpperCase();document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style}
+if(savedProfile&&savedProfile.username){driverProfile=savedProfile;document.querySelector('#profileBadge').textContent='DRIVER // '+savedProfile.username.toUpperCase();document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style}
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
@@ -725,9 +725,9 @@ function animate(){
  }
  weatherClock+=dt;windStrength=THREE.MathUtils.damp(windStrength,rainOn?.62:.28,.22,dt);wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.92,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.08,wetness);roadMat.envMapIntensity=1+wetness*1.35;scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
  camera.position.x=THREE.MathUtils.damp(camera.position.x,car.position.x*.55,3,dt);
- camera.position.y=THREE.MathUtils.damp(camera.position.y,5.1+speed*.012,2,dt);
- camera.position.z=THREE.MathUtils.damp(camera.position.z,10.8,3,dt);
- camera.lookAt(car.position.x*.35,1.0,-10);
+ camera.position.y=THREE.MathUtils.damp(camera.position.y,5.5+speed*.012,2.4,dt);
+ camera.position.z=THREE.MathUtils.damp(camera.position.z,12,3.2,dt);
+ camera.lookAt(car.position.x*.35,1.05,-7);
  
  const mph=Math.round(speed*2.236936);
  document.querySelector('#speed').textContent=String(mph).padStart(3,'0');
@@ -741,6 +741,7 @@ function animate(){
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
  updateCollisionDebris(dt,travel);
  renderer.render(scene,camera);
+ if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
-rain.visible=true;applyQuality('HIGH');animate();
+rain.visible=true;applyQuality('MEDIUM');animate();
