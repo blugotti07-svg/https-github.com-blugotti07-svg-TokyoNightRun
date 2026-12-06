@@ -273,8 +273,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  </section>
 </div>
 <script>
-window.addEventListener('error',e=>{const box=document.getElementById('gameError');if(box){box.style.display='block';box.textContent='GAME RUNTIME ERROR: '+(e.message||'Unknown error')+' · '+(e.filename||'')+':'+(e.lineno||'');}});
-window.addEventListener('unhandledrejection',e=>{const box=document.getElementById('gameError');if(box){box.style.display='block';box.textContent='GAME MODULE ERROR: '+String(e.reason?.message||e.reason||'Unknown error');}});
+window.addEventListener('error',e=>{console.error('TOKYO NIGHT RUN runtime error',e.error||e.message);const box=document.getElementById('gameError');if(box){box.style.display='block';box.style.whiteSpace='pre-wrap';box.textContent='GAME RUNTIME ERROR\\n'+(e.error?.stack||((e.message||'Unknown error')+'\\n'+(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0)));}});
+window.addEventListener('unhandledrejection',e=>{console.error('TOKYO NIGHT RUN module error',e.reason);const box=document.getElementById('gameError');if(box){box.style.display='block';box.style.whiteSpace='pre-wrap';box.textContent='GAME MODULE ERROR\\n'+String(e.reason?.stack||e.reason?.message||e.reason||'Unknown error');}});
 </script>
 <script type="module" src="./src/main.js"></script>
 </body>
