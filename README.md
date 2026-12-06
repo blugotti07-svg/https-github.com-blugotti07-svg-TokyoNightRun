@@ -1,8 +1,43 @@
 # Tokyo Night Run
 
-A cross-platform 3D night-driving vertical slice. The current build is a browser-playable PC prototype with responsive touch controls and a Capacitor path for Android and iOS.
+A browser-playable 3D night-driving prototype, with a Windows/PC development path and Capacitor configuration for Android and iOS. The current project is an early vertical slice, not a finished commercial game.
 
-## Play on PC
+## Repository
+
+The active development line is committed directly to `main`. The repository is private, matching the private GitHub setup used for the earlier game-render project.
+
+## First boot: driver creation
+
+- The first screen asks the player for a username and age, then lets them choose skin tone, hairstyle, hair color and outfit color.
+- The prototype stores this profile in browser/device local storage only. It does not create an online account or transmit age/profile data.
+- The customized avatar appears beside a parked vehicle only during a wheel-removal action. The player cannot freely exit the car or walk around the world.
+
+## Loading screen
+
+- Original in-game-inspired car artwork, beginner driving tips, a white tip text treatment, black/red theme and a thin bright-red progress line with a 0–100% indicator.
+
+## Graphics settings
+
+Five selectable presets are available: LOW, MEDIUM, HIGH, VERY HIGH and ULTIMATE. They adjust render resolution, shadow-map resolution, fog and effects. ULTIMATE is experimental and may be too demanding for some devices; no preset guarantees 60 FPS.
+
+The renderer currently uses Three.js WebGL. These settings do not add hardware ray tracing. Real ray tracing would require a different rendering path and compatible desktop/mobile hardware.
+
+## Current gameplay
+
+- Drive through a procedural neon Tokyo night environment with rain, traffic and a chase camera.
+- Park nearby and hold E to remove a wheel; each wheel earns 100 points and exposes concrete support blocks.
+- Wheel theft can trigger a police pursuit. A pull-over deducts 1,000 points; the custom stop treatment is original and does not copy GTA branding or assets.
+- Start a taxi fare with T for 400 points or a street race with G for 750 points.
+- Character customization is visual; the driver appears beside the target car during tyre theft only.
+
+## World interactions and damage
+
+- Pedestrians have simple walking and stumble/knockback states when struck. This is a non-graphic arcade response, not a full human biomechanics simulation.
+- Roadside lamps can tip/fall after impacts. Fire hydrants can be knocked loose and move under a basic gravity/impulse model.
+- Player, traffic and parked-car body meshes use subdivided geometry so impacts can deform different surface areas into visible dents. Each impact creates a different deformation pattern.
+- Collision response, pedestrian motion, suspension, tire behavior and prop destruction are still simplified game physics. They need tuning and testing.
+
+## Run on Windows / PC
 
 Install Node.js 20+, then run:
 
@@ -11,9 +46,9 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite (normally http://localhost:5173). Do not open index.html directly because ES modules need an HTTP server.
+Open the local URL printed by Vite. Do not open `index.html` directly because ES modules need an HTTP server.
 
-Controls: W/Up accelerate, S/Down brake, A/D or arrows steer, Space handbrake, E hold to remove a wheel, T start a taxi fare, G start a street race, R toggle rain, F fullscreen. On mobile, use the on-screen ACTION, TAXI and RACE buttons.
+Controls: W/Up accelerate, S/Down brake, A/D or arrows steer, Space handbrake, E hold to remove a wheel, T start a taxi fare, G start a street race, R toggle rain, F fullscreen.
 
 ## Android
 
@@ -31,7 +66,7 @@ Build and sign an APK/AAB in Android Studio.
 
 ## iOS
 
-The web game and Capacitor configuration can be prepared on Windows. A native iOS build, provisioning and signing require Xcode on macOS. When a Mac is available, run:
+The web game and Capacitor configuration can be prepared on Windows. A native iOS build, provisioning and signing still require macOS and Xcode. When a Mac is available:
 
 ```bash
 npm install
@@ -41,14 +76,6 @@ npx cap sync ios
 npx cap open ios
 ```
 
-Configure the Apple Developer signing team in Xcode.
+## Performance and status
 
-## Street Hustle gameplay\n\n- Parked cars spawn along the roadside. Stop nearby and hold E to remove a wheel; each wheel is worth 100 points. Removed wheels reveal concrete support blocks under the car.\n- Wheel theft can trigger a police pursuit. Escape by keeping moving long enough, or stop and accept the original pull-over sequence and 1,000-point fine. The stop screen and typography are original and do not reproduce GTA branding or assets.\n- Start a taxi fare with T and drive the route distance to collect 400 points.\n- Start an underground race with G and complete the course distance to earn 750 points.\n- Points are shown in the on-screen bank.\n\nThese are early arcade mission systems; they are not yet a full open-world mission framework.\n\n## Rendering and performance
-
-Three.js WebGL; procedural city blocks, neon signage, road markings, roadside lights, rain particles and traffic; chase camera; simplified acceleration, braking, steering and wet-grip model. The renderer caps device pixel ratio at 1.8.
-
-60 FPS is a target, not a guarantee. Device profiling, quality tiers and real-device thermal testing are still required. This WebGL build does not implement hardware ray tracing; it uses conventional real-time lighting, emissive neon, fog and material reflections. A future desktop renderer can add a ray-traced path where supported.
-
-## Status
-
-This is an early playable vertical slice, not a finished commercial game. The car and city are procedural placeholders. Detailed licensed vehicle assets, authored Tokyo roads, advanced tire/suspension simulation, collision response, audio, menus, save data, accessibility, QA and store packaging remain future work.
+60 FPS is a target, not a guarantee. Device profiling, thermal testing and tuning on actual phones/PCs are still required. The current cars and city are procedural placeholders. Detailed authored vehicle assets, advanced tire/suspension simulation, audio, persistent online services, save-data management, QA and store packaging remain future work.
