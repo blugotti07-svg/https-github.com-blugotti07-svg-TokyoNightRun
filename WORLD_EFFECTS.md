@@ -22,3 +22,10 @@ An original articulated gravel truck appears in free roam and expressway driving
 - Flag geometry is subdivided but kept small.
 - Bar point lights are low range and use a restrained count.
 - These effects are prototypes that need device profiling; they are not claims of a measured 60 FPS on every supported phone.
+
+
+## Koi ponds
+Eight decorative ponds are distributed across the free-roam and expressway areas. Each has a stone basin and edging, reflective clear-coated water, lily pads, subtle animated ripple rings and swimming orange/white koi with tail-fin motion. Fish count is reduced on mobile.
+
+## Expanded population and map
+The free-roam grid has expanded to 81 intersections and 256 procedural building instances. A 24-person mobile / 48-person desktop instanced crowd walks along sidewalks. The city belt now contains nine districts and a 1.8 km recycling loop. NPC traffic includes original sedan, SUV, hatchback and drift-coupe silhouettes; selected drift cars use restrained neon underglow.
