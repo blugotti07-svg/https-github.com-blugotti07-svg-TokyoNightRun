@@ -140,3 +140,25 @@ See [DIRTBIKE_MODE.md](./DIRTBIKE_MODE.md) for controls, physics and rendering d
 ## Neon nightlife, fireworks and road events
 
 The world now has blue neon bar frontage and lighting, distant neon fireworks (more prominent from the dirtbike cockpit), wind-deformed flags, wet-road puddles and ballistic water splash droplets. Wet burnouts throw water spray. An original 18-wheel gravel truck opens its rear hatch, spills instanced gravel into a persistent trail, and passing vehicles kick the pieces into the air. See [WORLD_EFFECTS.md](./WORLD_EFFECTS.md) for implementation and performance details.
+
+
+## Expanded Tokyo world, koi ponds and population
+
+- The free-roam district is now an 800 m × 800 m, 9 × 9 street grid with 81 intersections, expanded road markings, 256 procedural building instances and a 24/48-person instanced sidewalk crowd depending on device class.
+- The scrolling city belt now contains nine 200 m districts (1.8 km before recycling), with denser building placement and three additional neighbourhood identities: Ikebukuro, Odaiba and Ueno.
+- Eight ornamental koi ponds are distributed between the free-roam map and expressway districts. Each pond has a landscaped stone rim, clear-coated water, lily pads, ripples and swimming koi with tail motion.
+- NPC traffic now includes original procedural sedan, SUV, hatchback and drift-coupe body styles. Selected drift coupes receive restrained cyan, magenta or violet underglow. Traffic routes through the free-roam street grid as well as the expressway.
+- Vehicle designs are fictional, original procedural silhouettes with no manufacturer badges, copied movie liveries, character references or exact recreations of identifiable production cars. The game uses broad Japanese street-tuning inspiration only.
+
+## Vehicle abrasion, deformation and glass damage
+
+- Each car has independently tracked collision count and abrasion level, with impact-specific body/hood/trunk/door dents, paint scratches and exposed-metal chips.
+- Front and rear bumpers, headlights and taillights can detach independently. Detached components use gravity, spin, bounce and drag.
+- Player and NPC cars have separate front windshield and rear-window panes. High-energy impacts first create a visible spiderweb crack, then break the pane into individually simulated triangular glass fragments.
+- The procedural body panels are subdivided to provide enough vertices for localized deformation. Damage is an arcade soft-body approximation, not a finite-element vehicle crash solver; it still needs tuning against a wider range of impact speeds and angles.
+
+## Content size and asset streaming
+
+The map, traffic fleet, pedestrians, fish, ponds, vehicle damage and environmental decoration add actual playable content rather than padding the download with dummy data. Repeated buildings and crowds use instancing, shared materials and distance-based visibility so the larger world does not require every object to be rendered at once.
+
+The optional Super Ultra Resolution pack remains a separate high-storage install target. Its existing 5.2 GB confirmation screen is not proof that a 5.2 GB payload is already present: the authored high-resolution asset bundle and hosted manifest still need to be produced and tested. The current expanded world is primarily procedural, so its source/build increase is much smaller than a fully authored multi-gigabyte texture and audio library.
