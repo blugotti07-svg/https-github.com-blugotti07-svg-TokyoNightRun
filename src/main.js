@@ -868,6 +868,7 @@ function refreshAdaptiveLod(){
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
+ dirtbike.root.traverse(o=>{if(o.userData.lodDetail)o.visible=scale>=.45;if(o.isMesh&&o.material?.envMap===skyEnvironment)o.material.envMapIntensity=scale<.45?1.15:scale<.7?1.75:2.35});
 }
 let adaptiveLodTimer=0;
 function updateAdaptiveQuality(frameMs,dt){
