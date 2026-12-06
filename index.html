@@ -101,6 +101,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
 
 /* Key-locked garage and in-game storefront */
+#meetBtn{position:absolute;left:24px;top:251px;pointer-events:auto;border-color:#ff8a5c88;background:linear-gradient(120deg,#351a17dd,#090c18ee);color:#ffe0c8}
+#hypeBox{position:absolute;left:24px;top:112px;width:190px;color:#ffe5d4;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 8px #000}
+#hypeTrack{height:6px;margin-top:5px;border-radius:8px;background:#ffffff22;overflow:hidden}
+#hypeFill{height:100%;width:0;background:linear-gradient(90deg,#ff9b55,#ff315e);box-shadow:0 0 12px #ff5b60;transition:width .2s}
+#meetModal{position:fixed;inset:0;z-index:75;display:none;place-items:center;padding:18px;background:#02040beF;pointer-events:auto}
+.meet-card{width:min(650px,96vw);padding:24px;border:1px solid #ff895d88;border-radius:16px;background:radial-gradient(ellipse at 80% 0,#3b1b20,#090b14 65%);box-shadow:0 24px 100px #000d}
+.meet-card h2{font-size:clamp(22px,4vw,32px);letter-spacing:.13em;margin:7px 0}
+.meet-card p{font-size:12px;line-height:1.6;color:#d4c6c8}
+.meet-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.meet-option{padding:14px;border:1px solid #ff8c6455;border-radius:10px;background:#1b121b;color:#fff;text-align:left;cursor:pointer}
+.meet-option b{display:block;font-size:11px;letter-spacing:.08em;margin-bottom:8px}
+.meet-option span{font-size:10px;color:#d5b9bb;line-height:1.5}
+#meetStatus{min-height:18px;margin-top:12px;color:#ffc49c;font-size:11px}
+@media(max-width:700px){#hypeBox{left:14px;top:105px;width:140px}#meetBtn{left:14px;top:263px;padding:7px 9px;font-size:8px}.meet-options{grid-template-columns:1fr}.meet-card{padding:17px}}
 #garageBtn{position:absolute;left:24px;top:207px;pointer-events:auto;border-color:#b98aff88;background:linear-gradient(120deg,#211236dd,#090c18ee);color:#f2dcff}
 #garageModal{position:fixed;inset:0;z-index:70;display:none;place-items:center;padding:18px;background:#03040beF;pointer-events:auto}
 .garage-card{width:min(760px,97vw);max-height:92vh;overflow:auto;padding:24px;border:1px solid #a46bff77;border-radius:18px;background:radial-gradient(ellipse at 80% 0,#29143e,#0b0c16 60%);box-shadow:0 24px 100px #000d}
@@ -164,9 +178,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <div id="profileBadge"></div>
  <label id="qualityBox">GRAPHICS QUALITY<select id="qualitySelect"><option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>VERY HIGH</option><option>ULTIMATE</option></select></label>
  <button class="ui-btn" id="texturePackBtn">SUPER ULTRA RESOLUTION · 5.2GB</button>
- <div id="economy">BANK <strong id="bank">0</strong> PTS<br><span id="activity">Free roam · earn your reputation</span></div>
+ <div id="economy">BANK <strong id="bank">0</strong> COINS<br><span id="activity">Free roam · earn your reputation</span></div>
  <div id="missions"><button class="ui-btn" id="taxi">TAXI [T]</button><button class="ui-btn" id="race">RACE [G]</button><button class="ui-btn" id="interact">ACTION [E]</button></div>
  <button class="ui-btn" id="garageBtn">🔑 LOCKED GARAGE</button>
+ <button class="ui-btn" id="meetBtn">LOCAL CAR MEETS</button>
+ <div id="hypeBox">HYPE <b id="hypeValue">0</b>% · CREW RESPECT<div id="hypeTrack"><div id="hypeFill"></div></div></div>
  <div id="toast"></div>
  <div id="arrest"><div><div class="headline">PULLED OVER</div><div class="sub">CITATION ISSUED · 1,000 POINT FINE</div></div></div>
  <div id="speedbox"><div id="speed">000</div><div id="unit">MPH</div><div id="gear">GEAR 1</div><div id="nitroMeter"><div id="nitroFill"></div></div><div id="nitroLabel">NITRO 100% · HOLD SHIFT</div></div>
@@ -179,9 +195,23 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
 </div>
 
+<div id="meetModal">
+ <section class="meet-card" role="dialog" aria-modal="true" aria-labelledby="meetTitle">
+  <div class="garage-kicker">TOKYO NIGHT RUN // UNDERGROUND MOTOR CULTURE</div>
+  <h2 id="meetTitle">LOCAL CAR MEETS</h2>
+  <p>Pull into a local meet, put on a drift or donut display, and impress the crowd. Rewards use the same coins earned from stealing wheels. Hold SPACE with throttle and steering to break rear traction; use A/D or the arrows to link slides.</p>
+  <div class="meet-options">
+   <button class="meet-option" data-meet="street"><b>STREET MEET · 50–350 COINS</b><span>Casual crowd session. Build clean, controlled slides.</span></button>
+   <button class="meet-option" data-meet="drift"><b>DRIFT BATTLE · 350–950 COINS</b><span>Long linked drifts, angle, speed and smooth transitions.</span></button>
+   <button class="meet-option" data-meet="donut"><b>DONUT SHOWCASE · 700–1,500 COINS</b><span>Hold a tight circle with sustained throttle, steering and handbrake.</span></button>
+  </div>
+  <div id="meetStatus">Choose an event. Each session lasts 45 seconds.</div>
+  <div class="garage-footer"><span class="garage-copy">Earned coins are shared with the garage and wheel-theft rewards.</span><button id="meetClose">LEAVE MEET</button></div>
+ </section>
+</div>
 <div id="garageModal">
  <section class="garage-card" role="dialog" aria-modal="true" aria-labelledby="garageTitle">
-  <div class="garage-top"><div><div class="garage-kicker">TOKYO NIGHT RUN // PRIVATE MOTOR CLUB</div><h2 id="garageTitle">THE GARAGE</h2></div><div class="garage-wallet">BANK <b id="garageBank">0</b> PTS<br>KEYS <b id="garageKeys">0</b></div></div>
+  <div class="garage-top"><div><div class="garage-kicker">TOKYO NIGHT RUN // PRIVATE MOTOR CLUB</div><h2 id="garageTitle">THE GARAGE</h2></div><div class="garage-wallet">BANK <b id="garageBank">0</b> COINS<br>KEYS <b id="garageKeys">0</b></div></div>
   <p class="garage-copy" id="garageIntro">Your garage is secured. Earn points from taxi jobs and street races, then purchase a one-time garage key to unlock your collection permanently.</p>
   <div class="garage-grid" id="garageItems"></div>
   <div class="garage-footer"><span class="garage-copy">Purchases use earned in-game points. No real-money payment is connected in this prototype.</span><button id="garageClose">CLOSE GARAGE</button></div>
@@ -334,12 +364,13 @@ for(let i=0;i<9;i++)spawnTraffic(-75-i*57,[-5.3,-1.8,1.8,5.3][i%4]);
 const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.BufferGeometry();const rainCount=850;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*38;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=-Math.random()*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bcfff,size:.075,transparent:true,opacity:.58}));rainGroup.add(rain);
 let rainOn=true,speed=0,steer=0,lateral=0,wetness=1,crashed=0,score=0;
 let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0,vehicleSpeedMultiplier=1;
+let driftVelocity=0,yawRate=0,driftAngle=0,hype=0,meetMode='',meetTimer=0,meetScore=0,meetCombo=0,meetBestCombo=0;
 const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
 let wallet=(()=>{try{return Number(localStorage.getItem('tnr-wallet')||0)}catch{return 0}})(), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
 const toastEl=document.querySelector('#toast');
 function toast(message){toastEl.textContent=message;toastEl.style.opacity=1;toastTimer=2.4}
 function setActivity(message){activeActivity=message;document.querySelector('#activity').textContent=message}
-function addPoints(amount,reason){wallet=Math.max(0,wallet+amount);try{localStorage.setItem('tnr-wallet',String(wallet))}catch{}document.querySelector('#bank').textContent=wallet.toLocaleString();toast((amount>=0?'+':'')+amount+' PTS · '+reason);if(typeof refreshGarage==='function')refreshGarage()}
+function addPoints(amount,reason){wallet=Math.max(0,wallet+amount);try{localStorage.setItem('tnr-wallet',String(wallet))}catch{}document.querySelector('#bank').textContent=wallet.toLocaleString();toast((amount>=0?'+':'')+amount+' COINS · '+reason);if(typeof refreshGarage==='function')refreshGarage()}
 
 /* Garage progression/store. Virtual currency only; real app-store billing is not wired. */
 const garageCatalog=[
@@ -361,7 +392,7 @@ function refreshGarage(){
  const btn=document.querySelector('#garageBtn');if(btn)btn.textContent=garageUnlocked?'🔑 OPEN GARAGE':'🔒 GARAGE KEY REQUIRED';
  const intro=document.querySelector('#garageIntro');if(intro)intro.textContent=garageUnlocked?'Welcome to your private motor club. Buy cars and nitro refills with points earned in the city. Your selected car and collection are saved on this device.':'The garage is locked. Purchase a permanent garage key for 500 points to open your collection. The key is not consumed each time you visit.';
  const grid=document.querySelector('#garageItems');if(!grid)return;
- if(!garageUnlocked){grid.innerHTML='<article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(120deg,#24123a,#080a13)"></div><h3>PRIVATE GARAGE KEY</h3><p>Unlocks the garage permanently on this device. Earn points through taxi fares and street races.</p><button id="buyGarageKey" '+(wallet<500?'disabled':'')+'>UNLOCK · 500 PTS</button></article>';document.querySelector('#buyGarageKey').onclick=()=>{if(wallet<500)return;wallet-=500;document.querySelector('#bank').textContent=wallet.toLocaleString();garageUnlocked=true;saveGarage();refreshGarage();toast('GARAGE UNLOCKED · KEY ACCEPTED')};return}
+ if(!garageUnlocked){grid.innerHTML='<article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(120deg,#24123a,#080a13)"></div><h3>PRIVATE GARAGE KEY</h3><p>Unlocks the garage permanently on this device. Earn points through taxi fares and street races.</p><button id="buyGarageKey" '+(wallet<500?'disabled':'')+'>UNLOCK · 500 COINS</button></article>';document.querySelector('#buyGarageKey').onclick=()=>{if(wallet<500)return;wallet-=500;document.querySelector('#bank').textContent=wallet.toLocaleString();garageUnlocked=true;saveGarage();refreshGarage();toast('GARAGE UNLOCKED · KEY ACCEPTED')};return}
  const cards=garageCatalog.map(v=>{const owned=garageOwned.has(v.id),selected=selectedCarId===v.id;return '<article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(135deg,#ffffff44,transparent),#'+v.color.toString(16).padStart(6,'0')+'"></div><h3>'+v.name+'</h3><p>'+v.desc+'</p><button data-car="'+v.id+'" '+(!owned&&wallet<v.price?'disabled':'')+'>'+(selected?'CURRENT CAR':owned?'SELECT CAR':'BUY · '+v.price.toLocaleString()+' PTS')+'</button></article>'}).join('');
  grid.innerHTML=cards+'<article class="garage-item"><div class="garage-swatch" style="background:radial-gradient(circle,#9ffaff,#07344c 65%,#07101d)"></div><h3>NITRO CANISTER</h3><p>Instantly refills your nitro tank. Stock up before a race or a police chase.</p><button id="buyNitro" '+(wallet<250?'disabled':'')+'>REFILL · 250 PTS</button></article><article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(110deg,#171b2c,#6b4aff,#1ae3ff)"></div><h3>NITRO BOOST PACK</h3><p>Stored refills: '+garageBoosts+'. Buy two refills, then use one here whenever your tank needs a top-up.</p><button id="buyNitroPack" '+(garageBoosts>0?'':'disabled')+'>'+(garageBoosts>0?'USE ONE REFILL':'BUY 2 REFILLS · 600 PTS')+'</button></article>';
  grid.querySelectorAll('[data-car]').forEach(button=>button.onclick=()=>{const v=garageCatalog.find(x=>x.id===button.dataset.car);if(!v)return;if(!garageOwned.has(v.id)){if(wallet<v.price)return;wallet-=v.price;garageOwned.add(v.id);document.querySelector('#bank').textContent=wallet.toLocaleString()}selectedCarId=v.id;paint.color.setHex(v.color);vehicleSpeedMultiplier=v.top;saveGarage();refreshGarage();toast(v.name+' SELECTED')});
@@ -375,7 +406,56 @@ document.querySelector('#garageModal').addEventListener('click',e=>{if(e.target.
 if(garageUnlocked){const chosen=garageCatalog.find(v=>v.id===selectedCarId&&garageOwned.has(v.id))||garageCatalog[0];selectedCarId=chosen.id;paint.color.setHex(chosen.color);vehicleSpeedMultiplier=chosen.top}
 refreshGarage();
 
-// Parked target vehicles and four removable wheel meshes per vehicle.
+/* Local meet scoring and the reputation-driven hype crew. */
+const meetModal=document.querySelector('#meetModal');
+function openMeets(){meetModal.style.display='grid'}
+function closeMeets(){meetModal.style.display='none'}
+document.querySelector('#meetBtn').addEventListener('click',openMeets);
+document.querySelector('#meetClose').addEventListener('click',closeMeets);
+meetModal.addEventListener('click',e=>{if(e.target===meetModal)closeMeets()});
+document.querySelectorAll('[data-meet]').forEach(btn=>btn.addEventListener('click',()=>{
+ if(meetMode){document.querySelector('#meetStatus').textContent='Finish your current meet before entering another.';return}
+ if(taxiTrip>0||raceRun>0||policeState==='pursuit'){document.querySelector('#meetStatus').textContent='Finish your current activity and clear the police first.';return}
+ meetMode=btn.dataset.meet;meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;
+ document.querySelector('#meetStatus').textContent='MEET LIVE · 45 seconds · Start linking drifts and donuts!';
+ setActivity('Local car meet · '+meetMode.toUpperCase());closeMeets();toast('LOCAL CAR MEET STARTED · SHOW THEM YOUR STYLE');
+});
+function updateMeet(dt){
+ if(!meetMode)return;
+ meetTimer=Math.max(0,meetTimer-dt);
+ const valid=speed>7&&driftAngle>10&&(Math.abs(steer)>.18||Math.abs(yawRate)>.35);
+ if(valid){
+  meetCombo=Math.min(12,meetCombo+dt*.8);meetBestCombo=Math.max(meetBestCombo,meetCombo);
+  const angleFactor=THREE.MathUtils.clamp((driftAngle-8)/42,.15,1.6);
+  const speedFactor=THREE.MathUtils.clamp(speed/24,.35,1.5);
+  const donutFactor=meetMode==='donut'&&Math.abs(yawRate)>.75?1.8:1;
+  const modeFactor=meetMode==='drift'?1.25:meetMode==='donut'?1.15:1;
+  meetScore+=dt*24*angleFactor*speedFactor*donutFactor*modeFactor*(1+Math.min(1.2,meetCombo*.12));
+  hype=THREE.MathUtils.clamp(hype+dt*(meetMode==='donut'?3.2:2.25)*angleFactor,0,100);
+ }else{meetCombo=Math.max(0,meetCombo-dt*1.5);hype=Math.max(0,hype-dt*.32)}
+ document.querySelector('#hypeValue').textContent=Math.round(hype);
+ document.querySelector('#hypeFill').style.width=hype+'%';
+ document.querySelector('#status').textContent='LOCAL MEET · '+meetTimer.toFixed(0)+'s · STYLE '+Math.floor(meetScore);
+ if(meetTimer<=0){
+  const ranges={street:[50,350,260],drift:[350,950,620],donut:[700,1500,850]};
+  const [min,max,target]=ranges[meetMode];const ratio=THREE.MathUtils.clamp(meetScore/target,0,1);
+  const payout=Math.round(min+(max-min)*ratio);
+  addPoints(payout,meetMode.toUpperCase()+' MEET');
+  setActivity('Meet complete · '+payout+' coins earned');
+  toast('MEET COMPLETE · '+payout+' COINS');
+  meetMode='';meetTimer=0;meetCombo=0;
+  document.querySelector('#status').textContent='NIGHT DRIVE · FREE RUN';
+ }
+}
+function hypeRetaliation(hitCar){
+ if(hype<25)return;
+ const crew=traffic.filter(t=>t!==hitCar&&Math.abs(t.group.position.z-hitCar.group.position.z)<48).slice(0,2);
+ crew.forEach((ally,index)=>{ally.group.userData.hypeTarget=hitCar;ally.group.userData.hypeTimer=3.8;ally.group.userData.hypeSide=index===0?-1:1});
+ hype=Math.max(0,hype-8);
+ toast('HYPE CREW ACTIVATED · THEY’RE BACKING YOU UP');
+}
+
+/* Parked target vehicles and four removable wheel meshes per vehicle.
 const parkedCars=[];
 const parkedPaint=[0x286c9a,0x8e304c,0x8d8b80,0x286b55].map(c=>new THREE.MeshStandardMaterial({color:c,metalness:.55,roughness:.3}));
 function makeParkedCar(x,z,index){
@@ -483,10 +563,10 @@ function addSkidMark(x,z,intensity=1){
 function updateSkids(dt,hand,slip,travel){
  const intensity=(hand?1:0)+Math.max(0,slip-.12)*3;
  skidClock-=dt;
- if(intensity>.25&&speed>9&&skidClock<=0){
+ if(intensity>.25&&speed>7&&skidClock<=0){
   for(const side of [-1,1])addSkidMark(car.position.x+side*.78,car.position.z+1.35,intensity*speed);
   skidClock=.075;
-  const abrasion=(hand?1.7:.65)+Math.max(0,slip)*1.4;tireWear=Math.min(100,tireWear+abrasion*dt*2.8);tireHeat=Math.min(145,tireHeat+abrasion*dt*13);
+  const abrasion=(hand?2.3:.65)+Math.max(0,slip)*1.4;tireWear=Math.min(100,tireWear+abrasion*dt*2.8);tireHeat=Math.min(145,tireHeat+abrasion*dt*13);
  }else{tireHeat=Math.max(24,tireHeat-dt*2.4);tireWear=Math.max(0,tireWear-dt*.002)}
  for(let i=skidMarks.length-1;i>=0;i--){const mark=skidMarks[i];mark.life+=dt;mark.mesh.position.z+=travel;if(mark.life>mark.maxLife){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();skidMarks.splice(i,1)}else mark.mesh.material.opacity*=Math.pow(.999,dt*60)}
 }
@@ -677,24 +757,48 @@ function animate(){
  speed=THREE.MathUtils.clamp(speed,0,max);
  const steerInput=(right?1:0)-(left?1:0);
  steer=THREE.MathUtils.damp(steer,steerInput,5.8,dt);
+
+ const baseGrip=(rainOn?.73:1)*(1-tireWear*.0025)*(1-Math.min(.12,Math.max(0,tireHeat-95)*.001));
+ const rearGrip=baseGrip*(hand?.24:1);
  const slip=Math.abs(steer)*speed/Math.max(1,(rainOn?58:66));
- const grip=(rainOn?.73:1)*(1-tireWear*.0025)*(1-Math.min(.12,Math.max(0,tireHeat-95)*.001));
- lateral+=steer*speed*.105*grip*dt;
- lateral*=Math.pow(hand?.982:.994,dt*60);
+ // Simplified rear-axle breakaway: handbrake sharply lowers rear grip, while throttle and steering build lateral velocity.
+ const lateralAcceleration=steer*speed*(hand?.72:.2)*rearGrip;
+ driftVelocity+=lateralAcceleration*dt;
+ driftVelocity*=Math.pow(hand?.994:.965,dt*60);
+ driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.78,speed*.78);
+ lateral+=driftVelocity*dt;
  lateral=THREE.MathUtils.clamp(lateral,-7.2,7.2);
- car.position.x=THREE.MathUtils.damp(car.position.x,lateral,8,dt);
- car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steer*.16-(lateral-car.position.x)*.025,6,dt);
- car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.09,5,dt);
- const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);for(const w of carWheels)w.rotation.x-=travel*1.8;
+ const yawTarget=steer*(.24+speed*.028)*(hand?2.15:1)*baseGrip;
+ yawRate=THREE.MathUtils.damp(yawRate,yawTarget,hand?2.2:4.8,dt);
+ car.position.x=THREE.MathUtils.damp(car.position.x,lateral,hand?3.8:6.5,dt);
+ car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steer*.11+driftVelocity*.018,hand?2.6:5.5,dt);
+ car.rotation.y+=yawRate*dt;
+ car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.075-driftVelocity*.012,4.5,dt);
+ driftAngle=Math.abs(Math.atan2(driftVelocity,Math.max(1,speed))*180/Math.PI);
+ const grip=baseGrip*(1-Math.min(.45,driftAngle/95));
+ const travel=speed*dt*.72;score+=travel;tickStreetHustle(dt,travel);updateWorldPhysics(dt,travel);updateSkids(dt,hand,slip,travel);updateMeet(dt);for(const w of carWheels)w.rotation.x-=travel*1.8;
  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=646}
  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=620}
  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=620}
- for(const t of traffic){t.group.position.z+=travel*.88;if(t.group.position.z>12){t.group.position.z=-480-Math.random()*100;t.group.position.x=[-5.3,-1.8,1.8,5.3][Math.floor(Math.random()*4)]}
+ 
+ for(const t of traffic){
+  t.group.position.z+=travel*.88;
+  if(t.group.userData.hypeTimer>0){
+   t.group.userData.hypeTimer-=dt;
+   const target=t.group.userData.hypeTarget;
+   if(target&&target.group.parent){
+    const side=t.group.userData.hypeSide||1;
+    t.group.position.x=THREE.MathUtils.damp(t.group.position.x,target.group.position.x+side*2.35,2.2,dt);
+    target.group.position.x=THREE.MathUtils.damp(target.group.position.x,side>0?7.4:-7.4,1.25,dt);
+    if(Math.abs(t.group.position.z-target.group.position.z)<3){target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+side*1.3,-8,8);target.group.position.z-=1.8;t.group.userData.hypeTimer=0}
+   }
+  }
+  if(t.group.position.z>12){t.group.position.z=-480-Math.random()*100;t.group.position.x=[-5.3,-1.8,1.8,5.3][Math.floor(Math.random()*4)]}
   if(Math.abs(t.group.position.z-car.position.z)<2.5&&Math.abs(t.group.position.x-car.position.x)<1.7&&t.hitCooldown<=0){
   const impact=new THREE.Vector3((car.position.x+t.group.position.x)*.5,.72,(car.position.z+t.group.position.z)*.5);
   const force=Math.max(.6,Math.abs(speed)*.085+Math.abs(t.group.position.z-car.position.z)*.12);
   applyDent(body,body.worldToLocal(impact.clone()),force);applyDent(t.body,t.body.worldToLocal(impact.clone()),force);
-  damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);
+  damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);hypeRetaliation(t);
   speed*=.58;t.group.position.z-=5;t.hitCooldown=1.2;toast('IMPACT DAMAGE · PARTS DETACHED · BODYWORK ABRADED')
  }
   t.hitCooldown=Math.max(0,t.hitCooldown-dt);
@@ -711,6 +815,7 @@ function animate(){
  const speedColor='rgb('+Math.round(255*red+white*(1-red))+','+Math.round(green)+','+Math.round(blue)+')';
  const speedEl=document.querySelector('#speed');speedEl.style.color=speedColor;speedEl.style.textShadow='0 0 '+(8+red*18)+'px '+speedColor+',0 0 '+(22+red*32)+'px rgba(255,20,45,'+(red*.8)+')';
  document.querySelector('#nitroFill').style.width=nitro+'%';document.querySelector('#nitroLabel').textContent=(nitroActive?'BOOST ACTIVE · ':'NITRO ')+Math.round(nitro)+'% · HOLD SHIFT';
+ document.querySelector('#hypeValue').textContent=Math.round(hype);document.querySelector('#hypeFill').style.width=hype+'%';
 
  document.querySelector('#gear').textContent='GEAR '+(speed<1? 'N':Math.min(6,Math.floor(speed/9)+1));
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
