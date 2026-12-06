@@ -221,7 +221,7 @@ function setFreeRoamMode(enabled,notify=true){
  roadShoulders.forEach(o=>o.visible=showExpressway);dashes.forEach(o=>o.visible=showExpressway);centerStripe.visible=showExpressway;expresswayEdges.forEach(o=>o.visible=showExpressway);
  buildings.forEach(o=>o.group.visible=showExpressway);lamps.forEach(o=>o.visible=showExpressway);openWorld.chunks.forEach(o=>o.root.visible=showExpressway);
  traffic.forEach(o=>o.group.visible=showExpressway&&(o.group.userData.adaptiveActive!==false));sakuraPetals.forEach(o=>o.mesh.visible=showExpressway);
- pedestrians.forEach(o=>o.group.visible=showExpressway);streetProps.forEach(o=>o.group.visible=showExpressway);
+ pedestrians.forEach((o,i)=>o.group.visible=showExpressway&&i<activePedestrianCount);streetProps.forEach(o=>o.group.visible=showExpressway);
  if(freeRoam)parkedCars.forEach((p,i)=>p.group.position.set(i%2===0?-15:15,0,-50-Math.floor(i/2)*100));
  else parkedCars.forEach((p,i)=>p.group.position.set(i%2===0?-6.1:6.1,0,-100-i*88));
  document.querySelector('#driveMode').textContent=freeRoam?'EXPRESSWAY MODE [M]':'FREE ROAM MODE [M]';
@@ -822,7 +822,7 @@ function applyHardwareBudget(){
  const pressure=adaptiveQualityStep<0?.72:adaptiveQualityStep>0?1.08:1;
  const scale=Math.max(.25,Math.min(1,tierScale*pressure));
  activeRainCount=Math.max(0,Math.floor(rainCount*scale));rainGeo.setDrawRange(0,activeRainCount);rain.visible=rainOn&&qualityPresets[qualityLevel].rain&&activeRainCount>0;
- activePedestrianCount=Math.max(4,Math.floor(pedestrians.length*scale));activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*scale));
+ activePedestrianCount=Math.max(4,Math.floor(pedestrians.length*scale));activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*scale));pedestrians.forEach((p,i)=>{p.group.visible=!freeRoam&&i<activePedestrianCount});
  adaptiveSimulationHz=scale<.45?20:scale<.7?30:60;
  const trafficLimit=Math.max(4,Math.min(traffic.length,Number(profile.maxTraffic)||10,Math.round(traffic.length*scale)));
  traffic.forEach((t,i)=>{t.group.visible=!freeRoam&&i<trafficLimit;t.group.userData.adaptiveActive=i<trafficLimit});
