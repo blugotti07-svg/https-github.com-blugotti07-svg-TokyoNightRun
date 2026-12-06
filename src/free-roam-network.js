@@ -167,6 +167,8 @@ export function createFreeRoamNetwork(T, scene) {
     lampHead.setMatrixAt(lampIndex, dummy.matrix);
     lampIndex++;
   }
+  lampPole.count = lampIndex;
+  lampHead.count = lampIndex;
   lampPole.instanceMatrix.needsUpdate = true;
   lampHead.instanceMatrix.needsUpdate = true;
   root.add(lampPole, lampHead);
