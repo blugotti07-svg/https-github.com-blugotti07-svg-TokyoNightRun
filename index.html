@@ -162,7 +162,7 @@ function applyQuality(level){
  scene.fog.density=q.fog;
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
- scene.traverse(o=>{if(o.isPointLight&&o.userData.baseIntensity!==undefined)o.intensity=o.userData.baseIntensity});
+ scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});moon.intensity=1.3*q.lights;renderer.toneMappingExposure=1.18*q.lights;
  document.querySelector('#qualitySelect').value=qualityLevel;
 }
 
@@ -263,7 +263,7 @@ const policeLamp=new THREE.PointLight(0x367dff,18,24);policeLamp.position.set(0,
 function triggerPolice(){if(policeState!=='idle')return;policeState='pursuit';policeTimer=0;stoppedTimer=0;policeCar.visible=true;policeCar.position.set(car.position.x,0,car.position.z+24);setActivity('Police alert · evade or pull over');toast('POLICE ALERT · PURSUIT STARTED')}
 function pullOver(){if(arrested)return;arrested=true;policeState='idle';policeCar.visible=false;speed=0;wallet=Math.max(0,wallet-1000);document.querySelector('#bank').textContent=wallet.toLocaleString();document.querySelector('#arrest').style.display='grid';document.querySelector('#status').textContent='TRAFFIC STOP · CITATION';setActivity('Stopped · fine paid');arrestTimer=2.8}
 function nearestParked(){let best=null,dist=1e9;for(const p of parkedCars){const d=p.group.position.distanceTo(car.position);if(d<dist){dist=d;best=p}}return dist<12?{car:best,dist}:null}
-function doWheelTheft(){const near=nearestParked();if(!near){toast('NO PARKED CAR IN REACH');return}if(speed>2){toast('STOP THE CAR FIRST');return}const p=near.car;showDriverBesideCar(p);const idx=p.stolen.findIndex(v=>!v);if(idx<0){toast('ALL FOUR WHEELS REMOVED');return}p.stolen[idx]=true;p.wheels[idx].visible=false;p.supports[idx].visible=true;addPoints(100,'WHEEL SECURED');setActivity('Wheel lifted · '+p.stolen.filter(Boolean).length+'/4 removed');if(Math.random()<.38)triggerPolice()}
+function doWheelTheft(){const near=nearestParked();if(!near){toast('NO PARKED CAR IN REACH');return}if(speed>2){toast('STOP THE CAR FIRST');return}const p=near.car;const idx=p.stolen.findIndex(v=>!v);if(idx<0){toast('ALL FOUR WHEELS REMOVED');return}showDriverBesideCar(p);p.stolen[idx]=true;p.wheels[idx].visible=false;p.supports[idx].visible=true;addPoints(100,'WHEEL SECURED');setActivity('Wheel lifted · '+p.stolen.filter(Boolean).length+'/4 removed');if(Math.random()<.38)triggerPolice()}
 function startTaxi(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FIRST');return}taxiTrip=900;setActivity('Taxi fare · drive the route');toast('PASSENGER ON BOARD · REACH THE DESTINATION')}
 function startRace(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FIRST');return}raceRun=0.01;setActivity('Street race · reach the finish');toast('RACE STARTED · KEEP IT CLEAN')}
 function tickStreetHustle(dt,travel){
