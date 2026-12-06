@@ -109,6 +109,7 @@ try {
   await page.keyboard.press('m');
   const expresswayMode = await page.evaluate(() => !window.__tnrDiagnostics().freeRoam);
   if (!expresswayMode) throw new Error('M-key did not switch to expressway mode.');
+  await page.waitForFunction(() => window.__tnrDiagnostics().streetEffects.truckVisible);
   const expresswayEffects = await page.evaluate(() => window.__tnrDiagnostics().streetEffects);
   if (!expresswayEffects.truckVisible) throw new Error('Gravel truck did not enter expressway mode.');
   await page.keyboard.press('m');
