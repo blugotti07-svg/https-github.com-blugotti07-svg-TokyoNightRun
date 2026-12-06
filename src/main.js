@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createOpenWorld } from './open-world.js';
 import { createFreeRoamNetwork } from './free-roam-network.js';
 import { createDevicePerformanceManager } from './device-performance.js';
+import { createDirtbike } from './dirtbike.js';
 // Keep the taxi side-job control available to both module and legacy UI code.
 const taxi = document.getElementById('taxi');
 if (taxi) window.taxi = taxi;
@@ -284,6 +285,20 @@ for(const x of [-.72,.72]){
 const wiperMetal=new THREE.MeshStandardMaterial({color:0x111923,metalness:.82,roughness:.28});
 for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.22,1.12,-.705);car.add(pivot);const arm=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.025),wiperMetal);arm.position.x=side*.36;pivot.add(arm);const blade=new THREE.Mesh(new THREE.BoxGeometry(.78,.055,.04),new THREE.MeshStandardMaterial({color:0x080b10,roughness:.88}));blade.position.set(side*.68,-.015,.012);pivot.add(blade);wiperArms.push({pivot,side})}
 car.position.set(0,0,4);
+
+// Separate original dirtbike and motocross rider, with its own wheelie and cockpit systems.
+const dirtbike=createDirtbike(scene,skyEnvironment);
+let dirtbikeMode=false,bikeFirstPerson=false,dirtbikeRaceActive=false,dirtbikeRaceDistance=0,dirtbikeRaceTimer=0,bikeDashTimer=0;
+function setDirtbikeMode(enabled,notify=true){
+ if(dirtbikeRaceActive&&!enabled){toast('FINISH THE DIRTBIKE RACE FIRST');return}
+ dirtbikeMode=!!enabled;car.visible=!dirtbikeMode;dirtbike.root.visible=dirtbikeMode;
+ speed=0;steer=0;driftVelocity=0;yawRate=0;car.rotation.set(0,0,0);dirtbike.root.rotation.set(0,0,0);
+ document.querySelector('#bikeControls').style.display=dirtbikeMode?'flex':'none';
+ document.querySelector('#bikeMode').textContent=dirtbikeMode?'STREET CAR':'DIRTBIKE';
+ if(!dirtbikeMode&&bikeFirstPerson){bikeFirstPerson=false;dirtbike.setFirstPerson(false);camera.fov=66;camera.updateProjectionMatrix()}
+ if(notify){setActivity(dirtbikeMode?'Dirtbike · free ride':'Street car · free roam');toast(dirtbikeMode?'ORIGINAL TNR DIRTBIKE READY':'STREET CAR SELECTED')}
+}
+function toggleBikeView(){if(!dirtbikeMode)return;bikeFirstPerson=!bikeFirstPerson;dirtbike.setFirstPerson(bikeFirstPerson);camera.fov=bikeFirstPerson?78:66;camera.updateProjectionMatrix();toast(bikeFirstPerson?'FIRST-PERSON COCKPIT':'THIRD-PERSON CAMERA')}
 // Traffic cars as moving obstacles.
 const traffic=[];
 function spawnTraffic(z,lane){
@@ -482,11 +497,13 @@ function finishWheelTheft(){
 }
 function startTaxi(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT EVENT FIRST');return}taxiTrip=900;setActivity('Taxi side job · your street car · drive the route');toast('OPTIONAL TAXI SIDE JOB · YOUR OWN CAR · COMPLETE THE FARE FOR 400 COINS')}
 window.startTaxi = startTaxi;
-function startRace(){if(taxiTrip>0||raceRun>0){toast('FINISH YOUR CURRENT JOB FIRST');return}raceRun=0.01;setActivity('Street race · reach the finish');toast('RACE STARTED · KEEP IT CLEAN')}
+function startRace(){if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast('FINISH YOUR CURRENT JOB FIRST');return}raceRun=0.01;setActivity(dirtbikeMode?'Dirtbike street race · reach the finish':'Street race · reach the finish');toast(dirtbikeMode?'DIRTBIKE STREET RACE STARTED':'RACE STARTED · KEEP IT CLEAN')}
+function startDirtbikeRace(){if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast('FINISH YOUR CURRENT EVENT FIRST');return}setDirtbikeMode(true,false);setFreeRoamMode(false,false);dirtbikeRaceActive=true;dirtbikeRaceDistance=0;dirtbikeRaceTimer=100;setActivity('Dirtbike championship · 1,100 m sprint');toast('DIRTBIKE RACE · FINISH THE 1,100 M SPRINT')}
+window.startDirtbikeRace=startDirtbikeRace;
 function tickStreetHustle(dt,travel){
  if(arrested){arrestTimer-=dt;if(arrestTimer<=0){arrested=false;document.querySelector('#arrest').style.display='none';document.querySelector('#status').textContent='NIGHT DRIVE · WET ASPHALT · FREE RUN'}return}
  for(const p of parkedCars){p.group.position.z+=travel;if(p.group.position.z>24){p.group.position.z-=620;p.stolen=[false,false,false,false];p.wheels.forEach(w=>w.visible=true);p.supports.forEach(b=>b.visible=false)}if(p.hitCooldown>0)p.hitCooldown-=dt;if(p.hitCooldown<=0&&Math.abs(p.group.position.z-car.position.z)<2.4&&Math.abs(p.group.position.x-car.position.x)<1.7&&speed>5){const impact=new THREE.Vector3(car.position.x,.72,car.position.z);applyDent(p.shell,p.shell.worldToLocal(impact.clone()),speed/55);applyDent(body,body.worldToLocal(impact.clone()),speed/55);damagePlayerCar(impact,Math.max(.8,speed*.075));speed*=.58;p.hitCooldown=1.5;toast('PARKED CAR IMPACT · BODYWORK ABRADED')}}
- if(keys.KeyE&&!pendingTheft){theftHold+=dt;if(theftHold>1.15){theftHold=0;doWheelTheft();keys.KeyE=false}}else if(!pendingTheft)theftHold=0;
+ if(!dirtbikeMode&&keys.KeyE&&!pendingTheft){theftHold+=dt;if(theftHold>1.15){theftHold=0;doWheelTheft();keys.KeyE=false}}else if(!pendingTheft)theftHold=0;
  const near=nearestParked();document.querySelector('#interact').textContent=near?'STEAL WHEEL [E]':'ACTION [E]';
  if(taxiTrip>0){taxiTrip-=travel;if(taxiTrip<=0){taxiTrip=0;addPoints(400,'TAXI SIDE JOB');setActivity('Taxi side job complete · back to street racing')}}
  if(raceRun>0){raceRun+=travel;if(raceRun>1150){raceRun=0;addPoints(750,'RACE VICTORY');setActivity('Race won · free roam')}}
@@ -866,7 +883,7 @@ function animate(){
  const lampPulse=(Math.sin(clock.elapsedTime*7)>0)?1:0;const signalOn=hazardLights||turnSignal!=='off';for(let si=0;si<playerIndicators.length;si++){const active=hazardLights||(turnSignal==='left'&&si%4<2)||(turnSignal==='right'&&si%4>=2);playerIndicators[si].material.emissiveIntensity=active?lampPulse*2.4:0;playerIndicators[si].material.color.set(active&&lampPulse?0xffb347:0x6b421c)}
  nitroActive=(down('ShiftLeft')||down('ShiftRight')||touch.nitro)&&nitro>0&&gas;
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
- const max=((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
+ const max=dirtbikeMode?Math.min(62,(snowOn?38:rainOn?52:60)+(nitroActive?12:0))*vehicleSpeedMultiplier:((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
  const tireCondition=THREE.MathUtils.clamp(1-tireWear*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
  const waterPenalty=snowOn ? .48 : rainOn ? wetness*.30 : wetness*.12;
@@ -876,7 +893,7 @@ function animate(){
  const rollingResistance=speed>.05?.18:0;
  // Engine force tapers near the limiter instead of accelerating at full force at every speed.
  const powerBand=THREE.MathUtils.clamp(1-Math.pow(speed/Math.max(1,max),2)*.58,.38,1);
- const engineAcceleration=(nitroActive?9.2:6.8)*powerBand;
+ const engineAcceleration=(dirtbikeMode?(nitroActive?8.4:5.8):(nitroActive?9.2:6.8))*powerBand;
  if(gas)speed+=(engineAcceleration*surfaceGrip-aeroDrag-rollingResistance)*dt;
  else speed-=Math.min(speed,(.22+aeroDrag+rollingResistance)*dt);
  // Wet roads lengthen stopping distances; braking remains strong but traction-limited.
@@ -890,7 +907,7 @@ function animate(){
  const steerInput=(right?1:0)-(left?1:0);
  steer=THREE.MathUtils.damp(steer,steerInput,4.2,dt);
  // Speed-sensitive steering and a friction circle keep cornering demand inside available tire grip.
- const wheelbase=2.65;
+ const wheelbase=dirtbikeMode?1.42:2.65;
   const steeringAngle=steer*(.43/(1+speed*.018));
   const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip);
@@ -914,8 +931,9 @@ function animate(){
    car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-yawSlip+yawRate*.12,hand?2.8:5.5,dt);car.rotation.y+=yawRate*dt;
   }
  // Subtle body pitch/roll communicates acceleration, braking and cornering load.
- car.rotation.x=THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*.0035,-.055,.075),3.8,dt);
- car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.045-driftVelocity*.009,4.2,dt);
+ car.rotation.x=THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*(dirtbikeMode?.005:.0035),-.12,.15),3.8,dt);
+ car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*(dirtbikeMode?.12:.045)-driftVelocity*.009,4.2,dt);
+ if(dirtbikeMode){dirtbike.root.position.copy(car.position);dirtbike.root.rotation.y=car.rotation.y;const bikeResult=dirtbike.update(dt,{wheelie:down('KeyQ')||touch.wheelie,emote:down('KeyE')||touch.emote,mph:Math.round(speed*2.236936),steer:steerInput});if(bikeResult.combo)addPoints(50,'WHEELIE EMOTE COMBO');if(dirtbikeRaceActive){dirtbikeRaceDistance+=speed*dt*.72;dirtbikeRaceTimer-=dt;if(dirtbikeRaceDistance>=1100){dirtbikeRaceActive=false;addPoints(1400,'DIRTBIKE RACE VICTORY');setActivity('Dirtbike race won · '+Math.round(dirtbikeRaceDistance)+' m');toast('DIRTBIKE CHAMPION · +1,400 POINTS')}else if(dirtbikeRaceTimer<=0){dirtbikeRaceActive=false;const reward=Math.floor(dirtbikeRaceDistance*.65);if(reward>0)addPoints(reward,'DIRTBIKE RACE FINISH');setActivity('Dirtbike race complete · '+Math.round(dirtbikeRaceDistance)+' m');toast('RACE FINISHED · '+reward+' POINTS')}}bikeDashTimer+=dt;if(bikeDashTimer>.12){dirtbike.drawDisplay(Math.round(speed*2.236936));bikeDashTimer=0}}
  driftAngle=Math.abs(Math.atan2(driftVelocity,Math.max(1,speed))*180/Math.PI);
  // Normalized lateral slip is consumed by the tire-mark and wear system below.
  const slip=THREE.MathUtils.clamp(Math.abs(driftVelocity)/Math.max(5,speed),0,1);
@@ -946,14 +964,11 @@ function animate(){
   t.hitCooldown=Math.max(0,t.hitCooldown-dt);
  }
  weatherClock+=dt;windStrength=THREE.MathUtils.damp(windStrength,rainOn?.62:.28,.22,dt);wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
- camera.position.x=THREE.MathUtils.damp(camera.position.x,car.position.x*.55,3,dt);
- camera.position.y=THREE.MathUtils.damp(camera.position.y,5.5+speed*.012,2.4,dt);
- camera.position.z=THREE.MathUtils.damp(camera.position.z,freeRoam?car.position.z+12:12,3.2,dt);
- camera.lookAt(car.position.x*.35,1.05,freeRoam?car.position.z-7:-7);
+ if(dirtbikeMode&&bikeFirstPerson){const eye=dirtbike.rider.localToWorld(new THREE.Vector3(0,.16,-.34));const target=dirtbike.root.localToWorld(new THREE.Vector3(0,2.25,-12));camera.position.copy(eye);camera.lookAt(target)}else{const followTarget=dirtbikeMode?dirtbike.root:car;camera.position.x=THREE.MathUtils.damp(camera.position.x,followTarget.position.x*.55,3,dt);camera.position.y=THREE.MathUtils.damp(camera.position.y,5.5+speed*.012,2.4,dt);camera.position.z=THREE.MathUtils.damp(camera.position.z,freeRoam?followTarget.position.z+12:12,3.2,dt);camera.lookAt(followTarget.position.x*.35,1.05,freeRoam?followTarget.position.z-7:-7)}
  
  const mph=Math.round(speed*2.236936);
  document.querySelector('#speed').textContent=String(mph).padStart(3,'0');
- const red=THREE.MathUtils.clamp((mph-100)/65,0,1);const white=255*(1-red),green=250*(1-red)+35*red,blue=255*(1-red)+65*red;
+ const red=dirtbikeMode?THREE.MathUtils.clamp((mph-120)/15,0,1):THREE.MathUtils.clamp((mph-100)/65,0,1);const white=255*(1-red),green=250*(1-red)+35*red,blue=255*(1-red)+65*red;
  const speedColor='rgb('+Math.round(255*red+white*(1-red))+','+Math.round(green)+','+Math.round(blue)+')';
  const speedEl=document.querySelector('#speed');speedEl.style.color=speedColor;speedEl.style.textShadow='0 0 '+(8+red*18)+'px '+speedColor+',0 0 '+(22+red*32)+'px rgba(255,20,45,'+(red*.8)+')';
  document.querySelector('#nitroFill').style.width=nitro+'%';document.querySelector('#nitroLabel').textContent=(nitroActive?'BOOST ACTIVE · ':'NITRO ')+Math.round(nitro)+'% · HOLD SHIFT';
@@ -973,6 +988,6 @@ function animate(){
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
 rain.visible=true;applyQuality(qualityLevel);setWeather('rain');
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
-window.__tnrDiagnostics=()=>({sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp}});
+window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:!!keys.KeyW,accelerate:!!keys.ArrowUp}});
 setFreeRoamMode(true,false);
 animate();
