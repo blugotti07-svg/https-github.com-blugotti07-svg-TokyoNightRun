@@ -104,7 +104,7 @@ function applyQuality(level){
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
  scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});moon.intensity=1.3*q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=1.18*q.lights;
- document.querySelector('#qualitySelect').value=qualityLevel;
+ document.querySelector('#qualitySelect').value=qualityLevel;const prioritySelect=document.querySelector('#graphicsPreferenceSelect');if(prioritySelect)prioritySelect.value=graphicsPreference;
  paint.envMapIntensity=q.reflections;glass.envMapIntensity=q.reflections*1.15;scene.environmentIntensity=q.reflections;
  applyHardwareBudget();
 }
@@ -840,6 +840,7 @@ if(taxi){taxi.addEventListener('click',startTaxi)}else{throw new Error('TOKYO NI
 document.querySelector('#race').addEventListener('click',startRace);document.querySelector('#interact').addEventListener('click',doWheelTheft);
 window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')window.startTaxi();if(e.code==='KeyG')startRace()});
 document.querySelector('#qualitySelect').addEventListener('change',e=>{applyQuality(e.target.value);savedGraphicsSettings={quality:qualityLevel,preference:graphicsPreference};try{localStorage.setItem('tnr-graphics-settings-v1',JSON.stringify(savedGraphicsSettings))}catch{}});
+document.querySelector('#graphicsPreferenceSelect').addEventListener('change',e=>{graphicsPreference=e.target.value;applyQuality(qualityLevel);savedGraphicsSettings={quality:qualityLevel,preference:graphicsPreference};try{localStorage.setItem('tnr-graphics-settings-v1',JSON.stringify(savedGraphicsSettings))}catch{}window.__tnrGraphicsPreference=graphicsPreference});
 document.querySelector('#bank').textContent=wallet.toLocaleString();
 
 /* Custom driver avatar: the player remains in the car except during a tyre theft action. */
