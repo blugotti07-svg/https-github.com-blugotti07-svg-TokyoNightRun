@@ -37,7 +37,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     }
     const texture = new T.CanvasTexture(canvas); texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;texture.anisotropy=4;texture.repeat.set(42,42);return texture;
   }
-  const roadColorMap=makeRoadTexture(4817),roadBumpMap=makeRoadTexture(9143,true);
+  // Prefer the shared PBR atlas: avoid generating duplicate 1024px asphalt color/bump
+  // canvases for the free-roam grid when the central surface library is available.
+  const roadColorMap=surfaceTextures?.asphaltColor||makeRoadTexture(4817);
+  const roadBumpMap=surfaceTextures?.asphaltNormal?null:makeRoadTexture(9143,true);
   const roadMat = new T.MeshPhysicalMaterial({ color: 0xffffff, map:roadColorMap, bumpMap:roadBumpMap, bumpScale:.12, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.42,.42), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.92, metalness:.035, clearcoat:.08, clearcoatRoughness:.42, envMapIntensity:.85 });
   const roadEdgeMat = new T.MeshBasicMaterial({color:0xb8c5d2,transparent:true,opacity:.48});
   const laneDashMat = new T.MeshBasicMaterial({color:0xe6edf4,transparent:true,opacity:.72});
@@ -50,7 +53,9 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     for(let i=0;i<60;i++){const x=rand()*1024,y=rand()*1024;ctx.strokeStyle=bump?'rgba(35,35,35,.55)':'rgba(24,31,38,.3)';ctx.lineWidth=bump?2:1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*36,y+12+rand()*70);ctx.stroke()}
     const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;t.repeat.set(6,6);t.anisotropy=8;return t;
   }
-  const sidewalkColorMap=makeSidewalkAtlas(8141),sidewalkBumpMap=makeSidewalkAtlas(8142,true);
+  // Reuse shared concrete atlases instead of allocating another pair of 1024px canvases.
+  const sidewalkColorMap=surfaceTextures?.concreteColor||makeSidewalkAtlas(8141);
+  const sidewalkBumpMap=surfaceTextures?.concreteNormal?null:makeSidewalkAtlas(8142,true);
   const sidewalkMat = new T.MeshStandardMaterial({color:0xffffff,map:sidewalkColorMap,bumpMap:sidewalkBumpMap,bumpScale:.055,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.2,.2),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.92});
   const curbMat = new T.MeshStandardMaterial({ color: 0xa1a8b2, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.18,.18), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.82 });
   const lineMat = new T.MeshBasicMaterial({ color: 0xe7e8e8 });
@@ -388,6 +393,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       const sway=Math.sin(p.phase+now*.002)*.035,step=Math.sin(p.phase+now*.006)*.22;
       const x=p.vertical?p.fixed:p.along,z=p.vertical?p.along:p.fixed;
       const dx=x-playerX,dz=z-playerZ,active=dx*dx+dz*dz<activationRadiusSq;
+      // Distant pedestrians keep their route position but do not rewrite four GPU
+      // instance matrices every update. Write a zero-scale transform only on cull edges.
+      if(!active&&!p.renderedActive)continue;
+      p.renderedActive=active;
       const yaw=p.vertical?(p.direction>0?Math.PI:0):(p.direction>0?-Math.PI/2:Math.PI/2),scale=active?1:0;
       dummy.position.set(x,active?.88:0,z);dummy.rotation.set(0,yaw,sway);dummy.scale.setScalar(scale);dummy.updateMatrix();npcBodyMesh.setMatrixAt(i,dummy.matrix);
       dummy.position.set(x,active?1.53:0,z);dummy.rotation.set(0,yaw,0);dummy.scale.setScalar(scale);dummy.updateMatrix();npcHeadMesh.setMatrixAt(i,dummy.matrix);
