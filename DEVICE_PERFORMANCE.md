@@ -35,3 +35,5 @@ A 60 FPS frame cadence is 16.67 ms. Reserve approximately 15% of measured CPU/GP
 - Off-road building collision checks use a 20×20 spatial broadphase instead of scanning every building bound each frame.
 - The player and traffic body shells use denser lofted cross-sections for smoother aerodynamic silhouettes. These are procedural geometry, not authored production-car meshes.
 - Mobile performance remains a target until physical iPhone/Android profiling is complete. Native iOS Metal-family/thermal reporting only becomes active after the Swift plugin is added to and registered in the generated Capacitor iOS project.
+
+- Repeated ornamental geometry is batched: all koi ponds/fish use nine instanced draws (formerly up to 104), neon bar frontage uses six instanced draws, expressway puddles use one, and all 18 gravel-truck wheels use two. Animated instance buffers use dynamic GPU usage hints.
