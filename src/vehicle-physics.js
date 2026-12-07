@@ -58,7 +58,10 @@ export function createVehiclePhysics(T, {
       const sideTransfer = (state.side || 0) * lateralAcceleration;
       const terrainOffset = (Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight) - nominalSurfaceHeight;
       const loadTransfer = -frontTransfer * .0024 - sideTransfer * .0016;
-      const targetOffset = clamp(terrainOffset + loadTransfer, -travel * .86, travel * .54);
+      const hasContact = sample.contact !== false;
+      const targetOffset = hasContact
+        ? clamp(terrainOffset + loadTransfer, -travel * .86, travel * .54)
+        : travel * .54;
 
       // Semi-implicit spring integration remains stable with the frame delta cap.
       const acceleration = (targetOffset - (state.offset || 0)) * springRate - (state.velocity || 0) * damperRate;
@@ -66,15 +69,15 @@ export function createVehiclePhysics(T, {
       state.offset = clamp((state.offset || 0) + state.velocity * safeDt, -travel * .86, travel * .54);
       state.compression = clamp(-state.offset, 0, travel * .86);
       state.extension = Math.max(0, state.offset);
-      state.normalLoad = clamp(
+      state.normalLoad = hasContact ? clamp(
         1 + frontTransfer * .035 - sideTransfer * .012,
         .2,
         2
-      );
+      ) : 0;
       state.surface = sample.surface || 'unknown';
       state.surfaceGrip = clamp(Number.isFinite(sample.grip) ? sample.grip : 1, .1, 1.25);
       state.surfaceNormal = { x: normal.x, y: normal.y, z: normal.z };
-      state.contact = sample.contact !== false;
+      state.contact = hasContact;
       state.contactHeight = Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight;
       state.steerAngle = state.front ? steer * .34 : 0;
       wheel.rotation.y = state.steerAngle;
