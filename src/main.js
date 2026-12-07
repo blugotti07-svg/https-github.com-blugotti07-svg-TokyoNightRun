@@ -709,6 +709,8 @@ const wiperMetal=new THREE.MeshStandardMaterial({color:0x111923,metalness:.82,ro
 for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.22,1.12,-.705);car.add(pivot);const arm=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.025),wiperMetal);arm.position.x=side*.36;pivot.add(arm);const blade=new THREE.Mesh(new THREE.BoxGeometry(.78,.055,.04),new THREE.MeshStandardMaterial({color:0x080b10,roughness:.88}));blade.position.set(side*.68,-.015,.012);pivot.add(blade);wiperArms.push({pivot,side})}
 car.position.set(0,0,4);
 car.scale.set(1.08,1,1.12); // Larger, wider stance and longer GT proportions.
+// Initialize four-wheel contact before the first rendered frame (whose delta may be zero).
+vehiclePhysics.step(1/60);
 // Dual exhaust outlets with short, speed-reactive combustion flames during nitro.
 const exhaustFlames=[];
 for(const side of [-1,1]){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.28,16),new THREE.MeshStandardMaterial({color:0x8995a3,metalness:1,roughness:.2}));pipe.rotation.x=Math.PI/2;pipe.position.set(side*.52,.34,2.2);car.add(pipe);const flame=new THREE.Mesh(new THREE.ConeGeometry(.105,.78,12),new THREE.MeshBasicMaterial({color:0x55dfff,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}));flame.rotation.x=Math.PI/2;flame.position.set(side*.52,.34,2.67);flame.visible=false;car.add(flame);exhaustFlames.push({mesh:flame,side})}
