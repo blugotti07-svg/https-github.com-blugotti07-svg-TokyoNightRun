@@ -456,6 +456,20 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     }
     const streetDetail = addCityStreetDetail(root, district, random, index);
     root.userData.streetDetail = streetDetail;
+    // Software/headless GPUs keep the regional landmark silhouette and road network,
+    // while thinning nonessential meshes. Full-detail chunks remain unchanged on real GPUs.
+    if (options.softwareRenderer) {
+      let detailIndex = 0;
+      root.traverse(object => {
+        if (!object.isMesh) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        const emissive = materials.some(material => material?.emissive && material.emissiveIntensity > .2);
+        const structural = materials.some(material => material === asphalt || material === sidewalk || material === curb);
+        const landmark = !!object.userData.worldAsset;
+        if (!structural && !emissive && !landmark && (detailIndex++ % 4) !== 0) object.visible = false;
+      });
+      root.userData.softwareLod = true;
+    }
     scene.add(root);
     chunks.push({ root, district });
   });
@@ -504,6 +518,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     update,
     setActive,
     getDistrictName,
-    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures })
+    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, softwareLod:!!options.softwareRenderer })
   };
 }
