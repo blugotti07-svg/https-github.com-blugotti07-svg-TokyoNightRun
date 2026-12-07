@@ -53,6 +53,7 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
  const concreteRoughness=texture(heightAtlas(905,'concrete'),false,4);
  const rubberRoughness=texture(heightAtlas(906,'rubber'),false,3);
  return {
+  asphaltColor:texture(colorAtlas('asphalt',909),true,5),
   asphaltNormal:texture(normalFromHeight(asphaltHeight,.85),false,5),
   concreteNormal:texture(normalFromHeight(concreteHeight,.62),false,4),
   rubberNormal:texture(normalFromHeight(rubberHeight,.42),false,3),
