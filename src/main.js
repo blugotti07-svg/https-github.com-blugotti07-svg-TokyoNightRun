@@ -521,15 +521,13 @@ function renderReflectionFace(cubeCamera,target,face){
  try{renderer.xr.enabled=false;renderer.setRenderTarget(target,face,0);renderer.render(scene,cubeCamera.children[face]);}
  finally{renderer.setRenderTarget(previousTarget);renderer.xr.enabled=xrEnabled;}
 }
-// Japanese performance-car design study: the long-hood / short-deck balance and
-// tapered nose take cues from the Nissan Skyline GT-R (R34) and Toyota Supra (A80);
-// the compact cabin and rising rear haunches reference the Mazda RX-7 (FD) and
-// Nissan Silvia (S15). This is an original blended silhouette, not a 1:1 replica.
-// More longitudinal stations and radial sections keep the shoulders smooth at speed.
+// Original TNR fastback coupe design specification.
+// The body is developed from independent proportion studies and custom station data.
+// Do not use third-party production-car meshes, badges, signature lighting or copied bodywork.
 const bodyDesignReference=Object.freeze({
- style:'1990s-2000s Japanese GT / drift coupe',
- references:['Nissan Skyline GT-R R34','Toyota Supra A80','Mazda RX-7 FD','Nissan Silvia S15'],
- proportions:'long tapered hood, rear-set low cabin, broad rear haunches, short raised deck'
+ style:'TNR original wide-track fastback coupe',
+ references:[],
+ proportions:'low wedge nose, swept canopy, broad rear shoulders, compact tail and integrated aero'
 });
 const bodyStations=[
  [-2.30,.36,.105,.18],[-2.20,.52,.17,.205],[-2.02,.70,.235,.245],
@@ -539,17 +537,17 @@ const bodyStations=[
  [2.30,.40,.11,.18]
 ];
 function makeAeroBodyGeometry(){
- const radial=24,vertices=[],uvs=[],indices=[];
+ const radial=40,vertices=[],uvs=[],indices=[];
  for(let station=0;station<bodyStations.length;station++){
   const [z,width,height,centerY]=bodyStations[station];
   for(let j=0;j<radial;j++){const angle=j/radial*Math.PI*2;vertices.push(Math.cos(angle)*width,centerY+Math.sin(angle)*height,z);uvs.push(j/radial,station/(bodyStations.length-1))}
  }
- for(let station=0;station<bodyStations.length-1;station++)for(let j=0;j<radial;j++){
+ for(let station=0;station<smoothStations.length-1;station++)for(let j=0;j<radial;j++){
   const a=station*radial+j,b=station*radial+(j+1)%radial,d=(station+1)*radial+j,c=(station+1)*radial+(j+1)%radial;indices.push(a,b,d,b,c,d);
  }
  const startCenter=vertices.length/3;vertices.push(0,bodyStations[0][3],bodyStations[0][0]);uvs.push(.5,0);
- const endCenter=vertices.length/3;vertices.push(0,bodyStations.at(-1)[3],bodyStations.at(-1)[0]);uvs.push(.5,1);
- for(let j=0;j<radial;j++){indices.push(startCenter,(j+1)%radial,j);const base=(bodyStations.length-1)*radial;indices.push(endCenter,base+j,base+(j+1)%radial)}
+ const endCenter=vertices.length/3;vertices.push(0,smoothStations.at(-1)[3],smoothStations.at(-1)[0]);uvs.push(.5,1);
+ for(let j=0;j<radial;j++){indices.push(startCenter,(j+1)%radial,j);const base=(smoothStations.length-1)*radial;indices.push(endCenter,base+j,base+(j+1)%radial)}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
 }
 const bodyGeometry=makeAeroBodyGeometry();
@@ -629,7 +627,7 @@ const wheelNutGeometry=new THREE.CylinderGeometry(.018,.018,.035,10);
 const wheelNutMaterial=new THREE.MeshStandardMaterial({color:0xe1e7ef,metalness:1,roughness:.18});
 const sidewallMat=new THREE.MeshStandardMaterial({color:0x171b21,map:surfaceTextures.rubberColor,bumpMap:rubberMap,bumpScale:.018,normalMap:surfaceTextures.rubberNormal,normalScale:new THREE.Vector2(.12,.12),roughnessMap:surfaceTextures.rubberRoughness,roughness:.98});
 const carTireProfile=[new THREE.Vector2(.275,-.105),new THREE.Vector2(.335,-.132),new THREE.Vector2(.405,-.128),new THREE.Vector2(.442,-.085),new THREE.Vector2(.45,-.04),new THREE.Vector2(.45,.04),new THREE.Vector2(.442,.085),new THREE.Vector2(.405,.128),new THREE.Vector2(.335,.132),new THREE.Vector2(.275,.105)];
-const carTireGeometry=new THREE.LatheGeometry(carTireProfile,128);carTireGeometry.rotateZ(Math.PI/2);carTireGeometry.computeVertexNormals();
+const carTireGeometry=new THREE.LatheGeometry(carTireProfile,160);carTireGeometry.rotateZ(Math.PI/2);carTireGeometry.computeVertexNormals();
 for(const x of [-1,1])for(const z of [-1.35,1.35]){
  const wheelGroup=new THREE.Group();wheelGroup.position.set(x*1.04,.471,z);wheelGroup.userData.suspension={restY:.457,offset:0,velocity:0,phase:Math.abs(x)*1.7+Math.abs(z)*.9,side:x,front:z<0};car.add(wheelGroup);
  // Steering/suspension stay on the knuckle; only the wheel-and-rotor assembly spins.
@@ -639,31 +637,31 @@ for(const x of [-1,1])for(const z of [-1.35,1.35]){
  // visible bulging lines. The continuous rubber profile and bump map provide
  // the sidewall shape and fine-grain rubber detail without intersecting seams.
  // Instanced directional tread blocks: 64 blocks per tire, rotated around the rolling circumference.
- const treadBlocks=new THREE.InstancedMesh(treadBlockGeometry,treadBlockMaterial,64);
+ const treadBlocks=new THREE.InstancedMesh(treadBlockGeometry,treadBlockMaterial,80);
  const treadDummy=new THREE.Object3D();
- for(let k=0;k<64;k++){
-  const a=k/64*Math.PI*2;
+ for(let k=0;k<80;k++){
+  const a=k/80*Math.PI*2;
   treadDummy.position.set(0,Math.cos(a)*.448,Math.sin(a)*.448);
   treadDummy.rotation.set(a,0,0);
   treadDummy.scale.set(1,k%4===0?1.12:1,1);
   treadDummy.updateMatrix();treadBlocks.setMatrixAt(k,treadDummy.matrix);
  }
  treadBlocks.instanceMatrix.needsUpdate=true;treadBlocks.castShadow=true;treadBlocks.userData.lodDetail=true;wheelSpinPivot.add(treadBlocks);
- const inner=new THREE.Mesh(new THREE.CylinderGeometry(.238,.238,.26,48),rimMat);inner.rotation.z=Math.PI/2;wheelSpinPivot.add(inner);
+ const inner=new THREE.Mesh(new THREE.CylinderGeometry(.238,.238,.26,64),rimMat);inner.rotation.z=Math.PI/2;wheelSpinPivot.add(inner);
  const rimLip=new THREE.Mesh(new THREE.TorusGeometry(.226,.018,12,64),new THREE.MeshStandardMaterial({color:0xd4e1ed,metalness:1,roughness:.16}));rimLip.rotation.y=Math.PI/2;rimLip.position.x=.145;wheelSpinPivot.add(rimLip);
  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.25,24),dark);hub.rotation.z=Math.PI/2;wheelSpinPivot.add(hub);
  const brakeDisc=new THREE.Mesh(new THREE.CylinderGeometry(.195,.195,.05,48),new THREE.MeshStandardMaterial({color:0x68727e,metalness:.9,roughness:.27}));brakeDisc.rotation.z=Math.PI/2;brakeDisc.position.x=.105;wheelSpinPivot.add(brakeDisc);
- const rotorHoles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.008,.008,.012,6),new THREE.MeshStandardMaterial({color:0x202832,metalness:.45,roughness:.5}),24);
- for(let h=0;h<24;h++){const a=h/24*Math.PI*2;treadDummy.position.set(.134,Math.cos(a)*.178,Math.sin(a)*.178);treadDummy.rotation.set(a,0,Math.PI/2);treadDummy.scale.set(1,1,1);treadDummy.updateMatrix();rotorHoles.setMatrixAt(h,treadDummy.matrix)}
+ const rotorHoles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.008,.008,.012,6),new THREE.MeshStandardMaterial({color:0x202832,metalness:.45,roughness:.5}),32);
+ for(let h=0;h<32;h++){const a=h/32*Math.PI*2;treadDummy.position.set(.134,Math.cos(a)*.178,Math.sin(a)*.178);treadDummy.rotation.set(a,0,Math.PI/2);treadDummy.scale.set(1,1,1);treadDummy.updateMatrix();rotorHoles.setMatrixAt(h,treadDummy.matrix)}
  rotorHoles.instanceMatrix.needsUpdate=true;wheelSpinPivot.add(rotorHoles);
  const caliper=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.075),new THREE.MeshStandardMaterial({color:0x9d263e,metalness:.45,roughness:.38}));caliper.position.set(.145,.12,.08);wheelGroup.add(caliper);
- const spokes=new THREE.InstancedMesh(wheelSpokeGeometry,rimMat,12);
- for(let spoke=0;spoke<12;spoke++){const a=spoke/12*Math.PI*2;treadDummy.position.set(.16,Math.cos(a)*.16,Math.sin(a)*.16);treadDummy.rotation.set(a,0,.16);treadDummy.scale.set(1,1,1);treadDummy.updateMatrix();spokes.setMatrixAt(spoke,treadDummy.matrix)}
+ const spokes=new THREE.InstancedMesh(wheelSpokeGeometry,rimMat,16);
+ for(let spoke=0;spoke<16;spoke++){const a=spoke/16*Math.PI*2;treadDummy.position.set(.16,Math.cos(a)*.16,Math.sin(a)*.16);treadDummy.rotation.set(a,0,.16);treadDummy.scale.set(1,1,1);treadDummy.updateMatrix();spokes.setMatrixAt(spoke,treadDummy.matrix)}
  spokes.instanceMatrix.needsUpdate=true;spokes.userData.lodDetail=true;wheelSpinPivot.add(spokes);
  const lugNuts=new THREE.InstancedMesh(wheelNutGeometry,wheelNutMaterial,5);
  for(let lug=0;lug<5;lug++){const a=lug/5*Math.PI*2;treadDummy.position.set(.17,Math.cos(a)*.092,Math.sin(a)*.092);treadDummy.rotation.set(0,0,Math.PI/2);treadDummy.scale.set(1,1,1);treadDummy.updateMatrix();lugNuts.setMatrixAt(lug,treadDummy.matrix)}
  lugNuts.instanceMatrix.needsUpdate=true;lugNuts.userData.lodDetail=true;wheelSpinPivot.add(lugNuts);
- wheelGroup.userData.spokesInstanced=true;wheelGroup.userData.lugNutsInstanced=true;wheelGroup.userData.treadBlockCount=64;
+ wheelGroup.userData.spokesInstanced=true;wheelGroup.userData.lugNutsInstanced=true;wheelGroup.userData.treadBlockCount=80;
  carWheels.push(wheelGroup);
 }
 
@@ -915,15 +913,25 @@ function makerEmblemSvg(maker){
  };
  return '<svg class="maker-emblem" viewBox="0 0 42 42" role="img" aria-label="Original '+maker.name+' emblem"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(paths[maker.emblem]||paths.orbit)+'</g></svg>';
 }
+function partPreviewSvg(part){
+ const seed=Array.from(part.id).reduce((sum,char)=>sum+char.charCodeAt(0),0),accent=['#ff8065','#67d9ef','#c39bff','#f5c36a','#8ce0b4'][seed%5];
+ let shape='';
+ if(/wheel/i.test(part.category))shape='<circle cx="60" cy="60" r="39" fill="#090e17" stroke="#718091" stroke-width="8"/><circle cx="60" cy="60" r="29" fill="#1a2531" stroke="'+accent+'" stroke-width="3"/><circle cx="60" cy="60" r="10" fill="#0b1019" stroke="#c8d4e0" stroke-width="3"/>'+Array.from({length:10},(_,i)=>'<path d="M60 51 L'+(60+Math.cos(i*Math.PI/5)*26)+' '+(60+Math.sin(i*Math.PI/5)*26)+'" stroke="#c4d0db" stroke-width="4" stroke-linecap="round"/>').join('');
+ else if(/aero|diffuser|canard|wing/i.test(part.category))shape='<path d="M13 78 Q30 47 58 48 L106 67 L99 82 L24 88Z" fill="#182331" stroke="'+accent+'" stroke-width="3"/><path d="M25 77 L95 70 M42 80 L49 90 M69 77 L76 88 M88 73 L94 84" stroke="#d3dce5" stroke-width="2"/>';
+ else if(/exhaust/i.test(part.category))shape='<path d="M24 39 L83 39 L100 52 L100 76 L83 88 L24 88Z" fill="#273542" stroke="'+accent+'" stroke-width="3"/><ellipse cx="84" cy="64" rx="13" ry="23" fill="#080e16" stroke="#b6c5d1" stroke-width="4"/><ellipse cx="84" cy="64" rx="6" ry="15" fill="#111a24"/>';
+ else if(/light/i.test(part.category))shape='<path d="M17 60 Q34 27 93 42 L105 60 Q75 88 24 76Z" fill="#172434" stroke="'+accent+'" stroke-width="3"/><path d="M28 61 Q59 43 91 56" fill="none" stroke="#e7f5ff" stroke-width="5"/><path d="M31 70 L89 64" stroke="'+accent+'" stroke-width="2"/>';
+ else if(/brake/i.test(part.category))shape='<circle cx="60" cy="60" r="38" fill="#394550" stroke="#a9bac8" stroke-width="5"/><circle cx="60" cy="60" r="12" fill="#0b111a" stroke="'+accent+'" stroke-width="4"/>'+Array.from({length:12},(_,i)=>'<circle cx="'+(60+Math.cos(i*Math.PI/6)*27)+'" cy="'+(60+Math.sin(i*Math.PI/6)*27)+'" r="2.8" fill="#111a24"/>').join('');
+ else shape='<path d="M17 77 L24 45 Q27 36 42 35 L93 42 Q102 45 104 57 L99 82 L26 86Z" fill="#202d3a" stroke="'+accent+'" stroke-width="3"/><path d="M29 50 L88 48 M27 73 L96 69" stroke="#d5e0ea" stroke-width="2"/>';
+ return '<svg class="market-part-svg" viewBox="0 0 120 120" role="img" aria-label="'+part.category+' preview"><path d="M7 96 L113 96" stroke="#ffffff24" stroke-width="1"/><g stroke-linejoin="round">'+shape+'</g><text x="60" y="111" text-anchor="middle" fill="#b7c8d8" font-size="6" letter-spacing="1.4">TNR IMPORT SPEC</text></svg>';
+}
 function renderMarket(){
  if(!marketItemsEl)return;
  if(marketWalletEl)marketWalletEl.textContent=wallet.toLocaleString();
  const reset=getWeeklyReset(),hours=Math.max(1,Math.ceil((reset-Date.now())/3600000));
- document.querySelector('#marketTimer').textContent='LIMITED IMPORTS · UTC WEEKLY PREVIEW · ROTATES IN '+hours+'H';
+ document.querySelector('#marketTimer').textContent='LIMITED IMPORTS · 6 ROTATING SHOWCASE PARTS · UTC RESET IN '+hours+'H';
  marketItemsEl.innerHTML=getWeeklyParts().map(part=>{
   const owned=ownedPartIds.has(part.id);
-  const icon=part.category.includes('wheel')?'◉':part.category.includes('hood')||part.category.includes('panel')?'⬡':part.category.includes('Lighting')?'✧':part.category.includes('aero')?'⌁':'◆';
-  return '<article class="market-item"><div class="market-part-icon" aria-hidden="true">'+icon+'</div><div><h3>'+part.name+'</h3><p>'+part.maker+' · '+part.category+'</p><p>IMPORTED FROM '+part.origin.toUpperCase()+'</p><p>'+part.description+'</p><button data-buy-part="'+part.id+'" '+(owned||wallet<part.price?'disabled':'')+'>'+(owned?'IN COLLECTION':'BUY · '+part.price.toLocaleString()+' COINS')+'</button></div></article>';
+  return '<article class="market-item"><div class="market-part-preview">'+partPreviewSvg(part)+'</div><div class="market-item-copy"><div class="market-rarity">'+part.rarity+' · '+part.country.toUpperCase()+'</div><h3>'+part.name+'</h3><p>'+part.maker+' · '+part.category+'</p><p>IMPORT ORIGIN · '+part.origin.toUpperCase()+'</p><p>'+part.description+'</p><button data-buy-part="'+part.id+'" '+(owned||wallet<part.price?'disabled':'')+'>'+(owned?'IN COLLECTION':'BUY · '+part.price.toLocaleString()+' COINS')+'</button></div></article>';
  }).join('');
 }
 function renderCrateOdds(){
