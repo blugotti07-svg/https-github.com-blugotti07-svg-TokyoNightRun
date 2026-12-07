@@ -73,7 +73,7 @@ try {
   await page.waitForTimeout(1000);
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
-  if (!diagnostics.seasonalClimate || !['spring','summer','autumn','winter'].includes(diagnostics.seasonalClimate.season) || diagnostics.seasonalClimate.timezone !== 'Asia/Tokyo' || diagnostics.seasonalClimate.particles < 100) {
+  if (!diagnostics.seasonalClimate || !['spring','summer','autumn','winter'].includes(diagnostics.seasonalClimate.season) || diagnostics.seasonalClimate.timezone !== 'Asia/Tokyo' || diagnostics.seasonalClimate.particles < 100 || diagnostics.seasonalClimate.seasonalParticlesVisible !== (diagnostics.seasonalClimate.season === 'winter' ? diagnostics.seasonalClimate.weather === 'snow' : diagnostics.seasonalClimate.weather !== 'snow')) {
     throw new Error('Japan-calendar seasonal climate system did not initialize: ' + JSON.stringify(diagnostics.seasonalClimate));
   }
   if (!String(diagnostics.performanceSystems?.reflections || '').includes('global world cube probe') || diagnostics.performanceSystems?.reflectionCapture !== 'incremental six-face cubemap updates spread across frames' || (diagnostics.streetEffects?.flags || 0) < 7) {
@@ -103,7 +103,7 @@ try {
   if (diagnostics.performanceSystems?.softwareRenderer && !diagnostics.openWorld?.softwareLod) {
     throw new Error('Software-renderer district detail fallback was not enabled: ' + JSON.stringify(diagnostics.openWorld));
   }
-  if (!diagnostics.trafficSimulation?.timeAndDistancePreserved || typeof diagnostics.trafficSimulation?.throttled !== 'boolean') {
+  if (!diagnostics.trafficSimulation?.timeAndDistancePreserved || !diagnostics.trafficSimulation?.sweptCollision || typeof diagnostics.trafficSimulation?.throttled !== 'boolean') {
     throw new Error('Adaptive traffic update is not preserving simulation time and travel: ' + JSON.stringify(diagnostics.trafficSimulation));
   }
   if (!diagnostics.snowballSystem?.sharedGeometry || !diagnostics.snowballSystem?.sharedMaterial || diagnostics.snowballSystem?.maxActive !== 24 || diagnostics.snowballSystem?.perSpawnResourceAllocation !== false) {
@@ -111,6 +111,9 @@ try {
   }
   if (!diagnostics.webgl || diagnostics.canvasWidth < 640 || diagnostics.canvasHeight < 360) {
     throw new Error('WebGL canvas is not initialized at a usable size: ' + JSON.stringify(diagnostics));
+  }
+  if (diagnostics.dayNight?.cycleMinutes !== 1440 || diagnostics.dayNight?.timezone !== 'Asia/Tokyo' || !diagnostics.dayNight?.realTimeSynced) {
+    throw new Error('Tokyo day/night lighting is not synchronized to Japan Standard Time: ' + JSON.stringify(diagnostics.dayNight));
   }
   if (!diagnostics.performanceSystems?.postProcessing || !['native MSAA plus adaptive FXAA','mobile-native-disabled'].includes(diagnostics.performanceSystems.antiAliasing) || !(diagnostics.performanceSystems.renderDistance >= 700) || !String(diagnostics.performanceSystems.dynamicLighting||'').includes('time-of-day')) {
     throw new Error('Adaptive anti-aliasing, post-processing, dynamic lighting or distance budget did not initialize: ' + JSON.stringify(diagnostics.performanceSystems));

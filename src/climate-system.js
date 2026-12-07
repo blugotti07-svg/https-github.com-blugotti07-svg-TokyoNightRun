@@ -86,7 +86,7 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
 
   const japanFormatter=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric'});
   let season='winter', seasonYear=0, seasonMonth=0, seasonDay=0, calendarClock=0;
-  let wind=.3, gust=.2, gustClock=0, humidity=.5, temperature=12, wetness=0;
+  let wind=.3, gust=.2, gustClock=0, humidity=.5, temperature=12, wetness=0, currentWeather='clear';
   let fogAmount=0, frostAmount=0, initialized=false, activeCount=0, playerRef=null;
   const colorScratch=new T.Color();
   const particleTextures={};
@@ -150,6 +150,8 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
     if(player)playerRef=player;
     calendarClock+=dt;
     const calendar=(!initialized||calendarClock>=30)?(calendarClock=0,updateCalendar()):{season,year:seasonYear,month:seasonMonth,day:seasonDay,defaultWeather:defaultWeather(season),timezone:'Asia/Tokyo',changed:false};
+    currentWeather=weather;
+    seasonParticles.visible=calendar.season==='winter'?weather==='snow':weather!=='snow';
     if(!playerRef)return calendar;
     root.position.copy(playerRef.position);
     root.quaternion.copy(playerRef.quaternion);
@@ -200,6 +202,6 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
     mist.material.opacity=T.MathUtils.damp(mist.material.opacity,isFoggy?0.2:0,.6,dt);
     return {...calendar,temperature,humidity,wind:seasonWind,windGust:gust,condensation:fogAmount,frost:frostAmount,particles:activeCount};
   }
-  function diagnostics(){return {season,seasonYear,seasonMonth,seasonDay,timezone:'Asia/Tokyo',particles:activeCount,wind,humidity,temperature,condensation:fogAmount,frost:frostAmount};}
+  function diagnostics(){return {season,seasonYear,seasonMonth,seasonDay,timezone:'Asia/Tokyo',weather:currentWeather,seasonalParticlesVisible:seasonParticles.visible,particles:activeCount,wind,humidity,temperature,condensation:fogAmount,frost:frostAmount};}
   return {update,updateCalendar,diagnostics,defaultWeather};
 }
