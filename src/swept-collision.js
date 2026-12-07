@@ -2,48 +2,59 @@
  * Continuous swept-circle collision against an axis-aligned XZ rectangle.
  * Uses the true rounded-rectangle Minkowski boundary, avoiding the overly
  * conservative square-corner expansion that made tight Tokyo turns snag.
+ * Hot-path helpers are module-scoped to avoid per-obstacle closure/array churn.
  */
+function pointRectDistanceSquared(x, z, left, top, right, bottom) {
+  const ox = Math.max(left - x, 0, x - right);
+  const oz = Math.max(top - z, 0, z - bottom);
+  return ox * ox + oz * oz;
+}
+
+function pointSegmentDistanceSquared(x, z, x0, z0, dx, dz) {
+  const lengthSq = dx * dx + dz * dz;
+  const t = lengthSq > 1e-12
+    ? Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / lengthSq))
+    : 0;
+  const ox = x - (x0 + dx * t), oz = z - (z0 + dz * t);
+  return ox * ox + oz * oz;
+}
+
 export function sweptCircleIntersectsAabb(x0, z0, x1, z1, minX, minZ, maxX, maxZ, radius = 0) {
-  const values = [x0, z0, x1, z1, minX, minZ, maxX, maxZ, radius];
-  if (!values.every(Number.isFinite)) return false;
+  if (!Number.isFinite(x0) || !Number.isFinite(z0) ||
+      !Number.isFinite(x1) || !Number.isFinite(z1) ||
+      !Number.isFinite(minX) || !Number.isFinite(minZ) ||
+      !Number.isFinite(maxX) || !Number.isFinite(maxZ) ||
+      !Number.isFinite(radius)) return false;
+
   const left = Math.min(minX, maxX), right = Math.max(minX, maxX);
   const top = Math.min(minZ, maxZ), bottom = Math.max(minZ, maxZ);
   const r = Math.max(0, radius);
   const dx = x1 - x0, dz = z1 - z0;
 
   // Liang-Barsky segment/rectangle test catches all direct crossings.
-  let enter = 0, exit = 1;
-  const clip = (p, q) => {
-    if (Math.abs(p) < 1e-12) return q >= 0;
-    const t = q / p;
-    if (p < 0) enter = Math.max(enter, t);
-    else exit = Math.min(exit, t);
-    return enter <= exit;
-  };
-  if (clip(-dx, x0 - left) && clip(dx, right - x0) &&
-      clip(-dz, z0 - top) && clip(dz, bottom - z0) && enter <= exit) return true;
+  let enter = 0, exit = 1, p = -dx, q = x0 - left;
+  if (Math.abs(p) < 1e-12) { if (q < 0) return false; }
+  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) return false; }
+  p = dx; q = right - x0;
+  if (Math.abs(p) < 1e-12) { if (q < 0) return false; }
+  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) return false; }
+  p = -dz; q = z0 - top;
+  if (Math.abs(p) < 1e-12) { if (q < 0) return false; }
+  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) return false; }
+  p = dz; q = bottom - z0;
+  if (Math.abs(p) < 1e-12) { if (q < 0) return false; }
+  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) return false; }
+  if (enter <= exit) return true;
 
-  const pointRectDistanceSquared = (x, z) => {
-    const ox = Math.max(left - x, 0, x - right);
-    const oz = Math.max(top - z, 0, z - bottom);
-    return ox * ox + oz * oz;
-  };
-  const pointSegmentDistanceSquared = (x, z) => {
-    const lengthSq = dx * dx + dz * dz;
-    const t = lengthSq > 1e-12
-      ? Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / lengthSq))
-      : 0;
-    const ox = x - (x0 + dx * t), oz = z - (z0 + dz * t);
-    return ox * ox + oz * oz;
-  };
-
-  let nearest = Math.min(
-    pointRectDistanceSquared(x0, z0),
-    pointRectDistanceSquared(x1, z1),
-    pointSegmentDistanceSquared(left, top),
-    pointSegmentDistanceSquared(right, top),
-    pointSegmentDistanceSquared(left, bottom),
-    pointSegmentDistanceSquared(right, bottom)
+  // When the centre segment misses the rectangle, test the exact rounded
+  // corners plus both segment endpoints against the rectangle perimeter.
+  const nearest = Math.min(
+    pointRectDistanceSquared(x0, z0, left, top, right, bottom),
+    pointRectDistanceSquared(x1, z1, left, top, right, bottom),
+    pointSegmentDistanceSquared(left, top, x0, z0, dx, dz),
+    pointSegmentDistanceSquared(right, top, x0, z0, dx, dz),
+    pointSegmentDistanceSquared(left, bottom, x0, z0, dx, dz),
+    pointSegmentDistanceSquared(right, bottom, x0, z0, dx, dz)
   );
   return nearest <= r * r + 1e-9;
 }
