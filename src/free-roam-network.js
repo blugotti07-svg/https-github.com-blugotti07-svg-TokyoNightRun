@@ -400,7 +400,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       dummy.position.set(x,active?1.53:0,z);dummy.rotation.set(0,yaw,0);dummy.scale.setScalar(scale);dummy.updateMatrix();npcHeadMesh.setMatrixAt(i,dummy.matrix);
       for(let sideIndex=0;sideIndex<2;sideIndex++){
         const side=sideIndex===0?-1:1,slot=i*2+sideIndex;
-        dummy.position.set(x+side*.24,active?.96:0,z);dummy.rotation.set(0,yaw,side*(.2+step*.55));dummy.scale.setScalar(scale);dummy.updateMatrix();npcArmMesh.setMatrixAt(slot,dummy.matrix);
+        dummy.position.set(x+side*.24,active?.96:0,z);dummy.rotation.set(0,yaw,side*(.75+step*.45));dummy.scale.setScalar(scale);dummy.updateMatrix();npcArmMesh.setMatrixAt(slot,dummy.matrix);
         dummy.position.set(x+side*.11,active?.34:0,z);dummy.rotation.set(0,yaw,side*step);dummy.scale.setScalar(scale);dummy.updateMatrix();npcLegMesh.setMatrixAt(slot,dummy.matrix);
       }
     }
