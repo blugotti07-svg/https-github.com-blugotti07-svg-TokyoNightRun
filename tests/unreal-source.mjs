@@ -12,6 +12,7 @@ for(const name of ['Throttle','Steering','Brake','Handbrake'])assert.ok(pawn.inc
 assert.ok(pawn.includes('EnableStreamingSource'));
 const config=await readFile(join(base,'Config/DefaultEngine.ini'),'utf8');
 assert.ok(config.includes('GlobalDefaultGameMode=/Script/TokyoNightRunUE.TNRGameMode')&&config.includes('bSubstepping=True'));
+for(const setting of ['r.DynamicGlobalIlluminationMethod=1','r.ReflectionMethod=1','r.Shadow.Virtual.Enable=1','r.Nanite.ProjectEnabled=True','r.VirtualTextures=True','r.TextureStreaming=True','r.Streaming.PoolSize=3072'])assert.ok(config.includes(setting),'missing renderer baseline '+setting);
 const buildScript=await readFile(join(base,'Build-TokyoNightRunUE.bat'),'utf8');
 assert.ok(buildScript.includes('Build.bat')&&buildScript.includes('TokyoNightRunUEEditor'));
 assert.ok(buildScript.includes('TNR_Tokyo_WP.umap')&&buildScript.includes('RunUAT.bat'),'packaging must require the authored playable map');
