@@ -49,6 +49,7 @@ export function createDistrictAssetStreamer(T, scene, {
     if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; asset.root.position.set(asset.position?.x||0,asset.position?.y||0,asset.position?.z||0); scene.add(asset.root); }
     const instance=entry.scene.clone(true);
     asset.root.add(instance);
+    asset.root.updateMatrixWorld(true);
     if(asset.collision===true&&terrainCollision?.addTriangleMesh){
       instance.updateMatrixWorld(true);asset.collisionIds=[];let meshIndex=0;
       const vertex=new T.Vector3();
