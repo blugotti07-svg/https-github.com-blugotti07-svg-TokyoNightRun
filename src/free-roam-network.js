@@ -264,6 +264,16 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     mesh.instanceMatrix.needsUpdate = true;
   });
   const totalBuildingCount = counts.reduce((sum, n) => sum + n, 0);
+  // Static building collision buckets: each AABB is inserted into every 70 m cell
+  // it overlaps, so collision checks only inspect the player's local block.
+  const buildingSpatialBuckets=Array.from({length:axes.length*axes.length},()=>[]);
+  const buildingCell=(value)=>T.MathUtils.clamp(Math.floor((value+half)/spacing),0,axes.length-1);
+  for(const bounds of solidBounds){
+    const minX=buildingCell(bounds.minX),maxX=buildingCell(bounds.maxX);
+    const minZ=buildingCell(bounds.minZ),maxZ=buildingCell(bounds.maxZ);
+    for(let gx=minX;gx<=maxX;gx++)for(let gz=minZ;gz<=maxZ;gz++)buildingSpatialBuckets[gx*axes.length+gz].push(bounds);
+  }
+  let buildingSpatialCandidateChecks=0,crowdSpatialCandidateChecks=0;
   let lastLodX=Infinity,lastLodZ=Infinity,lastLodBudget=-1;
   function updateLod(playerX = 0, playerZ = 0, maxVisible = totalBuildingCount) {
     const budget=Math.max(12,Math.min(totalBuildingCount,maxVisible));
@@ -373,6 +383,12 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   for(const mesh of [npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh])mesh.castShadow=false;
   root.add(npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh);
   const crowd=[];
+  // Rebuild a compact 12 m pedestrian spatial hash during the existing 20 Hz
+  // crowd update. Typed linked lists avoid per-frame bucket/array allocations.
+  const crowdCellSize=12,crowdGridSize=128,crowdCellHeads=new Int32Array(crowdGridSize*crowdGridSize);
+  const crowdCellStamps=new Uint32Array(crowdGridSize*crowdGridSize),crowdNext=new Int32Array(npcCount);
+  let crowdSpatialGeneration=0,crowdSpatialCells=0;
+  const crowdCell=(value)=>T.MathUtils.clamp(Math.floor((value+768)/crowdCellSize),0,crowdGridSize-1);
   const outfitColors=[0x4d6e91,0x873d54,0x477d69,0xb18a4e,0x655a91,0x53606d,0x9a6048];
   for(let i=0;i<npcCount;i++){
     const axisIndex=(i*7)%axes.length,side=i%2?1:-1,vertical=i%3===0;
@@ -388,11 +404,17 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   function updateCrowd(dt,playerX=0,playerZ=0){
     const now=performance.now(),activationRadiusSq=340*340;
     let changedInstances=false;
+    crowdSpatialGeneration=(crowdSpatialGeneration+1)>>>0;
+    if(crowdSpatialGeneration===0){crowdCellStamps.fill(0);crowdSpatialGeneration=1}
+    crowdSpatialCells=0;
     for(let i=0;i<crowd.length;i++){
       const p=crowd[i];p.along+=p.direction*p.speed*dt;
       if(p.along>p.limit||p.along< -p.limit)p.direction*=-1;
-      const sway=Math.sin(p.phase+now*.002)*.035,step=Math.sin(p.phase+now*.006)*.22;
       const x=p.vertical?p.fixed:p.along,z=p.vertical?p.along:p.fixed;
+      const cellX=crowdCell(x),cellZ=crowdCell(z),cellIndex=cellX*crowdGridSize+cellZ;
+      if(crowdCellStamps[cellIndex]!==crowdSpatialGeneration){crowdCellStamps[cellIndex]=crowdSpatialGeneration;crowdCellHeads[cellIndex]=-1;crowdSpatialCells++}
+      crowdNext[i]=crowdCellHeads[cellIndex];crowdCellHeads[cellIndex]=i;
+      const sway=Math.sin(p.phase+now*.002)*.035,step=Math.sin(p.phase+now*.006)*.22;
       const dx=x-playerX,dz=z-playerZ,active=dx*dx+dz*dz<activationRadiusSq;
       // Distant pedestrians keep their route position but do not rewrite four GPU
       // instance matrices every update. Write a zero-scale transform only on cull edges.
@@ -421,8 +443,23 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const dx = Math.abs(x - nearestAxis(x));
     const dz = Math.abs(z - nearestAxis(z));
     const onRoad = dx <= roadWidth * .5 || dz <= roadWidth * .5;
-    const building = !onRoad && solidBounds.some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
-    const pedestrian = crowd.some(p => Math.hypot(x - (p.vertical ? p.fixed : p.along), z - (p.vertical ? p.along : p.fixed)) < 2.6);
+    const cellX=buildingCell(x),cellZ=buildingCell(z),localBuildings=buildingSpatialBuckets[cellX*axes.length+cellZ];
+    buildingSpatialCandidateChecks+=localBuildings.length;
+    const building = !onRoad && localBuildings.some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
+    let pedestrian=false;
+    const crowdX=crowdCell(x),crowdZ=crowdCell(z);
+    for(let ox=-1;ox<=1&&!pedestrian;ox++)for(let oz=-1;oz<=1&&!pedestrian;oz++){
+      const cx=crowdX+ox,cz=crowdZ+oz;
+      if(cx<0||cz<0||cx>=crowdGridSize||cz>=crowdGridSize)continue;
+      const cellIndex=cx*crowdGridSize+cz;
+      if(crowdCellStamps[cellIndex]!==crowdSpatialGeneration)continue;
+      for(let i=crowdCellHeads[cellIndex];i!==-1;i=crowdNext[i]){
+        crowdSpatialCandidateChecks++;
+        const p=crowd[i],px=p.vertical?p.fixed:p.along,pz=p.vertical?p.along:p.fixed;
+        const pdx=x-px,pdz=z-pz;
+        if(pdx*pdx+pdz*pdz<2.6*2.6){pedestrian=true;break}
+      }
+    }
     const blocked = building || pedestrian;
     const streetX = nearestAxis(x), streetZ = nearestAxis(z);
     return {
@@ -468,6 +505,11 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       buildingDrawCalls: buildings.length,
       pedestrianCount: npcCount,
       pedestrianDrawCalls:4,
+      crowdSpatialCellSize:crowdCellSize,
+      crowdSpatialCells,
+      crowdSpatialCandidateChecks,
+      buildingSpatialBuckets:buildingSpatialBuckets.length,
+      buildingSpatialCandidateChecks,
       pedestrianLimbInstances:npcCount*4,
       storefrontSignInstances:signCount,
       awningInstances:awningCount,
