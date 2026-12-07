@@ -440,7 +440,7 @@ function makeBuilding(side,z){
 for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
 
 // Six connected Tokyo districts add a navigable city grid beyond the expressway corridor.
-const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420,surfaceTextures,softwareRenderer:isSoftwareRenderer});
+const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420,surfaceTextures,softwareRenderer:isSoftwareRenderer,mobile:isMobileDevice});
 const freeRoamNetwork=createFreeRoamNetwork(THREE,scene,{mobile:isMobileDevice,surfaceTextures});
 const koiPonds=createKoiPonds(THREE,scene,{mobile:isMobileDevice});
 let freeRoam=false;
@@ -1571,17 +1571,18 @@ function animate(){
  animationFrameId=requestAnimationFrame(animate);
  try{
  const dt=Math.min(clock.getDelta(),.0333);updateDayNight(dt);
- if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?5:3)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
+ if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  // Reflection probes add extra scene renders. Drop them automatically when the main
  // frame budget is already missed, rather than making a slow frame even slower.
- const reflectionHeadroom=smoothedFrameMs<18.5&&!webglContextLost;
+ const reflectionHeadroom=smoothedFrameMs<16.5&&!webglContextLost;
+ // Never run both cube probes in one game frame. Each capture is an extra scene
+ // render, so serialize world and vehicle faces to protect the 60 FPS budget.
  if(reflectionHeadroom&&!dirtbikeMode&&!isSoftwareRenderer&&++worldReflectionFrames>=worldReflectionFaceInterval){
   worldReflectionFrames=0;const oldEnvironment=scene.environment,wasCarVisible=car.visible,wasBikeVisible=dirtbike.root.visible;
   car.visible=false;dirtbike.root.visible=false;scene.environment=skyEnvironment;worldReflectionCamera.position.copy(car.position);worldReflectionCamera.position.y+=2.2;
   renderReflectionFace(worldReflectionCamera,worldReflectionTarget,worldReflectionFace);worldReflectionFace=(worldReflectionFace+1)%6;
   scene.environment=worldReflectionFace===0?worldReflectionTarget.texture:oldEnvironment;car.visible=wasCarVisible;dirtbike.root.visible=wasBikeVisible;
- }
- if(reflectionHeadroom&&!dirtbikeMode&&!isSoftwareRenderer&&++playerReflectionFrames>=playerReflectionFaceInterval){
+ }else if(reflectionHeadroom&&!dirtbikeMode&&!isSoftwareRenderer&&++playerReflectionFrames>=playerReflectionFaceInterval){
   playerReflectionFrames=0;const wasVisible=car.visible;car.visible=false;playerReflectionCamera.position.copy(car.position);playerReflectionCamera.position.y+=1.05;
   renderReflectionFace(playerReflectionCamera,playerReflectionTarget,playerReflectionFace);playerReflectionFace=(playerReflectionFace+1)%6;car.visible=wasVisible;
  }
