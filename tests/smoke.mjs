@@ -71,7 +71,7 @@ try {
   await page.waitForTimeout(1000);
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
-  if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 20 || diagnostics.roadSurface.roadWidth < 20) {
+  if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 34 || diagnostics.roadSurface.roadWidth < 25) {
     throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(diagnostics.roadSurface));
   }
   if (!diagnostics.carAero || diagnostics.carAero.widebodyFlares !== 4 || diagnostics.carAero.vinylPanels < 3) {
@@ -111,7 +111,7 @@ try {
     throw new Error('Dense Japanese city street assets did not initialize as expected: ' + JSON.stringify(diagnostics.openWorld));
   }
   console.log('Eight urban districts, 64 storefronts, 48 vending machines, 48 street lamps and 48 zebra crossings passed');
-  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 225 || diagnostics.streetGrid?.instancedBuildingCount < 760 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 24) {
+  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 289 || diagnostics.streetGrid?.instancedBuildingCount < 1000 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 24) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
   if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
@@ -156,6 +156,10 @@ try {
   await page.keyboard.up('a');
   if(!steerLeftRegistered)throw new Error('A-key steering input did not reach the game controls.');
   console.log('WASD throttle and left/right steering inputs passed');
+  await page.evaluate(() => { const buttons=Array.from({length:16},(_,i)=>({pressed:i===0,value:i===0?1:0})); const pad={connected:true,id:'Xbox / PlayStation Standard Gamepad',axes:[-.8,0,0,0],buttons}; Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]}); });
+  await page.waitForFunction(() => window.__tnrDiagnostics().gamepadConnected && window.__tnrDiagnostics().gamepad.left && window.__tnrDiagnostics().gamepad.gas, null, {timeout:3000});
+  await page.evaluate(() => Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]}));
+  console.log('Standard-layout Xbox / PS4 / PS5 controller polling passed');
   await page.locator('#controlsBtn').click();
   await page.locator('[data-bind-action="accelerate"]').click();
   await page.keyboard.press('i');
