@@ -41,7 +41,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     for(let i=0;i<18;i++){let x=rand()*256,y=rand()*256;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<5+rand()*7;j++){x+=(rand()-.5)*15;y+=3+rand()*9;ctx.lineTo(x,y)}ctx.strokeStyle=bump?'rgba(28,28,28,.7)':'rgba(5,7,10,.72)';ctx.lineWidth=bump?1.8:1;ctx.stroke()}
     const tex=new T.CanvasTexture(canvas);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;tex.anisotropy=4;tex.repeat.set(3,18);return tex;
   }
-  const districtAsphaltMap=makeDistrictAsphalt(1921),districtAsphaltBump=makeDistrictAsphalt(4219,true);
+  // Share the central PBR atlas with the free-roam grid. Generate a district-local
+  // texture only as a fallback for callers that do not supply the shared library.
+  const districtAsphaltMap=surfaceTextures?.asphaltColor||makeDistrictAsphalt(1921);
+  const districtAsphaltBump=surfaceTextures?.asphaltNormal?null:makeDistrictAsphalt(4219,true);
   const asphalt = new T.MeshStandardMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.97, metalness:.015 });
   function makeConcreteTexture(seed, bump=false){
     const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
@@ -51,7 +54,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     for(let y=128;y<1024;y+=128){ctx.fillStyle=bump?'rgba(45,45,45,.5)':'rgba(20,26,34,.2)';ctx.fillRect(0,y,1024,3)}
     const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;t.repeat.set(3,3);t.anisotropy=8;return t;
   }
-  const sidewalkMap=makeConcreteTexture(7221),sidewalkBump=makeConcreteTexture(7222,true);
+  // Reuse the same concrete PBR maps across district sidewalks and street-grid assets.
+  const sidewalkMap=surfaceTextures?.concreteColor||makeConcreteTexture(7221);
+  const sidewalkBump=surfaceTextures?.concreteNormal?null:makeConcreteTexture(7222,true);
   const sidewalk = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94 });
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.16,.16), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.2,.2), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.85 });
