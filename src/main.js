@@ -1447,8 +1447,8 @@ function applyHardwareBudget(){
  const trafficCap=isSoftwareRenderer?4:visualOverride?Math.max(Number(profile.maxTraffic)||10,16):(Number(profile.maxTraffic)||10);
  const trafficLimit=Math.max(isSoftwareRenderer?2:4,Math.min(traffic.length,trafficCap,Math.round(traffic.length*scale)));
  traffic.forEach((t,i)=>{t.group.visible=i<trafficLimit;t.group.userData.adaptiveActive=i<trafficLimit});
- const detailDistance=Math.min(camera.far*.22,(scale<.45?32:scale<.7?56:100)*q.detail);
  camera.far=Math.max(700,q.renderDistance*Math.max(.62,Math.min(1.15,scale)));camera.updateProjectionMatrix();
+ const detailDistance=Math.min(camera.far*.22,(scale<.45?32:scale<.7?56:100)*q.detail);
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
@@ -1691,7 +1691,13 @@ function animate(){
    else if(smoothedFrameMs<(graphicsPreference==='smooth'?14.8:14)&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.04);
    // setSize reallocates the drawing buffer. Do not do that every 2.5 seconds
    // when adaptive quality has not actually changed.
-   if(Math.abs(adaptivePixelRatio-previousRatio)>.004){renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight)}
+   if(Math.abs(adaptivePixelRatio-previousRatio)>.004){
+    renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
+    if(postProcessingComposer){
+     postProcessingComposer.setPixelRatio(adaptivePixelRatio);postProcessingComposer.setSize(innerWidth,innerHeight);
+     postFxaaPass.material.uniforms.resolution.value.set(1/(innerWidth*adaptivePixelRatio),1/(innerHeight*adaptivePixelRatio));
+    }
+   }
    adaptiveScaleTimer=0;frameSampleCount=0;
   }
  }
