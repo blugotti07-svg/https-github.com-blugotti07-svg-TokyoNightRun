@@ -11,37 +11,41 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   root.name = 'TNR street atmosphere and roadside events';
   scene.add(root);
 
-  // Neon blue bar frontage: emissive sign panels plus restrained local light pools.
-  const bars = [];
-  const blueGlass = new THREE.MeshStandardMaterial({
-    color: 0x087cae, emissive: 0x087bce, emissiveIntensity: 3.2,
-    metalness: .28, roughness: .25
-  });
-  const tubeMat = new THREE.MeshBasicMaterial({ color: 0x36d9ff });
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0x111b2b, metalness: .72, roughness: .35 });
-  const signTexture = (() => {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-    const x = c.getContext('2d');
-    x.fillStyle = '#041323'; x.fillRect(0,0,512,128);
-    x.shadowColor = '#21cfff'; x.shadowBlur = 24;
-    x.fillStyle = '#67eaff'; x.font = '900 76px sans-serif'; x.textAlign = 'center';
-    x.fillText('NIGHT BAR',256,91);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  // Neon bar frontage is batched by component instead of creating seven meshes per shop.
+  const bars=[],barLights=[],barDummy=new THREE.Object3D();
+  const blueGlass=new THREE.MeshStandardMaterial({color:0x087cae,emissive:0x087bce,emissiveIntensity:3.2,metalness:.28,roughness:.25});
+  const tubeMat=new THREE.MeshBasicMaterial({color:0x36d9ff});
+  const frameMat=new THREE.MeshStandardMaterial({color:0x111b2b,metalness:.72,roughness:.35});
+  const signTexture=(()=>{
+    const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d);
+    x.fillStyle='#041323';x.fillRect(0,0,512,128);x.shadowColor='#21cfff';x.shadowBlur=24;
+    x.fillStyle='#67eaff';x.font='900 76px sans-serif';x.textAlign='center';x.fillText('NIGHT BAR',256,91);
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
   })();
-  const signMat = new THREE.MeshBasicMaterial({ map: signTexture, transparent: true });
-  for (let i=0;i<8;i++) for (const side of [-1,1]) {
-    const g = new THREE.Group(); g.position.set(side*14.1,0,-34-i*88+(side>0?22:0));
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.6,.22,2.3),frameMat); canopy.position.set(0,3.2,0); canopy.castShadow=true; g.add(canopy);
-    const fascia = new THREE.Mesh(new THREE.BoxGeometry(5.2,1.08,.2),blueGlass); fascia.position.set(0,2.55,-1.08); fascia.castShadow=true; g.add(fascia);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.8,.78),signMat); sign.position.set(0,2.57,-1.195); g.add(sign);
-    for (const x of [-2.5,2.5]) { const post=new THREE.Mesh(new THREE.BoxGeometry(.16,3.1,.18),frameMat);post.position.set(x,1.55,-.7);post.castShadow=true;g.add(post); }
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(5.1,.055,.07),tubeMat);strip.position.set(0,3.76,-1.06);g.add(strip);
-    if(i%2===0&&(!mobile||side<0)){const glow=new THREE.PointLight(0x168fff,mobile?1.35:4.2,mobile?10:23,2);glow.position.set(0,2.65,-1.4);g.add(glow)}
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(7,8),new THREE.MeshBasicMaterial({color:0x087dff,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide}));
-    pool.rotation.x=-Math.PI/2;pool.position.set(0,.018,1.5);g.add(pool);
-    root.add(g); bars.push(g);
+  const signMat=new THREE.MeshBasicMaterial({map:signTexture,transparent:true});
+  const poolMat=new THREE.MeshBasicMaterial({color:0x087dff,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide});
+  const canopyBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(5.6,.22,2.3),frameMat,16);
+  const fasciaBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(5.2,1.08,.2),blueGlass,16);
+  const signBatch=new THREE.InstancedMesh(new THREE.PlaneGeometry(4.8,.78),signMat,16);
+  const postBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,3.1,.18),frameMat,32);
+  const stripBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(5.1,.055,.07),tubeMat,16);
+  const poolBatch=new THREE.InstancedMesh(new THREE.PlaneGeometry(7,8),poolMat,16);
+  const barBatches=[canopyBatch,fasciaBatch,signBatch,postBatch,stripBatch,poolBatch];
+  for(const mesh of barBatches){mesh.frustumCulled=false;mesh.castShadow=false;root.add(mesh)}
+  let barIndex=0;
+  for(let i=0;i<8;i++)for(const side of [-1,1]){
+    const x=side*14.1,z=-34-i*88+(side>0?22:0),index=barIndex++;
+    bars.push({x,z,index});
+    barDummy.position.set(x,3.2,z);barDummy.rotation.set(0,0,0);barDummy.scale.set(1,1,1);barDummy.updateMatrix();canopyBatch.setMatrixAt(index,barDummy.matrix);
+    barDummy.position.set(x,2.55,z-1.08);barDummy.updateMatrix();fasciaBatch.setMatrixAt(index,barDummy.matrix);
+    barDummy.position.set(x,2.57,z-1.195);barDummy.updateMatrix();signBatch.setMatrixAt(index,barDummy.matrix);
+    barDummy.position.set(x-2.5,1.55,z-.7);barDummy.updateMatrix();postBatch.setMatrixAt(index*2,barDummy.matrix);
+    barDummy.position.set(x+2.5,1.55,z-.7);barDummy.updateMatrix();postBatch.setMatrixAt(index*2+1,barDummy.matrix);
+    barDummy.position.set(x,3.76,z-1.06);barDummy.updateMatrix();stripBatch.setMatrixAt(index,barDummy.matrix);
+    barDummy.position.set(x,.018,z+1.5);barDummy.rotation.set(-Math.PI/2,0,0);barDummy.updateMatrix();poolBatch.setMatrixAt(index,barDummy.matrix);
+    if(i%2===0&&(!mobile||side<0)){const glow=new THREE.PointLight(0x168fff,mobile?1.35:4.2,mobile?10:23,2);glow.position.set(x,2.65,z-1.4);root.add(glow);barLights.push({light:glow,index})}
   }
-
+  for(const mesh of barBatches)mesh.instanceMatrix.needsUpdate=true;
   // Subdivided cloth flags. The pinned pole edge stays fixed; the free edge follows wind.
   const flags = [];
   const poleMat = new THREE.MeshStandardMaterial({color:0x8795a7,metalness:.8,roughness:.3});
