@@ -128,23 +128,54 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   crossings.instanceMatrix.needsUpdate = true;
   root.add(crossings);
 
-  // Repeated facade atlas keeps building material count low.
+  // PBR-inspired Tokyo facade atlas: dark curtain glass, anodized mullions,
+  // floor bands and subtle window reflections instead of toy-like pixel blocks.
   const canvas = document.createElement('canvas');
-  canvas.width = 256; canvas.height = 512;
+  canvas.width = 512; canvas.height = 1024;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#172234'; ctx.fillRect(0, 0, 256, 512);
-  for (let y = 12; y < 500; y += 34) for (let x = 10; x < 250; x += 30) {
-    const lit = ((x * 7 + y * 13) % 11) > 3;
-    ctx.fillStyle = lit ? (((x + y) % 3) ? '#83b9d1' : '#f4bd82') : '#0b1421';
-    ctx.fillRect(x, y, 17, 22);
+  const wall = ctx.createLinearGradient(0, 0, 512, 0);
+  wall.addColorStop(0, '#202b39'); wall.addColorStop(.48, '#46515c'); wall.addColorStop(1, '#1a2532');
+  ctx.fillStyle = wall; ctx.fillRect(0, 0, 512, 1024);
+  for (let floor = 0; floor < 16; floor++) {
+    const y = 18 + floor * 62;
+    ctx.fillStyle = floor % 4 === 0 ? 'rgba(175,190,201,.22)' : 'rgba(5,12,21,.28)';
+    ctx.fillRect(0, y + 52, 512, 8);
+    for (let bay = 0; bay < 7; bay++) {
+      const x = 12 + bay * 72;
+      const lit = ((floor * 17 + bay * 11) % 13) > 4;
+      const pane = ctx.createLinearGradient(x, y, x + 56, y + 48);
+      pane.addColorStop(0, lit ? '#b7a58a' : '#101d2a');
+      pane.addColorStop(.22, lit ? '#526577' : '#142536');
+      pane.addColorStop(1, lit ? '#263b4e' : '#091522');
+      ctx.fillStyle = pane; ctx.fillRect(x, y, 56, 48);
+      ctx.fillStyle = 'rgba(210,229,241,.38)'; ctx.fillRect(x + 3, y + 3, 2, 40);
+      ctx.fillStyle = 'rgba(3,9,17,.72)'; ctx.fillRect(x + 54, y, 2, 48);
+      if (lit && bay % 3 === 1) { ctx.fillStyle = 'rgba(255,210,157,.18)'; ctx.fillRect(x + 5, y + 5, 45, 36); }
+    }
   }
+  // Vertical architectural fins and occasional service panels.
+  for (let x = 4; x < 512; x += 72) { ctx.fillStyle = 'rgba(5,12,20,.52)'; ctx.fillRect(x, 0, 5, 1024); }
+  for (let y = 0; y < 1024; y += 248) { ctx.fillStyle = 'rgba(180,194,205,.2)'; ctx.fillRect(0, y, 512, 3); }
   const facade = new T.CanvasTexture(canvas);
   facade.colorSpace = T.SRGBColorSpace;
   facade.magFilter = T.LinearFilter;
   facade.minFilter = T.LinearMipmapLinearFilter;
   buildingMats.forEach(mat => { mat.map = facade; mat.needsUpdate = true; });
 
-  const buildingGeometry = new T.BoxGeometry(1, 1, 1);
+  // Soft radiused corners and a shallow roof bevel give the skyline a
+  // contemporary architectural profile while retaining instanced rendering.
+  const footprint = new T.Shape();
+  footprint.moveTo(-.46, -.5); footprint.lineTo(.46, -.5);
+  footprint.quadraticCurveTo(.5, -.5, .5, -.44); footprint.lineTo(.5, .44);
+  footprint.quadraticCurveTo(.5, .5, .44, .5); footprint.lineTo(-.44, .5);
+  footprint.quadraticCurveTo(-.5, .5, -.5, .44); footprint.lineTo(-.5, -.44);
+  footprint.quadraticCurveTo(-.5, -.5, -.46, -.5);
+  const buildingGeometry = new T.ExtrudeGeometry(footprint, {
+    depth: 1, steps: 1, bevelEnabled: true, bevelSegments: 3,
+    bevelSize: .025, bevelThickness: .025, curveSegments: 5
+  });
+  buildingGeometry.translate(0, 0, -.5);
+  buildingGeometry.computeVertexNormals();
   const buildings = buildingMats.map((mat, i) => {
     const mesh = new T.InstancedMesh(buildingGeometry, mat, 600);
     mesh.name = 'TokyoBlockBuildings_' + i;
@@ -168,8 +199,9 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
       const d = 18 + random() * 15;
       const h = 13 + random() * (b ? 45 : 27);
       const group = Math.floor(random() * buildingMats.length);
+      // A little yaw variation prevents the blocks from reading as a rigid grid.
       dummy.position.set(x, h / 2, z);
-      dummy.rotation.set(0, (random() - .5) * .08, 0);
+      dummy.rotation.set(0, (random() - .5) * .12, 0);
       dummy.scale.set(w, h, d);
       dummy.updateMatrix();
       buildingInstances[group].push({ matrix: dummy.matrix.clone(), x, z });
