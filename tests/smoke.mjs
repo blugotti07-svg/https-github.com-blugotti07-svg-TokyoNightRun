@@ -40,6 +40,17 @@ try {
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 
   await page.goto(base, { waitUntil: 'networkidle', timeout: 30000 });
+  const creatorBranding = await page.evaluate(() => ({
+    loading: document.querySelector('#creatorCredit')?.textContent || '',
+    profile: document.querySelector('.profile-credit')?.textContent || '',
+    artwork: document.querySelector('.loading-art')?.getAttribute('viewBox') || ''
+  }));
+  if (!creatorBranding.loading.includes('DAVE RAMBLEZ') ||
+      !creatorBranding.profile.includes('DAVE RAMBLEZ') ||
+      creatorBranding.artwork !== '0 0 1200 440') {
+    throw new Error('Creator branding or cinematic Tokyo loading artwork is missing: ' + JSON.stringify(creatorBranding));
+  }
+  console.log('Dave Ramblez creator identity and cinematic loading artwork passed');
   console.log('Browser page loaded');
   await page.locator('#driverName').fill('SmokeTester');
   await page.locator('#driverAge').fill('25');
