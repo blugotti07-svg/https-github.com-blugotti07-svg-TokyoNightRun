@@ -1395,7 +1395,7 @@ function updateAdaptiveQuality(frameMs,dt){
  adaptiveBudgetTimer+=dt;if(frameMs>19.2)slowFrameSeconds+=dt;else slowFrameSeconds=Math.max(0,slowFrameSeconds-dt*.7);if(frameMs<14.8)fastFrameSeconds+=dt;else fastFrameSeconds=Math.max(0,fastFrameSeconds-dt*.5);
  if(adaptiveBudgetTimer>=2.5){let changed=false;const visualMode=graphicsPreference==='visual';if(slowFrameSeconds>(visualMode?4:1.5)&&adaptiveQualityStep>(visualMode?-1:-2)){adaptiveQualityStep--;changed=true;slowFrameSeconds=0;fastFrameSeconds=0}else if(fastFrameSeconds>7&&adaptiveQualityStep<1){adaptiveQualityStep++;changed=true;slowFrameSeconds=0;fastFrameSeconds=0}if(changed)applyHardwareBudget();adaptiveBudgetTimer=0}
 }
-let seasonState=seasonalClimate.updateCalendar();
+let seasonState={...seasonalClimate.updateCalendar(),windGust:0};
 let ambientUpdateAccumulator=0,ambientTravelAccumulator=0;
 const ambientUpdateInterval=isMobileDevice?1/30:1/60;
 const clock=new THREE.Clock();
