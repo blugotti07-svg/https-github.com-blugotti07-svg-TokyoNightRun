@@ -448,7 +448,7 @@ function makeTrafficGlass(g,z,tag){
 function spawnTraffic(z,lane){
  const type=['sedan','suv','drift-coupe','hatchback'][traffic.length%4];
  const spec=type==='suv'?{scale:[1.1,1.22,1.12],roof:[1.34,.62,1.55],roofY:1.57,underglow:false}
-  :type==='drift-coupe'?{scale:[1.04,.91,1.08],roof:[1.3,.43,1.48],roofY:1.36,underglow:Math.floor(traffic.length/4)%2===0}
+  :type==='drift-coupe'?{scale:[1.04,.91,1.08],roof:[1.3,.43,1.48],roofY:1.36,underglow:true}
   :type==='hatchback'?{scale:[1.02,1.04,.96],roof:[1.35,.56,1.43],roofY:1.49,underglow:false}
   :{scale:[1,1,1],roof:[1.34,.5,1.42],roofY:1.45,underglow:false};
  const g=new THREE.Group();g.userData.vehicleType=type;
