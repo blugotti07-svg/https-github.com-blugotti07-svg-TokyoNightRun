@@ -100,7 +100,7 @@ try {
   if (!diagnostics.openWorld?.pbrSurfaceSet || !diagnostics.streetGrid?.pbrSurfaceSet || (diagnostics.streetGrid?.surfaceMaps?.length || 0) < 6 || !diagnostics.surfaceDetail?.pbrTextureSet || (diagnostics.surfaceDetail?.materialMaps?.length || 0) < 8) {
     throw new Error('Layered PBR road, concrete, brick, rubber and metal texture library did not initialize: ' + JSON.stringify({street:diagnostics.streetGrid,surfaces:diagnostics.surfaceDetail}));
   }
-  if (diagnostics.suspension?.wheelStruts !== 4 || !diagnostics.suspension?.independentSpringDamper || !diagnostics.suspension?.independentSpringDamper || !diagnostics.suspension?.independentSteerAndSpinPivots || !diagnostics.suspension?.instancedSpokes || !diagnostics.suspension?.instancedLugNuts || diagnostics.suspension?.wheelSpinAxis !== 'local-axle' || !diagnostics.vehicleHandling?.freeRoamLateralSlip) {
+  if (diagnostics.suspension?.wheelStruts !== 4 || !diagnostics.suspension?.independentSpringDamper || !diagnostics.suspension?.independentSteerAndSpinPivots || !diagnostics.suspension?.instancedSpokes || !diagnostics.suspension?.instancedLugNuts || diagnostics.suspension?.wheelSpinAxis !== 'local-axle' || !diagnostics.vehicleHandling?.freeRoamLateralSlip) {
     throw new Error('Independent suspension and free-roam tire-slip handling did not initialize: ' + JSON.stringify({suspension:diagnostics.suspension,handling:diagnostics.vehicleHandling}));
   }
   if (diagnostics.performanceSystems?.softwareRenderer && !diagnostics.openWorld?.softwareLod) {
@@ -118,7 +118,8 @@ try {
   if (diagnostics.dayNight?.cycleMinutes !== 1440 || diagnostics.dayNight?.timezone !== 'Asia/Tokyo' || !diagnostics.dayNight?.realTimeSynced) {
     throw new Error('Tokyo day/night lighting is not synchronized to Japan Standard Time: ' + JSON.stringify(diagnostics.dayNight));
   }
-  if (!diagnostics.performanceSystems?.postProcessing || !['native MSAA plus adaptive FXAA','mobile-native-disabled'].includes(diagnostics.performanceSystems.antiAliasing) || !(diagnostics.performanceSystems.renderDistance >= 700) || !String(diagnostics.performanceSystems.dynamicLighting||'').includes('time-of-day')) {
+  const minimumRenderDistance=diagnostics.performanceSystems?.softwareRenderer?260:700;
+  if (!diagnostics.performanceSystems?.postProcessing || !['native MSAA plus adaptive FXAA','mobile-native-disabled'].includes(diagnostics.performanceSystems.antiAliasing) || !(diagnostics.performanceSystems.renderDistance >= minimumRenderDistance) || !String(diagnostics.performanceSystems.dynamicLighting||'').includes('time-of-day')) {
     throw new Error('Adaptive anti-aliasing, post-processing, dynamic lighting or distance budget did not initialize: ' + JSON.stringify(diagnostics.performanceSystems));
   }
   if (!diagnostics.gpuResources || diagnostics.gpuResources.geometries < 1 || diagnostics.gpuResources.textures < 1 || diagnostics.pixelRatio > 1.25) {

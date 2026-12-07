@@ -988,7 +988,7 @@ function makeParkedCar(x,z,index){
   const block=new THREE.Mesh(new THREE.BoxGeometry(.48,.34,.48),new THREE.MeshStandardMaterial({color:0xaaa8a0,roughness:.95}));
   block.position.set(sx*1.02,.22,sz*1.35);block.visible=false;g.add(block);supports.push(block);
  }
- g.traverse(o=>{if(o.isMesh&&o!==shell)o.userData.lodDetail=true});
+ g.traverse(o=>{if(o.isMesh&&o!==shell&&!supports.includes(o))o.userData.lodDetail=true});
  scene.add(g);parkedCars.push({group:g,shell,wheels,supports,stolen:[false,false,false,false],index,hitCooldown:0});
 }
 for(let i=0;i<10;i++)makeParkedCar(i%2===0?-15:15,-100-i*82,i);
