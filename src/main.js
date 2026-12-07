@@ -886,6 +886,106 @@ document.querySelector('#garageModal').addEventListener('click',e=>{if(e.target.
 if(garageUnlocked){const chosen=garageCatalog.find(v=>v.id===selectedCarId&&garageOwned.has(v.id))||garageCatalog[0];selectedCarId=chosen.id;paint.color.setHex(chosen.color);vehicleSpeedMultiplier=chosen.top}
 refreshGarage();
 
+/* Underground exchange, original fictional marques and regional offline championship.
+   This is a client-only prototype economy: never attach real-money billing or prize value. */
+const cultureSaved=(()=>{try{return JSON.parse(localStorage.getItem('tnr-culture-v1')||'{}')}catch{return {}}})();
+let ownedPartIds=new Set(Array.isArray(cultureSaved.ownedParts)?cultureSaved.ownedParts:[]);
+let regionReputation=Object.fromEntries(Object.entries(cultureSaved.regionReputation||{}).map(([key,value])=>[key,Math.max(0,Number(value)||0)]));
+let activeRegionId=JAPAN_REGIONS.some(region=>region.id===cultureSaved.activeRegionId)?cultureSaved.activeRegionId:'kanto';
+const undergroundModal=document.querySelector('#undergroundModal');
+const marketItemsEl=document.querySelector('#marketItems');
+const crateOddsEl=document.querySelector('#crateOdds');
+const marketWalletEl=document.querySelector('#marketWallet');
+function saveCulture(){try{localStorage.setItem('tnr-culture-v1',JSON.stringify({ownedParts:[...ownedPartIds],regionReputation,activeRegionId}))}catch(error){console.warn('Local culture save unavailable',error)}}
+function recordRegionalReputation(amount,reason){
+ if(!(amount>0)||!/(RACE VICTORY|MEET|TAXI SIDE JOB)/i.test(String(reason)))return;
+ const rep=Math.max(1,Math.round(amount/10));regionReputation[activeRegionId]=(regionReputation[activeRegionId]||0)+rep;saveCulture();
+ if(undergroundModal?.style.display==='grid')renderRegionalBoard();
+}
+function makerEmblemSvg(maker){
+ const paths={
+  orbit:'<circle cx="21" cy="21" r="15"/><ellipse cx="21" cy="21" rx="19" ry="7" transform="rotate(-35 21 21)"/><circle cx="21" cy="21" r="3" fill="currentColor"/>',
+  forge:'<path d="M21 3 38 13v16L21 41 4 29V13Z"/><path d="M12 16h18l-9 14Z"/>',
+  horizon:'<path d="M5 28a16 16 0 0 1 32 0"/><path d="M4 29h34M12 35h18M18 11v8"/>',
+  bolt:'<path d="M24 3 8 24h11l-2 16 17-24H22Z"/>',
+  wave:'<path d="M3 16q9-13 18 0t18 0M3 27q9-13 18 0t18 0M7 36h28"/>',
+  wind:'<path d="M4 13h24q9 0 6-7M4 21h32q7 0 4 7M4 30h19q9 0 6 7"/>',
+  eclipse:'<circle cx="21" cy="21" r="17"/><path d="M27 5a17 17 0 1 0 0 32 14 14 0 0 1 0-32Z" fill="currentColor" stroke="none"/>',
+  crest:'<path d="M21 3 37 10v11q0 13-16 20Q5 34 5 21V10Z"/><path d="M12 23q9-14 18 0-9 12-18 0Z"/>'
+ };
+ return '<svg class="maker-emblem" viewBox="0 0 42 42" role="img" aria-label="Original '+maker.name+' emblem"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(paths[maker.emblem]||paths.orbit)+'</g></svg>';
+}
+function renderMarket(){
+ if(!marketItemsEl)return;
+ if(marketWalletEl)marketWalletEl.textContent=wallet.toLocaleString();
+ const reset=getWeeklyReset(),hours=Math.max(1,Math.ceil((reset-Date.now())/3600000));
+ document.querySelector('#marketTimer').textContent='LIMITED IMPORTS · UTC WEEKLY PREVIEW · ROTATES IN '+hours+'H';
+ marketItemsEl.innerHTML=getWeeklyParts().map(part=>{
+  const owned=ownedPartIds.has(part.id);
+  const icon=part.category.includes('wheel')?'◉':part.category.includes('hood')||part.category.includes('panel')?'⬡':part.category.includes('Lighting')?'✧':part.category.includes('aero')?'⌁':'◆';
+  return '<article class="market-item"><div class="market-part-icon" aria-hidden="true">'+icon+'</div><div><h3>'+part.name+'</h3><p>'+part.maker+' · '+part.category+'</p><p>IMPORTED FROM '+part.origin.toUpperCase()+'</p><p>'+part.description+'</p><button data-buy-part="'+part.id+'" '+(owned||wallet<part.price?'disabled':'')+'>'+(owned?'IN COLLECTION':'BUY · '+part.price.toLocaleString()+' COINS')+'</button></div></article>';
+ }).join('');
+}
+function renderCrateOdds(){
+ if(!crateOddsEl)return;
+ crateOddsEl.innerHTML=getHoodCrateOdds().map(drop=>{
+  const part=IMPORT_PARTS.find(item=>item.id===drop.partId);
+  return '<div><span>'+part.name+'</span><b>'+drop.percent+'%</b></div>';
+ }).join('');
+}
+function renderMakers(){
+ const list=document.querySelector('#makerList');if(!list)return;
+ list.innerHTML=VEHICLE_MAKERS.map(maker=>'<article class="maker-entry">'+makerEmblemSvg(maker)+'<div><b>'+maker.name+'</b><span>'+maker.japanese+' · '+maker.meaning+'<br>'+maker.tagline+'</span></div></article>').join('');
+}
+function renderRegionalBoard(){
+ const select=document.querySelector('#regionSelect');if(!select)return;
+ if(!select.options.length)select.innerHTML=JAPAN_REGIONS.map(region=>'<option value="'+region.id+'">'+region.name+'</option>').join('');
+ select.value=activeRegionId;
+ const region=JAPAN_REGIONS.find(item=>item.id===activeRegionId)||JAPAN_REGIONS[2];
+ document.querySelector('#regionalTitle').textContent=region.title+' · '+region.name.toUpperCase();
+ const ghostBase=[{name:'MIDNIGHT KITSUNE',rep:1850},{name:'NORTHLINE CREW',rep:1320},{name:'SILK ROAD 07',rep:760}];
+ const ghosts=ghostBase.map((entry,index)=>({...entry,rep:Math.max(0,entry.rep+(JAPAN_REGIONS.findIndex(item=>item.id===region.id)%4)*95-index*30)}));
+ const player={name:'YOU · LOCAL DRIVER',rep:regionReputation[region.id]||0,player:true};
+ const rows=[...ghosts,player].sort((a,b)=>b.rep-a.rep);
+ document.querySelector('#leaderboardRows').innerHTML=rows.map((entry,index)=>'<div class="leader-row '+(entry.player?'player':'')+'"><span class="leader-rank">#'+(index+1)+'</span><span>'+entry.name+'<br><small>'+(entry.player?getChampionRank(entry.rep).name:'GHOST CREW · DEMO DATA')+'</small></span><b class="leader-points">'+entry.rep.toLocaleString()+' REP</b></div>').join('');
+}
+function selectCultureTab(tab){
+ const tabs={market:['marketTab','marketPanel'],crate:['crateTab','cratePanel'],maker:['makerTab','makerPanel'],leader:['leaderTab','leaderPanel']};
+ for(const [key,[button,panel]] of Object.entries(tabs)){document.getElementById(button).setAttribute('aria-selected',String(key===tab));document.getElementById(panel).hidden=key!==tab}
+ if(tab==='market')renderMarket();if(tab==='crate')renderCrateOdds();if(tab==='maker')renderMakers();if(tab==='leader')renderRegionalBoard();
+}
+function openUnderground(tab='market'){undergroundModal.style.display='grid';selectCultureTab(tab);if(marketWalletEl)marketWalletEl.textContent=wallet.toLocaleString()}
+document.querySelector('#marketBtn').addEventListener('click',()=>openUnderground('market'));
+document.querySelector('#rankingsBtn').addEventListener('click',()=>openUnderground('leader'));
+document.querySelector('#undergroundClose').addEventListener('click',()=>undergroundModal.style.display='none');
+undergroundModal.addEventListener('click',event=>{if(event.target===undergroundModal)undergroundModal.style.display='none'});
+document.querySelector('#marketTab').addEventListener('click',()=>selectCultureTab('market'));
+document.querySelector('#crateTab').addEventListener('click',()=>selectCultureTab('crate'));
+document.querySelector('#makerTab').addEventListener('click',()=>selectCultureTab('maker'));
+document.querySelector('#leaderTab').addEventListener('click',()=>selectCultureTab('leader'));
+document.querySelector('#regionSelect').addEventListener('change',event=>{activeRegionId=event.target.value;saveCulture();renderRegionalBoard()});
+marketItemsEl.addEventListener('click',event=>{
+ const button=event.target.closest('[data-buy-part]');if(!button)return;
+ const part=IMPORT_PARTS.find(item=>item.id===button.dataset.buyPart);
+ if(!part||ownedPartIds.has(part.id)||wallet<part.price)return;
+ addPoints(-part.price,'IMPORT PART PURCHASE');ownedPartIds.add(part.id);saveCulture();renderMarket();
+ toast(part.name+' ADDED TO YOUR COLLECTION');
+});
+document.querySelector('#openHoodCrate').addEventListener('click',()=>{
+ if(wallet<HOOD_CRATE_COST){toast('YOU NEED '+HOOD_CRATE_COST+' EARNED COINS FOR THIS CRATE');return}
+ const button=document.querySelector('#openHoodCrate'),crate=document.querySelector('#hoodCrate'),result=document.querySelector('#crateResult');
+ addPoints(-HOOD_CRATE_COST,'HOOD CRATE OPENED');button.disabled=true;result.textContent='HOOD LATCHES RELEASED · REVEALING YOUR PART...';
+ crate.classList.remove('open');void crate.offsetWidth;crate.classList.add('open');
+ const drop=rollHoodCrate(),part=IMPORT_PARTS.find(item=>item.id===drop.partId);
+ setTimeout(()=>{
+  if(ownedPartIds.has(part.id)){addPoints(150,'DUPLICATE CRATE COMPENSATION');result.textContent='DUPLICATE · '+part.name+' · +150 COIN COMPENSATION'}
+  else{ownedPartIds.add(part.id);saveCulture();result.textContent=drop.rarity+' DROP · '+part.name+' · '+part.origin.toUpperCase()+' · ADDED TO COLLECTION'}
+  button.disabled=false;renderMarket();
+ },780);
+});
+window.__tnrCultureDiagnostics=()=>({makers:VEHICLE_MAKERS.length,uniqueMakerIds:new Set(VEHICLE_MAKERS.map(x=>x.id)).size,carMakerAssignments:Object.keys(VEHICLE_MAKER_BY_CAR||{}).length,importParts:IMPORT_PARTS.length,crateOddsTotal:HOOD_CRATE_DROPS.reduce((sum,item)=>sum+item.chance,0),crateCost:HOOD_CRATE_COST,earnedCurrencyOnly:true,cosmeticOnly:true,paidRandomRewards:false,onlineLeaderboard:false,localLeaderboard:true,activeRegionId,regions:JAPAN_REGIONS.length,regionReputation:{...regionReputation},ownedParts:ownedPartIds.size});
+renderMarket();renderCrateOdds();renderMakers();renderRegionalBoard();
+ 
 /* Rider outfit store: outfits are bought with earned in-game coins and saved locally. */
 const riderOutfitCatalog=[
  {id:'street',name:'TOKYO STREET KIT',price:0,desc:'Clean charcoal streetwear with cyan details.',jersey:0x202a38,helmet:0x182332,accent:0x35d8e8,gloves:0x090e16,bike:0x8d193c},
