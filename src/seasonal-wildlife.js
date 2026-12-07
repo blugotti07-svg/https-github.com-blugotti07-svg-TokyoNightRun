@@ -39,6 +39,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
       wing.position.x = side * .17; wing.rotation.z = side * -.08; pivot.add(wing); wings.push({ pivot, side });
     }
     bird.scale.setScalar(.82 + (i % 4) * .08);
+    bird.position.set(((i % 5) - 2) * 2.8, .22, -12 - Math.floor(i / 5) * 24);
     root.add(bird);
     birds.push({ bird, wings, phase: i * 1.73, flying: false, hit: false, cooldown: 0,
       bravery: i % 5 === 0, vx: 0, vz: 0, respawn: 0, type: i % 3 });
@@ -84,6 +85,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
   }
   function update(dt, { player, speed = 0, travel = 0, freeRoam = false, rainOn = false, snowOn = false, wiperSweep = 0, wetness = 0 } = {}) {
     if (!player) return;
+    dropletRoot.position.copy(player.position); dropletRoot.rotation.y = player.rotation.y;
     dropletClock -= dt; splashCooldown = Math.max(0, splashCooldown - dt); leafClock += dt; cleanTimer = Math.max(0, cleanTimer - dt);
     if (rainOn && dropletClock <= 0) { seedDroplets(mobile ? 1 : 2); dropletClock = .16 + Math.random() * .2; }
     if (!rainOn && !snowOn) {
@@ -100,7 +102,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
     if (leafClock > 6.5 && speed > 2) {
       leafClock = 0;
       const leaf = leaves.find(l => !l.visible);
-      if (leaf && Math.random() < .56) { leaf.visible = true; leaf.position.set((Math.random() - .5) * 1.45, 1.01, (Math.random() - .5) * 2.7); leaf.rotation.z = Math.random() * 6.28; }
+      if (leaf && Math.random() < .56) { leaf.visible = true; leaf.userData.localOffset = new T.Vector3((Math.random() - .5) * 1.45, 1.01, (Math.random() - .5) * 2.7); leaf.rotation.z = Math.random() * 6.28; }
     }
     const zPuddle = Math.abs(((player.position.z + 18) % 72 + 72) % 72 - 36);
     const nearRoadPuddle = Math.abs(player.position.x) < 8.2 && zPuddle < 1.6;
@@ -118,6 +120,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
     }
     if (cleanTimer <= 0) sparkleMat.opacity = Math.max(0, sparkleMat.opacity - dt * 1.2);
 
+    for (const leaf of leaves) if (leaf.visible && leaf.userData.localOffset) { leaf.position.copy(player.localToWorld(leaf.userData.localOffset.clone())); leaf.rotation.y = player.rotation.y; }
     const forward = new T.Vector3(0, 0, -1).applyQuaternion(player.quaternion);
     const front = player.position.clone().add(forward.clone().multiplyScalar(1.8));
     for (const p of birds) {
