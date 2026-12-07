@@ -609,6 +609,44 @@ document.querySelector('#garageModal').addEventListener('click',e=>{if(e.target.
 if(garageUnlocked){const chosen=garageCatalog.find(v=>v.id===selectedCarId&&garageOwned.has(v.id))||garageCatalog[0];selectedCarId=chosen.id;paint.color.setHex(chosen.color);vehicleSpeedMultiplier=chosen.top}
 refreshGarage();
 
+/* Rider outfit store: outfits are bought with earned in-game coins and saved locally. */
+const riderOutfitCatalog=[
+ {id:'street',name:'TOKYO STREET KIT',price:0,desc:'Clean charcoal streetwear with cyan details.',jersey:0x202a38,helmet:0x182332,accent:0x35d8e8,gloves:0x090e16,bike:0x8d193c},
+ {id:'midnight',name:'MIDNIGHT ARMORED',price:650,desc:'Dark armored suit with violet trim.',jersey:0x171525,helmet:0x30204b,accent:0x9d67ed,gloves:0x080912,bike:0x59268e},
+ {id:'sakura',name:'SAKURA RACE SUIT',price:950,desc:'Pearl white and blossom-pink race kit.',jersey:0xe7e7ed,helmet:0xf18bb7,accent:0xff75ad,gloves:0x26212a,bike:0xc84a82},
+ {id:'neon',name:'NEON CIRCUIT',price:1250,desc:'High-visibility cyan and electric blue.',jersey:0x102c3b,helmet:0x0d566c,accent:0x28e4f4,gloves:0x07131a,bike:0x0b9bb6},
+ {id:'crimson',name:'CRIMSON TRACK',price:1600,desc:'Professional red and graphite leathers.',jersey:0x521b27,helmet:0x25151c,accent:0xff394e,gloves:0x100b10,bike:0xb32337},
+ {id:'emerald',name:'MIDORI WORKS',price:1900,desc:'Forest-green technical riding gear.',jersey:0x143c32,helmet:0x173b31,accent:0x78d6a0,gloves:0x0a1713,bike:0x16785b}
+];
+const riderOutfitSave=(()=>{try{return JSON.parse(localStorage.getItem('tnr-rider-outfits-v1')||'{}')}catch{return {}}})();
+const riderOutfitOwned=new Set(['street',...(Array.isArray(riderOutfitSave.owned)?riderOutfitSave.owned:[])]);
+let selectedRiderOutfit=riderOutfitOwned.has(riderOutfitSave.selected)?riderOutfitSave.selected:'street';
+function saveRiderOutfits(){try{localStorage.setItem('tnr-rider-outfits-v1',JSON.stringify({owned:[...riderOutfitOwned],selected:selectedRiderOutfit}))}catch{}}
+function applyRiderOutfit(id=selectedRiderOutfit){const outfit=riderOutfitCatalog.find(item=>item.id===id);if(!outfit)return;selectedRiderOutfit=outfit.id;dirtbike.setOutfit(outfit);saveRiderOutfits()}
+applyRiderOutfit();
+const riderStoreStyle=document.createElement('style');
+riderStoreStyle.textContent='#riderStoreModal{position:fixed;inset:0;z-index:1200;display:none;place-items:center;background:rgba(3,7,14,.84);backdrop-filter:blur(12px);padding:18px}#riderStoreCard{width:min(820px,96vw);max-height:86vh;overflow:auto;background:linear-gradient(145deg,#111e2d,#080d16);border:1px solid #38556b;border-radius:18px;padding:22px;color:#eaf4ff;box-shadow:0 24px 90px #000b}#riderStoreGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0} .rider-outfit{border:1px solid #344b60;border-radius:12px;padding:14px;background:#111b28}.rider-swatch{height:58px;border-radius:8px;margin-bottom:10px;border:1px solid #ffffff25}.rider-outfit button,.rider-store-close{background:#17384b;border:1px solid #43b9d3;color:#e9fbff;padding:10px 13px;border-radius:8px;font-weight:800;cursor:pointer}.rider-outfit button:disabled{opacity:.45;cursor:not-allowed}';
+document.head.appendChild(riderStoreStyle);
+const riderStoreModal=document.createElement('div');riderStoreModal.id='riderStoreModal';
+riderStoreModal.innerHTML='<section id="riderStoreCard" role="dialog" aria-modal="true" aria-label="Rider outfit store"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="color:#5edff3;font-size:11px;letter-spacing:3px">TOKYO NIGHT RUN // RIDER DIVISION</div><h2 style="margin:7px 0">RIDER OUTFIT STORE</h2><p style="margin:0;color:#a8bfd0">Spend earned coins on riding gear. Your selected outfit appears on your motorcycle rider.</p></div><button class="rider-store-close" id="riderStoreClose">CLOSE ✕</button></div><p id="riderStoreBalance" style="color:#ffd27c;font-weight:900"></p><div id="riderStoreGrid"></div></section>';
+document.body.appendChild(riderStoreModal);
+function renderRiderStore(){
+ document.querySelector('#riderStoreBalance').textContent='YOUR WALLET  ·  '+wallet.toLocaleString()+' COINS';
+ document.querySelector('#riderStoreGrid').innerHTML=riderOutfitCatalog.map(item=>{
+  const owned=riderOutfitOwned.has(item.id),selected=selectedRiderOutfit===item.id;
+  return '<article class="rider-outfit"><div class="rider-swatch" style="background:linear-gradient(110deg,#'+item.jersey.toString(16).padStart(6,'0')+',#'+item.accent.toString(16).padStart(6,'0')+',#'+item.helmet.toString(16).padStart(6,'0')+')"></div><h3>'+item.name+'</h3><p style="min-height:38px;color:#a8bfd0">'+item.desc+'</p><p style="color:#ffd27c">'+(item.price===0?'FREE':item.price.toLocaleString()+' COINS')+'</p><button data-rider-outfit="'+item.id+'" '+(!owned&&wallet<item.price?'disabled':'')+'>'+(selected?'EQUIPPED':owned?'EQUIP':'BUY / UNLOCK')+'</button></article>';
+ }).join('');
+ document.querySelectorAll('[data-rider-outfit]').forEach(button=>button.addEventListener('click',()=>{
+  const item=riderOutfitCatalog.find(entry=>entry.id===button.dataset.riderOutfit);if(!item)return;
+  if(!riderOutfitOwned.has(item.id)){if(wallet<item.price)return;wallet-=item.price;riderOutfitOwned.add(item.id);try{localStorage.setItem('tnr-wallet',String(wallet))}catch{}document.querySelector('#bank').textContent=wallet.toLocaleString()}
+  applyRiderOutfit(item.id);renderRiderStore();refreshGarage();toast(item.name+' EQUIPPED');
+ }));
+}
+function openRiderStore(){renderRiderStore();riderStoreModal.style.display='grid'}
+document.querySelector('#riderStore').addEventListener('click',openRiderStore);
+document.querySelector('#riderStoreClose').addEventListener('click',()=>riderStoreModal.style.display='none');
+riderStoreModal.addEventListener('click',e=>{if(e.target===riderStoreModal)riderStoreModal.style.display='none'});
+
 /* Local meet scoring and the reputation-driven hype crew. */
 const meetModal=document.querySelector('#meetModal');
 
