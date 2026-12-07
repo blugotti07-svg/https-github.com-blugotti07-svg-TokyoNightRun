@@ -7,12 +7,13 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:smoke": "node tests/physics-streaming.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/smoke.mjs",
+    "test:smoke": "node tests/physics-streaming.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/release-policy.mjs && node tests/smoke.mjs",
     "build:ios": "vite build && cap sync ios",
     "build:android": "vite build && cap sync android",
     "test:physics": "node tests/physics-streaming.mjs",
     "test:assets": "node tests/district-assets.mjs",
-    "test:unreal-source": "node tests/unreal-source.mjs"
+    "test:unreal-source": "node tests/unreal-source.mjs",
+    "test:policy": "node tests/release-policy.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
