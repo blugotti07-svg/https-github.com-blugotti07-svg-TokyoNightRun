@@ -29,18 +29,18 @@ export const IMPORT_PARTS = Object.freeze([
  {id:'monsoon-rain-visor',name:'Monsoon Rain Visor Set',maker:'Monsoon Design House',country:'India',origin:'Pune, India',category:'Window trim',price:550,rarity:'COMMON',cosmetic:true,description:'Smoked rain guards with a subtle gloss edge.'}
 ]);
 export const HOOD_CRATE_DROPS = Object.freeze([
- {partId:'northstar-exhaust',chance:12,rarity:'COMMON'},
- {partId:'pacific-neon-kit',chance:12,rarity:'COMMON'},
- {partId:'redline-rally-lamps',chance:12,rarity:'COMMON'},
- {partId:'monsoon-rain-visor',chance:12,rarity:'COMMON'},
- {partId:'sora-forged-18',chance:10,rarity:'UNCOMMON'},
- {partId:'crownline-splitter',chance:10,rarity:'UNCOMMON'},
- {partId:'tsuki-vented-trunk',chance:10,rarity:'UNCOMMON'},
- {partId:'nacht-carbon-hood',chance:7.5,rarity:'RARE'},
- {partId:'rosso-gt-wing',chance:7.5,rarity:'RARE'},
- {partId:'black-forest-diffuser',chance:7.5,rarity:'RARE'},
- {partId:'alpine-monoblock',chance:5,rarity:'EPIC'},
- {partId:'jade-silk-wrap',chance:2,rarity:'LEGENDARY'}
+ {partId:'northstar-exhaust',chance:10,rarity:'COMMON'},
+ {partId:'pacific-neon-kit',chance:10,rarity:'COMMON'},
+ {partId:'redline-rally-lamps',chance:10,rarity:'COMMON'},
+ {partId:'monsoon-rain-visor',chance:10,rarity:'COMMON'},
+ {partId:'sora-forged-18',chance:8,rarity:'UNCOMMON'},
+ {partId:'crownline-splitter',chance:8,rarity:'UNCOMMON'},
+ {partId:'tsuki-vented-trunk',chance:8,rarity:'UNCOMMON'},
+ {partId:'nacht-carbon-hood',chance:6,rarity:'RARE'},
+ {partId:'rosso-gt-wing',chance:6,rarity:'RARE'},
+ {partId:'black-forest-diffuser',chance:6,rarity:'RARE'},
+ {partId:'alpine-monoblock',chance:12,rarity:'EPIC'},
+ {partId:'jade-silk-wrap',chance:6,rarity:'LEGENDARY'}
 ]);
 export const JAPAN_REGIONS = Object.freeze([
  {id:'hokkaido',name:'Hokkaidō',title:'Northern Crown',courses:['Sapporo','Otaru','Furano']},
