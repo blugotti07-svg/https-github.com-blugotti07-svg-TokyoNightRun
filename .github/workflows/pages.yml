@@ -16,6 +16,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: "pages-${{ github.ref }}"
@@ -28,6 +29,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+      - name: Notify owner about an unexpected direct push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'blugotti07-svg'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Security alert: unexpected direct push to main" \
+            --body "A direct push to the public main branch was made by **$GITHUB_ACTOR**.\n\nCommit: $GITHUB_SHA\n\nReview the workflow run and commit before allowing deployment."
       - name: Guard direct pushes to the public main branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'blugotti07-svg'
         run: |
