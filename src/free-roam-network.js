@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * Geometry is instanced (buildings, road paint and street lights) to keep
  * draw calls predictable on mobile GPUs. Coordinates are world metres.
  */
-export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTextures = null } = {}) {
+export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTextures = null, terrainCollision = null } = {}) {
   const root = new T.Group();
   root.name = 'TokyoFreeRoamStreetGrid';
   scene.add(root);
@@ -14,7 +14,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const roadWidth = 28;
   const axes = Array.from({ length: 21 }, (_, i) => -half + i * spacing);
   const cityGroundMaterial = new T.MeshStandardMaterial({ color: 0x101722, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.34,.34), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.98 });
-  const cityGround = new T.Mesh(new T.PlaneGeometry(1520, 1520), cityGroundMaterial);
+  const terrainWidth=153,terrainSpacing=10,terrainHeights=new Float32Array(terrainWidth*terrainWidth);\n  const terrainGeometry=new T.PlaneGeometry(1520,1520,terrainWidth-1,terrainWidth-1);\n  const terrainPositions=terrainGeometry.attributes.position;\n  for(let iz=0;iz<terrainWidth;iz++)for(let ix=0;ix<terrainWidth;ix++){\n    const x=-760+ix*terrainSpacing,z=-760+iz*terrainSpacing;\n    const edgeFade=Math.min(1,Math.max(0,(Math.max(Math.abs(x),Math.abs(z))-470)/260));\n    const height=-.14+Math.sin(x*.006)*Math.cos(z*.005)*.018*edgeFade+Math.sin((x+z)*.013)*.004*edgeFade;\n    const index=iz*terrainWidth+ix;terrainHeights[index]=height;terrainPositions.setZ(index,height);\n  }\n  terrainGeometry.computeVertexNormals();\n  terrainGeometry.computeBoundingSphere();\n  terrainCollision?.addHeightfield?.('tokyo-city-ground',{originX:-760,originZ:-760,spacing:terrainSpacing,width:terrainWidth,height:terrainWidth,heights:terrainHeights,surface:'city-ground',grips:null});\n  const cityGround = new T.Mesh(terrainGeometry, cityGroundMaterial);
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = -.14;
   cityGround.receiveShadow = true;
@@ -508,6 +508,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const alongRoad = dz <= roadWidth * .5;
     const onRoad = acrossRoad || alongRoad;
     const intersection = acrossRoad && alongRoad;
+    if(!onRoad){
+      const terrainHit=terrainCollision?.sample?.(x,z);
+      if(terrainHit)return {...terrainHit,onRoad:false,intersection:false,distanceToRoad:Math.min(dx,dz)};
+    }
     const height = intersection ? .014 : acrossRoad ? .012 : alongRoad ? .014 : -.14;
     return {
       height,
@@ -545,7 +549,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       buildingFacadeVariants:buildingMats.map((mat,index)=>({type:['curtain-wall','weathered-concrete','brick'][index],textured:!!mat.map,normalMapped:!!mat.normalMap,roughnessMapped:!!mat.roughnessMap})),
       roadDrawCalls:2,
       staticStreetInstanceBuffers:true,
-      surfaceSampling:{roadAndGround:true,worldSpaceHeight:true,worldSpaceNormal:true,materialGrip:true,terrainReady:true},
+      surfaceSampling:{roadAndGround:true,worldSpaceHeight:true,worldSpaceNormal:true,materialGrip:true,heightfieldCollision:!!terrainCollision,terrainMeshCollisionApi:!!terrainCollision,terrainReady:true},
       roadEdgeDrawCalls:2,
       sidewalkDrawCalls:2,
       curbDrawCalls:2,
