@@ -103,6 +103,9 @@ try {
   if (diagnostics.performanceSystems?.softwareRenderer && !diagnostics.openWorld?.softwareLod) {
     throw new Error('Software-renderer district detail fallback was not enabled: ' + JSON.stringify(diagnostics.openWorld));
   }
+  if (!diagnostics.snowballSystem?.sharedGeometry || !diagnostics.snowballSystem?.sharedMaterial || diagnostics.snowballSystem?.maxActive !== 24 || diagnostics.snowballSystem?.perSpawnResourceAllocation !== false) {
+    throw new Error('Snowball interactions are not using bounded shared GPU resources: ' + JSON.stringify(diagnostics.snowballSystem));
+  }
   if (!diagnostics.webgl || diagnostics.canvasWidth < 640 || diagnostics.canvasHeight < 360) {
     throw new Error('WebGL canvas is not initialized at a usable size: ' + JSON.stringify(diagnostics));
   }
