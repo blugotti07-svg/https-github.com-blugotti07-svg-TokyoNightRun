@@ -357,6 +357,7 @@ function setFreeRoamMode(enabled,notify=true){
  road.visible=showExpressway;ground.visible=showExpressway;parkGroup.visible=showExpressway;snowRoad.visible=showExpressway&&snowOn;snowPark.visible=showExpressway&&snowOn;
  roadShoulders.forEach(o=>o.visible=showExpressway);dashes.forEach(o=>o.visible=showExpressway);centerStripe.visible=showExpressway;expresswayEdges.forEach(o=>o.visible=showExpressway);
  buildings.forEach(o=>o.group.visible=showExpressway);lamps.forEach(o=>o.visible=showExpressway);openWorld.setActive(showExpressway,car.position.z);
+  if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?120:220)*(window.__tnrAdaptiveBudget?.scale??.58))));
  traffic.forEach(o=>o.group.visible=o.group.userData.adaptiveActive!==false);
  if(changed){
   if(freeRoam)traffic.forEach((t,i)=>{const axis=-400+(i%9)*100,side=i%2?1:-1;t.routeAxis=i%3===0?'x':'z';t.routeFixed=axis+side*4.5;t.routeDirection=i%4<2?1:-1;t.routeSpeed=5+(i%6);const along=-350+((i*97)%700);t.group.position.set(t.routeAxis==='z'?t.routeFixed:along,0,t.routeAxis==='z'?along:t.routeFixed);t.group.rotation.y=t.routeAxis==='z'?(t.routeDirection>0?Math.PI:0):(t.routeDirection>0?-Math.PI/2:Math.PI/2);t.hitCooldown=.3;});
@@ -1311,7 +1312,7 @@ function applyHardwareBudget(){
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
  for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*particleScale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=!freeRoam&&treeSeason==='spring'&&i<activeSakuraPetalCount});
- freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?120:220)*scale)));
+ if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?120:220)*scale)));
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();const anisotropy=Math.min(q.anisotropy,maxAnisotropy,scale<.45?1:scale<.7?2:q.anisotropy);
  const textureSet=[asphaltMap,facadeMap,concreteMap,rubberMap,asphaltBump,facadeBump,paintFlake];for(const texture of textureSet)texture.anisotropy=anisotropy;
  scene.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){if(!mat)continue;if(mat.bumpMap){if(!Object.prototype.hasOwnProperty.call(mat.userData,'tnrOriginalBumpMap'))mat.userData.tnrOriginalBumpMap=mat.bumpMap;mat.bumpMap=scale<.45?null:mat.userData.tnrOriginalBumpMap}}});
@@ -1322,7 +1323,7 @@ function applyHardwareBudget(){
 }
 function refreshAdaptiveLod(){
  const scale=window.__tnrAdaptiveBudget?.scale??.58;const detailDistance=(scale<.45?24:scale<.7?42:72)*qualityPresets[qualityLevel].detail;
- freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(12,Math.floor(72*scale)));
+ if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(12,Math.floor(72*scale)));
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
