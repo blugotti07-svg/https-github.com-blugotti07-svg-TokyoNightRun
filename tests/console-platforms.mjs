@@ -13,7 +13,7 @@ for(const platform of ['switch2','ps5','xboxSeriesS','xboxSeriesX']){
   assert.ok(p.activePedestrians>0 && p.weatherParticles>0 && p.maxActiveDebrisPieces>0);
   assert.ok(p.textureStreamingPoolMiB>0 && p.maxHeroTextureDimension>=1024);
   for(const mode of Object.values(p.displayModes)){
-    assert.equal(mode.targetFps,60===mode.targetFps?60:30);
+    assert.ok([30,60].includes(mode.targetFps),'unsupported frame-rate target '+mode.targetFps);
     assert.ok(mode.output && mode.dynamicResolution);
   }
 }
