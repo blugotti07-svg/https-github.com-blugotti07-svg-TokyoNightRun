@@ -79,15 +79,23 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   }
 
 
-  // Continuous edge guides and dashed centre markers make the asphalt readable at night.
+  // Continuous edge guides remain lightweight; the thousands of lane dashes are instanced.
+  const dashPerStreet=Math.ceil(1440/34),dashCount=axes.length*dashPerStreet;
+  const dashAcross=new T.InstancedMesh(new T.PlaneGeometry(9,.18),laneDashMat,dashCount);
+  const dashAlong=new T.InstancedMesh(new T.PlaneGeometry(.18,9),laneDashMat,dashCount);
+  const dashDummy=new T.Object3D();let acrossIndex=0,alongIndex=0;
+  dashAcross.frustumCulled=false;dashAlong.frustumCulled=false;
   for(const z of axes){
     for(const side of [-1,1]){const edge=new T.Mesh(new T.PlaneGeometry(1500,.16),roadEdgeMat);edge.rotation.x=-Math.PI/2;edge.position.set(0,.045,z+side*(roadWidth*.5-1.05));root.add(edge)}
-    for(let x=-720;x<720;x+=34){const dash=new T.Mesh(new T.PlaneGeometry(9,.18),laneDashMat);dash.rotation.x=-Math.PI/2;dash.position.set(x,.047,z);root.add(dash)}
+    for(let x=-720;x<720;x+=34){dashDummy.position.set(x,.047,z);dashDummy.rotation.set(-Math.PI/2,0,0);dashDummy.updateMatrix();dashAcross.setMatrixAt(acrossIndex++,dashDummy.matrix)}
   }
   for(const x of axes){
     for(const side of [-1,1]){const edge=new T.Mesh(new T.PlaneGeometry(.16,1500),roadEdgeMat);edge.rotation.x=-Math.PI/2;edge.position.set(x+side*(roadWidth*.5-1.05),.046,0);root.add(edge)}
-    for(let z=-720;z<720;z+=34){const dash=new T.Mesh(new T.PlaneGeometry(.18,9),laneDashMat);dash.rotation.x=-Math.PI/2;dash.position.set(x,.048,z);root.add(dash)}
+    for(let z=-720;z<720;z+=34){dashDummy.position.set(x,.048,z);dashDummy.rotation.set(-Math.PI/2,0,0);dashDummy.updateMatrix();dashAlong.setMatrixAt(alongIndex++,dashDummy.matrix)}
   }
+  dashAcross.instanceMatrix.needsUpdate=true;dashAlong.instanceMatrix.needsUpdate=true;
+  dashAcross.name='InstancedCrossStreetLaneDashes';dashAlong.name='InstancedLongStreetLaneDashes';
+  root.add(dashAcross,dashAlong);
 
   // Broken puddle films sit just above the asphalt and catch the scene environment.
   // They fade in with rain/wetness and are batched to one draw call.
@@ -373,6 +381,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     diagnostics: () => ({
       intersections: axes.length * axes.length,
       roadSegments: axes.length * 2,
+      laneMarkingInstances:dashCount*2,
+      laneMarkingDrawCalls:2,
       streetSpacing:spacing,
       puddleReflectionInstances:puddleCount,
       instancedBuildingCount: totalBuildingCount,
