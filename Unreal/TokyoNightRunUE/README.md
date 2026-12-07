@@ -30,3 +30,15 @@ This is a source-controlled Unreal Engine 5.7 C++ project foundation alongside t
 ## Validation status
 
 The scaffold is committed as source only. It has not been compiled in Unreal Editor in this environment. PCG graphs, World Partition map assets, vehicle skeletal meshes, physics assets, wheel Blueprints and torque curves must be authored/imported in the UE 5.7 editor; they are not fabricated as text files.
+
+
+## Local Unreal 5.7 compile and package gate
+
+The GitHub workflow validates and archives the source scaffold, but it cannot honestly claim an Unreal Editor compile because the hosted runner does not have your licensed UE 5.7 installation or project content. On the Windows PC with UE 5.7 installed:
+
+1. Set `UE_ROOT` to the engine installation directory if it is not `C:\Program Files\Epic Games\UE_5.7`.
+2. Run `Build-TokyoNightRunUE.bat` from this project folder to compile the Editor target.
+3. In Unreal Editor, create and save the World Partition map at `Content/Maps/TNR_Tokyo_WP.umap`, then author/import the vehicle mesh, wheel classes, physics assets, PCG graphs and district Data Layers described above.
+4. Only after that map and its required assets exist, run `Build-TokyoNightRunUE.bat package` to cook and archive a Windows development build under `Builds/Win64`.
+
+The script deliberately refuses to package a blank project when the required playable map is missing. A successful source-contract CI check is not a substitute for the local Unreal compile or in-editor gameplay test.

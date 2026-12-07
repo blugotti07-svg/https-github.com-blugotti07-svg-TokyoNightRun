@@ -4,3 +4,9 @@ android/
 ios/
 .DS_Store
 *.log
+
+Unreal/TokyoNightRunUE/Binaries/
+Unreal/TokyoNightRunUE/Intermediate/
+Unreal/TokyoNightRunUE/Saved/
+Unreal/TokyoNightRunUE/DerivedDataCache/
+Unreal/TokyoNightRunUE/Builds/
