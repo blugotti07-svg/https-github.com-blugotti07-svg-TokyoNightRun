@@ -457,7 +457,7 @@ function setFreeRoamMode(enabled,notify=true){
   return false;
  }
  const changed=freeRoam!==requested;freeRoam=requested;freeRoamNetwork.root.visible=freeRoam;
- if(changed){speed=0;steer=0;lateral=0;driftVelocity=0;yawRate=0;car.position.set(0,0,4);car.rotation.set(0,0,0);resetCameraOrbit()}
+ if(changed){speed=0;steer=0;lateral=0;driftVelocity=0;yawRate=0;car.position.set(0,car.position.y,4);car.rotation.set(0,0,0);resetCameraOrbit()}
  const showExpressway=!freeRoam;
  road.visible=showExpressway;ground.visible=showExpressway;parkGroup.visible=showExpressway;snowRoad.visible=showExpressway&&snowOn;snowPark.visible=showExpressway&&snowOn;
  roadShoulders.forEach(o=>o.visible=showExpressway);dashes.forEach(o=>o.visible=showExpressway);centerStripe.visible=showExpressway;expresswayEdges.forEach(o=>o.visible=showExpressway);
@@ -1700,11 +1700,11 @@ function animate(){
     const slideX=freeRoamNetwork.getRoadInfo(candidateX,previousZ,previousX,previousZ,sweepRadius);
     const slideZ=freeRoamNetwork.getRoadInfo(previousX,candidateZ,previousX,previousZ,sweepRadius);
     if(!slideX.blocked&&!slideZ.blocked){
-     if(Math.abs(candidateX-previousX)>Math.abs(candidateZ-previousZ))car.position.set(candidateX,0,previousZ);
-     else car.position.set(previousX,0,candidateZ);
-    }else if(!slideX.blocked)car.position.set(candidateX,0,previousZ);
-    else if(!slideZ.blocked)car.position.set(previousX,0,candidateZ);
-    else car.position.set(previousX,0,previousZ);
+     if(Math.abs(candidateX-previousX)>Math.abs(candidateZ-previousZ))car.position.set(candidateX,car.position.y,previousZ);
+     else car.position.set(previousX,car.position.y,candidateZ);
+    }else if(!slideX.blocked)car.position.set(candidateX,car.position.y,previousZ);
+    else if(!slideZ.blocked)car.position.set(previousX,car.position.y,candidateZ);
+    else car.position.set(previousX,car.position.y,previousZ);
     driftVelocity*=.2;
     if(brake){if(!reverseEngaged)toast(roadInfo.pedestrian?'PEDESTRIAN CONTACT · REVERSING':'OBSTACLE CONTACT · REVERSING');reverseEngaged=true;speed=-Math.max(4,Math.min(12,Math.abs(speed)*.45+3))}
     else{speed=Math.max(0,speed*.35);reverseEngaged=false}
