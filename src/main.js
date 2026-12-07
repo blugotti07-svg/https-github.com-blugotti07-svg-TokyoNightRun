@@ -1640,6 +1640,8 @@ function animate(){
   driveTorque:gas?6.8*210:0
  })));
  const tireTractionFactor=THREE.MathUtils.clamp(1-Math.max(0,tireFrame.peakSlipRatio-.08)*.15-Math.max(0,tireFrame.peakSlipAngle-.22)*.18,.62,1);
+ const tireLongitudinalAcceleration=tireFrame.totalLongitudinalForce/1350;
+ const tireLateralAcceleration=tireFrame.totalLateralForce/1350;
  const surfaceGrip=baseSurfaceGrip*tireTractionFactor;
  const previousSpeed=speed;
  const aeroDrag=.00092*speed*speed;
@@ -1658,12 +1660,12 @@ function animate(){
  if(reverseEngaged&&brake){speed=THREE.MathUtils.damp(speed,-Math.max(4,Math.min(12,Math.abs(speed)+3)),5.5,dt)}
  else{
   if(!brake)reverseEngaged=false;
-  if(gas)speed+=(engineAcceleration*surfaceGrip-aeroDrag-rollingResistance)*dt;
+  if(gas)speed+=(THREE.MathUtils.clamp(tireLongitudinalAcceleration,0,12)-aeroDrag-rollingResistance)*dt;
   else speed-=Math.sign(speed||1)*Math.min(Math.abs(speed),(.22+aeroDrag+rollingResistance)*dt);
   // Wet roads lengthen stopping distances; braking remains strong but traction-limited.
-  if(brake)speed-=Math.min(Math.max(0,speed),(rainOn?11.5:13.8)*surfaceGrip*dt);
+  if(brake)speed+=Math.min(0,tireLongitudinalAcceleration)*dt;
  }
- if(hand)speed-=Math.min(speed,(rainOn?4.8:5.8)*surfaceGrip*dt);
+ if(hand&&!brake)speed+=Math.min(0,tireLongitudinalAcceleration)*dt;
  const longitudinalAccel=(speed-previousSpeed)/Math.max(dt,.001);
  const brakeLampPower=brake?5.5:2.8;for(const lamp of playerTailLights){lamp.material.emissiveIntensity=brakeLampPower;lamp.material.color.set(brake?0xff5268:0xff102e)}
  burnoutActive=hand&&gas&&speed<2.2;
@@ -1678,7 +1680,7 @@ function animate(){
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip)*suspensionLoadFactor;
   if(freeRoam){
    const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*(hand?1.22:1)*surfaceGrip;
-   const freeRoamCornering=THREE.MathUtils.clamp(steer*speed*speed*.072,-lateralLimit,lateralLimit);
+   const freeRoamCornering=THREE.MathUtils.clamp(tireLateralAcceleration,-lateralLimit,lateralLimit);
    driftVelocity+=(freeRoamCornering-driftVelocity*(hand?1.05:4.6))*dt;
    driftVelocity=THREE.MathUtils.clamp(driftVelocity,-Math.abs(speed)*.34,Math.abs(speed)*.34);
    const slipYaw=THREE.MathUtils.clamp(driftVelocity/Math.max(7,Math.abs(speed)),-.28,.28);
