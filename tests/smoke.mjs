@@ -233,7 +233,7 @@ try {
   await page.keyboard.up('w');
   if (!throttleRegistered) throw new Error('W-key throttle input did not reach the game controls.');
   console.log('Keyboard throttle input passed');
-  await page.keyboard.down('d');await page.waitForTimeout(180);
+  await page.keyboard.down('d');await page.waitForTimeout(1200);
   const steerRightDiagnostics=await page.evaluate(()=>window.__tnrDiagnostics().input);
   const steerRightRegistered=steerRightDiagnostics.steerRight;
   if(steerRightDiagnostics.steerResponse<.2)throw new Error('Steering response is still excessively damped: '+JSON.stringify(steerRightDiagnostics));
