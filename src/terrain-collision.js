@@ -32,7 +32,7 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
       const p = { x: Number(positions[k]), y: Number(positions[k + 1]), z: Number(positions[k + 2]) };
       return transform ? transform(p) : p;
     };
-    const cellKeys = new Set();
+    const cellBuckets = new Map();
     const cellKey = (x, z) => Math.floor(x / cellSize) + ':' + Math.floor(z / cellSize);
     for (let i = 0; i < indexCount; i += 3) {
       const ia = getIndex(i), ib = getIndex(i + 1), ic = getIndex(i + 2);
@@ -45,16 +45,21 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
       for (let gx = Math.floor(minX / cellSize); gx <= Math.floor(maxX / cellSize); gx++) {
         for (let gz = Math.floor(minZ / cellSize); gz <= Math.floor(maxZ / cellSize); gz++) {
           const key = gx + ':' + gz;
-          let bucket = worldCells.get(key);
-          if (!bucket) worldCells.set(key, bucket = []);
-          if (bucket.length >= maxTrianglesPerCell) throw new RangeError('World terrain exceeds per-cell collision budget.');
-          bucket.push({ meshId: id, triangleIndex: triIndex });
-          cellKeys.add(key);
+          let bucket = cellBuckets.get(key);
+          if (!bucket) cellBuckets.set(key, bucket = []);
+          if (bucket.length >= maxTrianglesPerCell) throw new RangeError('Triangle mesh exceeds per-cell collision budget.');
+          bucket.push(triIndex);
         }
       }
     }
     if (meshes.has(id)) removeTriangleMesh(id);
+    const cellKeys = new Set(cellBuckets.keys());
     meshes.set(id, { id, triangles, cellKeys, surface, grip });
+    for (const [key, indices] of cellBuckets) {
+      let bucket = worldCells.get(key);
+      if (!bucket) worldCells.set(key, bucket = []);
+      for (const triangleIndex of indices) bucket.push({ meshId: id, triangleIndex });
+    }
     return () => removeTriangleMesh(id);
   }
 
