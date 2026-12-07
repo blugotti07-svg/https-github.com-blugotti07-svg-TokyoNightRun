@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "ChaosWheeledVehiclePawn.h"
+#include "WheeledVehiclePawn.h"
 #include "TNRVehiclePawn.generated.h"
 
 UCLASS()
