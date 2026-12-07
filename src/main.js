@@ -824,8 +824,9 @@ const parkedCars=[];
 const parkedPaint=[0x286c9a,0x8e304c,0x8d8b80,0x286b55].map(c=>new THREE.MeshStandardMaterial({color:c,metalness:.55,roughness:.3}));
 function makeParkedCar(x,z,index){
  const g=new THREE.Group();g.position.set(x,0,z);
- const shell=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.1,8,4,12),parkedPaint[index%parkedPaint.length]);shell.position.y=.72;g.add(shell);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.7,1.75),glass);cabin.position.set(0,1.3,.2);g.add(cabin);
+ const shell=new THREE.Mesh(trafficBodyGeometryTemplate,parkedPaint[index%parkedPaint.length]);shell.position.y=.37;shell.castShadow=true;g.add(shell);
+ const cabin=new THREE.Mesh(trafficCabinGeometry,glass);cabin.position.set(0,.84,.12);cabin.scale.y=.94;g.add(cabin);
+ const roof=new THREE.Mesh(makeTrafficAeroPanel(1.12,1.26,.07,.14),dark);roof.position.set(0,1.36,.12);g.add(roof);
  const wheels=[];
  for(const sx of [-1,1])for(const sz of [-1,1]){
   const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.25,16),dark);w.rotation.z=Math.PI/2;w.position.set(sx*1.05,.4,sz*1.35);g.add(w);wheels.push(w);
@@ -837,7 +838,7 @@ function makeParkedCar(x,z,index){
  }
  scene.add(g);parkedCars.push({group:g,shell,wheels,supports,stolen:[false,false,false,false],index,hitCooldown:0});
 }
-for(let i=0;i<6;i++)makeParkedCar(i%2===0?-6.1:6.1,-100-i*88,i);
+for(let i=0;i<10;i++)makeParkedCar(i%2===0?-15:15,-100-i*82,i);
 // A patrol vehicle is a distinct game object with blue/red emergency lights.
 const policeCar=new THREE.Group();scene.add(policeCar);policeCar.visible=false;
 const policeBody=new THREE.Mesh(new THREE.BoxGeometry(2,.68,4.1),new THREE.MeshStandardMaterial({color:0xe8edf4,metalness:.45,roughness:.32}));policeBody.position.y=.72;policeCar.add(policeBody);
