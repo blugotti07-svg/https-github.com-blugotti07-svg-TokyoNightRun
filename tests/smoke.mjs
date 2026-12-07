@@ -125,7 +125,7 @@ try {
     throw new Error('Dense Japanese city street assets did not initialize as expected: ' + JSON.stringify(diagnostics.openWorld));
   }
   console.log('Eight urban districts, 64 storefronts, 48 vending machines, 48 street lamps and 48 zebra crossings passed');
-  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 289 || diagnostics.streetGrid?.instancedBuildingCount < 1000 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 24) {
+  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 441 || diagnostics.streetGrid?.roadSegments !== 42 || diagnostics.streetGrid?.puddleReflectionInstances < 200 || diagnostics.streetGrid?.instancedBuildingCount < 1500 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 24) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
   if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
