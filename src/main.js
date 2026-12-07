@@ -531,6 +531,8 @@ function setDirtbikeMode(enabled,notify=true){
  if(dirtbikeRaceActive&&!enabled){toast('FINISH THE DIRTBIKE RACE FIRST');return}
  dirtbikeMode=!!enabled;car.visible=!dirtbikeMode;dirtbike.root.visible=dirtbikeMode;
  speed=0;steer=0;driftVelocity=0;yawRate=0;car.rotation.set(0,0,0);dirtbike.root.rotation.set(0,0,0);
+ // Snap both bike axles to the active road plane immediately, before the next animation tick.
+ dirtbike.update(0,{roadHeight:freeRoam?.014:0});
  document.querySelector('#bikeControls').style.display=dirtbikeMode?'flex':'none';
  document.querySelector('#bikeMode').textContent=dirtbikeMode?'STREET CAR':'DIRTBIKE';
  if(!dirtbikeMode&&bikeFirstPerson){bikeFirstPerson=false;dirtbike.setFirstPerson(false);camera.fov=66;camera.updateProjectionMatrix()}
