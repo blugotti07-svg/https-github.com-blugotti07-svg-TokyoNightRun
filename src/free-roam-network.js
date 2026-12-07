@@ -325,7 +325,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
       asphaltTexture:true,
       crackTexture:true,
       repairPatchTexture:true,
-      asphaltBumpMap:true
+      asphaltBumpMap:true,
+      architectureStyle:'rounded-modern-glass-facades',
+      beveledBuildingGeometry:true,
+      facadeResolution:'512x1024'
     })
   };
 }
