@@ -155,5 +155,5 @@ export function createVehiclePhysics(T, {
     }
   }
 
-  return { step, diagnostics, reset };
+  return { step, diagnostics, reset, getAverageNormalLoad: () => lastAverageLoad };
 }
