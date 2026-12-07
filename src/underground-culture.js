@@ -26,21 +26,37 @@ export const IMPORT_PARTS = Object.freeze([
  {id:'black-forest-diffuser',name:'Black Forest Rear Diffuser',maker:'Waldkante Design',country:'Germany',origin:'Freiburg, Germany',category:'Rear aero',price:1350,rarity:'RARE',cosmetic:true,description:'Layered fin geometry and satin graphite finish.'},
  {id:'redline-rally-lamps',name:'Redline Rally Auxiliary Lamps',maker:'Redline Works',country:'Australia',origin:'Melbourne, Australia',category:'Lighting',price:800,rarity:'COMMON',cosmetic:true,description:'Compact amber-white lamp pair for a rally-inspired look.'},
  {id:'jade-silk-wrap',name:'Jade Silk Pearl Wrap',maker:'Jade Silk Studio',country:'South Korea',origin:'Seoul, South Korea',category:'Paint finish',price:1800,rarity:'LEGENDARY',cosmetic:true,description:'Deep green pearl with a fine metallic flake.'},
- {id:'monsoon-rain-visor',name:'Monsoon Rain Visor Set',maker:'Monsoon Design House',country:'India',origin:'Pune, India',category:'Window trim',price:550,rarity:'COMMON',cosmetic:true,description:'Smoked rain guards with a subtle gloss edge.'}
+ {id:'monsoon-rain-visor',name:'Monsoon Rain Visor Set',maker:'Monsoon Design House',country:'India',origin:'Pune, India',category:'Window trim',price:550,rarity:'COMMON',cosmetic:true,description:'Smoked rain guards with a subtle gloss edge.'},
+ {id:'fjord-carbon-roof',name:'Fjordline Carbon Roof Skin',maker:'Fjordline Composite',country:'Norway',origin:'Bergen, Norway',category:'Roof panel',price:1750,rarity:'EPIC',cosmetic:true,description:'Satin carbon roof panel with a fine directional weave.'},
+ {id:'seoul-vector-canards',name:'Vector Edge Canard Set',maker:'Vector Edge Lab',country:'South Korea',origin:'Busan, South Korea',category:'Front aero',price:850,rarity:'UNCOMMON',cosmetic:true,description:'Layered corner blades with machined mounting details.'},
+ {id:'kyoto-arch-flares',name:'Kyoto Arch Overfender Kit',maker:'Kitsune Bodycraft',country:'Japan',origin:'Kyoto, Japan',category:'Widebody panels',price:2100,rarity:'EPIC',cosmetic:true,description:'Sculpted bolt-on arch extensions with recessed fasteners.'},
+ {id:'sao-paulo-forged',name:'Aurora Split-Spoke Forged Set',maker:'Aurora Metalworks',country:'Brazil',origin:'São Paulo, Brazil',category:'Forged wheels',price:1950,rarity:'EPIC',cosmetic:true,description:'Deep-dish split-spoke wheels with a brushed titanium face.'},
+ {id:'zurich-brake-shells',name:'Alpenglow Brake Detail Kit',maker:'Alpenglow Precision',country:'Switzerland',origin:'Zürich, Switzerland',category:'Brake cosmetics',price:1050,rarity:'RARE',cosmetic:true,description:'Ventilated rotor styling and ceramic-look caliper covers.'},
+ {id:'taipei-mirror-pods',name:'Night Market Mirror Pods',maker:'Formosa Aero',country:'Taiwan',origin:'Taipei, Taiwan',category:'Mirror housings',price:620,rarity:'COMMON',cosmetic:true,description:'Compact sculpted mirror shells with gloss-black inserts.'},
+ {id:'detroit-titanium-tips',name:'Foundry Titanium Exit Set',maker:'Foundry Exhaust Co.',country:'United States',origin:'Detroit, United States',category:'Exhaust finish',price:920,rarity:'UNCOMMON',cosmetic:true,description:'Twin-wall titanium outlets with a brushed heat gradient.'},
+ {id:'rotterdam-diffuser',name:'Harborline Active-Style Diffuser',maker:'Harborline Aeroworks',country:'Netherlands',origin:'Rotterdam, Netherlands',category:'Rear aero',price:1550,rarity:'RARE',cosmetic:true,description:'Multi-channel diffuser shell with crisp fin geometry.'}
 ]);
 export const HOOD_CRATE_DROPS = Object.freeze([
- {partId:'northstar-exhaust',chance:10,rarity:'COMMON'},
- {partId:'pacific-neon-kit',chance:10,rarity:'COMMON'},
- {partId:'redline-rally-lamps',chance:10,rarity:'COMMON'},
- {partId:'monsoon-rain-visor',chance:10,rarity:'COMMON'},
- {partId:'sora-forged-18',chance:8,rarity:'UNCOMMON'},
- {partId:'crownline-splitter',chance:8,rarity:'UNCOMMON'},
- {partId:'tsuki-vented-trunk',chance:8,rarity:'UNCOMMON'},
- {partId:'nacht-carbon-hood',chance:6,rarity:'RARE'},
- {partId:'rosso-gt-wing',chance:6,rarity:'RARE'},
- {partId:'black-forest-diffuser',chance:6,rarity:'RARE'},
- {partId:'alpine-monoblock',chance:12,rarity:'EPIC'},
- {partId:'jade-silk-wrap',chance:6,rarity:'LEGENDARY'}
+ {partId:'northstar-exhaust',chance:7,rarity:'COMMON'},
+ {partId:'pacific-neon-kit',chance:7,rarity:'COMMON'},
+ {partId:'redline-rally-lamps',chance:7,rarity:'COMMON'},
+ {partId:'monsoon-rain-visor',chance:7,rarity:'COMMON'},
+ {partId:'sora-forged-18',chance:5.6,rarity:'UNCOMMON'},
+ {partId:'crownline-splitter',chance:5.6,rarity:'UNCOMMON'},
+ {partId:'tsuki-vented-trunk',chance:5.6,rarity:'UNCOMMON'},
+ {partId:'nacht-carbon-hood',chance:4.2,rarity:'RARE'},
+ {partId:'rosso-gt-wing',chance:4.2,rarity:'RARE'},
+ {partId:'black-forest-diffuser',chance:4.2,rarity:'RARE'},
+ {partId:'alpine-monoblock',chance:8.4,rarity:'EPIC'},
+ {partId:'jade-silk-wrap',chance:4.2,rarity:'LEGENDARY'},
+ {partId:'fjord-carbon-roof',chance:3.75,rarity:'EPIC'},
+ {partId:'seoul-vector-canards',chance:3.75,rarity:'UNCOMMON'},
+ {partId:'kyoto-arch-flares',chance:3.75,rarity:'EPIC'},
+ {partId:'sao-paulo-forged',chance:3.75,rarity:'EPIC'},
+ {partId:'zurich-brake-shells',chance:3.75,rarity:'RARE'},
+ {partId:'taipei-mirror-pods',chance:3.75,rarity:'COMMON'},
+ {partId:'detroit-titanium-tips',chance:3.75,rarity:'UNCOMMON'},
+ {partId:'rotterdam-diffuser',chance:3.75,rarity:'RARE'}
 ]);
 export const JAPAN_REGIONS = Object.freeze([
  {id:'hokkaido',name:'Hokkaidō',title:'Northern Crown',courses:['Sapporo','Otaru','Furano']},
@@ -68,7 +84,7 @@ function getUtcWeekStart(now) {
 export function getWeeklyParts(now = new Date()) {
  const week = Math.floor(getUtcWeekStart(now).getTime() / 604800000);
  const offset = ((week % IMPORT_PARTS.length) + IMPORT_PARTS.length) % IMPORT_PARTS.length;
- return Array.from({length:4},(_,i)=>IMPORT_PARTS[(offset+i*3)%IMPORT_PARTS.length]);
+ return Array.from({length:6},(_,i)=>IMPORT_PARTS[(offset+i*3)%IMPORT_PARTS.length]);
 }
 export function getWeeklyReset(now = new Date()) {
  const next = getUtcWeekStart(now);
