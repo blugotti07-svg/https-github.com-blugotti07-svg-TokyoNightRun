@@ -12,9 +12,10 @@ export function createRuntimeProfiler(capacity = 300) {
 
   function recordFrame(value) {
     const ms = Number.isFinite(value) ? Math.max(0, value) : 0;
+    if (frameSampleCount === frameSamples.length) frameTotalMs -= frameSamples[frameIndex];
+    else frameSampleCount++;
     frameSamples[frameIndex] = ms;
     frameIndex = (frameIndex + 1) % frameSamples.length;
-    frameSampleCount = Math.min(frameSamples.length, frameSampleCount + 1);
     frameTotalMs += ms;
     frameMaxMs = Math.max(frameMaxMs, ms);
     if (ms > 50) framesOver50Ms++;
