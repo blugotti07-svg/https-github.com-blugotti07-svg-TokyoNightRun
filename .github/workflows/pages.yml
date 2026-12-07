@@ -28,6 +28,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+      - name: Guard direct pushes to the public main branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'blugotti07-svg'
+        run: |
+          echo "::error::Unexpected main-branch push actor. Use a pull request for owner review; deployment is blocked."
+          exit 1
       - name: Set up Node
         uses: actions/setup-node@v5
         with:
@@ -46,6 +51,7 @@ jobs:
           path: ./dist
 
   deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     timeout-minutes: 5
     environment:
       name: github-pages
