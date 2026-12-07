@@ -14,7 +14,19 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const roadWidth = 28;
   const axes = Array.from({ length: 21 }, (_, i) => -half + i * spacing);
   const cityGroundMaterial = new T.MeshStandardMaterial({ color: 0x101722, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.34,.34), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.98 });
-  const terrainWidth=153,terrainSpacing=10,terrainHeights=new Float32Array(terrainWidth*terrainWidth);\n  const terrainGeometry=new T.PlaneGeometry(1520,1520,terrainWidth-1,terrainWidth-1);\n  const terrainPositions=terrainGeometry.attributes.position;\n  for(let iz=0;iz<terrainWidth;iz++)for(let ix=0;ix<terrainWidth;ix++){\n    const x=-760+ix*terrainSpacing,z=-760+iz*terrainSpacing;\n    const edgeFade=Math.min(1,Math.max(0,(Math.max(Math.abs(x),Math.abs(z))-470)/260));\n    const height=-.14+Math.sin(x*.006)*Math.cos(z*.005)*.018*edgeFade+Math.sin((x+z)*.013)*.004*edgeFade;\n    const index=iz*terrainWidth+ix;terrainHeights[index]=height;terrainPositions.setZ(index,height);\n  }\n  terrainGeometry.computeVertexNormals();\n  terrainGeometry.computeBoundingSphere();\n  terrainCollision?.addHeightfield?.('tokyo-city-ground',{originX:-760,originZ:-760,spacing:terrainSpacing,width:terrainWidth,height:terrainWidth,heights:terrainHeights,surface:'city-ground',grips:null});\n  const cityGround = new T.Mesh(terrainGeometry, cityGroundMaterial);
+  const terrainWidth=153,terrainSpacing=10,terrainHeights=new Float32Array(terrainWidth*terrainWidth);
+  const terrainGeometry=new T.PlaneGeometry(1520,1520,terrainWidth-1,terrainWidth-1);
+  const terrainPositions=terrainGeometry.attributes.position;
+  for(let iz=0;iz<terrainWidth;iz++)for(let ix=0;ix<terrainWidth;ix++){
+    const x=-760+ix*terrainSpacing,z=-760+iz*terrainSpacing;
+    const edgeFade=Math.min(1,Math.max(0,(Math.max(Math.abs(x),Math.abs(z))-470)/260));
+    const height=-.14+Math.sin(x*.006)*Math.cos(z*.005)*.018*edgeFade+Math.sin((x+z)*.013)*.004*edgeFade;
+    const index=iz*terrainWidth+ix;terrainHeights[index]=height;terrainPositions.setZ(index,height);
+  }
+  terrainGeometry.computeVertexNormals();
+  terrainGeometry.computeBoundingSphere();
+  terrainCollision?.addHeightfield?.('tokyo-city-ground',{originX:-760,originZ:-760,spacing:terrainSpacing,width:terrainWidth,height:terrainWidth,heights:terrainHeights,surface:'city-ground',grips:null});
+  const cityGround = new T.Mesh(terrainGeometry, cityGroundMaterial);
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = 0;
   cityGround.receiveShadow = true;
