@@ -62,9 +62,19 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   let mirrorRefreshFrames=0;
   function makeWheel(z) {
     const wheel = new THREE.Group();
-    wheel.position.set(0, .48, z);
+    // Grounded wheel radius includes the tread blocks: the bottom sits just above
+    // the road plane instead of being buried by the old torus profile.
+    wheel.position.set(0, .525, z);
     root.add(wheel);
-    const tyre = addMesh(wheel, new THREE.TorusGeometry(.43, .105, 16, 56), tireMat, [0,0,0], [0,Math.PI/2,0]);
+    const tyreProfile=[
+      new THREE.Vector2(.275,-.105),new THREE.Vector2(.345,-.132),
+      new THREE.Vector2(.415,-.125),new THREE.Vector2(.465,-.085),
+      new THREE.Vector2(.49,-.035),new THREE.Vector2(.49,.035),
+      new THREE.Vector2(.465,.085),new THREE.Vector2(.415,.125),
+      new THREE.Vector2(.345,.132),new THREE.Vector2(.275,.105)
+    ];
+    const tyreGeometry=new THREE.LatheGeometry(tyreProfile,64);tyreGeometry.rotateZ(Math.PI/2);
+    const tyre = addMesh(wheel, tyreGeometry, tireMat, [0,0,0]);
     const rim = addMesh(wheel, new THREE.CylinderGeometry(.285,.285,.105,32), alloyMat, [0,0,0], [0,0,Math.PI/2]);
     const hub = addMesh(wheel, new THREE.CylinderGeometry(.095,.095,.16,20), frameMat, [0,0,0], [0,0,Math.PI/2]);
     for (let side of [-1,1]) for (let i=0;i<16;i++) {
@@ -152,7 +162,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   }
   const helmet=addMesh(rider,new THREE.SphereGeometry(.31,32,24),helmetMat,[0,2.55,-.18]);
   helmet.scale.set(1,1.12,1.16);
-  addMesh(rider,new THREE.ConeGeometry(.23,.34,5),plasticLight,[0,2.72,-.4],[-.35,0,0]);
+  const helmetPeak=addMesh(rider,new THREE.ConeGeometry(.23,.34,5),plasticLight,[0,2.72,-.4],[-.35,0,0]);
   const visor=addMesh(rider,new THREE.SphereGeometry(.24,24,16,0,Math.PI),visorMat,[0,2.57,-.43],[0,0,0]);
   visor.scale.set(1,.55,.28);
   // A subtle original geometric jersey graphic.
@@ -161,8 +171,20 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   // First-person cockpit: a digital speed display, handguards, mirrors and visible gloved hands.
   const cockpit=new THREE.Group();root.add(cockpit);
   addMesh(cockpit,new THREE.BoxGeometry(.43,.23,.09),darkMat,[0,1.55,-1.82]);
+  const dashHousing=addMesh(cockpit,new THREE.BoxGeometry(.52,.29,.14),frameMat,[0,1.56,-1.83],[-.12,0,0]);
+  const dashBezel=addMesh(cockpit,new THREE.BoxGeometry(.39,.19,.035),alloyMat,[0,1.565,-1.915],[-.12,0,0]);
   const display=new THREE.Mesh(new THREE.PlaneGeometry(.34,.15),new THREE.MeshBasicMaterial({color:0x071722}));
-  display.position.set(0,1.56,-1.875);display.rotation.x=-.12;cockpit.add(display);
+  display.position.set(0,1.57,-1.94);display.rotation.x=-.12;cockpit.add(display);
+  // Crossbar, textured grips, brake and clutch levers make the cockpit read as a
+  // real motorcycle assembly from the rider's helmet camera.
+  tube(cockpit,[-.62,1.62,-1.76],[.62,1.62,-1.76],.035,alloyMat,12);
+  for(const side of [-1,1]){
+    tube(cockpit,[side*.42,1.62,-1.76],[side*.68,1.62,-1.76],.065,darkMat,12);
+    tube(cockpit,[side*.42,1.63,-1.78],[side*.61,1.55,-1.98],.014,alloyMat,8);
+    tube(cockpit,[side*.4,1.59,-1.74],[side*.55,1.57,-1.9],.012,alloyMat,8);
+    const indicator=addMesh(cockpit,new THREE.SphereGeometry(.018,8,6),plasticLight,[side*.145,1.67,-1.95]);
+    indicator.material=plasticLight;
+  }
   const displayCanvas=document.createElement('canvas');displayCanvas.width=512;displayCanvas.height=256;
   const ctx=displayCanvas.getContext('2d');const displayTexture=new THREE.CanvasTexture(displayCanvas);
   display.material.map=displayTexture;
@@ -190,7 +212,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     state.wheelieVelocity+=THREE.MathUtils.clamp(steer,-1,1)*dt*.035;
     state.wheelie=THREE.MathUtils.clamp(state.wheelie+state.wheelieVelocity*dt,0,.58);
     wheeliePivot.rotation.x=state.wheelie;
-    frontWheel.position.y=.48+Math.sin(state.wheelie)*2.12;
+    frontWheel.position.y=.525+Math.sin(state.wheelie)*2.12;
     frontWheel.position.z=-2.12*Math.cos(state.wheelie);
     frontWheel.rotation.x-=dt*mph*.7;
     rearWheel.rotation.x-=dt*mph*.7;
@@ -204,14 +226,33 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     rider.rotation.z=THREE.MathUtils.damp(rider.rotation.z,state.emote>0?-.22:0,7,dt);riderArms[0].group.rotation.x=THREE.MathUtils.damp(riderArms[0].group.rotation.x,state.emote>0?1.18:0,9,dt);
     return {combo:false};
   }
-  function setFirstPerson(enabled){state.firstPerson=!!enabled;return state.firstPerson;}
-  function drawDisplay(mph){
-    const red=mph>120;ctx.clearRect(0,0,512,256);ctx.fillStyle='#06131d';ctx.fillRect(0,0,512,256);
-    ctx.fillStyle=red?'#ff3048':'#8ef5ff';ctx.font='bold 42px sans-serif';ctx.textAlign='center';ctx.fillText('TNR // MX',256,58);
-    ctx.font='bold 112px monospace';ctx.fillText(String(mph).padStart(3,'0'),235,180);
-    ctx.font='bold 32px sans-serif';ctx.textAlign='left';ctx.fillText('MPH',385,178);
-    if(red){ctx.fillStyle='#ff3048';ctx.font='bold 26px sans-serif';ctx.textAlign='center';ctx.fillText('OVERSPEED',256,232);}
+  function setFirstPerson(enabled){
+    state.firstPerson=!!enabled;
+    // Keep the rider's arms, gloves and bars in view, but remove the helmet
+    // shell from inside the camera so it cannot obstruct the road.
+    helmet.visible=!state.firstPerson;helmetPeak.visible=!state.firstPerson;visor.visible=!state.firstPerson;
+    return state.firstPerson;
+  }
+  function setOutfit(outfit={}){
+    if(outfit.jersey)jerseyMat.color.set(outfit.jersey);
+    if(outfit.helmet)helmetMat.color.set(outfit.helmet);
+    if(outfit.accent){plasticLight.color.set(outfit.accent);accentMat.color.set(outfit.accent)}
+    if(outfit.gloves)gloveMat.color.set(outfit.gloves);
+    if(outfit.bike)plastic.color.set(outfit.bike);
+  }
+  function drawDisplay(mph,rpm=0,gear='N'){
+    const red=mph>120,accent=red?'#ff3048':'#8ef5ff';ctx.clearRect(0,0,512,256);
+    const gradient=ctx.createLinearGradient(0,0,0,256);gradient.addColorStop(0,'#102638');gradient.addColorStop(1,'#030a12');ctx.fillStyle=gradient;ctx.fillRect(0,0,512,256);
+    ctx.strokeStyle='#31556a';ctx.lineWidth=5;ctx.strokeRect(8,8,496,240);
+    ctx.fillStyle=accent;ctx.font='bold 31px sans-serif';ctx.textAlign='left';ctx.fillText('TNR  /  MX',25,45);
+    ctx.font='bold 24px monospace';ctx.textAlign='right';ctx.fillText('GEAR '+gear,486,43);
+    ctx.font='bold 112px monospace';ctx.textAlign='center';ctx.fillText(String(mph).padStart(3,'0'),235,166);
+    ctx.font='bold 28px sans-serif';ctx.textAlign='left';ctx.fillText('MPH',365,160);
+    ctx.fillStyle='#182d3b';ctx.fillRect(26,195,460,18);
+    ctx.fillStyle=red?'#ff3048':'#36d5ec';ctx.fillRect(26,195,460*THREE.MathUtils.clamp(rpm,0,1),18);
+    ctx.font='bold 17px sans-serif';ctx.fillStyle='#a9c8d8';ctx.fillText('ENGINE RPM',27,233);
+    if(red){ctx.fillStyle='#ff3048';ctx.textAlign='right';ctx.fillText('LIMIT',485,233);}
     displayTexture.needsUpdate=true;
   }
-  return {root,wheels,frontWheel,rearWheel,cockpit,wheeliePivot,rider,state,update,setFirstPerson,drawDisplay};
+  return {root,wheels,frontWheel,rearWheel,cockpit,wheeliePivot,rider,state,update,setFirstPerson,setOutfit,drawDisplay};
 }
