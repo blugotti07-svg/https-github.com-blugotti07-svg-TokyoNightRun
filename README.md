@@ -4,7 +4,7 @@ A browser-playable 3D night-driving prototype, with a Windows/PC development pat
 
 ## Repository
 
-The active development line is committed directly to `main`. The repository is private, matching the private GitHub setup used for the earlier game-render project.
+The active development line is committed directly to `main`. The connected GitHub repository is currently public. Do not commit credentials, private keys, signing certificates, personal data, licensed third-party assets, or unreleased material that must remain confidential. Repository visibility is not a substitute for an IP clearance review.
 
 ## First boot: driver creation
 
@@ -53,7 +53,7 @@ The in-game Texture Pack panel includes the requested 5.2 GB storage confirmatio
 
 ## Run on Windows / PC
 
-Install Node.js 20+, then run:
+Install Node.js 24.x (the supported range is `>=24 <25` in `package.json`), then run:
 
 ```bash
 npm install
@@ -66,7 +66,7 @@ Controls: W/Up accelerate, S/Down brake, A/D or arrows steer, Space handbrake, S
 
 ## Android
 
-Windows is supported. Install Android Studio and Node.js 20+, then run:
+Windows is supported. Install Android Studio and Node.js 24.x (the supported range is `>=24 <25` in `package.json`), then run:
 
 ```bash
 npm install
