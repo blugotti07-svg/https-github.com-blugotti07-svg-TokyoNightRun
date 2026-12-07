@@ -230,10 +230,10 @@ try {
     throw new Error('Mobile render profile exceeded its pixel-ratio cap: ' + JSON.stringify({mobile: diagnostics.mobile, pixelRatio: diagnostics.pixelRatio}));
   }
   console.log('Free-roam and mobile diagnostics passed: ' + JSON.stringify({streetGrid: diagnostics.streetGrid, mobile: diagnostics.mobile, quality: diagnostics.quality, pixelRatio: diagnostics.pixelRatio, estimatedFps: diagnostics.estimatedFps}));
-  if (!diagnostics.surfaceDetail || !diagnostics.surfaceDetail.asphaltWearTexture || !diagnostics.surfaceDetail.cracks || !diagnostics.surfaceDetail.repairPatches || !diagnostics.surfaceDetail.fadedAbrasion || diagnostics.surfaceDetail.tireTreadBlocks !== 256 || !diagnostics.surfaceDetail.tireSidewallLayers) {
+  if (!diagnostics.surfaceDetail || !diagnostics.surfaceDetail.asphaltWearTexture || !diagnostics.surfaceDetail.cracks || !diagnostics.surfaceDetail.repairPatches || !diagnostics.surfaceDetail.fadedAbrasion || diagnostics.surfaceDetail.tireTreadBlocks !== 320 || !diagnostics.surfaceDetail.tireSidewallLayers) {
     throw new Error('High-detail asphalt wear or tire tread geometry failed to initialize: ' + JSON.stringify(diagnostics.surfaceDetail));
   }
-  console.log('Procedural asphalt cracks, repair patches, faded abrasion and 256 instanced tire tread blocks passed');
+  console.log('Procedural asphalt cracks, repair patches, faded abrasion and 320 instanced tire tread blocks passed');
   console.log('3D scene diagnostics passed: ' + JSON.stringify(diagnostics));
 
   // Exercise the two reported crash triggers immediately, before slower visual/UI checks.
