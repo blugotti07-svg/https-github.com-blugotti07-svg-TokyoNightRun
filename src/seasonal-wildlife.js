@@ -134,6 +134,9 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
       if (!b.visible) continue;
       if (!freeRoam) b.position.z += travel;
       else if (!p.flying) { b.position.x += Math.sin(p.phase + performance.now() * .0004) * dt * .22; b.position.z += Math.cos(p.phase) * dt * .18; }
+      if (freeRoam && !p.flying && Math.hypot(b.position.x-player.position.x,b.position.z-player.position.z)>95) {
+        b.position.set(player.position.x+(Math.random()-.5)*18,.22,player.position.z-18-Math.random()*58);
+      }
       const dx = b.position.x - front.x, dz = b.position.z - front.z;
       const distance = Math.hypot(dx, dz);
       if (!p.flying && distance < 11 && speed > 2 && !p.bravery) {
