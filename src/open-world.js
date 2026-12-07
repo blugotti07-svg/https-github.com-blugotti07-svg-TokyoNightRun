@@ -251,7 +251,7 @@ export function createOpenWorld(THREERef, scene) {
   // Reusable street-level assets: compact Japanese shopfronts, vending machines,
   // utility poles, pedestrian signals and layered zebra crossings.
   const shopConcrete = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.045,roughness:.88 });
-  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.28, roughness:.22, metalness:.18, clearcoat:.8 });
+  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.28, roughness:.12, metalness:.32, clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1 });
   const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
   const norenMat = new T.MeshStandardMaterial({color:0x172a3c,roughness:.96,side:T.DoubleSide});
   const awningMat = new T.MeshStandardMaterial({color:0x9c273e,roughness:.78,side:T.DoubleSide});
@@ -264,7 +264,7 @@ export function createOpenWorld(THREERef, scene) {
   function makeStorefront(parent, x, z, side, random, district, slot) {
     const group = new T.Group(); group.position.set(x,0,z); group.rotation.y = -side*Math.PI/2; parent.add(group);
     const width=7.2+random()*2.4, height=5.2+random()*1.2, depth=5.8+random()*1.4;
-    const facade = new T.MeshStandardMaterial({ color:district.palette[slot%district.palette.length], roughness:.82, metalness:.12 });
+    const facade = new T.MeshPhysicalMaterial({ color:district.palette[slot%district.palette.length], roughness:.68, metalness:.22,clearcoat:.28,clearcoatRoughness:.34,envMapIntensity:1.05 });
     box(group,width,height,depth,facade,0,height/2,0);
     box(group,width*.88,.22,.18,shopTrim,0,height*.73,depth/2+.1,false);
     const display = new T.Mesh(new T.BoxGeometry(width*.72,height*.42,.12),shopGlass);
@@ -318,7 +318,8 @@ export function createOpenWorld(THREERef, scene) {
     const pole=new T.Mesh(new T.CylinderGeometry(.075,.12,6.4,8),steel);pole.position.set(x,3.2,z);parent.add(pole);
     const arm=box(parent,1.15,.12,.14,steel,x-side*.48,6.25,z,false);
     const lamp=box(parent,.65,.14,.42,neonMaterials[accent%neonMaterials.length],x-side*.95,6.18,z,false);
-    lamp.userData.worldAsset='street-lamp';arm.userData.worldAsset='lamp-arm';
+    const lampGlow=new T.PointLight(0xffd5a4,2.15,16,2);lampGlow.position.set(x-side*.95,6.02,z);parent.add(lampGlow);
+    lamp.userData.worldAsset='street-lamp';arm.userData.worldAsset='lamp-arm';lampGlow.userData.worldAsset='street-light-pool';
   }
   function makePedestrianSignal(parent,x,z,side) {
     const pole=new T.Mesh(new T.CylinderGeometry(.065,.09,3.6,7),steel);pole.position.set(x,1.8,z);parent.add(pole);
