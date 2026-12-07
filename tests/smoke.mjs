@@ -91,6 +91,9 @@ try {
   if (diagnostics.streetGrid?.laneMarkingDrawCalls !== 2 || (diagnostics.streetGrid?.laneMarkingInstances || 0) < 1500) {
     throw new Error('City lane markings are not using instanced rendering: ' + JSON.stringify(diagnostics.streetGrid));
   }
+  if (!diagnostics.openWorld?.sharedPbrAtlasReuse) {
+    throw new Error('Streamed districts are not reusing the shared asphalt/concrete PBR atlases: ' + JSON.stringify(diagnostics.openWorld));
+  }
   if (!diagnostics.openWorld?.pbrSurfaceSet || !diagnostics.streetGrid?.pbrSurfaceSet || (diagnostics.streetGrid?.surfaceMaps?.length || 0) < 6 || !diagnostics.surfaceDetail?.pbrTextureSet || (diagnostics.surfaceDetail?.materialMaps?.length || 0) < 8) {
     throw new Error('Layered PBR road, concrete, brick, rubber and metal texture library did not initialize: ' + JSON.stringify({street:diagnostics.streetGrid,surfaces:diagnostics.surfaceDetail}));
   }
