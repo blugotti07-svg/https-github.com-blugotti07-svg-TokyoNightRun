@@ -55,8 +55,12 @@ export function createOpenWorld(THREERef, scene) {
     let n = seed >>> 0;
     return () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
   }
+  // One unit cube is shared by all architectural trim, signs, rails and street props.
+  // Per-object dimensions live in transforms rather than allocating hundreds of GPU geometries.
+  const unitBoxGeometry = new T.BoxGeometry(1, 1, 1);
   function box(parent, w, h, d, material, x, y, z, cast = true) {
-    const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), material);
+    const mesh = new T.Mesh(unitBoxGeometry, material);
+    mesh.scale.set(w, h, d);
     mesh.position.set(x, y, z);
     mesh.castShadow = cast;
     mesh.receiveShadow = true;
@@ -104,18 +108,24 @@ export function createOpenWorld(THREERef, scene) {
   const towerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:4,bevelSize:.03,bevelThickness:.025,curveSegments:6});
   towerGeometry.translate(0,0,-.5); towerGeometry.computeVertexNormals();
   const facadeTextures = new Map();
+  const towerMaterials = new Map();
   function makeTower(parent, random, district, x, z, warm = false) {
     const w = 9 + random() * 13;
     const d = 10 + random() * 13;
     const h = (12 + random() * 35) * district.height;
     const textureKey = district.id + (warm ? '-warm' : '-cool');
     if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97, warm));
-    const mat = new T.MeshStandardMaterial({
-      color: district.palette[Math.floor(random() * district.palette.length)],
-      map: facadeTextures.get(textureKey),
-      emissive: district.palette[0], emissiveIntensity: .12,
-      roughness: .68, metalness: .24
-    });
+    const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
+    const materialKey = textureKey + ':' + facadeColor;
+    let mat = towerMaterials.get(materialKey);
+    if (!mat) {
+      mat = new T.MeshStandardMaterial({
+        color: facadeColor, map: facadeTextures.get(textureKey),
+        emissive: district.palette[0], emissiveIntensity: .12,
+        roughness: .68, metalness: .24
+      });
+      towerMaterials.set(materialKey, mat);
+    }
     const tower = new T.Mesh(towerGeometry, mat);
     tower.scale.set(w,h,d); tower.position.set(x,h/2,z);
     tower.castShadow = true; tower.receiveShadow = true;
