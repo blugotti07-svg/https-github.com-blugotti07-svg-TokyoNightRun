@@ -465,9 +465,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         const roadSurface = materials.some(material => material === asphalt || material === sidewalk);
         const emissive = materials.some(material => material?.emissive && material.emissiveIntensity > .2);
-        const keepNeon = emissive && detailIndex % 16 === 0;
-        const keepLandmark = object.userData.worldAsset === 'elevated-rail' && detailIndex % 8 === 0;
-        const keepSparseArchitecture = detailIndex % 24 === 0;
+        const keepNeon = emissive && detailIndex % 64 === 0;
+        const keepLandmark = object.userData.worldAsset === 'elevated-rail' && detailIndex % 24 === 0;
+        const keepSparseArchitecture = detailIndex % 128 === 0;
         object.visible = roadSurface || keepNeon || keepLandmark || keepSparseArchitecture;
         detailIndex++;
       });
