@@ -266,23 +266,25 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     mesh.instanceMatrix.needsUpdate = true;
   });
   const totalBuildingCount = counts.reduce((sum, n) => sum + n, 0);
+  let lastLodX=Infinity,lastLodZ=Infinity,lastLodBudget=-1;
   function updateLod(playerX = 0, playerZ = 0, maxVisible = totalBuildingCount) {
-    const nearest = [];
-    for (let group = 0; group < buildingInstances.length; group++) {
-      for (const record of buildingInstances[group]) {
-        const dx = record.x - playerX, dz = record.z - playerZ;
-        nearest.push({ group, record, distanceSq: dx * dx + dz * dz });
+    const budget=Math.max(12,Math.min(totalBuildingCount,maxVisible));
+    const dxPlayer=playerX-lastLodX,dzPlayer=playerZ-lastLodZ;
+    if(budget===lastLodBudget&&dxPlayer*dxPlayer+dzPlayer*dzPlayer<24*24)return;
+    lastLodX=playerX;lastLodZ=playerZ;lastLodBudget=budget;
+    // A radial cutoff avoids sorting all 1,600 buildings every half-second.
+    const radius=budget>=totalBuildingCount?Infinity:Math.sqrt(budget/totalBuildingCount)*half*1.55;
+    const radiusSq=radius*radius,perMaterial=[[],[],[]];
+    for(let group=0;group<buildingInstances.length;group++){
+      for(const record of buildingInstances[group]){
+        const dx=record.x-playerX,dz=record.z-playerZ;
+        if(dx*dx+dz*dz<=radiusSq)perMaterial[group].push(record.matrix);
       }
     }
-    nearest.sort((a, b) => a.distanceSq - b.distanceSq);
-    const visible = nearest.slice(0, Math.max(12, Math.min(totalBuildingCount, maxVisible)));
-    const perMaterial = [[], [], []];
-    for (const item of visible) perMaterial[item.group].push(item.record.matrix);
-    buildings.forEach((mesh, group) => {
-      const matrices = perMaterial[group];
-      mesh.count = matrices.length;
-      for (let i = 0; i < matrices.length; i++) mesh.setMatrixAt(i, matrices[i]);
-      mesh.instanceMatrix.needsUpdate = true;
+    buildings.forEach((mesh,group)=>{
+      const matrices=perMaterial[group];mesh.count=matrices.length;
+      for(let i=0;i<matrices.length;i++)mesh.setMatrixAt(i,matrices[i]);
+      mesh.instanceMatrix.needsUpdate=true;
     });
   }
 
@@ -305,8 +307,51 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   lampHead.instanceMatrix.needsUpdate = true;
   root.add(lampPole, lampHead);
 
+  // Human-scale Tokyo storefront dressing, batched into a handful of instanced draws.
+  // Repeated vending machines, glowing shop signs and fabric awnings make the grid read
+  // as lived-in commercial streets without creating hundreds of individual meshes.
+  const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=512;
+  const signCtx=signCanvas.getContext('2d');
+  const signWords=['ラーメン','居酒屋','東京','自動車','コンビニ','カフェ','焼肉','寿司'];
+  const signColors=['#ff477e','#39d9ff','#ffc36a','#f1eee5','#9d7bff','#59e39c','#ff704c','#e5a6ff'];
+  for(let i=0;i<8;i++){
+    const col=i%4,row=Math.floor(i/4),x=col*256,y=row*256;
+    signCtx.fillStyle='#101a29';signCtx.fillRect(x+5,y+5,246,118);
+    signCtx.fillStyle=signColors[i];signCtx.fillRect(x+12,y+12,232,104);
+    signCtx.fillStyle='#111725';signCtx.font='bold 74px sans-serif';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText(signWords[i],x+128,y+65);
+    signCtx.fillStyle='rgba(255,255,255,.85)';signCtx.font='bold 18px sans-serif';signCtx.fillText('TOKYO NIGHT DISTRICT',x+128,y+101);
+  }
+  const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;signTexture.anisotropy=mobile?2:8;
+  const signMaterial=new T.MeshBasicMaterial({map:signTexture,toneMapped:false});
+  const signCount=mobile?144:288,awningCount=mobile?96:192,vendingCount=mobile?72:144;
+  const shopSigns=new T.InstancedMesh(new T.BoxGeometry(5.2,.82,.16),signMaterial,signCount);
+  const awningMaterial=new T.MeshStandardMaterial({color:0xffffff,roughness:.72,metalness:.08});
+  const shopAwnings=new T.InstancedMesh(new T.BoxGeometry(5.4,.14,.92),awningMaterial,awningCount);
+  const vendingBodyMaterial=new T.MeshStandardMaterial({color:0xdce5ec,metalness:.28,roughness:.38});
+  const vendingFaceMaterial=new T.MeshBasicMaterial({map:signTexture,toneMapped:false});
+  const vendingMachines=new T.InstancedMesh(new T.BoxGeometry(.9,1.95,.72),vendingBodyMaterial,vendingCount);
+  const vendingDisplays=new T.InstancedMesh(new T.PlaneGeometry(.68,1.12),vendingFaceMaterial,vendingCount);
+  const shopDummy=new T.Object3D(),shopPalette=[0xff477e,0x39d9ff,0xffc36a,0x9d7bff,0x59e39c,0xff704c,0xe5a6ff,0xf1eee5];
+  for(let i=0;i<signCount;i++){
+    const axis=axes[(i*7)%axes.length],along=-half+35+((i*83)%(half*2-70)),side=i%2?1:-1;
+    const facing=side>0?-Math.PI/2:Math.PI/2;
+    shopDummy.position.set(axis+side*24,4.35,along);shopDummy.rotation.set(0,facing,0);shopDummy.scale.set(1,1,1);shopDummy.updateMatrix();shopSigns.setMatrixAt(i,shopDummy.matrix);
+    shopSigns.setColorAt(i,new T.Color(shopPalette[i%shopPalette.length]));
+    if(i<awningCount){
+      shopDummy.position.set(axis+side*22,3.35,along);shopDummy.rotation.set(0,facing,0);shopDummy.scale.set(1,1,1);shopDummy.updateMatrix();shopAwnings.setMatrixAt(i,shopDummy.matrix);
+      shopAwnings.setColorAt(i,new T.Color(i%3===0?0x9c273e:i%3===1?0x26384a:0xd9d2c6));
+    }
+  }
+  for(let i=0;i<vendingCount;i++){
+    const axis=axes[(i*11+3)%axes.length],along=-half+28+((i*97)%(half*2-56)),side=i%2?1:-1;
+    const facing=side>0?-Math.PI/2:Math.PI/2;
+    shopDummy.position.set(axis+side*17.5,.98,along);shopDummy.rotation.set(0,facing,0);shopDummy.scale.set(1,1,1);shopDummy.updateMatrix();vendingMachines.setMatrixAt(i,shopDummy.matrix);
+    shopDummy.position.set(axis+side*17.5,1.08,along+.02);shopDummy.rotation.set(0,facing,0);shopDummy.scale.set(1,1,1);shopDummy.updateMatrix();vendingDisplays.setMatrixAt(i,shopDummy.matrix);
+  }
+  for(const mesh of [shopSigns,shopAwnings,vendingMachines,vendingDisplays]){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.frustumCulled=false;root.add(mesh)}
+
   // Dense pedestrian population: instanced body/head meshes keep the crowd to two draw calls.
-  const npcCount = mobile ? 24 : 48;
+  const npcCount = mobile ? 64 : 112;
   const npcBodyMat = new T.MeshStandardMaterial({color:0x7890a6,roughness:.88});
   const npcHeadMat = new T.MeshStandardMaterial({color:0xc99a78,roughness:.92});
   const npcBodyMesh = new T.InstancedMesh(new T.CapsuleGeometry(.2,.56,3,6),npcBodyMat,npcCount);
@@ -326,12 +371,13 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   npcBodyMesh.instanceMatrix.needsUpdate=true;
   if(npcBodyMesh.instanceColor)npcBodyMesh.instanceColor.needsUpdate=true;
   function updateCrowd(dt,playerX=0,playerZ=0){
+    const now=performance.now(),activationRadiusSq=340*340;
     for(let i=0;i<crowd.length;i++){
       const p=crowd[i];p.along+=p.direction*p.speed*dt;
       if(p.along>p.limit||p.along< -p.limit)p.direction*=-1;
-      const sway=Math.sin(p.phase+performance.now()*.002)*.035;
+      const sway=Math.sin(p.phase+now*.002)*.035;
       const x=p.vertical?p.fixed:p.along,z=p.vertical?p.along:p.fixed;
-      const distance=Math.hypot(x-playerX,z-playerZ),active=distance<460;
+      const dx=x-playerX,dz=z-playerZ,active=dx*dx+dz*dz<activationRadiusSq;
       dummy.position.set(x,active?.88:0,z);dummy.rotation.set(0,p.vertical?(p.direction>0?Math.PI:0):(p.direction>0?-Math.PI/2:Math.PI/2),sway);dummy.scale.setScalar(active?1:0);dummy.updateMatrix();npcBodyMesh.setMatrixAt(i,dummy.matrix);
       dummy.position.set(x,active?1.53:0,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(active?1:0);dummy.updateMatrix();npcHeadMesh.setMatrixAt(i,dummy.matrix);
     }
@@ -346,7 +392,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const dx = Math.abs(x - nearestAxis(x));
     const dz = Math.abs(z - nearestAxis(z));
     const onRoad = dx <= roadWidth * .5 || dz <= roadWidth * .5;
-    const building = solidBounds.some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
+    const building = !onRoad && solidBounds.some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
     const pedestrian = crowd.some(p => Math.hypot(x - (p.vertical ? p.fixed : p.along), z - (p.vertical ? p.along : p.fixed)) < 2.6);
     const blocked = building || pedestrian;
     const streetX = nearestAxis(x), streetZ = nearestAxis(z);
@@ -388,6 +434,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       instancedBuildingCount: totalBuildingCount,
       buildingDrawCalls: buildings.length,
       pedestrianCount: npcCount,
+      storefrontSignInstances:signCount,
+      awningInstances:awningCount,
+      vendingMachineInstances:vendingCount,
+      streetPropDrawCalls:4,
       mapWidth: half*2,
       roadWidth,
       asphaltTexture:true,
