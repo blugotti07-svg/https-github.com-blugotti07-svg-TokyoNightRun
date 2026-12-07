@@ -1,0 +1,14 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.7",
+  "Category": "Games",
+  "Description": "Tokyo Night Run - open-world Japanese street racing foundation",
+  "Modules": [
+    { "Name": "TokyoNightRunUE", "Type": "Runtime", "LoadingPhase": "Default" }
+  ],
+  "Plugins": [
+    { "Name": "ChaosVehiclesPlugin", "Enabled": true },
+    { "Name": "PCG", "Enabled": true },
+    { "Name": "WorldPartitionHLODUtilities", "Enabled": true }
+  ]
+}
