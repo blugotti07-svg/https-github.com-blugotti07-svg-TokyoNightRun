@@ -369,7 +369,7 @@ function setFreeRoamMode(enabled,notify=true){
   if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?120:220)*(window.__tnrAdaptiveBudget?.scale??.58))));
  traffic.forEach(o=>o.group.visible=o.group.userData.adaptiveActive!==false);
  if(changed){
-  if(freeRoam)traffic.forEach((t,i)=>{const axis=-400+(i%9)*100,side=i%2?1:-1;t.routeAxis=i%3===0?'x':'z';t.routeFixed=axis+side*4.5;t.routeDirection=i%4<2?1:-1;t.routeSpeed=5+(i%6);const along=-350+((i*97)%700);t.group.position.set(t.routeAxis==='z'?t.routeFixed:along,0,t.routeAxis==='z'?along:t.routeFixed);t.group.rotation.y=t.routeAxis==='z'?(t.routeDirection>0?Math.PI:0):(t.routeDirection>0?-Math.PI/2:Math.PI/2);t.hitCooldown=.3;});
+  if(freeRoam)traffic.forEach((t,i)=>{const axis=freeRoamNetwork.axes[(i*5)%freeRoamNetwork.axes.length],side=i%2?1:-1;t.routeAxis=i%3===0?'x':'z';t.routeFixed=axis+side*4.5;t.routeDirection=i%4<2?1:-1;t.routeSpeed=5+(i%6);const along=-350+((i*97)%700);t.group.position.set(t.routeAxis==='z'?t.routeFixed:along,0,t.routeAxis==='z'?along:t.routeFixed);t.group.rotation.y=t.routeAxis==='z'?(t.routeDirection>0?Math.PI:0):(t.routeDirection>0?-Math.PI/2:Math.PI/2);t.hitCooldown=.3;});
   else traffic.forEach((t,i)=>{t.group.position.set([-7.2,-2.4,2.4,7.2][i%4],0,-24-i*29);t.group.rotation.set(0,0,0);t.hitCooldown=.3;});
  }sakuraPetals.forEach((o,i)=>o.mesh.visible=showExpressway&&treeSeason==='spring'&&i<activeSakuraPetalCount);
  pedestrians.forEach((o,i)=>o.group.visible=showExpressway&&i<activePedestrianCount);streetProps.forEach(o=>o.group.visible=showExpressway);

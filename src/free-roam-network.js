@@ -375,7 +375,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const outfitColors=[0x4d6e91,0x873d54,0x477d69,0xb18a4e,0x655a91,0x53606d,0x9a6048];
   for(let i=0;i<npcCount;i++){
     const axisIndex=(i*7)%axes.length,side=i%2?1:-1,vertical=i%3===0;
-    const fixed=axes[axisIndex]+side*11.2;
+    const fixed=axes[axisIndex]+side*15.0;
     const start=-half+30+((i*67)% (half*2-60));
     const color=new T.Color(outfitColors[i%outfitColors.length]);
     npcBodyMesh.setColorAt(i,color);
