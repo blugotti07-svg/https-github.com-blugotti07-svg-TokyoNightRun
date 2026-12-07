@@ -89,7 +89,7 @@ try {
   if (!diagnostics.input?.dayNight?.liveSun || !diagnostics.input?.dayNight?.liveMoon || !diagnostics.input?.dayNight?.liveEnvironment || diagnostics.input.dayNight.cycleMinutes !== 15) {
     throw new Error('Dynamic day/night and environment lighting did not initialize: ' + JSON.stringify(diagnostics.input?.dayNight));
   }
-  if (!diagnostics.input?.wheelGrounding || diagnostics.input.wheelGrounding.carCenterY < diagnostics.input.wheelGrounding.carTireRadius || diagnostics.input.wheelGrounding.bikeCenterY < diagnostics.input.wheelGrounding.bikeTireRadius) {
+  if (!diagnostics.input?.wheelGrounding || diagnostics.input.wheelGrounding.carCenterY-diagnostics.input.wheelGrounding.carTireRadius < diagnostics.input.wheelGrounding.roadSurfaceY-.001 || diagnostics.input.wheelGrounding.bikeCenterY-diagnostics.input.wheelGrounding.bikeTireRadius < diagnostics.input.wheelGrounding.roadSurfaceY-.001) {
     throw new Error('Player tire grounding clearance is below the road plane: ' + JSON.stringify(diagnostics.input?.wheelGrounding));
   }
   if (diagnostics.input?.riderStore?.outfits !== 6) throw new Error('Six coin-funded rider outfits did not initialize: ' + JSON.stringify(diagnostics.input?.riderStore));
