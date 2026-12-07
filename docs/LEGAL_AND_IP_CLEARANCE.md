@@ -76,6 +76,40 @@ The Japan Consumer Affairs Agency's online-game Q&A explains that a paid random-
 - Publish clear season rules: scoring, tie breaks, reset dates, eligibility, disqualification, rewards and appeals.
 - Do not promise cash or valuable prizes without separate contest/sweepstakes counsel and official rules.
 
+
+## Current fictional maker candidates — mandatory hold pending clearance
+
+The active prototype currently assigns eight provisional fictional marques to its eight player-car IDs:
+
+| Prototype maker | Japanese text | Current English gloss | Prototype emblem concept |
+|---|---|---|---|
+| Hoshitsume Motors | 星爪 | Star Claw | Orbit |
+| Tetsukaze Automotive | 鉄風 | Iron Wind | Forge |
+| Akatsukaze Motor Atelier | 暁風 | Dawn Wind | Horizon |
+| Raien Performance | 雷燕 | Thunder Swallow | Bolt |
+| Shiranami Coachworks | 白波 | White Wave | Wave |
+| Kazetsume Dynamics | 風爪 | Wind Claw | Wind |
+| Yoruha Motor Design | 夜羽 | Night Feather | Eclipse |
+| Mizuhane Engineering | 水羽 | Water Wing | Crest |
+
+These are source-code prototype labels, not approved commercial marks. The English glosses are working translations, not certified linguistic or cultural interpretations. Before any public commercial announcement or release, obtain a fluent Japanese review of spelling, reading, nuance and unintended meanings, then run full trademark and marketplace clearance for each name, transliteration, kanji/katakana/romaji variant, emblem and related model/part mark. A name passing a basic web search is not a clearance result. If a candidate is ambiguous or conflicts, replace it rather than relying on a disclaimer or small spelling change.
+
+The current procedural emblem identifiers are distinct drawing concepts, but uniqueness in code is not a legal similarity search. Compare the final rendered artwork against registered marks, automotive badges and other game marks in each target territory.
+
+## Repository visibility and public-source exposure
+
+The connected GitHub repository is public at the time of this audit. Treat every committed file, branch, issue, workflow log and asset as potentially publicly accessible. Do not commit API keys, credentials, signing material, personal data, unlicensed assets, private customer/player data or confidential partner material. If any such material was previously committed, rotate/revoke it; deleting it from the latest commit does not necessarily remove historical copies or caches. Review the repository's visibility and release strategy with the owner before publishing commercially sensitive content.
+
+Public availability does not itself grant third parties permission to copy protected artwork or code, but it can make copying easier and can expose unfinished candidate names/designs before clearance. Keep dated source files, sketches, model files, design briefs, contributor assignments and asset hashes as evidence of independent creation and ownership.
+
+## Current implementation boundary — do not overstate features
+
+- The underground exchange, crate inventory, maker assignments, wallet, regional reputation and leaderboard demo are browser/client-side prototype systems. They are not server-authoritative services.
+- The hood crate is currently earned-currency-only and cosmetic. Do not connect paid currency, cash purchases, ads-for-rolls, item trading, transfers or cash-out without a separate legal and platform-policy review.
+- The leaderboard is a local demonstration with sample ghost crews. Do not advertise it as online/global, verified, cheat-resistant, persistent across devices or suitable for prizes.
+- The eight regional crowns and national title are fictional game achievements. They do not represent official Japanese prefectural, municipal, police, motorsport or government affiliation.
+- This checklist is an engineering release gate, not a legal opinion, trademark search report, freedom-to-operate opinion or guarantee against claims.
+
 ## Release gate — do not ship until completed
 
 - [ ] Trademark attorney clearance for TOKYO NIGHT RUN and every maker/model/part/event name and logo in target territories.
