@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createRuntimeProfiler } from './runtime-profiler.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -274,6 +275,7 @@ let graphicsPreference=['balanced','smooth','visual'].includes(savedGraphicsSett
 if(!qualityPresets[qualityLevel])qualityLevel=isMobileDevice?'LOW':'MEDIUM';
 let adaptivePixelRatio=Math.min(devicePixelRatio,isMobileDevice?1.2:1.5);
 let frameSampleTime=0,frameSampleCount=0,smoothedFrameMs=16.7,adaptiveScaleTimer=0;
+const runtimeProfiler=createRuntimeProfiler(300);
 function getQualityPixelCap(q=qualityPresets[qualityLevel]){
  const profile=devicePerformance.getProfile();
  let cap=profile.maxPixelRatio||1.15;
@@ -1871,7 +1873,9 @@ function animate(){
    // The base radius encloses the coupe's footprint. Add a small speed-scaled
    // safety margin so fast movement and frame-time variation cannot skim a wall.
    const sweepRadius=2.8+Math.min(.45,Math.abs(speed)*dt*.035);
-   const roadInfo=freeRoamNetwork.getRoadInfo(candidateX,candidateZ,previousX,previousZ,sweepRadius);
+   const collisionProfileStart=performance.now();
+  runtimeProfiler.increment('playerSweepQueries');
+  const roadInfo=freeRoamNetwork.getRoadInfo(candidateX,candidateZ,previousX,previousZ,sweepRadius);
    if(roadInfo.blocked){
     // Continuous swept footprint prevents tunnelling; axis resolution permits wall sliding.
     const slideX=freeRoamNetwork.getRoadInfo(candidateX,previousZ,previousX,previousZ,sweepRadius);
@@ -1887,6 +1891,7 @@ function animate(){
     else{speed=Math.max(0,speed*.35);reverseEngaged=false}
    }
    else if(!roadInfo.onRoad){speed=Math.min(speed,7.5);speed=Math.max(0,speed-2.2*dt)}
+   runtimeProfiler.recordPhase('collision',performance.now()-collisionProfileStart);
    lateral=car.position.x;
   }else{
    const maxYawRate=lateralLimit/Math.max(2.5,speed),targetYaw=THREE.MathUtils.clamp(desiredYaw,-maxYawRate,maxYawRate)*(hand?1.18:1);
@@ -1928,7 +1933,10 @@ function animate(){
   for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
   for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
   for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
+  const streamProfileStart=performance.now();
   openWorld.update(travel,car.position.z);
+  runtimeProfiler.recordPhase('streaming',performance.now()-streamProfileStart);
+  runtimeProfiler.increment('districtStreamUpdates');
   if(refreshDistrictHud){
    const districtName=openWorld.getDistrictName(score);
    const districtText=districtName,mapText='AREA MAP · '+districtName.split(' · ')[0];
@@ -1937,6 +1945,7 @@ function animate(){
   }
   updateSakuraWorld(dt,travel);updateSnowTracks(dt,travel);updateSnowParticles(dt,travel);
  }else{
+  runtimeProfiler.increment('freeRoamGridFrames');
   if(refreshDistrictHud){
    const info=freeRoamNetwork.getRoadInfo(car.position.x,car.position.z);
    const districtText=info.street,mapText='TOKYO GRID · '+(info.intersection?'INTERSECTION':'STREET');
@@ -1949,10 +1958,12 @@ function animate(){
  miniMapClock+=dt;if(miniMapClock>=.1){drawMiniMap();miniMapClock=0}
 
  if(shouldUpdateTraffic){
+  const trafficProfileStart=performance.now();
   const trafficDt=trafficSimulationAccumulator,trafficTravel=trafficTravelAccumulator;
   trafficSimulationAccumulator=0;trafficTravelAccumulator=0;
   for(const t of traffic){
   if(t.group.userData.adaptiveActive===false)continue;
+  runtimeProfiler.increment('trafficVehiclesUpdated');
   let previousTrafficX=t.group.position.x,previousTrafficZ=t.group.position.z;
   if(freeRoam){
    if(t.routeAxis==='z'){t.group.position.x=t.routeFixed;t.group.position.z+=t.routeDirection*t.routeSpeed*trafficDt;if(t.group.position.z>410)t.group.position.z=-410;if(t.group.position.z< -410)t.group.position.z=410}
@@ -1968,10 +1979,14 @@ function animate(){
   const projection=segmentLengthSq>1e-6?THREE.MathUtils.clamp(((car.position.x-previousTrafficX)*segmentX+(car.position.z-previousTrafficZ)*segmentZ)/segmentLengthSq,0,1):1;
   const closestTrafficX=previousTrafficX+segmentX*projection,closestTrafficZ=previousTrafficZ+segmentZ*projection;
   const dx=closestTrafficX-car.position.x,dz=closestTrafficZ-car.position.z;
+  runtimeProfiler.increment('trafficCollisionTests');
   if(Math.hypot(dx,dz)<2.55&&t.hitCooldown<=0&&speed>2){
+   runtimeProfiler.increment('trafficCollisionHits');
+   const collisionDamageStart=performance.now();
    const impact=new THREE.Vector3((car.position.x+closestTrafficX)*.5,.86,(car.position.z+closestTrafficZ)*.5);
    const force=Math.max(.8,Math.abs(speed)*.085+Math.hypot(dx,dz)*.12);
    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(!freeRoam)hypeRetaliation(t);
+   runtimeProfiler.recordPhase('collision',performance.now()-collisionDamageStart);
    speed*=.58;
    if(freeRoam){t.group.position.x+=t.routeAxis==='z'?(dx<0?-4:4):0;t.group.position.z+=t.routeAxis==='x'?(dz<0?-4:4):0}
    else t.group.position.z-=5;
@@ -1979,6 +1994,7 @@ function animate(){
   }
   t.hitCooldown=Math.max(0,t.hitCooldown-trafficDt);
   }
+  runtimeProfiler.recordPhase('traffic',performance.now()-trafficProfileStart);
  }
  koiPonds.update(dt,{freeRoam,travel,player:car.position});
  const seasonState=seasonalClimate.update(dt,{player:dirtbikeMode?dirtbike.root:car,windshield:!dirtbikeMode,weather:weatherMode,wind:windStrength,wetness,speed});
@@ -2030,7 +2046,7 @@ function animate(){
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
  updateCollisionDebris(dt,travel);
  const frameNow=performance.now();
- if(frameSampleTime){const frameMs=frameNow-frameSampleTime;maxObservedFrameMs=Math.max(maxObservedFrameMs,frameMs);if(frameMs>50)longFrameCount++;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;updateAdaptiveQuality(smoothedFrameMs,dt);trafficFrameCounter++;shouldUpdateTraffic=adaptiveQualityStep>=0||trafficFrameCounter%2===0;
+ if(frameSampleTime){const frameMs=frameNow-frameSampleTime;runtimeProfiler.recordFrame(frameMs);maxObservedFrameMs=Math.max(maxObservedFrameMs,frameMs);if(frameMs>50)longFrameCount++;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;updateAdaptiveQuality(smoothedFrameMs,dt);trafficFrameCounter++;shouldUpdateTraffic=adaptiveQualityStep>=0||trafficFrameCounter%2===0;
   if(adaptiveScaleTimer>2500&&frameSampleCount>45){
    // Keep software-rendered browsers under their hard 0.5 pixel-ratio ceiling.
    const targetRatio=Math.min(devicePixelRatio,getQualityPixelCap(),isSoftwareRenderer?.5:Infinity);
@@ -2050,10 +2066,12 @@ function animate(){
   }
  }
  frameSampleTime=frameNow;
+ const renderProfileStart=performance.now();
  if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
   try{postProcessingComposer.render(dt)}
   catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
  }else renderer.render(scene,camera);
+ runtimeProfiler.recordPhase('render',performance.now()-renderProfileStart);
  updatePerformanceOverlay();
  window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
  if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
@@ -2077,7 +2095,7 @@ const initialJapanClimate=seasonalClimate.updateCalendar();
 setWeather(initialJapanClimate.defaultWeather);
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
 window.__tnrDiagnostics=()=>{const carWheelWorld=carWheels[0]?.getWorldPosition(new THREE.Vector3());const bikeWheelWorld=dirtbike.rearWheel?.getWorldPosition(new THREE.Vector3());return ({undergroundCulture:window.__tnrCultureDiagnostics?.(),dayNight:{phase:Number(gameDayCycle.toFixed(5)),daylight:Number(daylightFactor.toFixed(2)),cycleMinutes:1440,timezone:'Asia/Tokyo',realTimeSynced:true,realTimeSkyRefresh:true,liveSun:true,liveMoon:true,liveEnvironment:true},snowballSystem:{sharedGeometry:true,sharedMaterial:true,maxActive:MAX_ACTIVE_SNOWBALLS,active:snowballs.length,peak:snowballPoolPeak,evictions:snowballPoolEvictions,perSpawnResourceAllocation:false},dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),seasonalWildlife:seasonalWildlife.diagnostics(),seasonalClimate:seasonalClimate.diagnostics(),racingSkins:{player:garageCatalog.length,npcPalette:12,exhaustOutlets:exhaustFlames.length},koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,debrisPiecesActive:debrisPieces.length,debrisPieceLimit:MAX_DEBRIS_PIECES,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},surfaceDetail:{asphaltWearTexture:true,cracks:true,repairPatches:true,fadedAbrasion:true,pbrTextureSet:true,materialMaps:Object.keys(surfaceTextures),tireTreadBlocks:carWheels.reduce((n,w)=>n+(w.userData.treadBlockCount||0),0),tireSidewallLayers:true},
- tireDynamics:tireDynamics.diagnostics(),terrainCollision:terrainCollision.diagnostics(),suspension:{...vehiclePhysics.diagnostics(),wheelStruts:carWheels.length,independentSpringDamper:true,semiImplicitSpringIntegration:true,loadTransfer:true,perWheelNormalLoad:true,continuousTireRoadContact:vehiclePhysics.diagnostics().allWheelsGrounded,averageCompressionMeters:Number(vehiclePhysics.diagnostics().averageCompressionMeters.toFixed(4)),independentSteerAndSpinPivots:carWheels.every(w=>!!w.userData.spinPivot),instancedSpokes:carWheels.every(w=>!!w.userData.spokesInstanced),instancedLugNuts:carWheels.every(w=>!!w.userData.lugNutsInstanced),wheelSpinAxis:'local-axle',rollingAnimation:true,finiteSpinAngles:carWheels.every(w=>Number.isFinite(w.userData.suspension.spinAngle||0))},vehicleHandling:{surfaceGripModel:true,wetGripPenalty:true,handbrakeRearGrip:true,freeRoamLateralSlip:true,driftAngleDegrees:Math.round(driftAngle),torqueCurve:true,gearedTorqueDelivery:true,highBeamActive,windowTintLevel,smokeColor:['white','cyan','pink','violet','green','amber'][smokeColorIndex],driftSmoke:true,burnoutSmoke:true,vehicleCollisionDebris:true},sceneObjects:scene.children.length,gpuResources:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length||0,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,jsHeapBytes:performance.memory?.usedJSHeapSize||null},buildings:buildings.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficSimulation:{elapsedCarry:Number(trafficSimulationAccumulator.toFixed(4)),travelCarry:Number(trafficTravelAccumulator.toFixed(4)),throttled:!shouldUpdateTraffic,timeAndDistancePreserved:true,sweptCollision:true},trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),trafficGeometryCache:{sharedStaticGeometries:trafficGeometryCache.size,uniqueDentableBodyShells:traffic.length+parkedCars.length,uniqueDentablePanelMeshes:traffic.reduce((n,t)=>n+3+t.sidePanels.length,0)+parkedCars.length,staticGeometrySharing:true,parkedDentIsolation:true},underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),freeRoamCollision:{...freeRoamNetwork.diagnostics().collision,speedAdaptiveSweepMargin:true,tireGroundClearance:true},worldRegions:openWorld.diagnostics().districtNames,performanceSystems:{adaptiveBehavior:true,webglContextLost,frameTimeMs:Number(smoothedFrameMs.toFixed(2)),estimatedFps:Number((1000/Math.max(1,smoothedFrameMs)).toFixed(1)),cityRendering:'16 streamed regional chunks',rendererName,softwareRenderer:isSoftwareRenderer,automatedBrowser:isAutomatedBrowser,fpsBenchmarkEligible:!isSoftwareRenderer,fpsBenchmarkNote:isSoftwareRenderer?'SwiftShader/software renderer; not representative of desktop GPU performance':'Measured on the current browser device; not a standalone benchmark',buildingLod:true,vehicleLod:true,reflections:'dynamic global world cube probe plus local car probe and time-varying sky environment',reflectionCapture:'incremental six-face cubemap updates spread across frames',reflectionScheduling:'one probe face per frame; only under 16.5ms frame time',framePacing:'minimap 10Hz; crowd simulation 20Hz; cached LOD updates',frameMetrics:{maxFrameMs:Number(maxObservedFrameMs.toFixed(2)),longFramesOver50ms:longFrameCount,overlayAvailable:true},antiAliasing:isMobileDevice?'mobile-native-disabled':'native MSAA plus adaptive FXAA',postProcessing:{enabled:postProcessingActive,bloom:!!postBloomPass?.enabled,composer:!!postProcessingComposer},renderDistance:camera.far,textureFiltering:'quality-tier anisotropic PBR maps',dynamicLighting:'time-of-day sun/moon/hemisphere/environment with cached street-lamp pools',mobileAppleGpuTiers:'Metal-family-aware resolution ceiling with thermal and Low Power Mode headroom',hardwareSpecificQuality:true,adaptiveTraffic:true,adaptiveParticles:true,gpuResolutionScaling:true,memoryAwareStreaming:'bounded regional chunks; browser memory API is advisory',cpuAwareSimulation:true,weather:true,shadows:renderer.shadowMap.enabled,physics:'frame-budgeted prototype simulation',shadowRefreshFrames:isMobileDevice?5:3},playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,qualitySettings:qualityPresets[qualityLevel],pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,raceDistance:Math.round(raceRun),roadSurface:{freeRoamVisible:freeRoamNetwork.root.visible,expresswayVisible:road.visible,roadSegments:freeRoamNetwork.diagnostics().roadSegments,roadWidth:freeRoamNetwork.diagnostics().roadWidth},carAero:{widebodyFlares:4,vinylPanels:3,frontWheelSteering:true,sculptedHood:true,beveledRoof:true,roundedExpresswayBuildings:true,aerodynamicBodyStations:bodyStations.length,bodyLength:5.15,bodyWidth:2.20,largerJdmDriftCoupe:true},input:{throttle:actionDown('accelerate'),steerLeft:actionDown('left'),steerRight:actionDown('right'),accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote,steerResponse:Number(steer.toFixed(2)),yawRate:Number(yawRate.toFixed(2)),steeringResponseRate:12.5,cameraOrbitYaw:Number(cameraOrbit.yaw.toFixed(2)),cameraOrbitPitch:Number(cameraOrbit.pitch.toFixed(2)),cameraFrontView,cameraFrontToggleCount,cameraDragging:cameraOrbit.dragging,cameraLookBind:'Hold 360 ORBIT button and drag; keyboard: hold V + move mouse; controller: hold R3 + move right stick',cameraLookHeld:!!keys['KeyV']||gamepadState.look,cameraDistance:Number(camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position).toFixed(2)),gamepadConnected:gamepadState.connected,gamepad: {...gamepadState},riderStore:{outfits:riderOutfitCatalog.length,owned:riderOutfitOwned.size,selected:selectedRiderOutfit},wheelGrounding:{carCenterY:carWheelWorld?.y,carTireRadius:.457,bikeCenterY:bikeWheelWorld?.y,bikeTireRadius:.513,roadSurfaceY:freeRoam?.014:0},reverseEngaged,cameraFollowStable:camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position)<40,controlBindings:{...controlBindings}}});};
+ tireDynamics:tireDynamics.diagnostics(),terrainCollision:terrainCollision.diagnostics(),suspension:{...vehiclePhysics.diagnostics(),wheelStruts:carWheels.length,independentSpringDamper:true,semiImplicitSpringIntegration:true,loadTransfer:true,perWheelNormalLoad:true,continuousTireRoadContact:vehiclePhysics.diagnostics().allWheelsGrounded,averageCompressionMeters:Number(vehiclePhysics.diagnostics().averageCompressionMeters.toFixed(4)),independentSteerAndSpinPivots:carWheels.every(w=>!!w.userData.spinPivot),instancedSpokes:carWheels.every(w=>!!w.userData.spokesInstanced),instancedLugNuts:carWheels.every(w=>!!w.userData.lugNutsInstanced),wheelSpinAxis:'local-axle',rollingAnimation:true,finiteSpinAngles:carWheels.every(w=>Number.isFinite(w.userData.suspension.spinAngle||0))},vehicleHandling:{surfaceGripModel:true,wetGripPenalty:true,handbrakeRearGrip:true,freeRoamLateralSlip:true,driftAngleDegrees:Math.round(driftAngle),torqueCurve:true,gearedTorqueDelivery:true,highBeamActive,windowTintLevel,smokeColor:['white','cyan','pink','violet','green','amber'][smokeColorIndex],driftSmoke:true,burnoutSmoke:true,vehicleCollisionDebris:true},sceneObjects:scene.children.length,runtimeProfile:runtimeProfiler.snapshot(),gpuResources:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length||0,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,jsHeapBytes:performance.memory?.usedJSHeapSize||null},buildings:buildings.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficSimulation:{elapsedCarry:Number(trafficSimulationAccumulator.toFixed(4)),travelCarry:Number(trafficTravelAccumulator.toFixed(4)),throttled:!shouldUpdateTraffic,timeAndDistancePreserved:true,sweptCollision:true},trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),trafficGeometryCache:{sharedStaticGeometries:trafficGeometryCache.size,uniqueDentableBodyShells:traffic.length+parkedCars.length,uniqueDentablePanelMeshes:traffic.reduce((n,t)=>n+3+t.sidePanels.length,0)+parkedCars.length,staticGeometrySharing:true,parkedDentIsolation:true},underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),freeRoamCollision:{...freeRoamNetwork.diagnostics().collision,speedAdaptiveSweepMargin:true,tireGroundClearance:true},worldRegions:openWorld.diagnostics().districtNames,performanceSystems:{adaptiveBehavior:true,webglContextLost,frameTimeMs:Number(smoothedFrameMs.toFixed(2)),estimatedFps:Number((1000/Math.max(1,smoothedFrameMs)).toFixed(1)),cityRendering:'16 streamed regional chunks',rendererName,softwareRenderer:isSoftwareRenderer,automatedBrowser:isAutomatedBrowser,fpsBenchmarkEligible:!isSoftwareRenderer,fpsBenchmarkNote:isSoftwareRenderer?'SwiftShader/software renderer; not representative of desktop GPU performance':'Measured on the current browser device; not a standalone benchmark',buildingLod:true,vehicleLod:true,reflections:'dynamic global world cube probe plus local car probe and time-varying sky environment',reflectionCapture:'incremental six-face cubemap updates spread across frames',reflectionScheduling:'one probe face per frame; only under 16.5ms frame time',framePacing:'minimap 10Hz; crowd simulation 20Hz; cached LOD updates',frameMetrics:{maxFrameMs:Number(maxObservedFrameMs.toFixed(2)),longFramesOver50ms:longFrameCount,overlayAvailable:true},antiAliasing:isMobileDevice?'mobile-native-disabled':'native MSAA plus adaptive FXAA',postProcessing:{enabled:postProcessingActive,bloom:!!postBloomPass?.enabled,composer:!!postProcessingComposer},renderDistance:camera.far,textureFiltering:'quality-tier anisotropic PBR maps',dynamicLighting:'time-of-day sun/moon/hemisphere/environment with cached street-lamp pools',mobileAppleGpuTiers:'Metal-family-aware resolution ceiling with thermal and Low Power Mode headroom',hardwareSpecificQuality:true,adaptiveTraffic:true,adaptiveParticles:true,gpuResolutionScaling:true,memoryAwareStreaming:'bounded regional chunks; browser memory API is advisory',cpuAwareSimulation:true,weather:true,shadows:renderer.shadowMap.enabled,physics:'frame-budgeted prototype simulation',shadowRefreshFrames:isMobileDevice?5:3},playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,qualitySettings:qualityPresets[qualityLevel],pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,raceDistance:Math.round(raceRun),roadSurface:{freeRoamVisible:freeRoamNetwork.root.visible,expresswayVisible:road.visible,roadSegments:freeRoamNetwork.diagnostics().roadSegments,roadWidth:freeRoamNetwork.diagnostics().roadWidth},carAero:{widebodyFlares:4,vinylPanels:3,frontWheelSteering:true,sculptedHood:true,beveledRoof:true,roundedExpresswayBuildings:true,aerodynamicBodyStations:bodyStations.length,bodyLength:5.15,bodyWidth:2.20,largerJdmDriftCoupe:true},input:{throttle:actionDown('accelerate'),steerLeft:actionDown('left'),steerRight:actionDown('right'),accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote,steerResponse:Number(steer.toFixed(2)),yawRate:Number(yawRate.toFixed(2)),steeringResponseRate:12.5,cameraOrbitYaw:Number(cameraOrbit.yaw.toFixed(2)),cameraOrbitPitch:Number(cameraOrbit.pitch.toFixed(2)),cameraFrontView,cameraFrontToggleCount,cameraDragging:cameraOrbit.dragging,cameraLookBind:'Hold 360 ORBIT button and drag; keyboard: hold V + move mouse; controller: hold R3 + move right stick',cameraLookHeld:!!keys['KeyV']||gamepadState.look,cameraDistance:Number(camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position).toFixed(2)),gamepadConnected:gamepadState.connected,gamepad: {...gamepadState},riderStore:{outfits:riderOutfitCatalog.length,owned:riderOutfitOwned.size,selected:selectedRiderOutfit},wheelGrounding:{carCenterY:carWheelWorld?.y,carTireRadius:.457,bikeCenterY:bikeWheelWorld?.y,bikeTireRadius:.513,roadSurfaceY:freeRoam?.014:0},reverseEngaged,cameraFollowStable:camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position)<40,controlBindings:{...controlBindings}}});};
 setFreeRoamMode(true,false);
 animate();
 
