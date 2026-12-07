@@ -38,6 +38,34 @@ function makeSurfaceTexture(kind,base,seed=1){
  if(kind==='asphalt'){
   for(let i=0;i<19000;i++){const v=Math.floor(70+rand()*100),a=.035+rand()*.15;x.fillStyle=`rgba(${v},${v+2},${v+5},${a})`;const r=.25+rand()*1.4;x.fillRect(rand()*512,rand()*512,r,r)}
   for(let i=0;i<90;i++){x.strokeStyle='rgba(5,8,13,.20)';x.lineWidth=.4+rand()*.8;x.beginPath();let px=rand()*512,py=rand()*512;x.moveTo(px,py);for(let j=0;j<4;j++){px+=(rand()-.5)*24;py+=(rand()-.5)*24;x.lineTo(px,py)}x.stroke()}
+  // Layered road wear: sealed repair patches, aggregate loss, faded wheel paths and branching cracks.
+  for(let i=0;i<34;i++){
+   const px=rand()*512,py=rand()*512,w=18+rand()*74,h=9+rand()*34;
+   x.fillStyle='rgba(7,10,15,.20)';x.beginPath();x.ellipse(px,py,w*.58,h*.58,rand()*Math.PI,0,Math.PI*2);x.fill();
+   x.strokeStyle='rgba(112,119,126,.18)';x.lineWidth=1+rand()*2;x.beginPath();x.ellipse(px,py,w*.52,h*.52,rand()*Math.PI,0,Math.PI*2);x.stroke();
+   x.fillStyle='rgba(113,119,124,.10)';x.fillRect(px-w*.38,py-h*.25,w*.76,h*.5);
+  }
+  for(let lane=0;lane<5;lane++){
+   const px=lane*112-28+rand()*18;
+   const fade=x.createLinearGradient(px,0,px+24,0);fade.addColorStop(0,'rgba(174,181,185,0)');fade.addColorStop(.5,'rgba(174,181,185,.085)');fade.addColorStop(1,'rgba(174,181,185,0)');
+   x.fillStyle=fade;x.fillRect(px,0,24,512);
+  }
+  for(let i=0;i<28;i++){
+   x.strokeStyle='rgba(3,5,8,.48)';x.lineWidth=.7+rand()*1.5;x.beginPath();
+   let px=rand()*512,py=rand()*512;x.moveTo(px,py);
+   const steps=5+Math.floor(rand()*9);
+   for(let j=0;j<steps;j++){
+    px+=(rand()-.5)*18;py+=5+rand()*15;x.lineTo(px,py);
+    if(j===2&&rand()>.45){x.moveTo(px,py);x.lineTo(px+(rand()-.5)*24,py+12+rand()*20);x.moveTo(px,py)}
+   }
+   x.stroke();
+   x.strokeStyle='rgba(125,132,138,.18)';x.lineWidth=.45;x.stroke();
+  }
+  for(let i=0;i<420;i++){
+   const px=rand()*512,py=rand()*512;
+   x.fillStyle=rand()>.5?'rgba(190,194,196,.10)':'rgba(0,0,0,.14)';
+   x.fillRect(px,py,.5+rand()*2,.5+rand()*2);
+  }
  }else if(kind==='facade'){
   for(let row=0;row<8;row++)for(let col=0;col<4;col++){const px=16+col*122,py=12+row*62;x.fillStyle='rgba(3,8,18,.7)';x.fillRect(px,py,78,40);x.fillStyle=['rgba(70,180,230,.45)','rgba(255,174,91,.36)','rgba(255,70,135,.28)','rgba(100,130,180,.24)'][(row+col+seed)%4];x.fillRect(px+4,py+4,70,31);x.fillStyle='rgba(220,235,255,.15)';x.fillRect(px+7,py+5,3,28)}
   x.strokeStyle='rgba(180,205,230,.12)';x.lineWidth=2;for(let col=0;col<5;col++){x.beginPath();x.moveTo(col*128,0);x.lineTo(col*128,512);x.stroke()}
@@ -293,15 +321,39 @@ const carWheels=[];
 const tireMat=new THREE.MeshStandardMaterial({color:0x090b10,map:rubberMap,bumpMap:rubberMap,bumpScale:.035,roughness:.97,metalness:.01});
 const treadMat=new THREE.MeshStandardMaterial({color:0x252a32,roughness:1});
 const rimMat=new THREE.MeshStandardMaterial({color:0xa9b9c8,metalness:1,roughness:.18});
+const treadBlockGeometry=new THREE.BoxGeometry(.12,.032,.075);
+const treadBlockMaterial=new THREE.MeshStandardMaterial({color:0x252a30,roughness:1,metalness:0});
+const sidewallMat=new THREE.MeshStandardMaterial({color:0x292d33,map:rubberMap,bumpMap:rubberMap,bumpScale:.012,roughness:.96});
 for(const x of [-1,1])for(const z of [-1.35,1.35]){
  const wheelGroup=new THREE.Group();wheelGroup.position.set(x*1.04,.42,z);car.add(wheelGroup);
- const tire=new THREE.Mesh(new THREE.TorusGeometry(.325,.135,24,64),tireMat);tire.rotation.y=Math.PI/2;wheelGroup.add(tire);const sidewallMat=new THREE.MeshStandardMaterial({color:0x30343b,roughness:.94});const sidewall=new THREE.Mesh(new THREE.TorusGeometry(.325,.018,10,56),sidewallMat);sidewall.rotation.y=Math.PI/2;sidewall.position.x=.132;wheelGroup.add(sidewall);const innerSidewall=sidewall.clone();innerSidewall.position.x=-.132;wheelGroup.add(innerSidewall);const inner=new THREE.Mesh(new THREE.CylinderGeometry(.238,.238,.26,32),rimMat);inner.rotation.z=Math.PI/2;wheelGroup.add(inner);const rimLip=new THREE.Mesh(new THREE.TorusGeometry(.226,.018,8,40),new THREE.MeshStandardMaterial({color:0xd4e1ed,metalness:1,roughness:.16}));rimLip.rotation.y=Math.PI/2;rimLip.position.x=.145;wheelGroup.add(rimLip);
- const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.25,16),dark);hub.rotation.z=Math.PI/2;wheelGroup.add(hub);
- const brakeDisc=new THREE.Mesh(new THREE.CylinderGeometry(.195,.195,.05,40),new THREE.MeshStandardMaterial({color:0x68727e,metalness:.9,roughness:.27}));brakeDisc.rotation.z=Math.PI/2;brakeDisc.position.x=.105;wheelGroup.add(brakeDisc);
+ const tire=new THREE.Mesh(new THREE.TorusGeometry(.325,.135,32,96),tireMat);tire.rotation.y=Math.PI/2;tire.castShadow=true;tire.receiveShadow=true;wheelGroup.add(tire);
+ // Molded sidewall shoulders and two bead rings give the tire a layered radial profile.
+ for(const side of [-1,1]){
+  const sidewall=new THREE.Mesh(new THREE.TorusGeometry(.327,.021,12,72),sidewallMat);sidewall.rotation.y=Math.PI/2;sidewall.position.x=side*.132;wheelGroup.add(sidewall);
+  const bead=new THREE.Mesh(new THREE.TorusGeometry(.238,.012,8,64),sidewallMat);bead.rotation.y=Math.PI/2;bead.position.x=side*.139;wheelGroup.add(bead);
+ }
+ // Instanced directional tread blocks: 64 blocks per tire, rotated around the rolling circumference.
+ const treadBlocks=new THREE.InstancedMesh(treadBlockGeometry,treadBlockMaterial,64);
+ const treadDummy=new THREE.Object3D();
+ for(let k=0;k<64;k++){
+  const a=k/64*Math.PI*2;
+  treadDummy.position.set(0,Math.cos(a)*.448,Math.sin(a)*.448);
+  treadDummy.rotation.set(a,0,0);
+  treadDummy.scale.set(1,k%4===0?1.12:1,1);
+  treadDummy.updateMatrix();treadBlocks.setMatrixAt(k,treadDummy.matrix);
+ }
+ treadBlocks.instanceMatrix.needsUpdate=true;treadBlocks.castShadow=true;treadBlocks.userData.lodDetail=true;wheelGroup.add(treadBlocks);
+ const inner=new THREE.Mesh(new THREE.CylinderGeometry(.238,.238,.26,48),rimMat);inner.rotation.z=Math.PI/2;wheelGroup.add(inner);
+ const rimLip=new THREE.Mesh(new THREE.TorusGeometry(.226,.018,12,64),new THREE.MeshStandardMaterial({color:0xd4e1ed,metalness:1,roughness:.16}));rimLip.rotation.y=Math.PI/2;rimLip.position.x=.145;wheelGroup.add(rimLip);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.25,24),dark);hub.rotation.z=Math.PI/2;wheelGroup.add(hub);
+ const brakeDisc=new THREE.Mesh(new THREE.CylinderGeometry(.195,.195,.05,48),new THREE.MeshStandardMaterial({color:0x68727e,metalness:.9,roughness:.27}));brakeDisc.rotation.z=Math.PI/2;brakeDisc.position.x=.105;wheelGroup.add(brakeDisc);
+ const rotorHoles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.008,.008,.012,6),new THREE.MeshStandardMaterial({color:0x202832,metalness:.45,roughness:.5}),24);
+ for(let h=0;h<24;h++){const a=h/24*Math.PI*2;treadDummy.position.set(.134,Math.cos(a)*.178,Math.sin(a)*.178);treadDummy.rotation.set(a,0,Math.PI/2);treadDummy.scale.set(1,1,1);treadDummy.updateMatrix();rotorHoles.setMatrixAt(h,treadDummy.matrix)}
+ rotorHoles.instanceMatrix.needsUpdate=true;wheelGroup.add(rotorHoles);
  const caliper=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.075),new THREE.MeshStandardMaterial({color:0x9d263e,metalness:.45,roughness:.38}));caliper.position.set(.145,.12,.08);wheelGroup.add(caliper);
  for(let spoke=0;spoke<12;spoke++){const a=spoke/12*Math.PI*2;const spokeMesh=new THREE.Mesh(new THREE.BoxGeometry(.225,.028,.046),rimMat);spokeMesh.position.set(.16,Math.cos(a)*.16,Math.sin(a)*.16);spokeMesh.rotation.x=a;spokeMesh.rotation.z=.16;spokeMesh.userData.lodDetail=true;wheelGroup.add(spokeMesh)}
- for(let lug=0;lug<5;lug++){const a=lug/5*Math.PI*2;const nut=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.035,8),new THREE.MeshStandardMaterial({color:0xe1e7ef,metalness:1,roughness:.18}));nut.rotation.z=Math.PI/2;nut.position.set(.17,Math.cos(a)*.092,Math.sin(a)*.092);nut.userData.lodDetail=true;wheelGroup.add(nut)}
- for(let k=0;k<48;k++){const a=k/32*Math.PI*2;const tread=new THREE.Mesh(new THREE.BoxGeometry(.018,.035,.115),treadMat);tread.position.set(Math.cos(a)*.385,Math.sin(a)*.385,0);tread.rotation.z=a;tread.userData.lodDetail=true;wheelGroup.add(tread)}
+ for(let lug=0;lug<5;lug++){const a=lug/5*Math.PI*2;const nut=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.035,10),new THREE.MeshStandardMaterial({color:0xe1e7ef,metalness:1,roughness:.18}));nut.rotation.z=Math.PI/2;nut.position.set(.17,Math.cos(a)*.092,Math.sin(a)*.092);nut.userData.lodDetail=true;wheelGroup.add(nut)}
+ wheelGroup.userData.treadBlockCount=64;
  carWheels.push(wheelGroup);
 }
 
@@ -1181,7 +1233,7 @@ function animate(){
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
 rain.visible=true;applyQuality(qualityLevel);setWeather('rain');
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
-window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),worldRegions:openWorld.diagnostics().districtNames,performanceSystems:{adaptiveBehavior:true,cityRendering:'16 streamed regional chunks',buildingLod:true,vehicleLod:true,reflections:'environment-map clearcoat',hardwareSpecificQuality:true,adaptiveTraffic:true,adaptiveParticles:true,gpuResolutionScaling:true,memoryAwareStreaming:'bounded regional chunks; browser memory API is advisory',cpuAwareSimulation:true,weather:true,shadows:renderer.shadowMap.enabled,physics:'frame-budgeted prototype simulation'},playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,qualitySettings:qualityPresets[qualityLevel],pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:actionDown('accelerate'),accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote,cameraOrbitYaw:Number(cameraOrbit.yaw.toFixed(2)),cameraOrbitPitch:Number(cameraOrbit.pitch.toFixed(2)),cameraFrontView,cameraFrontToggleCount,cameraDragging:cameraOrbit.dragging,cameraFollowStable:camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position)<40,controlBindings:{...controlBindings}}});
+window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},surfaceDetail:{asphaltWearTexture:true,cracks:true,repairPatches:true,fadedAbrasion:true,tireTreadBlocks:carWheels.reduce((n,w)=>n+(w.userData.treadBlockCount||0),0),tireSidewallLayers:true},sceneObjects:scene.children.length,buildings:buildings.length,traffic:traffic.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),worldRegions:openWorld.diagnostics().districtNames,performanceSystems:{adaptiveBehavior:true,cityRendering:'16 streamed regional chunks',buildingLod:true,vehicleLod:true,reflections:'environment-map clearcoat',hardwareSpecificQuality:true,adaptiveTraffic:true,adaptiveParticles:true,gpuResolutionScaling:true,memoryAwareStreaming:'bounded regional chunks; browser memory API is advisory',cpuAwareSimulation:true,weather:true,shadows:renderer.shadowMap.enabled,physics:'frame-budgeted prototype simulation'},playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,qualitySettings:qualityPresets[qualityLevel],pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,input:{throttle:actionDown('accelerate'),accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote,cameraOrbitYaw:Number(cameraOrbit.yaw.toFixed(2)),cameraOrbitPitch:Number(cameraOrbit.pitch.toFixed(2)),cameraFrontView,cameraFrontToggleCount,cameraDragging:cameraOrbit.dragging,cameraFollowStable:camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position)<40,controlBindings:{...controlBindings}}});
 setFreeRoamMode(true,false);
 animate();
 
