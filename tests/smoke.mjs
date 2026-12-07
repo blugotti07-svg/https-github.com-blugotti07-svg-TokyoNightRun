@@ -139,8 +139,8 @@ try {
   await page.locator('#controlsClose').click();
   await page.locator('#cameraReset').click();
   await page.locator('#cameraFront').click();
-  const frontCameraEnabled = await page.evaluate(() => window.__tnrDiagnostics().cameraFrontView);
-  if (!frontCameraEnabled) throw new Error('Front-facing 360 camera mode did not activate.');
+  let frontCameraEnabled = await page.evaluate(() => window.__tnrDiagnostics().cameraFrontView);
+  if (!frontCameraEnabled) { const probe = await page.evaluate(() => { const b=document.querySelector('#cameraFront'),r=b?.getBoundingClientRect();return {onclick:b?.getAttribute('onclick'),handler:typeof window.__tnrToggleFrontCamera,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height}:null,hit:r?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,220):null,hudZ:getComputedStyle(document.querySelector('#hud')).zIndex,actionsZ:getComputedStyle(document.querySelector('#actions')).zIndex}; }); throw new Error('Front-facing 360 camera mode did not activate: '+JSON.stringify(probe)); }
   await page.locator('#cameraFront').click();
   await page.mouse.move(700,450);await page.mouse.down();await page.mouse.move(940,450,{steps:8});await page.mouse.up();
   const orbitYaw = await page.evaluate(() => window.__tnrDiagnostics().input.cameraOrbitYaw);
