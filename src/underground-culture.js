@@ -25,7 +25,7 @@ export const IMPORT_PARTS = Object.freeze([
  {id:'alpine-monoblock',name:'Alpine Monoblock Wheel Set',maker:'Alpine Form',country:'France',origin:'Annecy, France',category:'Forged wheels',price:1600,rarity:'EPIC',cosmetic:true,description:'Concave monoblock design with a ceramic-silver face.'},
  {id:'black-forest-diffuser',name:'Black Forest Rear Diffuser',maker:'Waldkante Design',country:'Germany',origin:'Freiburg, Germany',category:'Rear aero',price:1350,rarity:'RARE',cosmetic:true,description:'Layered fin geometry and satin graphite finish.'},
  {id:'redline-rally-lamps',name:'Redline Rally Auxiliary Lamps',maker:'Redline Works',country:'Australia',origin:'Melbourne, Australia',category:'Lighting',price:800,rarity:'COMMON',cosmetic:true,description:'Compact amber-white lamp pair for a rally-inspired look.'},
- {id:'jade-silk-wrap',name:'Jade Silk Pearl Wrap',maker:'Jade Silk Studio',country:'South Korea',origin:'Seoul, South Korea',category:'Paint finish',price:1800,rarity:'EPIC',cosmetic:true,description:'Deep green pearl with a fine metallic flake.'},
+ {id:'jade-silk-wrap',name:'Jade Silk Pearl Wrap',maker:'Jade Silk Studio',country:'South Korea',origin:'Seoul, South Korea',category:'Paint finish',price:1800,rarity:'LEGENDARY',cosmetic:true,description:'Deep green pearl with a fine metallic flake.'},
  {id:'monsoon-rain-visor',name:'Monsoon Rain Visor Set',maker:'Monsoon Design House',country:'India',origin:'Pune, India',category:'Window trim',price:550,rarity:'COMMON',cosmetic:true,description:'Smoked rain guards with a subtle gloss edge.'}
 ]);
 export const HOOD_CRATE_DROPS = Object.freeze([
