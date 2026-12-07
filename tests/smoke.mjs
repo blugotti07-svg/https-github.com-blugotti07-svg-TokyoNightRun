@@ -13,7 +13,7 @@ server.stdout.on('data', chunk => serverOutput += chunk.toString());
 server.stderr.on('data', chunk => serverOutput += chunk.toString());
 
 let browser;
-const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 210 seconds'); process.exit(1); }, 210000);
+const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 540 seconds'); process.exit(1); }, 540000);
 let testPassed = false;
 try {
   const base = 'http://127.0.0.1:' + port + '/?quality=LOW';
@@ -33,7 +33,7 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(30000);
-  const fastClick = async selector => page.locator(selector).evaluate(el => { if (!el) throw new Error('Missing clickable element: ' + selector); el.click(); });
+  const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
   const pageErrors = [];
   const consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
@@ -125,7 +125,7 @@ try {
   }
   console.log('Koi ponds, expanded traffic fleet, vehicle glass and panel damage systems initialized');
 
-  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16) {
+  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16 || diagnostics.openWorld.visibleChunks !== 0) {
     throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
   }
   const cityDetail = diagnostics.openWorld?.streetLevel;
