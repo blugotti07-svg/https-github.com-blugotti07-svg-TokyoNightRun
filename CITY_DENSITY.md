@@ -1,21 +1,25 @@
 # Tokyo city density and koi decoration
 
 ## World dimensions
-- Free roam: 9 × 9 street axes, 81 intersections, 800 m × 800 m bounded map.
-- Free-roam buildings: 256 procedural instances across 64 blocks, with distance-ranked visibility.
-- Scrolling city: nine 200 m districts, for a 1.8 km loop before district chunks recycle.
-- Expressway traffic: 18 procedural NPC cars; active count is constrained by the device profile.
-- Free-roam pedestrians: 48 desktop / 24 mobile instanced figures. Expressway pedestrians are separate animated characters, with adaptive simulation cadence.
+- Free roam: 21 × 21 street axes, 441 intersections, a 1,400 m × 1,400 m navigable street grid.
+- Free-roam buildings: 1,600 instanced building shells across the city blocks, with radial distance LOD and a bounded visible budget.
+- Scrolling regional scenery: 16 streamed districts with Japanese storefront strips, signs, vending machines, lamps, pedestrian signals, crosswalks and district landmarks.
+- Expressway traffic: 24 original procedural NPC cars; active count is constrained by the measured device tier and thermal state.
+- Free-roam pedestrians: 112 desktop / 64 mobile instanced figures, animated on a 20 Hz crowd update. Expressway pedestrians remain a separate collision-aware population.
+- Free-roam street dressing: instanced shop signs, awnings and vending machines, plus 84 streetlamp poles/heads, 441 intersections and batched lane markings.
 
-## Traffic silhouettes
-The NPC fleet cycles through original sedan, SUV, drift-coupe and hatchback profiles. Some drift coupes have restrained neon underglow. All shapes, colors and liveries are procedural and fictional. There are no real vehicle badges, copied movie characters, copied film liveries or exact production-car replicas.
+## Vehicle silhouettes
+The player vehicle is an original widebody fastback drift coupe with a tapered multi-station shell, sculpted hood, front canards, wide fenders, low roof, side skirts, diffuser, rear wing, larger stance and independent wheel suspension. Traffic cycles through original sedan, SUV, drift-coupe and hatchback profiles with sculpted hood/deck panels and beveled fastback roofs. Some drift coupes have restrained neon underglow. All shapes, colors and liveries are procedural and fictional; there are no real vehicle badges or exact production-car replicas.
 
 ## Koi ponds
 Eight ponds are placed across the free-roam district and expressway scenery. Each includes a shallow stone basin, reflective water, rock edging, lily pads, subtle ripple rings and animated koi. Fish use low-poly procedural meshes with orange/white patterning, circular swim paths and tail motion.
 
 ## Performance model
-- Building instances share three materials and one base box geometry.
-- The free-roam crowd uses instanced torso/head meshes rather than one draw call per person.
-- Building visibility is ranked by distance; mobile receives a smaller visible building budget and fewer fish per pond.
-- Traffic activity, shadow maps, render scale, particles and simulation cadence remain controlled by the adaptive hardware budget.
+- Building instances share three materials and one base geometry. LOD uses a radial cutoff rather than sorting all 1,600 buildings every update.
+- The free-roam crowd uses instanced torso/head meshes; 64–112 people cost two crowd draw calls.
+- Shop signs, awnings and vending machines use four instanced draw calls rather than individual meshes.
+- Lane markings and crosswalks are batched; collision queries skip the building scan while the vehicle is on a road.
+- Reflection cubemap updates render one face at a time across multiple frames instead of six faces in one hitch.
+- The minimap updates at 10 Hz and the free-roam crowd at 20 Hz. Traffic, shadow maps, render scale, particles and simulation cadence remain controlled by the adaptive hardware budget.
+- Apple GPU-family, thermal-state and Low Power Mode budgets are consumed when the native Capacitor performance plugin is registered. WebGL in WKWebView is still scheduled by iOS; this layer does not pin A-series CPU cores or override OS power management.
 - 60 FPS is a target only. Profile representative iPhones, Android devices and PC GPUs before locking the default density.
