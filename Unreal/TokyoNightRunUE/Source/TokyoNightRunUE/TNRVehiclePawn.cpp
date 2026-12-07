@@ -1,12 +1,20 @@
 #include "TNRVehiclePawn.h"
 #include "ChaosVehicleMovementComponent.h"
 #include "Components/InputComponent.h"
+#include "Components/WorldPartitionStreamingSourceComponent.h"
 
 ATNRVehiclePawn::ATNRVehiclePawn(const FObjectInitializer& ObjectInitializer)
     : Super(ObjectInitializer)
 {
     // Mesh, wheel classes and axle offsets are authored in a child Blueprint.
-    // Keeping the C++ base asset-agnostic lets the project open before art import.
+    // The vehicle also acts as a runtime World Partition streaming source.
+    DistrictStreamingSource = CreateDefaultSubobject<UWorldPartitionStreamingSourceComponent>(TEXT("DistrictStreamingSource"));
+}
+
+void ATNRVehiclePawn::BeginPlay()
+{
+    Super::BeginPlay();
+    if (DistrictStreamingSource) DistrictStreamingSource->EnableStreamingSource();
 }
 
 void ATNRVehiclePawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
