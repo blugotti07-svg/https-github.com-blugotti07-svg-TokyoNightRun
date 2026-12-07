@@ -177,8 +177,8 @@ try {
   await page.mouse.move(700,450);await page.mouse.down();await page.mouse.move(940,450,{steps:8});await page.mouse.up();
   const orbitYaw = await page.evaluate(() => window.__tnrDiagnostics().input.cameraOrbitYaw);
   if (Math.abs(orbitYaw) < .4) throw new Error('360 camera pointer orbit did not update.');
-  await page.waitForFunction(() => window.__tnrDiagnostics().cameraFollowStable, null, {timeout:5000});
-  const cameraFollowStable = await page.evaluate(() => window.__tnrDiagnostics().cameraFollowStable);
+  await page.waitForFunction(() => window.__tnrDiagnostics().input.cameraFollowStable, null, {timeout:5000});
+  const cameraFollowStable = await page.evaluate(() => window.__tnrDiagnostics().input.cameraFollowStable);
   if (!cameraFollowStable) throw new Error('Camera follow target drifted away from the vehicle.');
   console.log('Remappable keyboard controls, front camera and stable 360-degree camera orbit passed');
   await page.keyboard.press('m');
