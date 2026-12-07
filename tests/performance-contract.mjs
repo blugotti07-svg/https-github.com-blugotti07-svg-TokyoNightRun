@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+
+// Reflection captures must restore visibility and environment state even if WebGL throws.
+assert.ok(main.includes('let captureComplete=false;'),'world reflection capture must track completion');
+assert.ok(main.includes('}finally{\n   scene.environment=captureComplete&&worldReflectionFace===0?worldReflectionTarget.texture:oldEnvironment;'),'world reflection state must always be restored');
+assert.ok(main.includes('}finally{car.visible=wasVisible}'),'player visibility must be restored after reflection capture errors');
+
+// Per-frame exhaust animation must be deterministic and avoid repeated random-number work.
+assert.ok(main.includes('const flame=exhaustFlames[flameIndex],pulse=Math.sin(clock.elapsedTime*17+flameIndex*1.7)'),'exhaust animation should use a stable time-based pulse');
+assert.ok(!main.includes('flame.mesh.scale.set(1,.7+Math.random()*.75,1)'),'remove per-frame random exhaust scaling');
+
+// Adaptive shadow changes must update both the renderer and the actual key light.
+assert.ok(main.includes('renderer.shadowMap.enabled=allowShadows;sunLight.castShadow=allowShadows;moon.castShadow=false;'),
+  'adaptive shadow budget must synchronize the key light cast-shadow flag');
+
+// Loading is not complete until the first actual rendered frame, with a watchdog escape hatch.
+assert.ok(html.includes('paintProgress(Math.min(92,progress+1))'),'startup indicator must stop short of completion');
+assert.ok(html.includes('if(loading)finishLoading();'),'first-frame event must finish loading');
+assert.ok(html.includes('},60000);'),'startup watchdog must prevent an infinite loading lock');
+assert.ok(html.includes('aria-valuenow'),'startup progress must expose accessible progress state');
+assert.ok(html.includes('% STARTUP'),'startup indicator must not claim a measured asset-load percentage');
+console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
