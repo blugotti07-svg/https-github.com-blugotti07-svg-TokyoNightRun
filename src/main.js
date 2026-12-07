@@ -24,6 +24,13 @@ import { VEHICLE_MAKERS, IMPORT_PARTS, JAPAN_REGIONS, CHAMPION_RANKS, HOOD_CRATE
 const taxi = document.getElementById('taxi');
 if (taxi) window.taxi = taxi;
 const loading=document.querySelector('#loading');
+const hudSpeedEl=document.querySelector('#speed');
+const hudNitroFillEl=document.querySelector('#nitroFill');
+const hudNitroLabelEl=document.querySelector('#nitroLabel');
+const hudHypeValueEl=document.querySelector('#hypeValue');
+const hudHypeFillEl=document.querySelector('#hypeFill');
+const hudGearEl=document.querySelector('#gear');
+let hudRefreshAccumulator=0;
 const scene=new THREE.Scene();
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const devicePerformance=createDevicePerformanceManager();
@@ -1984,15 +1991,25 @@ function animate(){
   camera.lookAt(cameraLookTarget);
  }
  
- const mph=Math.round(speed*2.236936);
- document.querySelector('#speed').textContent=String(mph).padStart(3,'0');
- const red=dirtbikeMode?THREE.MathUtils.clamp((mph-120)/15,0,1):THREE.MathUtils.clamp((mph-100)/65,0,1);const white=255*(1-red),green=250*(1-red)+35*red,blue=255*(1-red)+65*red;
- const speedColor='rgb('+Math.round(255*red+white*(1-red))+','+Math.round(green)+','+Math.round(blue)+')';
- const speedEl=document.querySelector('#speed');speedEl.style.color=speedColor;speedEl.style.textShadow='0 0 '+(8+red*18)+'px '+speedColor+',0 0 '+(22+red*32)+'px rgba(255,20,45,'+(red*.8)+')';
- document.querySelector('#nitroFill').style.width=nitro+'%';document.querySelector('#nitroLabel').textContent=(nitroActive?'BOOST ACTIVE · ':'NITRO ')+Math.round(nitro)+'% · HOLD SHIFT';
- document.querySelector('#hypeValue').textContent=Math.round(hype);document.querySelector('#hypeFill').style.width=hype+'%';
-
- document.querySelector('#gear').textContent='GEAR '+(speed<1? 'N':Math.min(6,Math.floor(speed/9)+1));
+ hudRefreshAccumulator+=dt;
+ if(hudRefreshAccumulator>=.05){
+  hudRefreshAccumulator%=.05;
+  const mph=Math.round(speed*2.236936);
+  const red=dirtbikeMode?THREE.MathUtils.clamp((mph-120)/15,0,1):THREE.MathUtils.clamp((mph-100)/65,0,1);
+  const white=255*(1-red),green=250*(1-red)+35*red,blue=255*(1-red)+65*red;
+  const speedColor='rgb('+Math.round(255*red+white*(1-red))+','+Math.round(green)+','+Math.round(blue)+')';
+  if(hudSpeedEl){
+   const speedText=String(mph).padStart(3,'0');
+   if(hudSpeedEl.textContent!==speedText)hudSpeedEl.textContent=speedText;
+   hudSpeedEl.style.color=speedColor;
+   hudSpeedEl.style.textShadow='0 0 '+(8+red*18)+'px '+speedColor+',0 0 '+(22+red*32)+'px rgba(255,20,45,'+(red*.8)+')';
+  }
+  if(hudNitroFillEl)hudNitroFillEl.style.width=nitro+'%';
+  if(hudNitroLabelEl)hudNitroLabelEl.textContent=(nitroActive?'BOOST ACTIVE · ':'NITRO ')+Math.round(nitro)+'% · HOLD SHIFT';
+  if(hudHypeValueEl)hudHypeValueEl.textContent=String(Math.round(hype));
+  if(hudHypeFillEl)hudHypeFillEl.style.width=hype+'%';
+  if(hudGearEl)hudGearEl.textContent='GEAR '+(speed<1?'N':Math.min(6,Math.floor(speed/9)+1));
+ }
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
  updateCollisionDebris(dt,travel);
  const frameNow=performance.now();
