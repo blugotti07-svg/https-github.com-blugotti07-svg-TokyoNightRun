@@ -1,21 +1,21 @@
 // Original fictional manufacturers, cosmetic import parts and local prototype championship data.
 // All names/emblems are provisional creative candidates, NOT trademark-cleared.
 export const VEHICLE_MAKERS = Object.freeze([
- {id:'hoshikage',name:'Hoshikage Motor Works',japanese:'星影',meaning:'Star Shadow',emblem:'orbit',tagline:'Quiet speed beneath the city lights'},
- {id:'kurogane',name:'Kurogane Automotive',japanese:'鋼',meaning:'Steel',emblem:'forge',tagline:'Strength shaped by precision'},
- {id:'akatsuki',name:'Akatsuki Motor Atelier',japanese:'暁',meaning:'Daybreak',emblem:'horizon',tagline:'The first light belongs to the bold'},
- {id:'raiko',name:'Raikō Performance',japanese:'雷光',meaning:'Lightning Flash',emblem:'bolt',tagline:'A flash across the night'},
+ {id:'hoshitsume',name:'Hoshitsume Motors',japanese:'星爪',meaning:'Star Claw',emblem:'orbit',tagline:'Quiet speed beneath the city lights'},
+ {id:'tetsukaze',name:'Tetsukaze Automotive',japanese:'鉄風',meaning:'Iron Wind',emblem:'forge',tagline:'Strength shaped by precision'},
+ {id:'akatsukaze',name:'Akatsukaze Motor Atelier',japanese:'暁風',meaning:'Dawn Wind',emblem:'horizon',tagline:'The first light belongs to the bold'},
+ {id:'raien',name:'Raien Performance',japanese:'雷燕',meaning:'Thunder Swallow',emblem:'bolt',tagline:'A flash across the night'},
  {id:'shiranami',name:'Shiranami Coachworks',japanese:'白波',meaning:'White Wave',emblem:'wave',tagline:'Flow through every corner'},
- {id:'kazehaya',name:'Kazehaya Dynamics',japanese:'風早',meaning:'Swift Wind',emblem:'wind',tagline:'Built to cut through the air'},
- {id:'yugen',name:'Yūgen Motor Design',japanese:'幽玄',meaning:'Mysterious Depth',emblem:'eclipse',tagline:'Understated, never ordinary'},
- {id:'mizuchi',name:'Mizuchi Engineering',japanese:'蛟',meaning:'Water Dragon',emblem:'crest',tagline:'Calm surface, restless power'}
+ {id:'kazetsume',name:'Kazetsume Dynamics',japanese:'風爪',meaning:'Wind Claw',emblem:'wind',tagline:'Built to cut through the air'},
+ {id:'yoruha',name:'Yoruha Motor Design',japanese:'夜羽',meaning:'Night Feather',emblem:'eclipse',tagline:'Understated, never ordinary'},
+ {id:'mizuhane',name:'Mizuhane Engineering',japanese:'水羽',meaning:'Water Wing',emblem:'crest',tagline:'Calm surface, restless power'}
 ]);
 export const VEHICLE_MAKER_BY_CAR = Object.freeze({
- starter:'hoshikage',violet:'raiko',silver:'shiranami',crimson:'akatsuki',
- sakura:'kazehaya',volt:'mizuchi',emerald:'kurogane',ice:'yugen'
+ starter:'hoshitsume',violet:'raien',silver:'shiranami',crimson:'akatsukaze',
+ sakura:'kazetsume',volt:'mizuhane',emerald:'tetsukaze',ice:'yoruha'
 });
 export const IMPORT_PARTS = Object.freeze([
- {id:'sora-forged-18',name:'Sora Forged 18-inch Wheels',maker:'Kurogane Works',country:'Japan',origin:'Osaka, Japan',category:'Forged wheels',price:900,rarity:'UNCOMMON',cosmetic:true,description:'Lightweight multi-spoke finish with a deep satin lip.'},
+ {id:'sora-forged-18',name:'Sora Forged 18-inch Wheels',maker:'Tetsukaze Forge',country:'Japan',origin:'Osaka, Japan',category:'Forged wheels',price:900,rarity:'UNCOMMON',cosmetic:true,description:'Lightweight multi-spoke finish with a deep satin lip.'},
  {id:'nacht-carbon-hood',name:'Nachtweave Carbon Hood',maker:'Nachtweave Atelier',country:'Germany',origin:'Stuttgart, Germany',category:'Carbon hood',price:1450,rarity:'RARE',cosmetic:true,description:'Exposed diagonal weave and a restrained vent profile.'},
  {id:'rosso-gt-wing',name:'Rosso GT Swan-Neck Wing',maker:'Linea Rossa Lab',country:'Italy',origin:'Modena, Italy',category:'Aero wing',price:1250,rarity:'RARE',cosmetic:true,description:'Sculpted motorsport-inspired silhouette; fictional maker.'},
  {id:'northstar-exhaust',name:'Northstar Titanium Exhaust Tips',maker:'Northstar Fabrication',country:'Sweden',origin:'Gothenburg, Sweden',category:'Exhaust finish',price:700,rarity:'COMMON',cosmetic:true,description:'Blue-violet heat tint with brushed titanium texture.'},
@@ -92,6 +92,6 @@ export function getRegionById(id) {
  return JAPAN_REGIONS.find(region=>region.id===id)||JAPAN_REGIONS[2];
 }
 export function getVehicleMaker(carId) {
- const makerId=VEHICLE_MAKER_BY_CAR[carId]||'hoshikage';
+ const makerId=VEHICLE_MAKER_BY_CAR[carId]||'hoshitsume';
  return VEHICLE_MAKERS.find(maker=>maker.id===makerId)||VEHICLE_MAKERS[0];
 }
