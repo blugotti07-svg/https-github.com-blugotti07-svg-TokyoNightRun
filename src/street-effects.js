@@ -31,7 +31,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   const stripBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(5.1,.055,.07),tubeMat,16);
   const poolBatch=new THREE.InstancedMesh(new THREE.PlaneGeometry(7,8),poolMat,16);
   const barBatches=[canopyBatch,fasciaBatch,signBatch,postBatch,stripBatch,poolBatch];
-  for(const mesh of barBatches){mesh.frustumCulled=false;mesh.castShadow=false;root.add(mesh)}
+  for(const mesh of barBatches){mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;root.add(mesh)}
   let barIndex=0;
   for(let i=0;i<8;i++)for(const side of [-1,1]){
     const x=side*14.1,z=-34-i*88+(side>0?22:0),index=barIndex++;
@@ -94,7 +94,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   const puddles=[];
   const puddleMat=new THREE.MeshPhysicalMaterial({color:0x244b68,metalness:.58,roughness:.075,clearcoat:1,clearcoatRoughness:.035,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide});
   const puddleBatch=new THREE.InstancedMesh(new THREE.CircleGeometry(1.7,24),puddleMat,12),puddleDummy=new THREE.Object3D();
-  puddleBatch.frustumCulled=false;puddleBatch.castShadow=false;puddleBatch.receiveShadow=true;root.add(puddleBatch);
+  puddleBatch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);puddleBatch.frustumCulled=false;puddleBatch.castShadow=false;puddleBatch.receiveShadow=true;root.add(puddleBatch);
   for(let i=0;i<12;i++){
     const x=[-6.5,-3.2,2.6,6.1][i%4],z=-18-Math.floor(i/4)*78,scale=(1.7+(i%3)*.55)/1.7;
     puddleDummy.position.set(x,.026,z);puddleDummy.rotation.set(-Math.PI/2,0,0);puddleDummy.scale.set(1.4*scale,.65*scale,1);puddleDummy.updateMatrix();puddleBatch.setMatrixAt(i,puddleDummy.matrix);
@@ -140,7 +140,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,2.55,10),truckDark);hinge.rotation.z=Math.PI/2;hinge.position.y=.82;hatchPivot.add(hinge);
   const truckTires=new THREE.InstancedMesh(new THREE.TorusGeometry(.43,.13,mobile?8:10,mobile?16:24),tireMat,18);
   const truckRims=new THREE.InstancedMesh(new THREE.CylinderGeometry(.25,.25,.22,mobile?12:16),metalMat,18);
-  truckTires.frustumCulled=false;truckRims.frustumCulled=false;truckTires.castShadow=!mobile;truckRims.castShadow=!mobile;truck.add(truckTires,truckRims);
+  truckTires.instanceMatrix.setUsage(THREE.DynamicDrawUsage);truckRims.instanceMatrix.setUsage(THREE.DynamicDrawUsage);truckTires.frustumCulled=false;truckRims.frustumCulled=false;truckTires.castShadow=!mobile;truckRims.castShadow=!mobile;truck.add(truckTires,truckRims);
   let truckWheelIndex=0;
   function addTruckAxle(parent,z){
     const parentZ=parent.position.z||0;
