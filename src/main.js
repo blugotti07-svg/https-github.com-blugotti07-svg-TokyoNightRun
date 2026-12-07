@@ -1557,7 +1557,8 @@ function applyHardwareBudget(){
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
   for(const parked of parkedCars){const distance=parked.group.position.distanceTo(car.position);parked.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
-  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
+  const wheelWorldPosition=applyHardwareBudget.wheelWorldPosition||(applyHardwareBudget.wheelWorldPosition=new THREE.Vector3());
+  for(const wheel of carWheels){const distance=wheel.getWorldPosition(wheelWorldPosition).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
  for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*particleScale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=!freeRoam&&treeSeason==='spring'&&i<activeSakuraPetalCount});
  if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?140:300)*scale)));
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();const anisotropy=Math.min(q.anisotropy,maxAnisotropy,scale<.45?1:scale<.7?2:q.anisotropy);
