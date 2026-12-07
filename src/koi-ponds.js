@@ -56,7 +56,7 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
   const fishBodies=new T.InstancedMesh(fishBodyGeometry,fishMat,pondCount*fishLimit);
   const fishTails=new T.InstancedMesh(fishTailGeometry,tailMat,pondCount*fishLimit);
   const batches=[pondBases,pondWater,pondRims,pondRocks,pondLilies,pondFlowers,pondRipples,fishBodies,fishTails];
-  for(const mesh of batches){mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=mesh===pondBases||mesh===pondWater;root.add(mesh)}
+  for(const mesh of batches){mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=mesh===pondBases||mesh===pondWater;root.add(mesh)}
   const ponds=[];
 
   function hideInstance(mesh,index){
