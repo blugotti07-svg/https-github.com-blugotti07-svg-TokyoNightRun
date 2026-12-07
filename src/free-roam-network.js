@@ -206,11 +206,17 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   // Vertical architectural fins and occasional service panels.
   for (let x = 4; x < 1024; x += 72) { ctx.fillStyle = 'rgba(5,12,20,.52)'; ctx.fillRect(x, 0, 5, 1024); }
   for (let y = 0; y < 1024; y += 248) { ctx.fillStyle = 'rgba(180,194,205,.2)'; ctx.fillRect(0, y, 1024, 3); }
+  // Deterministic rain streaks, dusty slab edges, inset service panels and concrete freckles.
+  let facadeNoise=0x71cafe;const facadeRand=()=>{facadeNoise=(facadeNoise*1664525+1013904223)>>>0;return facadeNoise/4294967296};
+  for(let i=0;i<420;i++){const x=facadeRand()*1024,y=facadeRand()*1024,length=18+facadeRand()*150;ctx.fillStyle='rgba(3,8,14,'+(0.025+facadeRand()*.055)+')';ctx.fillRect(x,y,1+facadeRand()*2,length)}
+  for(let i=0;i<900;i++){const x=facadeRand()*1024,y=facadeRand()*1024,r=.35+facadeRand()*1.4;ctx.fillStyle=facadeRand()>.5?'rgba(220,230,236,.08)':'rgba(0,4,10,.11)';ctx.fillRect(x,y,r,r)}
+  for(let x=0;x<1024;x+=144){ctx.fillStyle='rgba(4,10,17,.24)';ctx.fillRect(x,0,2,1024);ctx.fillStyle='rgba(198,215,225,.09)';ctx.fillRect(x+3,0,1,1024)}
+  ctx.fillStyle='rgba(5,11,19,.38)';ctx.fillRect(0,1004,1024,20);
   const facade = new T.CanvasTexture(canvas);
   facade.colorSpace = T.SRGBColorSpace;
   facade.magFilter = T.LinearFilter;
   facade.minFilter = T.LinearMipmapLinearFilter;
-  buildingMats.forEach((mat,index) => { mat.map = index===2&&surfaceTextures?.brickColor?surfaceTextures.brickColor:facade; mat.normalMap=index===2?(surfaceTextures?.concreteNormal||null):null; mat.normalScale.set(.16,.16); mat.roughnessMap=surfaceTextures?.concreteRoughness||null; mat.needsUpdate = true; });
+  buildingMats.forEach((mat,index) => { mat.map = index===2&&surfaceTextures?.brickColor?surfaceTextures.brickColor:facade; mat.normalMap=surfaceTextures?.concreteNormal||null; mat.normalScale.set(.16,.16); mat.roughnessMap=surfaceTextures?.concreteRoughness||null; mat.needsUpdate = true; });
 
   // Soft radiused corners and a shallow roof bevel give the skyline a
   // contemporary architectural profile while retaining instanced rendering.
@@ -439,38 +445,45 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   function nearestAxis(value) {
     return THREE.MathUtils.clamp(Math.round((value + half) / spacing), 0, axes.length - 1) * spacing - half;
   }
-  function getRoadInfo(x, z) {
-    const dx = Math.abs(x - nearestAxis(x));
-    const dz = Math.abs(z - nearestAxis(z));
-    const onRoad = dx <= roadWidth * .5 || dz <= roadWidth * .5;
-    const cellX=buildingCell(x),cellZ=buildingCell(z),localBuildings=buildingSpatialBuckets[cellX*axes.length+cellZ];
-    buildingSpatialCandidateChecks+=localBuildings.length;
-    const building = !onRoad && localBuildings.some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
-    let pedestrian=false;
-    const crowdX=crowdCell(x),crowdZ=crowdCell(z);
-    for(let ox=-1;ox<=1&&!pedestrian;ox++)for(let oz=-1;oz<=1&&!pedestrian;oz++){
-      const cx=crowdX+ox,cz=crowdZ+oz;
-      if(cx<0||cz<0||cx>=crowdGridSize||cz>=crowdGridSize)continue;
-      const cellIndex=cx*crowdGridSize+cz;
-      if(crowdCellStamps[cellIndex]!==crowdSpatialGeneration)continue;
-      for(let i=crowdCellHeads[cellIndex];i!==-1;i=crowdNext[i]){
-        crowdSpatialCandidateChecks++;
-        const p=crowd[i],px=p.vertical?p.fixed:p.along,pz=p.vertical?p.along:p.fixed;
-        const pdx=x-px,pdz=z-pz;
-        if(pdx*pdx+pdz*pdz<2.6*2.6){pedestrian=true;break}
+  let collisionQueryGeneration=0;
+  function segmentIntersectsAabb(x0,z0,x1,z1,minX,minZ,maxX,maxZ){
+    const dx=x1-x0,dz=z1-z0;let enter=0,exit=1;
+    if(Math.abs(dx)<1e-8){if(x0<minX||x0>maxX)return false}
+    else{let a=(minX-x0)/dx,b=(maxX-x0)/dx;if(a>b){const swap=a;a=b;b=swap}enter=Math.max(enter,a);exit=Math.min(exit,b);if(enter>exit)return false}
+    if(Math.abs(dz)<1e-8){if(z0<minZ||z0>maxZ)return false}
+    else{let a=(minZ-z0)/dz,b=(maxZ-z0)/dz;if(a>b){const swap=a;a=b;b=swap}enter=Math.max(enter,a);exit=Math.min(exit,b);if(enter>exit)return false}
+    return true;
+  }
+  function segmentDistanceSquared(px,pz,x0,z0,x1,z1){
+    const dx=x1-x0,dz=z1-z0,len=dx*dx+dz*dz;
+    const t=len>1e-8?T.MathUtils.clamp(((px-x0)*dx+(pz-z0)*dz)/len,0,1):0;
+    const ox=px-(x0+dx*t),oz=pz-(z0+dz*t);return ox*ox+oz*oz;
+  }
+  function getRoadInfo(x,z,previousX=x,previousZ=z,vehicleRadius=1.25){
+    const dx=Math.abs(x-nearestAxis(x)),dz=Math.abs(z-nearestAxis(z)),onRoad=dx<=roadWidth*.5||dz<=roadWidth*.5;
+    const minX=Math.min(x,previousX)-vehicleRadius,maxX=Math.max(x,previousX)+vehicleRadius;
+    const minZ=Math.min(z,previousZ)-vehicleRadius,maxZ=Math.max(z,previousZ)+vehicleRadius;
+    const minCellX=buildingCell(minX),maxCellX=buildingCell(maxX),minCellZ=buildingCell(minZ),maxCellZ=buildingCell(maxZ);
+    const generation=++collisionQueryGeneration;let building=false;
+    for(let gx=minCellX;gx<=maxCellX&&!building;gx++)for(let gz=minCellZ;gz<=maxCellZ&&!building;gz++){
+      const candidates=buildingSpatialBuckets[gx*axes.length+gz];buildingSpatialCandidateChecks+=candidates.length;
+      for(const bounds of candidates){
+        if(bounds.lastCollisionQuery===generation)continue;bounds.lastCollisionQuery=generation;
+        if(segmentIntersectsAabb(previousX,previousZ,x,z,bounds.minX-vehicleRadius,bounds.minZ-vehicleRadius,bounds.maxX+vehicleRadius,bounds.maxZ+vehicleRadius)){building=true;break}
       }
     }
-    const blocked = building || pedestrian;
-    const streetX = nearestAxis(x), streetZ = nearestAxis(z);
-    return {
-      onRoad,
-      blocked,
-      building,
-      pedestrian,
-      intersection: dx <= roadWidth * .5 && dz <= roadWidth * .5,
-      street: 'TOKYO GRID · ' + Math.round(streetX + half) + ' / ' + Math.round(streetZ + half),
-      distanceToRoad: Math.min(dx, dz)
-    };
+    let pedestrian=false;const crowdRadius=2.6+vehicleRadius;
+    const crowdMinX=crowdCell(Math.min(x,previousX)-crowdRadius),crowdMaxX=crowdCell(Math.max(x,previousX)+crowdRadius);
+    const crowdMinZ=crowdCell(Math.min(z,previousZ)-crowdRadius),crowdMaxZ=crowdCell(Math.max(z,previousZ)+crowdRadius);
+    for(let cx=crowdMinX;cx<=crowdMaxX&&!pedestrian;cx++)for(let cz=crowdMinZ;cz<=crowdMaxZ&&!pedestrian;cz++){
+      const cellIndex=cx*crowdGridSize+cz;if(crowdCellStamps[cellIndex]!==crowdSpatialGeneration)continue;
+      for(let i=crowdCellHeads[cellIndex];i!==-1;i=crowdNext[i]){
+        crowdSpatialCandidateChecks++;const p=crowd[i],px=p.vertical?p.fixed:p.along,pz=p.vertical?p.along:p.fixed;
+        if(segmentDistanceSquared(px,pz,previousX,previousZ,x,z)<crowdRadius*crowdRadius){pedestrian=true;break}
+      }
+    }
+    const blocked=building||pedestrian,streetX=nearestAxis(x),streetZ=nearestAxis(z);
+    return {onRoad,blocked,building,pedestrian,intersection:dx<=roadWidth*.5&&dz<=roadWidth*.5,street:'TOKYO GRID · '+Math.round(streetX+half)+' / '+Math.round(streetZ+half),distanceToRoad:Math.min(dx,dz)};
   }
   function resetVehicle(vehicle) {
     vehicle.position.set(0, 0, 4);
@@ -509,6 +522,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       crowdSpatialCells,
       crowdSpatialCandidateChecks,
       buildingSpatialBuckets:buildingSpatialBuckets.length,
+      collision:{sweptBuildingAabb:true,vehicleRadiusMeters:1.25,buildingChecksIgnoreRoadFlag:true,sweptPedestrianCapsules:true},
       buildingSpatialCandidateChecks,
       pedestrianLimbInstances:npcCount*4,
       storefrontSignInstances:signCount,

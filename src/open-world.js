@@ -267,10 +267,24 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const signalRed = new T.MeshStandardMaterial({ color:0x4b2028, emissive:0xff253d, emissiveIntensity:1.5 });
   const signalGreen = new T.MeshStandardMaterial({ color:0x174a38, emissive:0x35ff9a, emissiveIntensity:1.35 });
   const crosswalkMat = new T.MeshStandardMaterial({ color:0xc8cbd0, roughness:.86 });
+  const storefrontSignMaterials=new Map(),storefrontFacadeMaterials=new Map();
+  function getStorefrontSignMaterial(slot){
+    const key=slot%8;if(storefrontSignMaterials.has(key))return storefrontSignMaterials.get(key);
+    const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=96;const signCtx=signCanvas.getContext('2d');
+    signCtx.fillStyle='#111a28';signCtx.fillRect(0,0,512,96);signCtx.fillStyle=['#ff477e','#39d9ff','#ffc36a','#e8e4d9'][key%4];signCtx.fillRect(4,4,504,88);
+    signCtx.fillStyle='#111522';signCtx.font='bold 58px sans-serif';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.shadowColor='rgba(255,255,255,.55)';signCtx.shadowBlur=7;signCtx.fillText(['ラーメン','居酒屋','東京','自動車','コンビニ','カフェ','焼肉','寿司'][key],256,49);
+    const texture=new T.CanvasTexture(signCanvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+    const material=new T.MeshBasicMaterial({map:texture,toneMapped:false});storefrontSignMaterials.set(key,material);return material;
+  }
+  function getStorefrontFacadeMaterial(district,slot){
+    const color=district.palette[slot%district.palette.length],key=district.id+':'+color;
+    if(!storefrontFacadeMaterials.has(key))storefrontFacadeMaterials.set(key,new T.MeshPhysicalMaterial({color,roughness:.68,metalness:.22,clearcoat:.28,clearcoatRoughness:.34,envMapIntensity:1.05}));
+    return storefrontFacadeMaterials.get(key);
+  }
   function makeStorefront(parent, x, z, side, random, district, slot) {
     const group = new T.Group(); group.position.set(x,0,z); group.rotation.y = -side*Math.PI/2; parent.add(group);
     const width=7.2+random()*2.4, height=5.2+random()*1.2, depth=5.8+random()*1.4;
-    const facade = new T.MeshPhysicalMaterial({ color:district.palette[slot%district.palette.length], roughness:.68, metalness:.22,clearcoat:.28,clearcoatRoughness:.34,envMapIntensity:1.05 });
+    const facade=getStorefrontFacadeMaterial(district,slot);
     box(group,width,height,depth,facade,0,height/2,0);
     box(group,width*.88,.22,.18,shopTrim,0,height*.73,depth/2+.1,false);
     const display = new T.Mesh(new T.BoxGeometry(width*.72,height*.42,.12),shopGlass);
@@ -278,11 +292,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     box(group,.16,height*.46,.2,shopTrim,-width*.39,height*.39,depth/2+.2,false);
     box(group,.16,height*.46,.2,shopTrim,width*.39,height*.39,depth/2+.2,false);
     const signMat=neonMaterials[(slot+districts.indexOf(district))%neonMaterials.length];
-    const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=192;const signCtx=signCanvas.getContext('2d');
-    signCtx.fillStyle='#111a28';signCtx.fillRect(0,0,1024,192);signCtx.fillStyle=['#ff477e','#39d9ff','#ffc36a','#e8e4d9'][slot%4];signCtx.fillRect(8,8,1008,176);
-    signCtx.fillStyle='#111522';signCtx.font='bold 112px sans-serif';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.shadowColor='rgba(255,255,255,.55)';signCtx.shadowBlur=12;signCtx.fillText(['ラーメン','居酒屋','東京','自動車','コンビニ','カフェ','焼肉','寿司'][slot%8],512,98);
-    const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;signTexture.anisotropy=8;
-    const signSurface=new T.MeshBasicMaterial({map:signTexture,toneMapped:false});
+    const signSurface=getStorefrontSignMaterial(slot);
     box(group,width*.84,.72,.28,signMat,0,height*.82,depth/2+.2,false);
     const signFace=new T.Mesh(new T.PlaneGeometry(width*.79,.62),signSurface);signFace.position.set(0,height*.82,depth/2+.355);group.add(signFace);
     box(group,width*.9,.14,.38,shopTrim,0,height*.98,depth/2+.2,false);
@@ -479,7 +489,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       root.userData.softwareLod = true;
     }
     scene.add(root);
-    chunks.push({ root, district });
+    chunks.push({ root, district, streamingVisible:false });
   });
 
   let distanceTravelled = 0;
@@ -494,8 +504,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     let visibleChunks = 0;
     for (const chunk of chunks) {
       const chunkCenterZ = chunk.root.position.z - CHUNK_LENGTH * .5;
-      const visible = streamingEnabled && Math.abs(chunkCenterZ - streamingPlayerZ) <= STREAM_RADIUS;
-      chunk.root.visible = visible;
+      const distance=Math.abs(chunkCenterZ-streamingPlayerZ);
+      const visible=streamingEnabled&&distance<=(chunk.streamingVisible?STREAM_RADIUS+CHUNK_LENGTH:STREAM_RADIUS);
+      chunk.streamingVisible=visible;chunk.root.visible=visible;
       if (visible) visibleChunks++;
     }
     return visibleChunks;
@@ -526,6 +537,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     update,
     setActive,
     getDistrictName,
-    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:CHUNK_LENGTH, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
   };
 }
