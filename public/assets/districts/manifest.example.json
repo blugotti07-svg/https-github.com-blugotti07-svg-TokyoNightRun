@@ -1,0 +1,9 @@
+{
+  "districts": {
+    "shinjuku": { "assets": [] },
+    "akihabara": { "assets": [] },
+    "asakusa": { "assets": [] },
+    "rail": { "assets": [] },
+    "bay": { "assets": [] }
+  }
+}
