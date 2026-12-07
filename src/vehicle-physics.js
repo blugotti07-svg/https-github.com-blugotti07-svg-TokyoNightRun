@@ -89,7 +89,10 @@ export function createVehiclePhysics(T, {
 
     const averageOffset = offsetSum / wheels.length;
     bodyOffset = damp(bodyOffset, averageOffset * .72, 9, safeDt);
-    const supportHeight = contacts.reduce((highest, contact) => Math.max(highest, contact.height), -Infinity);
+    // Only confirmed contacts may support the chassis. A missing bridge/terrain
+    // sample must not become an invisible ground plane under a free wheel.
+    const supportContacts = contacts.filter(contact => contact.state.contact);
+    const supportHeight = supportContacts.reduce((highest, contact) => Math.max(highest, contact.height), -Infinity);
     const minimumRideHeight = Number.isFinite(supportHeight) ? supportHeight + wheelRadius + contactClearance + .002 : nominalSurfaceHeight + wheelRadius + contactClearance;
     chassis.position.y = Math.max(chassisRestY + bodyOffset, minimumRideHeight);
     chassis.updateMatrixWorld(true);
@@ -97,7 +100,7 @@ export function createVehiclePhysics(T, {
     // Place each tire centre along the sampled surface normal, then convert back
     // to chassis-local space. This keeps all four tire footprints grounded on
     // uneven surfaces while the sprung body moves independently above them.
-    for (const contact of contacts) {
+    for (const contact of supportContacts) {
       targetWorldPosition.set(contact.x, contact.height, contact.z);
       targetWorldPosition.addScaledVector(contact.normal, wheelRadius + contactClearance);
       chassis.worldToLocal(targetWorldPosition);

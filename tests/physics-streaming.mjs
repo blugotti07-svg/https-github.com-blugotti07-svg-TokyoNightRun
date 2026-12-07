@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createTerrainCollision } from '../src/terrain-collision.js';
 import { sweptCircleIntersectsAabb } from '../src/swept-collision.js';
 import { createTireDynamics } from '../src/tire-dynamics.js';
+import { createVehiclePhysics } from '../src/vehicle-physics.js';
 import { createDistrictAssetStreamer } from '../src/district-asset-streamer.js';
 
 // Continuous collision coverage: fast sweeps cannot tunnel through walls,
@@ -50,6 +51,27 @@ assert.ok(replacementHit && Math.abs(replacementHit.height - 7) < 1e-5, 'replaci
 assert.equal(replacementHit.surface, 'replacement-ramp');
 assert.equal(terrain.removeTriangleMesh('ramp'), true);
 assert.equal(terrain.sample(22, 2, { minHeight: 4, maxHeight: 9 }), null, 'removing a mesh should remove its shared-index references');
+
+// Missing terrain contacts must not be treated as invisible ground.
+const physicsChassis = new THREE.Group();
+physicsChassis.position.y = 3;
+const physicsWheels = [];
+for (let i = 0; i < 4; i++) {
+  const wheel = new THREE.Group();
+  wheel.position.set(i % 2 ? 1 : -1, 0.5, i < 2 ? -1.2 : 1.2);
+  physicsChassis.add(wheel);
+  physicsWheels.push(wheel);
+}
+const unsupportedPhysics = createVehiclePhysics(THREE, {
+  chassis: physicsChassis, wheels: physicsWheels,
+  sampleSurface: () => ({ height: 0, normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'void', contact: false })
+});
+const wheelStart = physicsWheels.map(w => w.position.clone());
+const unsupportedFrame = unsupportedPhysics.step(1 / 60);
+assert.equal(unsupportedFrame.groundedWheels, 0, 'non-contact samples must not count as grounded wheels');
+assert.equal(physicsChassis.position.y, 3, 'unsupported samples must not pull the chassis down to a phantom floor');
+assert.ok(physicsWheels.every((w, i) => w.position.distanceTo(wheelStart[i]) < 1e-8),
+  'wheels without contact must keep their last valid positions');
 
 const tires = createTireDynamics();
 const tire = tires.solveWheel('front-left', {
