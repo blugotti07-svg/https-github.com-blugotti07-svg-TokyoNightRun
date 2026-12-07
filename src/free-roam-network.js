@@ -9,10 +9,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   const root = new T.Group();
   root.name = 'TokyoFreeRoamStreetGrid';
   scene.add(root);
-  const spacing = 100;
+  const spacing = 87.5;
   const half = 700;
-  const roadWidth = 24;
-  const axes = Array.from({ length: 15 }, (_, i) => -half + i * spacing);
+  const roadWidth = 26;
+  const axes = Array.from({ length: 17 }, (_, i) => -half + i * spacing);
   const cityGround = new T.Mesh(new T.PlaneGeometry(1520, 1520), new T.MeshStandardMaterial({ color: 0x101722, roughness: .98 }));
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = -.14;
@@ -74,21 +74,21 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
 
   // Sidewalk ribbons run parallel to each street, outside the curb.
   for (const z of axes) for (const side of [-1, 1]) {
-    const walk = new T.Mesh(new T.PlaneGeometry(1500, 3.2), sidewalkMat);
+    const walk = new T.Mesh(new T.PlaneGeometry(1500, 3.8), sidewalkMat);
     walk.rotation.x = -Math.PI / 2;
-    walk.position.set(0, .025, z + side * 11.1);
+    walk.position.set(0, .025, z + side * 14.5);
     root.add(walk);
-    const curb = new T.Mesh(new T.BoxGeometry(1500, .18, .22), curbMat);
-    curb.position.set(0, .11, z + side * 9.15);
+    const curb = new T.Mesh(new T.BoxGeometry(1500, .18, .28), curbMat);
+    curb.position.set(0, .11, z + side * 12.9);
     root.add(curb);
   }
   for (const x of axes) for (const side of [-1, 1]) {
-    const walk = new T.Mesh(new T.PlaneGeometry(3.2, 1500), sidewalkMat);
+    const walk = new T.Mesh(new T.PlaneGeometry(3.8, 1500), sidewalkMat);
     walk.rotation.x = -Math.PI / 2;
-    walk.position.set(x + side * 11.1, .027, 0);
+    walk.position.set(x + side * 14.5, .027, 0);
     root.add(walk);
-    const curb = new T.Mesh(new T.BoxGeometry(.22, .18, 1500), curbMat);
-    curb.position.set(x + side * 9.15, .11, 0);
+    const curb = new T.Mesh(new T.BoxGeometry(.28, .18, 1500), curbMat);
+    curb.position.set(x + side * 12.9, .11, 0);
     root.add(curb);
   }
 
@@ -146,7 +146,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
 
   const buildingGeometry = new T.BoxGeometry(1, 1, 1);
   const buildings = buildingMats.map((mat, i) => {
-    const mesh = new T.InstancedMesh(buildingGeometry, mat, 400);
+    const mesh = new T.InstancedMesh(buildingGeometry, mat, 600);
     mesh.name = 'TokyoBlockBuildings_' + i;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
@@ -262,11 +262,15 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
     const dx = Math.abs(x - nearestAxis(x));
     const dz = Math.abs(z - nearestAxis(z));
     const onRoad = dx <= roadWidth * .5 || dz <= roadWidth * .5;
-    const blocked = solidBounds.some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
+    const building = solidBounds.some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
+    const pedestrian = crowd.some(p => Math.hypot(x - (p.vertical ? p.fixed : p.along), z - (p.vertical ? p.along : p.fixed)) < 2.6);
+    const blocked = building || pedestrian;
     const streetX = nearestAxis(x), streetZ = nearestAxis(z);
     return {
       onRoad,
       blocked,
+      building,
+      pedestrian,
       intersection: dx <= roadWidth * .5 && dz <= roadWidth * .5,
       street: 'TOKYO GRID · ' + Math.round(streetX + half) + ' / ' + Math.round(streetZ + half),
       distanceToRoad: Math.min(dx, dz)
