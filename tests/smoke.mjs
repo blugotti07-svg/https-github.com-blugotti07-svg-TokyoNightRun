@@ -157,7 +157,7 @@ try {
   if(!steerLeftRegistered)throw new Error('A-key steering input did not reach the game controls.');
   console.log('WASD throttle and left/right steering inputs passed');
   await page.evaluate(() => { const buttons=Array.from({length:16},(_,i)=>({pressed:i===0,value:i===0?1:0})); const pad={connected:true,id:'Xbox / PlayStation Standard Gamepad',axes:[-.8,0,0,0],buttons}; Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]}); });
-  await page.waitForFunction(() => window.__tnrDiagnostics().gamepadConnected && window.__tnrDiagnostics().gamepad.left && window.__tnrDiagnostics().gamepad.gas, null, {timeout:3000});
+  await page.waitForFunction(() => window.__tnrDiagnostics().input.gamepadConnected && window.__tnrDiagnostics().input.gamepad.left && window.__tnrDiagnostics().input.gamepad.gas, null, {timeout:3000});
   await page.evaluate(() => Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]}));
   console.log('Standard-layout Xbox / PS4 / PS5 controller polling passed');
   await page.locator('#controlsBtn').click();
