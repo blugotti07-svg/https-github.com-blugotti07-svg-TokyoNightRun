@@ -1,0 +1,130 @@
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+/**
+ * Distance-prioritized GLB district loader with bounded concurrency and an
+ * LRU byte budget. Manifests must describe actual .glb assets; this module
+ * does not fabricate assets or assume network requests can be cancelled.
+ */
+export function createDistrictAssetStreamer(T, scene, {
+  maxConcurrent = 2,
+  maxResidentBytes = 384 * 1024 * 1024,
+  loader = new GLTFLoader(),
+  onError = (error, asset) => console.warn('District asset failed:', asset?.id, error)
+} = {}) {
+  const assets = new Map();
+  const queue = [];
+  const cache = new Map();
+  let active = 0, residentBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0;
+  let player = { x: 0, z: 0 };
+  let disposed = false;
+
+  function distanceTo(asset) {
+    const dx = (asset.position?.x || 0) - player.x, dz = (asset.position?.z || 0) - player.z;
+    return Math.hypot(dx, dz);
+  }
+  function disposeObject(root) {
+    root?.traverse?.(object => {
+      if (!object.isMesh) return;
+      object.geometry?.dispose?.();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!material) continue;
+        for (const value of Object.values(material)) if (value?.isTexture) value.dispose();
+        material.dispose?.();
+      }
+    });
+  }
+  function evictUntilBudget(required = 0) {
+    if (residentBytes + required <= maxResidentBytes) return;
+    const candidates = [...cache.entries()].filter(([, entry]) => entry.refs === 0).sort((a, b) => a[1].lastUsed - b[1].lastUsed);
+    for (const [url, entry] of candidates) {
+      if (residentBytes + required <= maxResidentBytes) break;
+      cache.delete(url); residentBytes = Math.max(0, residentBytes - entry.bytes);
+      disposeObject(entry.scene); evictedCount++;
+    }
+  }
+  function attach(asset, entry) {
+    if (asset.cancelled || disposed) return;
+    if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; scene.add(asset.root); }
+    asset.root.add(entry.scene.clone(true));
+    asset.loaded = true; asset.loading = false; asset.lastDistance = distanceTo(asset);
+    entry.refs++; entry.lastUsed = performance.now(); asset.cacheUrl = asset.url;
+    loadedCount++;
+  }
+  function pump() {
+    if (disposed) return;
+    queue.sort((a, b) => a.priority - b.priority);
+    while (active < maxConcurrent && queue.length) {
+      const asset = queue.shift();
+      if (asset.cancelled || asset.loaded || asset.loading) continue;
+      const cached = cache.get(asset.url);
+      if (cached) { attach(asset, cached); continue; }
+      active++; requestCount++; asset.loading = true;
+      loader.load(asset.url, gltf => {
+        active--;
+        const bytes = Math.max(1, asset.estimatedBytes || 8 * 1024 * 1024);
+        evictUntilBudget(bytes);
+        if (bytes > maxResidentBytes || residentBytes + bytes > maxResidentBytes) {
+          asset.loading = false; asset.error = new Error('Asset exceeds district resident-memory budget.');
+          onError(asset.error, asset); pump(); return;
+        }
+        const entry = { scene: gltf.scene, bytes, refs: 0, lastUsed: performance.now() };
+        cache.set(asset.url, entry); residentBytes += bytes; attach(asset, entry); pump();
+      }, undefined, error => {
+        active--; asset.loading = false; asset.error = error; onError(error, asset); pump();
+      });
+    }
+  }
+  function registerDistrict(id, manifest) {
+    const records = Array.isArray(manifest) ? manifest : manifest?.assets;
+    if (!id || !Array.isArray(records)) throw new TypeError('District manifest requires an id and assets array.');
+    const registered = [];
+    for (const record of records) {
+      if (!record?.id || !record.url) throw new TypeError('Every district asset needs an id and url.');
+      const key = id + ':' + record.id;
+      if (assets.has(key)) continue;
+      const asset = { ...record, id: key, districtId: id, position: record.position || { x: 0, z: 0 }, priority: Infinity, loaded: false, loading: false, cancelled: false, root: null, cacheUrl: null };
+      assets.set(key, asset); registered.push(key);
+    }
+    return registered;
+  }
+  function update(position = player, visibleDistricts = null) {
+    player = { x: position.x || 0, z: position.z || 0 };
+    const visible = visibleDistricts ? new Set(visibleDistricts) : null;
+    for (const asset of assets.values()) {
+      const wanted = !visible || visible.has(asset.districtId);
+      asset.priority = wanted ? distanceTo(asset) : Infinity;
+      if (wanted && !asset.loaded && !asset.loading && !asset.cancelled) queue.push(asset);
+      if (!wanted && asset.loaded) unloadAsset(asset);
+    }
+    pump();
+  }
+  function unloadAsset(asset) {
+    asset.cancelled = true;
+    if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
+    if (asset.cacheUrl) {
+      const entry = cache.get(asset.cacheUrl);
+      if (entry) { entry.refs = Math.max(0, entry.refs - 1); entry.lastUsed = performance.now(); }
+    }
+    asset.loaded = false; asset.loading = false; asset.cacheUrl = null;
+  }
+  function unloadDistrict(id) {
+    for (const asset of assets.values()) if (asset.districtId === id) unloadAsset(asset);
+    for (let i = queue.length - 1; i >= 0; i--) if (queue[i].districtId === id) queue.splice(i, 1);
+  }
+  function loadDistrict(id) {
+    for (const asset of assets.values()) if (asset.districtId === id) { asset.cancelled = false; asset.priority = distanceTo(asset); if (!asset.loaded && !asset.loading) queue.push(asset); }
+    pump();
+  }
+  function dispose() {
+    disposed = true;
+    queue.length = 0;
+    for (const asset of assets.values()) unloadAsset(asset);
+    for (const entry of cache.values()) disposeObject(entry.scene);
+    cache.clear(); assets.clear(); residentBytes = 0;
+  }
+  return {
+    registerDistrict, update, loadDistrict, unloadDistrict, dispose,
+    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: queue.length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, evictedCount, boundedConcurrency: maxConcurrent, boundedMemory: residentBytes <= maxResidentBytes })
+  };
+}
