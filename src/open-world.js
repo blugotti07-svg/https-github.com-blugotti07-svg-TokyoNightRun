@@ -175,6 +175,26 @@ export function createOpenWorld(THREERef, scene) {
       box(parent, w * .18, 2.2, d * .18, steel, x, h + 1.1, z, false);
       box(parent, w * .12, .18, d * .12, neonMaterials[2], x, h + 2.3, z, false);
     }
+    // Roof equipment, balcony slabs and fire-escape rails give towers a less
+    // repetitive, lived-in Tokyo silhouette.
+    if(h>22&&random()>.48){
+      const floors=Math.min(5,Math.max(2,Math.floor(h/8)));
+      for(let floor=1;floor<floors;floor++){
+        const fy=h*(floor/floors);
+        box(parent,w*.74,.16,.42,concrete,x,fy,z+d*.51,false);
+        for(const railX of [-1,1])box(parent,.055,.62,.055,steel,x+railX*w*.35,fy+.36,z+d*.72,false);
+        box(parent,w*.7,.055,.055,steel,x,fy+.65,z+d*.72,false);
+      }
+    }
+    if(h>18&&random()>.36){
+      for(let unit=0;unit<2;unit++){
+        const ux=x+(unit?1:-1)*w*.28,uz=z-d*.18;
+        box(parent,w*.18,.82,d*.16,shopConcrete,ux,h+.42,uz,false);
+        box(parent,w*.12,.42,.045,steel,ux,h+.43,uz+d*.09,false);
+      }
+      const tank=new T.Mesh(new T.CylinderGeometry(.62,.62,1.35,12),shopConcrete);
+      tank.position.set(x+w*.24,h+.68,z-d*.2);parent.add(tank);
+    }
   }
   function makeTorii(parent, x, z, scale = 1) {
     const red = new T.MeshStandardMaterial({ color: 0xb92735, roughness: .55, metalness: .12 });
@@ -233,6 +253,9 @@ export function createOpenWorld(THREERef, scene) {
   const shopConcrete = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.045,roughness:.88 });
   const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.28, roughness:.22, metalness:.18, clearcoat:.8 });
   const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
+  const norenMat = new T.MeshStandardMaterial({color:0x172a3c,roughness:.96,side:T.DoubleSide});
+  const awningMat = new T.MeshStandardMaterial({color:0x9c273e,roughness:.78,side:T.DoubleSide});
+  const lanternMat = new T.MeshPhysicalMaterial({color:0xffb56c,emissive:0xff5a2b,emissiveIntensity:1.8,roughness:.32,clearcoat:.5});
   const vendingBody = new T.MeshStandardMaterial({ color:0xd9e0e5, metalness:.28, roughness:.42 });
   const vendingGlow = new T.MeshStandardMaterial({ color:0x77dfff, emissive:0x36bce9, emissiveIntensity:1.25, roughness:.25 });
   const signalRed = new T.MeshStandardMaterial({ color:0x4b2028, emissive:0xff253d, emissiveIntensity:1.5 });
@@ -259,6 +282,25 @@ export function createOpenWorld(THREERef, scene) {
     box(group,width*.9,.14,.38,shopTrim,0,height*.98,depth/2+.2,false);
     for(let pane=-1;pane<=1;pane++) box(group,.045,height*.38,.05,shopTrim,pane*width*.22,height*.39,depth/2+.2,false);
     box(group,width*.9,.22,.4,shopTrim,0,.12,depth/2+.16,false);
+    // Small-scale Japanese streetscape: retractable awning, split noren curtain,
+    // wall lantern, outdoor compressor, drainpipe and a handwritten menu board.
+    const awning=new T.Mesh(new T.BoxGeometry(width*.94,.14,.82),slot%2?awningMat:shopTrim);
+    awning.position.set(0,height*.58,depth/2+.46);awning.rotation.x=-.12;awning.castShadow=true;group.add(awning);
+    for(let panel=0;panel<3;panel++){
+      const noren=new T.Mesh(new T.PlaneGeometry(width*.22,.62),norenMat);
+      noren.position.set((panel-1)*width*.235,height*.72,depth/2+.235);group.add(noren);
+      const hem=new T.Mesh(new T.BoxGeometry(width*.19,.035,.045),slot%2?awningMat:shopTrim);
+      hem.position.set((panel-1)*width*.235,height*.405,depth/2+.26);group.add(hem);
+    }
+    const ac=new T.Group();ac.position.set(width*.37,1.18,depth/2+.5);group.add(ac);
+    box(ac,.78,.58,.34,vendingBody,0,0,0);
+    const acFan=new T.Mesh(new T.TorusGeometry(.17,.025,6,16),steel);acFan.position.set(0,0,.19);ac.add(acFan);
+    const acHub=new T.Mesh(new T.SphereGeometry(.045,8,6),shopTrim);acHub.position.z=.2;ac.add(acHub);
+    box(group,.12,2.8,.12,steel,-width*.47,1.4,depth/2+.16,false);
+    const lantern=new T.Mesh(new T.BoxGeometry(.3,.52,.3),lanternMat);lantern.position.set(-width*.38,height*.68,depth/2+.32);group.add(lantern);
+    const menu=new T.Group();menu.position.set(-width*.43,.68,depth/2+.5);menu.rotation.y=-.12;group.add(menu);
+    box(menu,.52,.94,.12,shopTrim,0,0,0,false);
+    for(let line=0;line<4;line++)box(menu,.32,.035,.025,neonMaterials[(slot+line)%neonMaterials.length],0,.28-line*.17,.075,false);
     group.userData.worldAsset='japanese-storefront'; return group;
   }
   function makeVendingMachine(parent,x,z,side,accent) {
