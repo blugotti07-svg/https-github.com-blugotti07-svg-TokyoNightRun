@@ -713,6 +713,7 @@ const vehiclePhysics=createVehiclePhysics(THREE,{
   :{height:.014,normal:{x:0,y:1,z:0},grip:1,surface:'expressway-asphalt',contact:true}
 });
 const tireDynamics=createTireDynamics({peakFriction:1.12,longitudinalStiffness:10.5,corneringStiffness:7.8});
+const tireFrameInputs=carWheels.map((wheel,index)=>({id:index,radius:.448}));
 
 const playerHeadlights=[],playerHeadlightBeams=[],playerTailLights=[],playerIndicators=[],wiperArms=[];
 let turnSignal='off',hazardLights=false,wiperPhase=0;
@@ -1820,15 +1821,17 @@ function animate(){
  const rpmBand=THREE.MathUtils.clamp(.72+Math.sin(Math.min(1,speedRatio*1.7)*Math.PI)*.28,.58,1);
  const boostTorque=nitroActive?1.24:1;
  const engineAcceleration=(dirtbikeMode?5.8:6.8)*powerBand*rpmBand*boostTorque*(.78+gearRatio*.12);
- const tireFrame=tireDynamics.step(carWheels.map((wheel,index)=>({
-  id:index,longitudinalVelocity:speed,lateralVelocity:driftVelocity,
-  angularVelocity:(speed/.448)*(hand&&!wheel.userData.suspension?.front?1.42:gas?1.035:1),
-  radius:.448,normalLoad:(wheel.userData.suspension?.normalLoad||1)*3500,
-  surfaceGrip:(wheel.userData.suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip,
-  steerAngle:wheel.userData.suspension?.front?steer*.43:0,
-  brake:brake?1:(hand&&!wheel.userData.suspension?.front?0.72:0),
-  driveTorque:gas?engineAcceleration*210:0
- })));
+ for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
+  const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
+  input.longitudinalVelocity=speed;input.lateralVelocity=driftVelocity;
+  input.angularVelocity=(speed/.448)*(hand&&!front?1.42:gas?1.035:1);
+  input.normalLoad=(suspension?.normalLoad||1)*3500;
+  input.surfaceGrip=(suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip;
+  input.steerAngle=front?steer*.43:0;
+  input.brake=brake?1:(hand&&!front?.72:0);
+  input.driveTorque=gas?engineAcceleration*210:0;
+ }
+ const tireFrame=tireDynamics.step(tireFrameInputs);
  const tireTractionFactor=THREE.MathUtils.clamp(1-Math.max(0,tireFrame.peakSlipRatio-.08)*.15-Math.max(0,tireFrame.peakSlipAngle-.22)*.18,.62,1);
  const tireLongitudinalAcceleration=tireFrame.totalLongitudinalForce/1350;
  const tireLateralAcceleration=tireFrame.totalLateralForce/1350;
