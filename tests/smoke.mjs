@@ -109,6 +109,18 @@ try {
   if (!diagnostics.gpuResources || diagnostics.gpuResources.geometries < 1 || diagnostics.gpuResources.textures < 1 || diagnostics.pixelRatio > 1.25) {
     throw new Error('GPU resource telemetry or conservative framebuffer budget failed: ' + JSON.stringify({gpu:diagnostics.gpuResources,pixelRatio:diagnostics.pixelRatio}));
   }
+  if (!diagnostics.performanceSystems?.frameMetrics?.overlayAvailable || !Number.isFinite(diagnostics.performanceSystems.frameMetrics.maxFrameMs)) {
+    throw new Error('Live frame-time diagnostics did not initialize: ' + JSON.stringify(diagnostics.performanceSystems?.frameMetrics));
+  }
+  await page.keyboard.press('F10');
+  await page.waitForFunction(() => document.querySelector('#tnrPerformanceOverlay')?.style.display === 'block');
+  const performanceOverlayText = await page.locator('#tnrPerformanceOverlay').innerText();
+  if (!performanceOverlayText.includes('TOKYO NIGHT RUN') || !performanceOverlayText.includes('DRAW CALLS') || !performanceOverlayText.includes('GEOMETRIES')) {
+    throw new Error('F10 performance overlay is missing frame/GPU resource metrics: ' + performanceOverlayText);
+  }
+  await page.keyboard.press('F10');
+  await page.waitForFunction(() => document.querySelector('#tnrPerformanceOverlay')?.style.display === 'none');
+
   if (!diagnostics.input?.dayNight?.liveSun || !diagnostics.input?.dayNight?.liveMoon || !diagnostics.input?.dayNight?.liveEnvironment || diagnostics.input.dayNight.cycleMinutes !== 15) {
     throw new Error('Dynamic day/night and environment lighting did not initialize: ' + JSON.stringify(diagnostics.input?.dayNight));
   }
@@ -368,7 +380,9 @@ try {
   await scanPage.locator('#hardwareContinue').click();
   await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');
   await scanPage.locator('#hardwareScanOpen').click();
-  await scanPage.waitForFunction(() => window.__tnrHardwareRescanResult?.cached === false && document.querySelector('#hardwareScanStatus')?.textContent.includes('SCAN COMPLETE'), null, { timeout: 30000 });
+  await scanPage.waitForFunction(() => window.__tnrHardwareRescanResult?.cached === false || !!window.__tnrHardwareRescanError, null, { timeout: 30000 });
+  const inGameRescan = await scanPage.evaluate(() => ({result:window.__tnrHardwareRescanResult||null,error:window.__tnrHardwareRescanError||null,status:document.querySelector('#hardwareScanStatus')?.textContent||''}));
+  if (inGameRescan.error || !inGameRescan.result || !inGameRescan.status.includes('SCAN COMPLETE')) throw new Error('In-game hardware rescan failed: '+JSON.stringify(inGameRescan));
   console.log('In-game run-scan-again control forces a fresh benchmark without relying on page reload');
   await scanPage.locator('#hardwarePreference').selectOption('visual');
   await scanPage.locator('#hardwareContinue').click();
