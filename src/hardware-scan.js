@@ -13,7 +13,7 @@ async function gpuBenchmark(){
     const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vs));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'program link failed');
     gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-    const location=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0);gl.viewport(0,0,256,256);gl.disable(gl.DITHER);
+    const location=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0);gl.viewport(0,0,160,160);gl.disable(gl.DITHER);
     gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();
     // Split the benchmark into short batches so a rescan never freezes input or the game loop.
     let gpuMs=0;
@@ -25,16 +25,21 @@ async function gpuBenchmark(){
     return {gpuMs:Number(gpuMs.toFixed(2)),webgl:true,webgl2};
   }catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();return {gpuMs:null,webgl:true,webgl2,benchmarkError:String(error)}}
 }
-function cpuBenchmark(){
-  const start=performance.now(),deadline=start+65;let n=0,value=.123;
-  while(performance.now()<deadline){for(let i=0;i<400;i++){value=Math.sin(value+Math.sqrt(i+1)*.0007);n++}}
+async function cpuBenchmark(){
+  const start=performance.now(),deadline=start+48;let n=0,value=.123;
+  // Yield every ~6 ms so a rescan cannot monopolize the UI thread.
+  while(performance.now()<deadline){
+    const batchEnd=Math.min(deadline,performance.now()+6);
+    do{for(let i=0;i<240;i++){value=Math.sin(value+Math.sqrt(i+1)*.0007);n++}}while(performance.now()<batchEnd);
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+  }
   const elapsed=Math.max(1,performance.now()-start);
   return {cpuOpsPerSecond:Math.round(n*1000/elapsed),cpuMs:Number(elapsed.toFixed(2)),checksum:Number(value.toFixed(5))};
 }
 
 function classify(score){if(score<30)return 'LOW';if(score<43)return 'MEDIUM';if(score<59)return 'HIGH';if(score<76)return 'VERY HIGH';return 'ULTIMATE'}
 
-export async function runFirstLaunchHardwareScan({devicePerformance,force=false}={}){
+async function performHardwareScan({devicePerformance,force=false}={}){
   let previous=null;try{previous=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')}catch{}
   if(previous?.version===1&&!force)return {...previous,cached:true};
   const started=performance.now();let nativeProfile={};
@@ -75,6 +80,13 @@ export async function runFirstLaunchHardwareScan({devicePerformance,force=false}
   };
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(result))}catch{}
   return result;
+}
+
+let activeHardwareScan=null;
+export function runFirstLaunchHardwareScan(options={}){
+  if(activeHardwareScan)return activeHardwareScan;
+  activeHardwareScan=performHardwareScan(options).finally(()=>{activeHardwareScan=null});
+  return activeHardwareScan;
 }
 
 export function getSavedHardwareScan(){try{const result=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');return result?.version===1?result:null}catch{return null}}
