@@ -19,6 +19,10 @@ This is a source-controlled Unreal Engine 5.7 C++ project foundation alongside t
 6. Create a vehicle Blueprint derived from `TNRVehiclePawn`. Assign a skeletal vehicle mesh, physics asset, four wheel classes, axle positions, torque curve and wheel animation blueprint. Configure the legacy input mappings in Project Settings or replace them with Enhanced Input assets.
 7. Set the new World Partition map as the editor startup map and test streaming with the World Partition window before importing the complete city.
 
+## Game identity and loading-screen direction
+
+The browser prototype now carries the creator credit **MADE BY DAVE RAMBLEZ** on its cinematic loading screen and first-run registration screen. Preserve that exact credit when building the Unreal UMG version. The intended UE presentation is a restrained black/crimson Tokyo-night scene, a high-resolution hero-car render, a readable loading-progress indicator, and the creator credit in a persistent footer. Keep the credit visible without blocking loading status or accessibility narration. Do not claim the final Unreal loading screen is implemented until its UMG widget, artwork, and in-editor transition have been created and tested.
+
 ## Asset migration contract
 
 - Keep render meshes and collision meshes separate; use simplified convex collision for buildings and authored road/terrain collision.
