@@ -4,7 +4,7 @@
 - Free roam: 21 × 21 street axes, 441 intersections, a 1,400 m × 1,400 m navigable street grid.
 - Free-roam buildings: 1,600 instanced building shells across the city blocks, with radial distance LOD and a bounded visible budget.
 - Scrolling regional scenery: 16 streamed districts with Japanese storefront strips, signs, vending machines, lamps, pedestrian signals, crosswalks and district landmarks.
-- Expressway traffic: 24 original procedural NPC cars; active count is constrained by the measured device tier and thermal state.
+- Expressway/free-roam traffic pool: 24 original procedural NPC cars; mobile active traffic is capped at 18 and further constrained by measured device tier, memory, Low Power Mode and thermal state.
 - Free-roam pedestrians: 112 desktop / 64 mobile instanced figures, animated on a 20 Hz crowd update. Expressway pedestrians remain a separate collision-aware population.
 - Free-roam street dressing: instanced shop signs, awnings and vending machines, 84 streetlamp poles/heads and pavement light pools, 4 mobile / 8 desktop local accent lights, 441 intersections and batched lane markings.
 
@@ -23,3 +23,10 @@ Eight ponds are placed across the free-roam district and expressway scenery. Eac
 - The minimap updates at 10 Hz and the free-roam crowd at 20 Hz. Traffic, shadow maps, render scale, particles and simulation cadence remain controlled by the adaptive hardware budget.
 - Apple GPU-family, thermal-state and Low Power Mode budgets are consumed when the native Capacitor performance plugin is registered. WebGL in WKWebView is still scheduled by iOS; this layer does not pin A-series CPU cores or override OS power management.
 - 60 FPS is a target only. Profile representative iPhones, Android devices and PC GPUs before locking the default density.
+
+
+## Mobile frame budget
+- Mobile district facade maps are 512×1024 (desktop 1024×2048); mobile sidewalk maps are 512×512.
+- Mobile city buildings/props do not cast into the global shadow pass. The player vehicle and sparse landmark geometry retain selective shadows.
+- Mobile uses the static procedural sky environment for reflections; dynamic cubemap scene captures remain a desktop feature to avoid periodic extra scene renders and battery cost.
+- Free-roam collision uses a per-block spatial broadphase for building bounds, and the sidewalk crowd remains instanced.
