@@ -86,6 +86,13 @@ try {
   if (!diagnostics.gpuResources || diagnostics.gpuResources.geometries < 1 || diagnostics.gpuResources.textures < 1 || diagnostics.pixelRatio > 1.25) {
     throw new Error('GPU resource telemetry or conservative framebuffer budget failed: ' + JSON.stringify({gpu:diagnostics.gpuResources,pixelRatio:diagnostics.pixelRatio}));
   }
+  if (!diagnostics.input?.dayNight?.liveSun || !diagnostics.input?.dayNight?.liveMoon || !diagnostics.input?.dayNight?.liveEnvironment || diagnostics.input.dayNight.cycleMinutes !== 15) {
+    throw new Error('Dynamic day/night and environment lighting did not initialize: ' + JSON.stringify(diagnostics.input?.dayNight));
+  }
+  if (!diagnostics.input?.wheelGrounding || diagnostics.input.wheelGrounding.carCenterY < diagnostics.input.wheelGrounding.carTireRadius || diagnostics.input.wheelGrounding.bikeCenterY < diagnostics.input.wheelGrounding.bikeTireRadius) {
+    throw new Error('Player tire grounding clearance is below the road plane: ' + JSON.stringify(diagnostics.input?.wheelGrounding));
+  }
+  if (diagnostics.input?.riderStore?.outfits !== 6) throw new Error('Six coin-funded rider outfits did not initialize: ' + JSON.stringify(diagnostics.input?.riderStore));
   if (diagnostics.frameCount < 10 || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
   }
@@ -202,9 +209,20 @@ try {
   await page.locator('#bikeMode').click();
   let bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
   if (!bikeDiagnostics.dirtbikeMode) throw new Error('Dirtbike mode did not activate.');
+  await page.locator('#riderStore').click();
+  const outfitStoreCount = await page.locator('#riderStoreGrid .rider-outfit').count();
+  if (outfitStoreCount !== 6) throw new Error('Rider outfit store did not render all six outfits: ' + outfitStoreCount);
+  await page.locator('#riderStoreClose').click();
   await page.locator('#bikeView').click();
   bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
   if (!bikeDiagnostics.bikeFirstPerson) throw new Error('Dirtbike first-person cockpit view did not activate.');
+  await page.keyboard.down('v');
+  await page.mouse.move(560,360);
+  await page.mouse.move(760,360,{steps:5});
+  await page.waitForTimeout(100);
+  const heldOrbit = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!heldOrbit.input.cameraLookHeld || heldOrbit.input.cameraDistance < 5 || !heldOrbit.bikeFirstPerson) throw new Error('Hold-to-look orbit did not temporarily orbit the motorcycle while driving: ' + JSON.stringify(heldOrbit.input));
+  await page.keyboard.up('v');
   await page.locator('#bikeView').click();
   await page.keyboard.down('q');
   await page.waitForTimeout(250);
