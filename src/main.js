@@ -402,6 +402,9 @@ const paintFlake=makeMetallicFlakeTexture(101);
 const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0035,metalness:.9,roughness:.19,clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1});
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughness:.075,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.25,reflectivity:1});
+let windowTintLevel=0; // 0 = clear factory glass, 1 = deep street tint.
+const smokeColorPalette=[0xc7d0d7,0x36d9ff,0xff42b8,0x9b65ff,0x53e28b,0xff9b35];
+let smokeColorIndex=0,highBeamActive=false;
 // High-resolution local probe: the player car reflects nearby neon, buildings and sky.
 // Desktop uses a 512px cube map; mobile stays bounded to avoid thermal/memory spikes.
 const playerReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?64:512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
@@ -470,6 +473,8 @@ for(const side of [-1,1]){const panel=new THREE.Mesh(new THREE.BoxGeometry(.07,.
 const playerTrunk=new THREE.Mesh(new THREE.BoxGeometry(1.82,.13,.72,10,2,5),paint);playerTrunk.position.set(0,1.01,1.48);playerTrunk.userData.paintSurface=true;car.add(playerTrunk);
 const aeroMat=new THREE.MeshPhysicalMaterial({color:0x101722,metalness:.72,roughness:.26,clearcoat:.8});const splitter=new THREE.Mesh(new THREE.BoxGeometry(2.18,.075,.48,8,1,3),aeroMat);splitter.position.set(0,.29,-2.17);car.add(splitter);for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.12,.16,2.72,2,2,12),aeroMat);skirt.position.set(side*1.01,.37,.08);car.add(skirt);const mirror=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.28),paint);mirror.position.set(side*.88,1.24,-.48);mirror.rotation.y=side*.16;car.add(mirror)}const diffuser=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,.42,6,2,4),aeroMat);diffuser.position.set(0,.28,2.03);car.add(diffuser);for(let fin=0;fin<5;fin++){const vane=new THREE.Mesh(new THREE.BoxGeometry(.045,.13,.36),aeroMat);vane.position.set(-.68+fin*.34,.35,2.04);car.add(vane)}for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.055,.36,.08),aeroMat);post.position.set(side*.58,1.28,1.63);car.add(post)}const rearWing=new THREE.Mesh(new THREE.BoxGeometry(1.9,.07,.34,10,1,4),paint);rearWing.position.set(0,1.48,1.68);rearWing.rotation.x=-.06;car.add(rearWing);
 car.userData.glassPanels={windshield:playerWindshield,rearWindow:playerRearWindow};
+car.userData.tintableGlass=[playerWindshield,playerRearWindow];
+for(const pane of car.userData.tintableGlass)pane.material=pane.material.clone();
 car.userData.damagePanels={body,hood,trunk:playerTrunk,sides:playerSidePanels};
 // Fine body-panel breaks, door hardware, grille mesh and rear light blade give the
 // player coupe readable manufactured parts instead of a single smooth shell.
@@ -556,6 +561,17 @@ for(const x of [-1,1])for(const z of [-1.35,1.35]){
 
 const playerHeadlights=[],playerHeadlightBeams=[],playerTailLights=[],playerIndicators=[],wiperArms=[];
 let turnSignal='off',hazardLights=false,wiperPhase=0;
+function setHighBeam(enabled){
+ highBeamActive=!!enabled;
+ for(const beam of playerHeadlightBeams){beam.intensity=highBeamActive?185:105;beam.distance=highBeamActive?155:105;beam.angle=highBeamActive?.57:.48;beam.penumbra=highBeamActive?.28:.42}
+ toast(highBeamActive?'HIGH BEAMS ON':'LOW BEAMS ON');
+}
+function cycleWindowTint(){
+ windowTintLevel=(windowTintLevel+1)%4;
+ const opacity=[.88,.72,.56,.40][windowTintLevel];
+ for(const mesh of car.userData.tintableGlass||[]){if(mesh.material){mesh.material.opacity=opacity;mesh.material.color.setHex(windowTintLevel===0?0x152c42:0x09111d);mesh.material.needsUpdate=true}}
+ toast(['FACTORY GLASS','LIGHT WINDOW TINT','DARK WINDOW TINT','LIMO TINT'][windowTintLevel]);
+}
 const playerBumper=new THREE.Mesh(new THREE.BoxGeometry(2.08,.2,.22),new THREE.MeshStandardMaterial({color:0x242a35,metalness:.62,roughness:.34}));playerBumper.position.set(0,.42,-2.12);car.add(playerBumper);car.userData.frontBumper=playerBumper;car.userData.headlights=playerHeadlights;car.userData.tailLights=playerTailLights;
 const playerRearBumper=new THREE.Mesh(new THREE.BoxGeometry(2.08,.2,.22),new THREE.MeshStandardMaterial({color:0x242a35,metalness:.62,roughness:.34}));playerRearBumper.position.set(0,.42,2.12);car.add(playerRearBumper);car.userData.rearBumper=playerRearBumper;
 for(const x of [-.72,.72]){
@@ -921,7 +937,7 @@ let orbitPointerId=null,orbitLastX=0,orbitLastY=0;
 cameraOrbitHold.addEventListener('pointerdown',e=>{e.preventDefault();orbitPointerId=e.pointerId;orbitLastX=e.clientX;orbitLastY=e.clientY;cameraOrbitHold.classList.add('active');cameraOrbitHold.setPointerCapture?.(e.pointerId);toast('360 CAMERA ORBIT · DRAG TO PAN')});
 cameraOrbitHold.addEventListener('pointermove',e=>{if(orbitPointerId!==e.pointerId)return;const dx=e.clientX-orbitLastX,dy=e.clientY-orbitLastY;orbitLastX=e.clientX;orbitLastY=e.clientY;cameraOrbit.yaw-=dx*.008;cameraOrbit.yaw=Math.atan2(Math.sin(cameraOrbit.yaw),Math.cos(cameraOrbit.yaw));cameraOrbit.pitch=THREE.MathUtils.clamp(cameraOrbit.pitch+dy*.004,-.12,.82);cameraFrontView=false});
 const releaseOrbitHold=e=>{if(orbitPointerId===null||(e&&e.pointerId!==orbitPointerId))return;orbitPointerId=null;cameraOrbitHold.classList.remove('active')};
-cameraOrbitHold.addEventListener('pointerup',releaseOrbitHold);cameraOrbitHold.addEventListener('pointercancel',releaseOrbitHold);cameraOrbitHold.addEventListener('lostpointercapture',releaseOrbitHold);window.__tnrToggleFrontCamera=toggleFrontCamera;document.querySelector('#systemsBtn').addEventListener('click',()=>document.querySelector('#systemsModal').style.display='grid');document.querySelector('#systemsClose').addEventListener('click',()=>document.querySelector('#systemsModal').style.display='none');document.querySelector('#hardwareScanOpen').addEventListener('click',()=>{if(window.__tnrForceHardwareRescan){window.__tnrForceHardwareRescan()}else{clearSavedHardwareScan();const url=new URL(location.href);url.searchParams.delete('quality');url.searchParams.delete('skipHardwareScan');location.replace(url.toString())}});document.querySelector('#controlsModal').addEventListener('click',e=>{if(e.target.id==='controlsModal')e.currentTarget.style.display='none'});document.querySelector('#systemsModal').addEventListener('click',e=>{if(e.target.id==='systemsModal')e.currentTarget.style.display='none'});document.querySelector('#driveMode').addEventListener('click',()=>setFreeRoamMode(!freeRoam));addEventListener('keydown',e=>{const code=e.code||'';if(captureControl){if(code==='Escape'){captureControl=null;refreshControlBindings();e.preventDefault();return}if(!code)return;for(const action of Object.keys(controlBindings)){if(action!==captureControl&&controlBindings[action]===code)controlBindings[action]=''}controlBindings[captureControl]=code;try{localStorage.setItem('tnr-control-bindings-v1',JSON.stringify(controlBindings))}catch{}captureControl=null;refreshControlBindings();e.preventDefault();e.stopImmediatePropagation();return}if(code)keys[code]=true;if(code==='KeyM'&&!e.repeat)setFreeRoamMode(!freeRoam);if(code==='KeyC'&&!e.repeat)toggleBikeView();if(code==='KeyB'&&!e.repeat)toggleFrontCamera();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(code)||Object.values(controlBindings).includes(code))e.preventDefault();if(code==='KeyR')toggleRain();if(code==='KeyF')toggleFullscreen();if(code==='KeyZ'){turnSignal=turnSignal==='left'?'off':'left';hazardLights=false}if(code==='KeyX'){turnSignal=turnSignal==='right'?'off':'right';hazardLights=false}if(code==='KeyH'){hazardLights=!hazardLights;turnSignal='off'}});addEventListener('keyup',e=>{if(e.code)keys[e.code]=false});
+cameraOrbitHold.addEventListener('pointerup',releaseOrbitHold);cameraOrbitHold.addEventListener('pointercancel',releaseOrbitHold);cameraOrbitHold.addEventListener('lostpointercapture',releaseOrbitHold);window.__tnrToggleFrontCamera=toggleFrontCamera;document.querySelector('#systemsBtn').addEventListener('click',()=>document.querySelector('#systemsModal').style.display='grid');document.querySelector('#systemsClose').addEventListener('click',()=>document.querySelector('#systemsModal').style.display='none');document.querySelector('#hardwareScanOpen').addEventListener('click',()=>{if(window.__tnrForceHardwareRescan){window.__tnrForceHardwareRescan()}else{clearSavedHardwareScan();const url=new URL(location.href);url.searchParams.delete('quality');url.searchParams.delete('skipHardwareScan');location.replace(url.toString())}});document.querySelector('#controlsModal').addEventListener('click',e=>{if(e.target.id==='controlsModal')e.currentTarget.style.display='none'});document.querySelector('#systemsModal').addEventListener('click',e=>{if(e.target.id==='systemsModal')e.currentTarget.style.display='none'});document.querySelector('#driveMode').addEventListener('click',()=>setFreeRoamMode(!freeRoam));addEventListener('keydown',e=>{const code=e.code||'';if(captureControl){if(code==='Escape'){captureControl=null;refreshControlBindings();e.preventDefault();return}if(!code)return;for(const action of Object.keys(controlBindings)){if(action!==captureControl&&controlBindings[action]===code)controlBindings[action]=''}controlBindings[captureControl]=code;try{localStorage.setItem('tnr-control-bindings-v1',JSON.stringify(controlBindings))}catch{}captureControl=null;refreshControlBindings();e.preventDefault();e.stopImmediatePropagation();return}if(code)keys[code]=true;if(code==='KeyM'&&!e.repeat)setFreeRoamMode(!freeRoam);if(code==='KeyC'&&!e.repeat)toggleBikeView();if(code==='KeyB'&&!e.repeat)toggleFrontCamera();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(code)||Object.values(controlBindings).includes(code))e.preventDefault();if(code==='KeyR')toggleRain();if(code==='KeyF')toggleFullscreen();if(code==='KeyZ'){turnSignal=turnSignal==='left'?'off':'left';hazardLights=false}if(code==='KeyX'){turnSignal=turnSignal==='right'?'off':'right';hazardLights=false}if(code==='KeyH'){hazardLights=!hazardLights;turnSignal='off'}if(code==='KeyG'&&!e.repeat)setHighBeam(!highBeamActive);if(code==='KeyJ'&&!e.repeat){smokeColorIndex=(smokeColorIndex+1)%smokeColorPalette.length;toast('TIRE SMOKE · '+['WHITE','CYAN','PINK','VIOLET','GREEN','AMBER'][smokeColorIndex])}if(code==='KeyK'&&!e.repeat)cycleWindowTint()});addEventListener('keyup',e=>{if(e.code)keys[e.code]=false});
 document.querySelector('#bikeMode').addEventListener('click',()=>setDirtbikeMode(!dirtbikeMode));
 document.querySelector('#dirtbikeRace').addEventListener('click',startDirtbikeRace);
 document.querySelector('#bikeView').addEventListener('click',toggleBikeView);
@@ -1022,12 +1038,13 @@ function updateSkids(dt,hand,slip,travel){
 }
 function updateBurnoutSmoke(dt){
  burnoutClock-=dt;
- if(burnoutActive&&burnoutClock<=0){
+ const drifting=!dirtbikeMode&&Math.abs(driftAngle)>9&&Math.abs(speed)>9;
+ if((burnoutActive||drifting)&&burnoutClock<=0){
   for(const index of [2,3]){
    const wheel=carWheels[index],pos=wheel.getWorldPosition(new THREE.Vector3());
    const puffScale=.16+Math.random()*.13;
-   const puff=new THREE.Mesh(burnoutSmokeGeometry,new THREE.MeshBasicMaterial({color:0xc7d0d7,transparent:true,opacity:.24,depthWrite:false}));
-   puff.scale.setScalar(puffScale);puff.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.22,.12,.1));scene.add(puff);
+   const puff=new THREE.Mesh(burnoutSmokeGeometry,new THREE.MeshBasicMaterial({color:smokeColorPalette[smokeColorIndex],transparent:true,opacity:drifting?.19:.24,depthWrite:false}));
+   puff.scale.setScalar(puffScale*(drifting?1.25:1));puff.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.22,.12,.1));scene.add(puff);
    burnoutSmoke.push({mesh:puff,velocity:new THREE.Vector3((Math.random()-.5)*.5,.45+Math.random()*.45,(Math.random()-.5)*.4),life:0,maxLife:1.35});
   }
   burnoutClock=.065;
@@ -1436,7 +1453,15 @@ function animate(){
  const rollingResistance=speed>.05?.18:0;
  // Engine force tapers near the limiter instead of accelerating at full force at every speed.
  const powerBand=THREE.MathUtils.clamp(1-Math.pow(speed/Math.max(1,max),2)*.58,.38,1);
- const engineAcceleration=(dirtbikeMode?(nitroActive?8.4:5.8):(nitroActive?9.2:6.8))*powerBand;
+ // Approximate turbocharged JDM torque delivery: low-speed gearing multiplies
+ // wheel torque, the mid-range holds peak boost, then torque tapers near redline.
+ const speedRatio=THREE.MathUtils.clamp(Math.abs(speed)/Math.max(1,max),0,1);
+ const gearCount=dirtbikeMode?5:6;
+ const gearIndex=Math.min(gearCount-1,Math.floor(speedRatio*gearCount));
+ const gearRatio=[3.25,2.18,1.56,1.22,.98,.81][gearIndex]||.81;
+ const rpmBand=THREE.MathUtils.clamp(.72+Math.sin(Math.min(1,speedRatio*1.7)*Math.PI)*.28,.58,1);
+ const boostTorque=nitroActive?1.24:1;
+ const engineAcceleration=(dirtbikeMode?5.8:6.8)*powerBand*rpmBand*boostTorque*(.78+gearRatio*.12);
  if(reverseEngaged&&brake){speed=THREE.MathUtils.damp(speed,-Math.max(4,Math.min(12,Math.abs(speed)+3)),5.5,dt)}
  else{
   if(!brake)reverseEngaged=false;
