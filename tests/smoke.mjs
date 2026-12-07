@@ -94,13 +94,13 @@ try {
   if (!diagnostics.openWorld?.sharedPbrAtlasReuse) {
     throw new Error('Streamed districts are not reusing the shared asphalt/concrete PBR atlases: ' + JSON.stringify(diagnostics.openWorld));
   }
-  if (!diagnostics.freeRoamCollision?.sweptBuildingAabb || !diagnostics.freeRoamCollision?.sweptPedestrianCapsules || diagnostics.freeRoamCollision?.vehicleRadiusMeters !== 1.25) {
+  if (!diagnostics.freeRoamCollision?.sweptBuildingAabb || !diagnostics.freeRoamCollision?.sweptPedestrianCapsules || diagnostics.freeRoamCollision?.vehicleRadiusMeters !== 2.8) {
     throw new Error('Swept vehicle/building and pedestrian collision safeguards did not initialize: ' + JSON.stringify(diagnostics.freeRoamCollision));
   }
   if (!diagnostics.openWorld?.pbrSurfaceSet || !diagnostics.streetGrid?.pbrSurfaceSet || (diagnostics.streetGrid?.surfaceMaps?.length || 0) < 6 || !diagnostics.surfaceDetail?.pbrTextureSet || (diagnostics.surfaceDetail?.materialMaps?.length || 0) < 8) {
     throw new Error('Layered PBR road, concrete, brick, rubber and metal texture library did not initialize: ' + JSON.stringify({street:diagnostics.streetGrid,surfaces:diagnostics.surfaceDetail}));
   }
-  if (diagnostics.suspension?.wheelStruts !== 4 || !diagnostics.suspension?.independentSpringDamper || !diagnostics.suspension?.independentSpringDamper || !diagnostics.suspension?.independentSteerAndSpinPivots || diagnostics.suspension?.wheelSpinAxis !== 'local-axle' || !diagnostics.vehicleHandling?.freeRoamLateralSlip) {
+  if (diagnostics.suspension?.wheelStruts !== 4 || !diagnostics.suspension?.independentSpringDamper || !diagnostics.suspension?.independentSpringDamper || !diagnostics.suspension?.independentSteerAndSpinPivots || !diagnostics.suspension?.instancedSpokes || !diagnostics.suspension?.instancedLugNuts || diagnostics.suspension?.wheelSpinAxis !== 'local-axle' || !diagnostics.vehicleHandling?.freeRoamLateralSlip) {
     throw new Error('Independent suspension and free-roam tire-slip handling did not initialize: ' + JSON.stringify({suspension:diagnostics.suspension,handling:diagnostics.vehicleHandling}));
   }
   if (diagnostics.performanceSystems?.softwareRenderer && !diagnostics.openWorld?.softwareLod) {
@@ -173,7 +173,7 @@ try {
   }
   console.log('Koi ponds, expanded traffic fleet, vehicle glass and panel damage systems initialized');
 
-  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16 || diagnostics.openWorld.visibleChunks !== 0 || diagnostics.openWorld.streamingHysteresisMeters !== 200) {
+  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16 || diagnostics.openWorld.visibleChunks !== 0 || diagnostics.openWorld.streamingHysteresisMeters !== 50) {
     throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
   }
   const cityDetail = diagnostics.openWorld?.streetLevel;

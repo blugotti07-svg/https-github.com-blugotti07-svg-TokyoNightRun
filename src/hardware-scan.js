@@ -2,6 +2,12 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const STORAGE_KEY='tnr-hardware-scan-v1';
 
 async function gpuBenchmark(){
+  try{
+    const live=window.__tnrDiagnostics?.().performanceSystems;
+    const liveRenderer=String(live?.rendererName||'');
+    if(live?.softwareRenderer||/swiftshader|llvmpipe|software rasterizer|software renderer/i.test(liveRenderer))
+      return {gpuMs:null,webgl:true,webgl2:false,softwareRenderer:true,rendererName:liveRenderer||'Software renderer reported by the game'};
+  }catch{}
   const canvas=document.createElement('canvas');canvas.width=160;canvas.height=160;
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
   if(!gl)return {gpuMs:null,webgl:false,webgl2:false};

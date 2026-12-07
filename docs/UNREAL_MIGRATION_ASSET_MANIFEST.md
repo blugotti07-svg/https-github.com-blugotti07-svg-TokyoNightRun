@@ -40,7 +40,8 @@ This document records where the current game's content is generated, what must b
 ## Prototype stabilization notes
 
 - Free-roam collision sweeps the car footprint between physics samples against spatially bucketed building bounds and pedestrian capsules. Building collision is no longer skipped merely because the vehicle center is classified as being on a road; wall sliding resolves along the free axis.
-- Player wheel steering/suspension pivots are separated from the rotating tire/rim/rotor assembly. Preserve these as separate Chaos Vehicle wheel/steering components during migration.
+- Player wheel steering/suspension pivots are separated from the rotating tire/rim/rotor assembly. Spokes and lug nuts are instanced per wheel to cut draw calls while retaining visible detail. Preserve these as separate Chaos Vehicle wheel/steering components during migration.
+- The 1,600-building free-roam grid keeps four compact footprints per city block, clear of the 28m road corridors and sidewalk edges; swept collision uses a conservative 2.8m vehicle radius.
 - The 24-car traffic fleet and full pedestrian actor population remain present at every graphics tier. Lower tiers reduce simulation cadence, reflection capture cadence, particle counts and fine-detail visibility instead of deleting population.
 - Repeated storefront signs and facade materials are shared through deterministic caches. District chunks use visibility hysteresis to reduce rapid pop-in/pop-out at streaming boundaries.
 - The free-roam building atlas includes deterministic grime, rain streaks, slab seams and concrete normal detail. Export the atlas and its source seed/generator, not just the rendered mesh.

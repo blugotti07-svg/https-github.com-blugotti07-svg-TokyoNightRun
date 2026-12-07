@@ -249,10 +249,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const blockX = -half + spacing * .5 + gx * spacing;
     const blockZ = -half + spacing * .5 + gz * spacing;
     for (let b = 0; b < 4; b++) {
-      const x = blockX + (b % 2 ? 22 : -22) + (random() - .5) * 7;
-      const z = blockZ + (b > 1 ? -22 : 22) + (random() - .5) * 7;
-      const w = 17 + random() * 13;
-      const d = 18 + random() * 15;
+      const x = blockX + (b % 2 ? 9 : -9) + (random() - .5) * 2;
+      const z = blockZ + (b > 1 ? -9 : 9) + (random() - .5) * 2;
+      const w = 14 + random() * 2;
+      const d = 14 + random() * 2;
       const h = 13 + random() * (b ? 45 : 27);
       const group = Math.floor(random() * buildingMats.length);
       // A little yaw variation prevents the blocks from reading as a rigid grid.
@@ -262,7 +262,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       dummy.updateMatrix();
       buildingInstances[group].push({ matrix: dummy.matrix.clone(), x, z });
       counts[group]++;
-      solidBounds.push({ minX: x - w * .5, maxX: x + w * .5, minZ: z - d * .5, maxZ: z + d * .5 });
+      solidBounds.push({ minX: x - w * .5 - .6, maxX: x + w * .5 + .6, minZ: z - d * .5 - .6, maxZ: z + d * .5 + .6 });
     }
   }
   buildings.forEach((mesh, i) => {
@@ -459,7 +459,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const t=len>1e-8?T.MathUtils.clamp(((px-x0)*dx+(pz-z0)*dz)/len,0,1):0;
     const ox=px-(x0+dx*t),oz=pz-(z0+dz*t);return ox*ox+oz*oz;
   }
-  function getRoadInfo(x,z,previousX=x,previousZ=z,vehicleRadius=1.25){
+  function getRoadInfo(x,z,previousX=x,previousZ=z,vehicleRadius=2.8){
     const dx=Math.abs(x-nearestAxis(x)),dz=Math.abs(z-nearestAxis(z)),onRoad=dx<=roadWidth*.5||dz<=roadWidth*.5;
     const minX=Math.min(x,previousX)-vehicleRadius,maxX=Math.max(x,previousX)+vehicleRadius;
     const minZ=Math.min(z,previousZ)-vehicleRadius,maxZ=Math.max(z,previousZ)+vehicleRadius;
@@ -472,7 +472,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
         if(segmentIntersectsAabb(previousX,previousZ,x,z,bounds.minX-vehicleRadius,bounds.minZ-vehicleRadius,bounds.maxX+vehicleRadius,bounds.maxZ+vehicleRadius)){building=true;break}
       }
     }
-    let pedestrian=false;const crowdRadius=2.6+vehicleRadius;
+    let pedestrian=false;const crowdRadius=1.15+vehicleRadius;
     const crowdMinX=crowdCell(Math.min(x,previousX)-crowdRadius),crowdMaxX=crowdCell(Math.max(x,previousX)+crowdRadius);
     const crowdMinZ=crowdCell(Math.min(z,previousZ)-crowdRadius),crowdMaxZ=crowdCell(Math.max(z,previousZ)+crowdRadius);
     for(let cx=crowdMinX;cx<=crowdMaxX&&!pedestrian;cx++)for(let cz=crowdMinZ;cz<=crowdMaxZ&&!pedestrian;cz++){
@@ -522,7 +522,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       crowdSpatialCells,
       crowdSpatialCandidateChecks,
       buildingSpatialBuckets:buildingSpatialBuckets.length,
-      collision:{sweptBuildingAabb:true,vehicleRadiusMeters:1.25,buildingChecksIgnoreRoadFlag:true,sweptPedestrianCapsules:true},
+      collision:{sweptBuildingAabb:true,vehicleRadiusMeters:2.8,buildingChecksIgnoreRoadFlag:true,sweptPedestrianCapsules:true},
       buildingSpatialCandidateChecks,
       pedestrianLimbInstances:npcCount*4,
       storefrontSignInstances:signCount,
