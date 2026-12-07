@@ -24,7 +24,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$sdkmanager_path"
+          yes | "$sdkmanager_path" --licenses
+          "$sdkmanager_path" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Install web dependencies
         run: npm install --no-audit --no-fund
       - name: Build web game
