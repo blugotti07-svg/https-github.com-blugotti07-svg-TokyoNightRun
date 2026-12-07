@@ -43,6 +43,17 @@ const snapdragonEntry = resolveDeviceProfile({
 assert.equal(snapdragonEntry.tier, 'mobile-efficient');
 assert.ok(snapdragonEntry.maxPixelRatio <= .9);
 
+const lowAvailableMemoryAndroid = resolveDeviceProfile({
+  socModel: 'SM8650', hardware: 'qcom', manufacturer: 'Qualcomm',
+  processorCount: 8, totalMemoryBytes: 12 * GiB,
+  availableMemoryBytes: 280 * 1024 ** 2, lowMemory: false,
+  thermalStatus: 'nominal'
+}, 'android');
+assert.ok(lowAvailableMemoryAndroid.maxPixelRatio <= .72);
+assert.ok(lowAvailableMemoryAndroid.maxParticles <= 80);
+assert.ok(lowAvailableMemoryAndroid.maxTraffic <= 6);
+assert.equal(lowAvailableMemoryAndroid.shadows, false);
+
 const memoryPressureAndroid = resolveDeviceProfile({
   socModel: 'SM8650', hardware: 'qcom', manufacturer: 'Qualcomm',
   processorCount: 8, totalMemoryBytes: 12 * GiB,
