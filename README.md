@@ -28,7 +28,7 @@ The car body uses a procedural sky/cloud/sun environment map and clearcoat mater
 
 - Drive through a procedural neon Tokyo night environment with rain, traffic and a chase camera.
 - Park nearby and hold E to remove a wheel; each wheel earns 100 points and exposes concrete support blocks.
-- Wheel theft can trigger a police pursuit. A pull-over deducts 1,000 points; the custom stop treatment is original and does not copy GTA branding or assets.
+- Wheel theft can trigger a police pursuit. A pull-over deducts 1,000 points; the police-stop visuals and terminology are original project content.
 - Start a taxi fare with T for 400 points or a street race with G for 750 points.
 - Character customization is visual; the driver appears beside the target car during tyre theft only.
 
@@ -148,7 +148,16 @@ The world now has blue neon bar frontage and lighting, distant neon fireworks (m
 - The scrolling city belt now contains nine 200 m districts (1.8 km before recycling), with denser building placement and three additional neighbourhood identities: Ikebukuro, Odaiba and Ueno.
 - Eight ornamental koi ponds are distributed between the free-roam map and expressway districts. Each pond has a landscaped stone rim, clear-coated water, lily pads, ripples and swimming koi with tail motion.
 - NPC traffic now includes original procedural sedan, SUV, hatchback and drift-coupe body styles. Selected drift coupes receive restrained cyan, magenta or violet underglow. Traffic routes through the free-roam street grid as well as the expressway.
-- Vehicle designs are fictional, original procedural silhouettes with no manufacturer badges, copied movie liveries, character references or exact recreations of identifiable production cars. The game uses broad Japanese street-tuning inspiration only.
+- Vehicle silhouettes remain fictional procedural designs. The garage now assigns eight provisional original Japanese-named fictional marques to the eight player cars, each with a distinct in-game emblem design. Names, Japanese readings/translations, logos and vehicle trade dress are candidates only and are not trademark-cleared; see [the IP and release-clearance checklist](./docs/LEGAL_AND_IP_CLEARANCE.md).
+
+## Underground exchange, imported parts and regional crowns
+
+- The underground exchange rotates four limited-time cosmetic parts each UTC week, with fictional makers and origin labels spanning Japan, Germany, Italy, Sweden, the United Kingdom, the United States, France, Australia, South Korea and India.
+- The hood-style crate has an animated opening lid, item-by-item published probabilities totalling 100%, cosmetic-only rewards and a fixed 150-coin duplicate refund. The crate costs 900 gameplay-earned coins. No real-money billing or purchasable premium currency is connected.
+- Eight player cars are assigned to eight distinct fictional Japanese-named automotive houses with original emblem drawings. Their names, kanji, readings and English glosses remain provisional until native-language and trademark review.
+- Eight regional crown boards cover Hokkaidō, Tōhoku, Kantō, Chūbu, Kansai, Chūgoku, Shikoku and Kyūshū/Okinawa. Race, meet and taxi rewards contribute to local reputation and a five-step Street Rookie → Crew Ace → District King → Regional King → National Night Sovereign hierarchy.
+- Important limitation: shop rotation, inventory, crates, reputation and rankings are currently client-side/local-storage prototype systems. Weekly timing uses the device UTC clock; the leaderboard uses sample ghost crews. They are not server-synchronized, secure, globally competitive or suitable for real-money rewards.
+- Legal and rights work is tracked in [docs/LEGAL_AND_IP_CLEARANCE.md](./docs/LEGAL_AND_IP_CLEARANCE.md). No trademark, copyright, design, trade-dress or loot-box clearance is claimed.
 
 ## Vehicle abrasion, deformation and glass damage
 
