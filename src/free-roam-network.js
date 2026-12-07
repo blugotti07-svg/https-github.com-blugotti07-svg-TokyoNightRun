@@ -21,17 +21,17 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   root.add(cityGround);
   // Tileable asphalt atlas with aggregate grain, branching cracks, faded wheel paths and old sealant patches.
   function makeRoadTexture(seed, bump = false) {
-    const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 1024;
-    const ctx = canvas.getContext('2d'); let state = seed >>> 0;
+    const canvas = document.createElement('canvas'); canvas.width = mobile?512:1024; canvas.height = mobile?512:1024;
+    const ctx = canvas.getContext('2d');ctx.scale(canvas.width/1024,canvas.height/1024); let state = seed >>> 0;
     const rand = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
     const base = bump ? 142 : 55;
     ctx.fillStyle = `rgb(${base},${base},${base})`; ctx.fillRect(0,0,1024,1024);
-    for (let i=0;i<72000;i++) { const v = bump ? 90+rand()*90 : 22+rand()*32; ctx.fillStyle = `rgba(${v|0},${v|0},${v|0},.24)`; ctx.fillRect(rand()*1024,rand()*1024,.7+rand()*2,.7+rand()*2); }
+    for (let i=0;i<(mobile?30000:72000);i++) { const v = bump ? 90+rand()*90 : 22+rand()*32; ctx.fillStyle = `rgba(${v|0},${v|0},${v|0},.24)`; ctx.fillRect(rand()*1024,rand()*1024,.7+rand()*2,.7+rand()*2); }
     for (let i=0;i<52;i++) { const x=rand()*1024,y=rand()*1024,rx=12+rand()*46,ry=7+rand()*22; ctx.fillStyle=bump?'rgba(145,145,145,.42)':'rgba(12,15,19,.32)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,rand()*Math.PI,0,Math.PI*2);ctx.fill();ctx.strokeStyle=bump?'rgba(75,75,75,.28)':'rgba(118,124,129,.20)';ctx.lineWidth=1+rand()*2;ctx.stroke(); }
     for (let i=0;i<64;i++) { let x=rand()*1024,y=rand()*1024;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<6+rand()*8;j++){x+=(rand()-.5)*22;y+=4+rand()*13;ctx.lineTo(x,y);if(j===3&&rand()>.5){ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*25,y+14);ctx.moveTo(x,y)}}ctx.strokeStyle=bump?'rgba(35,35,35,.7)':'rgba(7,9,12,.72)';ctx.lineWidth=bump?2:1.3;ctx.stroke(); }
     if(!bump){
       // Fine mineral aggregate, worn tire tracks and irregular water-darkened patches.
-      for(let i=0;i<104000;i++){const v=24+rand()*42;ctx.fillStyle=`rgba(${v|0},${v|0},${v|0},.18)`;ctx.fillRect(rand()*1024,rand()*1024,.45+rand()*1.1,.45+rand()*1.1)}
+      for(let i=0;i<(mobile?42000:104000);i++){const v=24+rand()*42;ctx.fillStyle=`rgba(${v|0},${v|0},${v|0},.18)`;ctx.fillRect(rand()*1024,rand()*1024,.45+rand()*1.1,.45+rand()*1.1)}
       for(let i=0;i<42;i++){const y=rand()*1024;ctx.strokeStyle='rgba(8,12,17,.22)';ctx.lineWidth=3+rand()*8;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(150,y+(rand()-.5)*18,350,y+(rand()-.5)*18,1024,y+(rand()-.5)*12);ctx.stroke()}
       for(let i=0;i<24;i++){const x=rand()*1024,y=rand()*1024;ctx.fillStyle='rgba(4,12,20,.22)';ctx.beginPath();ctx.ellipse(x,y,10+rand()*34,3+rand()*9,rand()*Math.PI,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(177,199,211,.13)';ctx.lineWidth=1;ctx.stroke()}
     }
@@ -42,9 +42,9 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const roadEdgeMat = new T.MeshBasicMaterial({color:0xb8c5d2,transparent:true,opacity:.48});
   const laneDashMat = new T.MeshBasicMaterial({color:0xe6edf4,transparent:true,opacity:.72});
   function makeSidewalkAtlas(seed,bump=false){
-    const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+    const c=document.createElement('canvas');c.width=c.height=mobile?512:1024;const ctx=c.getContext('2d');ctx.scale(c.width/1024,c.height/1024);let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
     const base=bump?145:88;ctx.fillStyle='rgb('+base+','+base+','+base+')';ctx.fillRect(0,0,1024,1024);
-    for(let i=0;i<50000;i++){const v=bump?90+rand()*95:54+rand()*62;ctx.fillStyle='rgba('+v+','+v+','+v+','+(bump?.2:.16)+')';ctx.fillRect(rand()*1024,rand()*1024,.5+rand()*2,.5+rand()*2)}
+    for(let i=0;i<(mobile?22000:50000);i++){const v=bump?90+rand()*95:54+rand()*62;ctx.fillStyle='rgba('+v+','+v+','+v+','+(bump?.2:.16)+')';ctx.fillRect(rand()*1024,rand()*1024,.5+rand()*2,.5+rand()*2)}
     for(let y=0;y<=1024;y+=128){ctx.fillStyle=bump?'rgba(28,28,28,.6)':'rgba(20,27,35,.28)';ctx.fillRect(0,y,1024,3)}
     for(let x=0;x<=1024;x+=256){ctx.fillStyle=bump?'rgba(40,40,40,.48)':'rgba(18,24,31,.22)';ctx.fillRect(x,0,3,1024)}
     for(let i=0;i<60;i++){const x=rand()*1024,y=rand()*1024;ctx.strokeStyle=bump?'rgba(35,35,35,.55)':'rgba(24,31,38,.3)';ctx.lineWidth=bump?2:1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*36,y+12+rand()*70);ctx.stroke()}
@@ -183,8 +183,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   // PBR-inspired Tokyo facade atlas: dark curtain glass, anodized mullions,
   // floor bands and subtle window reflections instead of toy-like pixel blocks.
   const canvas = document.createElement('canvas');
-  canvas.width = 1024; canvas.height = 1024;
-  const ctx = canvas.getContext('2d');
+  canvas.width = mobile?512:1024; canvas.height = mobile?512:1024;
+  const ctx = canvas.getContext('2d');ctx.scale(canvas.width/1024,canvas.height/1024);
   const wall = ctx.createLinearGradient(0, 0, 1024, 0);
   wall.addColorStop(0, '#202b39'); wall.addColorStop(.48, '#46515c'); wall.addColorStop(1, '#1a2532');
   ctx.fillStyle = wall; ctx.fillRect(0, 0, 1024, 1024);
@@ -305,13 +305,26 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   lampHead.count = lampIndex;
   lampPole.instanceMatrix.needsUpdate = true;
   lampHead.instanceMatrix.needsUpdate = true;
-  root.add(lampPole, lampHead);
+  // Warm pavement pools are instanced; a small number of local lights add real nearby illumination.
+  const lampPoolMaterial=new T.MeshBasicMaterial({color:0xffc98b,transparent:true,opacity:.105,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});
+  const lampPools=new T.InstancedMesh(new T.CircleGeometry(3.4,16),lampPoolMaterial,96);
+  for(let i=0;i<lampIndex;i++){
+    const x=lampPole.instanceMatrix.array[i*16+12],z=lampPole.instanceMatrix.array[i*16+14];
+    dummy.position.set(x,.019,z);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();lampPools.setMatrixAt(i,dummy.matrix);
+  }
+  lampPools.count=lampIndex;lampPools.instanceMatrix.needsUpdate=true;lampPools.frustumCulled=false;
+  const accentLights=[];
+  for(let i=0;i<(mobile?4:8);i++){
+    const light=new T.PointLight(i%2?0x54cfff:0xffb56e,mobile?1.05:1.55,26,2);
+    light.position.set(axes[(i*5)%axes.length]+(i%2?13:-13),5.2,axes[(i*7+3)%axes.length]);root.add(light);accentLights.push(light);
+  }
+  root.add(lampPole,lampHead,lampPools);
 
   // Human-scale Tokyo storefront dressing, batched into a handful of instanced draws.
   // Repeated vending machines, glowing shop signs and fabric awnings make the grid read
   // as lived-in commercial streets without creating hundreds of individual meshes.
-  const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=512;
-  const signCtx=signCanvas.getContext('2d');
+  const signCanvas=document.createElement('canvas');signCanvas.width=mobile?512:1024;signCanvas.height=mobile?256:512;
+  const signCtx=signCanvas.getContext('2d');signCtx.scale(signCanvas.width/1024,signCanvas.height/512);
   const signWords=['ラーメン','居酒屋','東京','自動車','コンビニ','カフェ','焼肉','寿司'];
   const signColors=['#ff477e','#39d9ff','#ffc36a','#f1eee5','#9d7bff','#59e39c','#ff704c','#e5a6ff'];
   for(let i=0;i<8;i++){
@@ -438,6 +451,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       awningInstances:awningCount,
       vendingMachineInstances:vendingCount,
       streetPropDrawCalls:4,
+      streetLightPools:lampIndex,
+      accentLights:accentLights.length,
       mapWidth: half*2,
       roadWidth,
       asphaltTexture:true,
@@ -448,7 +463,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       surfaceMaps:surfaceTextures?['asphalt-normal','asphalt-roughness','concrete-color','concrete-normal','brick-facade','concrete-roughness']:[],
       architectureStyle:'rounded-modern-glass-facades',
       beveledBuildingGeometry:true,
-      facadeResolution:'1024x1024'
+      facadeResolution:mobile?'512x512':'1024x1024'
     })
   };
 }
