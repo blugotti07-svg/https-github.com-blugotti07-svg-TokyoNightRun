@@ -365,7 +365,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const npcArmMesh = new T.InstancedMesh(new T.CapsuleGeometry(.075,.38,2,5),npcBodyMat,npcCount*2);
   const npcLegMaterial = new T.MeshStandardMaterial({color:0x202a38,roughness:.94});
   const npcLegMesh = new T.InstancedMesh(new T.CapsuleGeometry(.09,.42,2,5),npcLegMaterial,npcCount*2);
-  for(const mesh of [npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh])mesh.castShadow=false;
+  for(const mesh of [npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh]){mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.castShadow=false;}
   root.add(npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh);
   const crowd=[];
   const outfitColors=[0x4d6e91,0x873d54,0x477d69,0xb18a4e,0x655a91,0x53606d,0x9a6048];
