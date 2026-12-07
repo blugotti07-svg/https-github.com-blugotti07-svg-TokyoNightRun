@@ -1182,7 +1182,7 @@ function animate(){
  else{
   if(!brake)reverseEngaged=false;
   if(gas)speed+=(engineAcceleration*surfaceGrip-aeroDrag-rollingResistance)*dt;
-  else speed-=Math.min(Math.max(0,speed),(.22+aeroDrag+rollingResistance)*dt);
+  else speed-=Math.sign(speed||1)*Math.min(Math.abs(speed),(.22+aeroDrag+rollingResistance)*dt);
   // Wet roads lengthen stopping distances; braking remains strong but traction-limited.
   if(brake)speed-=Math.min(Math.max(0,speed),(rainOn?11.5:13.8)*surfaceGrip*dt);
  }
