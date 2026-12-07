@@ -65,22 +65,44 @@ export function createOpenWorld(THREERef, scene) {
   }
   function makeFacadeTexture(seed, warm) {
     const canvas = document.createElement('canvas');
-    canvas.width = 256; canvas.height = 512;
+    canvas.width = 512; canvas.height = 1024;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#111a29'; ctx.fillRect(0, 0, 256, 512);
+    const base = ctx.createLinearGradient(0, 0, 512, 0);
+    base.addColorStop(0, '#182432'); base.addColorStop(.5, '#344351'); base.addColorStop(1, '#131f2d');
+    ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 1024);
     const random = rng(seed);
-    for (let y = 12; y < 500; y += 27) for (let x = 10; x < 250; x += 24) {
-      const lit = random() > .34;
-      ctx.fillStyle = lit ? (warm ? (random() > .5 ? '#ffc879' : '#ff9f70') : (random() > .5 ? '#72dfff' : '#e78cbd')) : '#101827';
-      ctx.fillRect(x, y, 13, 17);
-      if (lit) { ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x + 2, y + 2, 2, 13); }
+    for (let floor = 0; floor < 18; floor++) {
+      const y = 12 + floor * 56;
+      ctx.fillStyle = 'rgba(5,12,20,.62)'; ctx.fillRect(0, y + 47, 512, 7);
+      for (let bay = 0; bay < 8; bay++) {
+        const x = 10 + bay * 63;
+        const lit = random() > .38;
+        const pane = ctx.createLinearGradient(x, y, x + 49, y + 42);
+        pane.addColorStop(0, lit ? (warm ? '#b59a78' : '#8da9bb') : '#0a1725');
+        pane.addColorStop(.5, lit ? '#40576a' : '#101f2e');
+        pane.addColorStop(1, '#0b1724');
+        ctx.fillStyle = pane; ctx.fillRect(x, y, 49, 42);
+        ctx.fillStyle = 'rgba(218,235,245,.28)'; ctx.fillRect(x + 3, y + 3, 2, 34);
+        ctx.fillStyle = 'rgba(3,8,15,.65)'; ctx.fillRect(x + 47, y, 2, 42);
+        if (lit && bay % 4 === 1) { ctx.fillStyle = warm ? 'rgba(255,190,125,.16)' : 'rgba(130,210,255,.12)'; ctx.fillRect(x + 5, y + 5, 39, 30); }
+      }
     }
+    for (let x = 3; x < 512; x += 63) { ctx.fillStyle = 'rgba(5,11,18,.6)'; ctx.fillRect(x, 0, 4, 1024); }
+    for (let y = 0; y < 1024; y += 224) { ctx.fillStyle = 'rgba(175,190,204,.2)'; ctx.fillRect(0, y, 512, 3); }
     const texture = new T.CanvasTexture(canvas);
     texture.colorSpace = T.SRGBColorSpace;
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
     texture.repeat.set(1, 1);
     return texture;
   }
+  const towerFootprint = new T.Shape();
+  towerFootprint.moveTo(-.46,-.5); towerFootprint.lineTo(.46,-.5);
+  towerFootprint.quadraticCurveTo(.5,-.5,.5,-.44); towerFootprint.lineTo(.5,.44);
+  towerFootprint.quadraticCurveTo(.5,.5,.44,.5); towerFootprint.lineTo(-.44,.5);
+  towerFootprint.quadraticCurveTo(-.5,.5,-.5,.44); towerFootprint.lineTo(-.5,-.44);
+  towerFootprint.quadraticCurveTo(-.5,-.5,-.46,-.5);
+  const towerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:4,bevelSize:.03,bevelThickness:.025,curveSegments:6});
+  towerGeometry.translate(0,0,-.5); towerGeometry.computeVertexNormals();
   const facadeTextures = new Map();
   function makeTower(parent, random, district, x, z, warm = false) {
     const w = 9 + random() * 13;
@@ -94,7 +116,10 @@ export function createOpenWorld(THREERef, scene) {
       emissive: district.palette[0], emissiveIntensity: .12,
       roughness: .68, metalness: .24
     });
-    const tower = box(parent, w, h, d, mat, x, h / 2, z);
+    const tower = new T.Mesh(towerGeometry, mat);
+    tower.scale.set(w,h,d); tower.position.set(x,h/2,z);
+    tower.castShadow = true; tower.receiveShadow = true;
+    parent.add(tower);
     tower.userData.worldAsset = 'procedural-building';
     if (random() > .3) {
       box(parent, w * .72, .85, .28, neonMaterials[Math.floor(random() * neonMaterials.length)],
