@@ -49,6 +49,12 @@ class MainActivity : BridgeActivity() {
 
 The adapter reports manufacturer, model, SoC, ABI, available memory, power-save mode and thermal status. Android Performance Hint / ADPF integration is a future native step: it must target the actual render workload thread, not assume the Capacitor bridge/UI thread is the renderer. Use Thermal API and Game Mode where available; do not force CPU/GPU clocks or pin threads to cores.
 
+## Device profile validation
+
+The pure JavaScript policy in `src/device-profile.js` is covered by `tests/device-profile.mjs`. The test cases cover Apple GPU family tiers, Snapdragon SM-series SoC tiers, low-memory clamping, limited CPU counts, thermal pressure and Low Power Mode. The browser smoke suite also verifies iPhone emulation and desktop-class iPadOS Safari detection.
+
+Android SoC strings are only a capability hint. If a vendor does not expose a trustworthy GPU/SoC identifier, the profile deliberately falls back to a conservative tier instead of assuming flagship performance.
+
 ## Performance policy
 
 - Target 60 FPS (16.67 ms frame cadence) with a 15% workload reserve. The corresponding CPU/GPU work budget is approximately 14.17 ms, measured with platform profilers/GPU timing where supported; JavaScript requestAnimationFrame cadence alone is not a GPU utilization meter.
