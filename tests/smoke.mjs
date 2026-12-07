@@ -103,6 +103,9 @@ try {
   if (diagnostics.performanceSystems?.softwareRenderer && !diagnostics.openWorld?.softwareLod) {
     throw new Error('Software-renderer district detail fallback was not enabled: ' + JSON.stringify(diagnostics.openWorld));
   }
+  if (!diagnostics.trafficSimulation?.timeAndDistancePreserved || typeof diagnostics.trafficSimulation?.throttled !== 'boolean') {
+    throw new Error('Adaptive traffic update is not preserving simulation time and travel: ' + JSON.stringify(diagnostics.trafficSimulation));
+  }
   if (!diagnostics.snowballSystem?.sharedGeometry || !diagnostics.snowballSystem?.sharedMaterial || diagnostics.snowballSystem?.maxActive !== 24 || diagnostics.snowballSystem?.perSpawnResourceAllocation !== false) {
     throw new Error('Snowball interactions are not using bounded shared GPU resources: ' + JSON.stringify(diagnostics.snowballSystem));
   }
