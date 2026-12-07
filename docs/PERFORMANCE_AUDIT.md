@@ -41,6 +41,12 @@ Capture the same route and conditions after each change:
 
 Record median, 95th percentile and worst frame time; CPU and GPU frame time where available; draw calls; triangles; texture and geometry counts; JS heap where exposed; district resident bytes; and hitch count. Do not compare a software-rendered CI run as if it were a real GPU benchmark.
 
+## Runtime instrumentation
+
+The browser runtime now exposes `window.__tnrDiagnostics().runtimeProfile` with a bounded 300-frame sample window, P50/P95/P99/mean/worst frame intervals, traffic/collision/streaming/render phase timings, and traffic/collision counters. The browser smoke test asserts that all four phase samplers are exercised and prints a profile snapshot to the Actions log.
+
+Use [docs/RUNTIME_PROFILING.md](RUNTIME_PROFILING.md) for the exact capture procedure and interpretation limits. The CI profile uses SwiftShader and must not be used as a desktop GPU benchmark. The render phase is CPU submission time, not GPU completion time. The streaming phase measures the expressway district-chunk updater; free-roam uses a bounded static city grid with LOD and is reported separately.
+
 ## Unreal Engine 5.7 profiling
 
 The Unreal project is a separate native foundation; the browser optimizations do not automatically optimize its renderer or content. Use a repeatable packaged Development build and Unreal Insights on each approved target device. Start with `stat unit`, `stat gpu`, `stat streaming` and `stat memory`, then capture Unreal Insights traces to identify whether the Game Thread, Draw/Render Thread, GPU, streaming or memory is limiting the frame. Test packaged builds rather than relying only on Play-In-Editor.
