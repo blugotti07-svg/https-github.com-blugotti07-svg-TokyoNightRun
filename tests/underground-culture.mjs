@@ -8,6 +8,8 @@ import {
 assert.equal(VEHICLE_MAKERS.length,8);
 assert.equal(new Set(VEHICLE_MAKERS.map(x=>x.id)).size,8);
 assert.equal(new Set(VEHICLE_MAKERS.map(x=>x.name.toLowerCase())).size,8);
+assert.equal(new Set(VEHICLE_MAKERS.map(x=>x.emblem)).size,8,'each fictional manufacturer needs its own emblem design');
+assert.ok(!VEHICLE_MAKERS.some(x=>/kurogane|raiko|hoshikage|mizuchi/i.test(x.name)),'screened-out legacy candidates must not return');
 assert.ok(VEHICLE_MAKERS.every(x=>x.japanese&&x.meaning&&x.emblem&&x.tagline));
 assert.equal(Object.keys(VEHICLE_MAKER_BY_CAR).length,8);
 for(const carId of Object.keys(VEHICLE_MAKER_BY_CAR))assert.ok(getVehicleMaker(carId).id);
