@@ -32,19 +32,19 @@ export function sweptCircleIntersectsAabb(x0, z0, x1, z1, minX, minZ, maxX, maxZ
   const dx = x1 - x0, dz = z1 - z0;
 
   // Liang-Barsky segment/rectangle test catches all direct crossings.
-  let enter = 0, exit = 1, p = -dx, q = x0 - left;
-  if (Math.abs(p) < 1e-12) { if (q < 0) return false; }
-  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) return false; }
+  let enter = 0, exit = 1, intersects = true, p = -dx, q = x0 - left;
+  if (Math.abs(p) < 1e-12) { if (q < 0) intersects = false; }
+  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) intersects = false; }
   p = dx; q = right - x0;
-  if (Math.abs(p) < 1e-12) { if (q < 0) return false; }
-  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) return false; }
+  if (Math.abs(p) < 1e-12) { if (q < 0) intersects = false; }
+  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) intersects = false; }
   p = -dz; q = z0 - top;
-  if (Math.abs(p) < 1e-12) { if (q < 0) return false; }
-  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) return false; }
+  if (Math.abs(p) < 1e-12) { if (q < 0) intersects = false; }
+  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) intersects = false; }
   p = dz; q = bottom - z0;
-  if (Math.abs(p) < 1e-12) { if (q < 0) return false; }
-  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) return false; }
-  if (enter <= exit) return true;
+  if (Math.abs(p) < 1e-12) { if (q < 0) intersects = false; }
+  else { const t = q / p; if (p < 0) enter = Math.max(enter, t); else exit = Math.min(exit, t); if (enter > exit) intersects = false; }
+  if (intersects && enter <= exit) return true;
 
   // When the centre segment misses the rectangle, test the exact rounded
   // corners plus both segment endpoints against the rectangle perimeter.
