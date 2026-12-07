@@ -25,3 +25,7 @@ const guide=await readFile(join(root,'CONSOLE_PORTING.md'),'utf8');
 for(const phrase of ['Nintendo Switch 2','PlayStation 5','Xbox Series S','Xbox Series X','approved','thermal','frame-time'])
   assert.ok(guide.toLowerCase().includes(phrase.toLowerCase()),'missing console guide section '+phrase);
 console.log('CONSOLE PLATFORM PROFILE CONTRACT PASSED (static budget/schema check; no SDK build or hardware benchmark implied)');
+
+const buildScript=await readFile(join(root,'Build-ConsoleTarget.bat'),'utf8');
+for(const token of ['Switch2','PS5','XSX','Engine\\Platforms\\GDK\\GDK_SDK.json','TNR_Tokyo_WP.umap'])
+  assert.ok(buildScript.includes(token),'missing console build gate '+token);
