@@ -30,3 +30,8 @@ Eight ponds are placed across the free-roam district and expressway scenery. Eac
 - Mobile city buildings/props do not cast into the global shadow pass. The player vehicle and sparse landmark geometry retain selective shadows.
 - Mobile uses the static procedural sky environment for reflections; dynamic cubemap scene captures remain a desktop feature to avoid periodic extra scene renders and battery cost.
 - Free-roam collision uses a per-block spatial broadphase for building bounds, and the sidewalk crowd remains instanced.
+
+## Instanced street atmosphere
+- Eight koi ponds share nine instance batches for bases, water, rims, rocks, lilies, flowers, ripples, fish bodies and tails.
+- Six shared instance batches render the 16 neon bar fronts; puddles use one batch; the 18-wheel gravel truck uses two wheel batches.
+- Pedestrians, storefront dressing, traffic LOD and lane markings retain bounded rendering budgets.
