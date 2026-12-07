@@ -888,7 +888,7 @@ refreshGarage();
 
 /* Underground exchange, original fictional marques and regional offline championship.
    This is a client-only prototype economy: never attach real-money billing or prize value. */
-const cultureSaved=(()=>{try{return JSON.parse(localStorage.getItem('tnr-culture-v1')||'{}')}catch{return {}}})();
+const cultureSaved=(()=>{try{const saved=JSON.parse(localStorage.getItem('tnr-culture-v1')||'{}');return saved&&typeof saved==='object'?saved:{}}catch{return {}}})();
 let ownedPartIds=new Set(Array.isArray(cultureSaved.ownedParts)?cultureSaved.ownedParts:[]);
 let regionReputation=Object.fromEntries(Object.entries(cultureSaved.regionReputation||{}).map(([key,value])=>[key,Math.max(0,Number(value)||0)]));
 let activeRegionId=JAPAN_REGIONS.some(region=>region.id===cultureSaved.activeRegionId)?cultureSaved.activeRegionId:'kanto';
