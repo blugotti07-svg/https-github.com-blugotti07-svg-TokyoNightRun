@@ -241,6 +241,20 @@ try {
   if (!freeRoamRestored) throw new Error('M-key did not restore free-roam mode.');
   console.log('Free-roam / expressway mode switching passed');
 
+  await page.locator('#race').click();
+  let raceState = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!raceState.raceActive || raceState.freeRoam) throw new Error('Race button did not safely enter expressway race mode: ' + JSON.stringify({raceActive:raceState.raceActive,freeRoam:raceState.freeRoam}));
+  await page.keyboard.press('m');
+  raceState = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!raceState.raceActive || raceState.freeRoam) throw new Error('M-key interrupted an active race instead of preserving its required road mode.');
+  await page.locator('#reset').click();
+  raceState = await page.evaluate(() => window.__tnrDiagnostics());
+  if (raceState.raceActive) throw new Error('Run reset did not cancel the active race.');
+  await page.keyboard.press('m');
+  raceState = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!raceState.freeRoam) throw new Error('M-key could not switch back to free roam after the race was reset.');
+  console.log('Race button, active-race mode lock, race cancellation and M-key recovery passed');
+
   await page.locator('#bikeMode').click();
   let bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
   if (!bikeDiagnostics.dirtbikeMode) throw new Error('Dirtbike mode did not activate.');
