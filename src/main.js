@@ -1636,8 +1636,8 @@ function animate(){
   radius:.448,normalLoad:(wheel.userData.suspension?.normalLoad||1)*3500,
   surfaceGrip:(wheel.userData.suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip,
   steerAngle:wheel.userData.suspension?.front?steer*.43:0,
-  brake:brake?1:hand&&!wheel.userData.suspension?.front?.72:0,
-  driveTorque:gas?Math.max(0,engineAcceleration||6.8)*210:0
+  brake:brake?1:(hand&&!wheel.userData.suspension?.front?0.72:0),
+  driveTorque:gas?6.8*210:0
  })));
  const tireTractionFactor=THREE.MathUtils.clamp(1-Math.max(0,tireFrame.peakSlipRatio-.08)*.15-Math.max(0,tireFrame.peakSlipAngle-.22)*.18,.62,1);
  const surfaceGrip=baseSurfaceGrip*tireTractionFactor;
