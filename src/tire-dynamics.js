@@ -44,20 +44,25 @@ export function createTireDynamics({
     fx -= wheelVx * rollingResistance * load;
     const finalMagnitude = Math.hypot(fx, fy);
     if (finalMagnitude > limit && finalMagnitude > 0) { const scale = limit / finalMagnitude; fx *= scale; fy *= scale; }
-    const state = { slipRatio, slipAngle, frictionCoefficient: mu, longitudinalForce: fx, lateralForce: fy, normalLoad: load, saturated: finalMagnitude >= limit * .995 };
-    states.set(id, state);
+    let state=states.get(id);
+    if(!state){state={};states.set(id,state)}
+    state.slipRatio=slipRatio;state.slipAngle=slipAngle;state.frictionCoefficient=mu;
+    state.longitudinalForce=fx;state.lateralForce=fy;state.normalLoad=load;
+    state.saturated=finalMagnitude>=limit*.995;
     return state;
   }
 
   function step(wheels = []) {
-    let fx = 0, fy = 0, ratio = 0, angle = 0;
+    let fx = 0, fy = 0, ratio = 0, angle = 0, saturatedWheels = 0;
     for (let i = 0; i < wheels.length; i++) {
       const state = solveWheel(wheels[i].id ?? i, wheels[i]);
       fx += state.longitudinalForce; fy += state.lateralForce;
       ratio = Math.max(ratio, Math.abs(state.slipRatio));
       angle = Math.max(angle, Math.abs(state.slipAngle));
+      if(state.saturated)saturatedWheels++;
     }
-    last = { wheels: wheels.length, totalLongitudinalForce: fx, totalLateralForce: fy, peakSlipRatio: ratio, peakSlipAngle: angle, saturatedWheels: [...states.values()].filter(s => s.saturated).length };
+    last.wheels=wheels.length;last.totalLongitudinalForce=fx;last.totalLateralForce=fy;
+    last.peakSlipRatio=ratio;last.peakSlipAngle=angle;last.saturatedWheels=saturatedWheels;
     return last;
   }
 
