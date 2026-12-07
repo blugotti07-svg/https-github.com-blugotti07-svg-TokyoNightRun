@@ -1454,7 +1454,7 @@ function animate(){
   t.hitCooldown=Math.max(0,t.hitCooldown-dt);
  }
  koiPonds.update(dt,{freeRoam,travel,player:car.position});
- const seasonState=seasonalClimate.update(dt,{player:car,weather:weatherMode,wind:windStrength,wetness,speed});
+ const seasonState=seasonalClimate.update(dt,{player:dirtbikeMode?dirtbike.root:car,windshield:!dirtbikeMode,weather:weatherMode,wind:windStrength,wetness,speed});
  if(seasonState.changed&&!weatherManualOverride)setWeather(seasonState.defaultWeather,false);
  seasonalWildlife.update(dt,{player:car,speed,travel,freeRoam,rainOn,snowOn,wiperSweep:Math.sin(wiperPhase)*.72,wetness});
  if(freeRoam)freeRoamNetwork.updateCrowd(dt,car.position.x,car.position.z);
