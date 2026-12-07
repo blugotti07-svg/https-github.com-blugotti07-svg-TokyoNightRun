@@ -393,7 +393,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   // Create lightweight district shells immediately, then populate one district per
   // idle slice. This prevents the initial scene build from monopolizing one frame.
-  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024});
+  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null});
   for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{}))districtAssetStreamer.registerDistrict(districtId,manifest);
 
   districts.forEach(district => {
