@@ -20,7 +20,7 @@ terrain.addTriangleMesh('ramp', {
   indices: new Uint16Array([0,1,2]),
   surface: 'mesh-ramp', grip: .84
 });
-const meshHit = terrain.sample(2, 2);
+const meshHit = terrain.sample(2, 2, { minHeight: 1, maxHeight: 3 });
 assert.ok(meshHit && Math.abs(meshHit.height - 2) < 1e-5, 'triangle mesh should return barycentric surface height');
 assert.equal(meshHit.source, 'triangle-mesh');
 assert.equal(meshHit.surface, 'mesh-ramp');
