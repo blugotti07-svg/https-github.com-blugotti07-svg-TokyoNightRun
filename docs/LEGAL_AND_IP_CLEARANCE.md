@@ -2,6 +2,12 @@
 
 **Status: prototype policy and candidate-content audit, not a legal opinion or a clearance certificate.** This checklist is written for an independent creator. It cannot guarantee that a name, design, feature, or release is free from claims. Have qualified counsel review the commercial release, target territories, store listings, and monetization design.
 
+## Repository asset-provenance review
+
+A preliminary repository inventory found project source, inline UI/SVG artwork, procedural vehicle/world generators, 16 locally hosted district GLB bundles, package dependencies, and Unreal/Capacitor toolchain references. The repository does not yet contain a complete per-asset author/license record or a committed dependency lockfile. The GLB files' source/author provenance also needs to be documented before commercial distribution. The working ledger is [docs/ASSET_RIGHTS_LEDGER.csv](./ASSET_RIGHTS_LEDGER.csv).
+
+This is an initial source-tree review, not a full binary reverse-engineering or third-party license audit. Treat every row marked REVIEW REQUIRED or HOLD FOR PROVENANCE as a release blocker until evidence is attached. Do not assume that a file is safe to ship just because it is stored in this repository.
+
 ## Current safe-by-default product rules
 
 - All vehicle manufacturers, model names, badges, liveries, parts makers, fictional part names, UI artwork, sounds, and written lore must be independently created for Tokyo Night Run.
