@@ -429,6 +429,17 @@ try {
   if (!taxiStarted) throw new Error('Taxi side-job button did not activate its gameplay event.');
   console.log('Taxi mission control passed');
   if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\n'));
+  const trafficHitsBefore = await page.evaluate(() => window.__tnrDiagnostics().runtimeProfile.counters.trafficCollisionHits);
+  const collisionProbeArmed = await page.evaluate(() => window.__tnrTestArmTrafficImpact?.() === true);
+  if (!collisionProbeArmed) throw new Error('Deterministic browser-only traffic collision probe could not arm.');
+  try {
+    await page.waitForFunction(previous => window.__tnrDiagnostics().runtimeProfile.counters.trafficCollisionHits > previous, trafficHitsBefore, {timeout:5000});
+  } finally {
+    await page.evaluate(() => window.__tnrTestRestoreTrafficImpact?.());
+  }
+  const trafficHitsAfter = await page.evaluate(() => window.__tnrDiagnostics().runtimeProfile.counters.trafficCollisionHits);
+  if (trafficHitsAfter <= trafficHitsBefore) throw new Error('Traffic impact did not exercise the collision damage profiler.');
+  console.log('Deterministic traffic impact exercised the collision damage path');
   const runtimeProfile = await page.evaluate(() => window.__tnrDiagnostics().runtimeProfile);
   if (!runtimeProfile || runtimeProfile.frames.samples < 10 ||
       runtimeProfile.phases.traffic.samples < 1 ||
