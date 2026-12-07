@@ -419,10 +419,25 @@ function renderReflectionFace(cubeCamera,target,face){
  try{renderer.xr.enabled=false;renderer.setRenderTarget(target,face,0);renderer.render(scene,cubeCamera.children[face]);}
  finally{renderer.setRenderTarget(previousTarget);renderer.xr.enabled=xrEnabled;}
 }
-// Original widebody fastback shell: tapered nose, broad rear shoulders and a low roofline.
-const bodyStations=[[-2.30,.40,.12,.18],[-2.12,.68,.24,.24],[-1.72,.84,.29,.30],[-1.05,.94,.32,.31],[0,1.00,.33,.31],[1.02,1.02,.33,.31],[1.68,.94,.30,.30],[2.12,.76,.23,.27],[2.30,.40,.11,.18]];
+// Japanese performance-car design study: the long-hood / short-deck balance and
+// tapered nose take cues from the Nissan Skyline GT-R (R34) and Toyota Supra (A80);
+// the compact cabin and rising rear haunches reference the Mazda RX-7 (FD) and
+// Nissan Silvia (S15). This is an original blended silhouette, not a 1:1 replica.
+// More longitudinal stations and radial sections keep the shoulders smooth at speed.
+const bodyDesignReference=Object.freeze({
+ style:'1990s-2000s Japanese GT / drift coupe',
+ references:['Nissan Skyline GT-R R34','Toyota Supra A80','Mazda RX-7 FD','Nissan Silvia S15'],
+ proportions:'long tapered hood, rear-set low cabin, broad rear haunches, short raised deck'
+});
+const bodyStations=[
+ [-2.30,.36,.105,.18],[-2.20,.52,.17,.205],[-2.02,.70,.235,.245],
+ [-1.78,.82,.275,.285],[-1.48,.89,.30,.305],[-1.05,.94,.32,.31],
+ [-.48,.985,.335,.315],[.18,1.015,.34,.315],[.82,1.045,.335,.31],
+ [1.28,1.075,.325,.30],[1.66,1.015,.30,.285],[2.02,.86,.245,.26],
+ [2.30,.40,.11,.18]
+];
 function makeAeroBodyGeometry(){
- const radial=16,vertices=[],uvs=[],indices=[];
+ const radial=24,vertices=[],uvs=[],indices=[];
  for(let station=0;station<bodyStations.length;station++){
   const [z,width,height,centerY]=bodyStations[station];
   for(let j=0;j<radial;j++){const angle=j/radial*Math.PI*2;vertices.push(Math.cos(angle)*width,centerY+Math.sin(angle)*height,z);uvs.push(j/radial,station/(bodyStations.length-1))}
