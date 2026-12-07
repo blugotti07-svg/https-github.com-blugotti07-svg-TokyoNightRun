@@ -191,3 +191,8 @@ The driving camera now includes a front-facing 360° orbit view (B or the FRONT 
 The Unreal Engine 5.7 project now has a provisional hardware-budget matrix for Nintendo Switch 2 (handheld/docked), PlayStation 5, Xbox Series S and Xbox Series X. See [the console porting guide](Unreal/TokyoNightRunUE/CONSOLE_PORTING.md) and the machine-readable [console profiles](Unreal/TokyoNightRunUE/Config/TNRConsoleProfiles.json). The profiles define starting targets for dynamic resolution, traffic/crowd simulation, weather particles, debris, shadows, lighting/reflections, texture streaming and hero texture dimensions.
 
 These are design budgets, not measured performance or completed native ports. Console builds require approval from each platform holder, access to the relevant SDK/GDK and Unreal platform extensions, and testing on development hardware. The current browser/Three.js build remains a PC prototype; console release work belongs in the Unreal project. The Switch 2 public developer portal currently says development-environment access requests are not being accepted.
+
+
+## Performance audit
+
+Recent browser-runtime improvements and the repeatable profiling plan are documented in [docs/PERFORMANCE_AUDIT.md](docs/PERFORMANCE_AUDIT.md). The audit distinguishes source-level regression checks from real GPU/console benchmarks; no platform FPS claim is made without target-hardware captures.
