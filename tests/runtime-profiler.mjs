@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createRuntimeProfiler } from '../src/runtime-profiler.js';
 
 const profiler = createRuntimeProfiler(30);
+assert.equal(profiler.snapshot().counters.trafficCollisionHits, 0, 'untriggered collision hits must be explicit');
 for (const value of [10, 20, 30, 40]) profiler.recordFrame(value);
 profiler.recordPhase('traffic', 1.25);
 profiler.recordPhase('traffic', 2.25);
