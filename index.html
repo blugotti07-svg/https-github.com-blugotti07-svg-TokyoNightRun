@@ -75,15 +75,26 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .profile-create:active{filter:brightness(.9);transform:translateY(1px)}
 .profile-create:focus-visible{outline:3px solid #e4c7ff;outline-offset:5px}
 .profile-note{font-size:10px!important;color:#8f829e!important}
-#loadingScreen{z-index:29;display:none;background:radial-gradient(ellipse at 50% 35%,#21113a 0,#0b0712 48%,#030304 100%)}
-.loading-card{width:min(850px,94vw);text-align:center}
-.loading-brand{font-size:11px;letter-spacing:.45em;color:#c59aff}
-.loading-card h2{font-size:clamp(26px,5vw,48px);letter-spacing:.16em;margin:12px 0 4px}
-.loading-art{width:100%;height:auto;max-height:310px;margin:10px auto;display:block}
-.loading-tip{min-height:24px;color:#fff;font-size:13px;letter-spacing:.04em}
-.loading-percent{font-size:11px;letter-spacing:.25em;color:#fff;margin:18px 0 9px}
-.loading-track{height:3px;width:min(600px,90%);margin:auto;background:#4b2028;overflow:hidden}
-.loading-fill{height:100%;width:0;background:linear-gradient(90deg,#8b42ed,#d6b4ff);box-shadow:0 0 14px #a55cff;transition:width .12s linear}
+#loadingScreen{z-index:29;display:none;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 36%,#3a1022 0,#130b17 42%,#05070d 78%,#020307 100%)}
+#loadingScreen:before,#loadingScreen:after{content:"";position:absolute;inset:0;pointer-events:none}
+#loadingScreen:before{z-index:-1;background:linear-gradient(115deg,transparent 0 24%,#ff29400c 24.1% 24.3%,transparent 24.4% 68%,#6ccfff0b 68.1% 68.3%,transparent 68.4%),repeating-linear-gradient(90deg,transparent 0 79px,#ffffff08 80px,transparent 81px);mask-image:linear-gradient(transparent,#000 18% 82%,transparent)}
+#loadingScreen:after{z-index:2;background:linear-gradient(180deg,#03040a55,transparent 18% 72%,#020307dd);box-shadow:inset 0 0 160px #000b}
+.loading-card{position:relative;z-index:3;width:min(1120px,94vw);text-align:center;padding:clamp(12px,3vw,30px) 0}
+.loading-brand{font-size:10px;letter-spacing:.48em;color:#ff8291;text-shadow:0 0 22px #ff304b66}
+.loading-card h2{font-size:clamp(30px,5.7vw,64px);font-weight:950;letter-spacing:.14em;line-height:1.02;margin:15px 0 5px;text-shadow:0 5px 35px #000,0 0 34px #ff344d55}
+.loading-subtitle{font-size:10px;letter-spacing:.38em;color:#c5b7c0;margin:12px 0 2px}
+.loading-art{width:100%;height:auto;max-height:min(43vh,410px);margin:10px auto 3px;display:block;filter:drop-shadow(0 22px 35px #000b)}
+.loading-tip{min-height:24px;color:#f3e8eb;font-size:12px;letter-spacing:.1em}
+.loading-percent{font-size:10px;letter-spacing:.28em;color:#fff;margin:17px 0 9px}
+.loading-track{height:4px;width:min(680px,88%);margin:auto;background:#4b2028;overflow:hidden;box-shadow:0 0 20px #ff234333}
+.loading-fill{height:100%;width:0;background:linear-gradient(90deg,#8b1630,#ff4059 55%,#ffd2d7);box-shadow:0 0 18px #ff4059;transition:width .12s linear}
+.loading-creator{display:inline-flex;align-items:center;gap:12px;margin-top:22px;padding:10px 16px;border:1px solid #ff647455;background:linear-gradient(110deg,#170a10dd,#090a12dd);color:#fff;font-size:10px;font-weight:900;letter-spacing:.22em;box-shadow:0 0 28px #ff28451c}
+.loading-creator:before,.loading-creator:after{content:"";width:22px;height:1px;background:linear-gradient(90deg,transparent,#ff687c)}
+.loading-creator:after{transform:rotate(180deg)}
+.loading-creator strong{color:#ff8797}
+.loading-independent{margin-top:8px;color:#93858e;font-size:8px;letter-spacing:.28em}
+.profile-credit{margin-top:16px!important;color:#c18b9a!important;font-size:9px!important;letter-spacing:.2em;text-align:center}
+@media(max-width:700px){.loading-card{width:96vw;padding:8px 0}.loading-brand{font-size:8px;letter-spacing:.3em}.loading-card h2{font-size:clamp(25px,8vw,40px);letter-spacing:.1em}.loading-subtitle{font-size:8px;letter-spacing:.2em}.loading-art{max-height:32vh;margin:4px auto}.loading-tip{font-size:10px}.loading-creator{font-size:8px;letter-spacing:.14em;margin-top:14px;padding:9px 12px}.loading-independent{font-size:7px}}
 #arrest{z-index:40}
 #qualityBox{position:absolute;right:24px;top:112px;pointer-events:auto;text-align:right;color:#dce5f3;font-size:9px;letter-spacing:.15em}
 #qualityBox label{display:block;text-align:right;font-size:9px;letter-spacing:.14em;color:#dce5f3;margin-top:5px}#qualityBox select{display:block;margin-top:6px;margin-left:auto;background:#07111f;border:1px solid #63809a;color:#fff;border-radius:6px;padding:7px;font-size:10px}#graphicsPreferenceSelect{margin-top:5px!important;border-color:#3d839c!important;color:#9cecff!important}
@@ -233,7 +244,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
    <label class="profile-field profile-wide">TIME ZONE<select id="driverTimeZone" name="timeZone" required></select></label>
   </div>
   <button class="profile-create" type="submit">START ENGINE</button>
-  <p class="profile-note">Username and age are saved only in this browser/device for this prototype. No account or online profile is created.</p>
+  <p class="profile-note">Username and age are saved only in this browser/device for this prototype. No account or online profile is created.</p><p class="profile-credit">AN INDEPENDENT GAME BY DAVE RAMBLEZ</p>
 
   <p id="profileError" role="alert" aria-live="polite" style="min-height:18px;color:#ff8798;font-size:11px;margin:10px 0 0"></p>
  </form>
