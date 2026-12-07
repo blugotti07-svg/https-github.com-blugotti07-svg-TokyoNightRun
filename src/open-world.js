@@ -462,7 +462,7 @@ export function createOpenWorld(THREERef, scene) {
   let distanceTravelled = 0;
   let streamingEnabled = false;
   let streamingPlayerZ = 0;
-  const STREAM_RADIUS = 520;
+  const STREAM_RADIUS = 420;
 
   // Only keep the handful of districts near the expressway camera in the render
   // list. All 16 chunks remain resident/recyclable, but distant districts stay
