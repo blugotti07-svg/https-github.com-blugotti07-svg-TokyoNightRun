@@ -212,12 +212,12 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
         const ix=i*3;
         const vx=(sim[ix]-previous[ix])*.986,vy=(sim[ix+1]-previous[ix+1])*.986,vz=(sim[ix+2]-previous[ix+2])*.986;
         previous[ix]=sim[ix];previous[ix+1]=sim[ix+1];previous[ix+2]=sim[ix+2];
-        const gust=wind*(.9+Math.sin(time*1.7+phase)*.28);
+        const gust=wind*(.78+Math.sin(time*1.7+phase)*.25)+Math.max(0,Math.sin(time*.43+phase*3))*.65;
         sim[ix]+=vx+Math.sin(time*2.2+phase)*gust*dt*dt*.35;
         sim[ix+1]+=vy-5.8*dt*dt;
         sim[ix+2]+=vz+gust*dt*dt*(.8+(i%cols)/cols);
       }
-      for(let pass=0;pass<3;pass++)for(const [ia,ib,rest] of constraints){
+      for(let pass=0;pass<(mobile?2:5);pass++)for(const [ia,ib,rest] of constraints){
         const ax=ia*3,bx=ib*3,dx=sim[bx]-sim[ax],dy=sim[bx+1]-sim[ax+1],dz=sim[bx+2]-sim[ax+2];
         const len=Math.max(.0001,Math.hypot(dx,dy,dz)),error=(len-rest)/len*.5;
         const aPinned=(ia%cols)===0,bPinned=(ib%cols)===0;
@@ -228,6 +228,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
       }
       for(let i=0;i<a.count;i++){a.array[i*3]=sim[i*3];a.array[i*3+1]=sim[i*3+1];a.array[i*3+2]=sim[i*3+2]}
       a.needsUpdate=true;geo.computeVertexNormals();
+      if(flag.cloth.material){flag.cloth.material.roughness=THREE.MathUtils.clamp(.9-wetness*.22,.58,.94);}
     }
     // Fireworks launch/burst at the horizon, slightly more prominent from the bike cockpit.
     fireworkClock-=dt;
