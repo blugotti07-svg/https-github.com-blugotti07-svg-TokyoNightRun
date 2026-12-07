@@ -10,7 +10,9 @@
     "chromium-playability",
     "android-debug-build",
     "ios-simulator-build",
-    "github-pages-deploy"
+    "github-pages-deploy",
+    "android-emulator-launch",
+    "ios-simulator-launch"
   ],
   "policies": [
     "Do not deploy pull-request builds",

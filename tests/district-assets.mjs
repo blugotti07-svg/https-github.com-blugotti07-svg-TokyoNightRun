@@ -7,7 +7,7 @@ assert.deepEqual(Object.keys(manifest.districts),expected,'all streamed district
 for(const [district,entry] of Object.entries(manifest.districts)){
  assert.equal(entry.assets.length,1);const asset=entry.assets[0];
  assert.ok(asset.url.startsWith('./assets/districts/'+district+'/'));assert.ok(Number.isFinite(asset.position.z));
- const path=join(root,'public',asset.url.slice(2));await access(path);const bytes=await readFile(path);
+ const path=join(root,'public',asset.url.slice(2));await access(path);const bytes=await readFile(path);const deployedPath=join(root,'dist',asset.url.slice(2));await access(deployedPath);const deployedBytes=await readFile(deployedPath);assert.deepEqual(deployedBytes,bytes,district+' deployed asset must match its source GLB');
  assert.equal(bytes.toString('ascii',0,4),'glTF',district+' must be a binary GLB');
  assert.equal(bytes.readUInt32LE(4),2);assert.equal(bytes.readUInt32LE(8),bytes.length);
  assert.equal(bytes.readUInt32LE(16),0x4e4f534a);
