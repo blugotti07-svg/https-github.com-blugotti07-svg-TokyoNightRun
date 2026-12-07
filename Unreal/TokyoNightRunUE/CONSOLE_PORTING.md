@@ -48,6 +48,10 @@ Published console specifications describe capabilities, not guaranteed game perf
 7. Profile repeatable worst-case routes: dense traffic, rain, snow, collisions, district boundaries and car meets.
 8. Require sustained frame-time captures and thermal soak tests before raising a platform's quality settings.
 
+## Build entry point
+
+Once the required approvals, SDKs, UE 5.7 platform extensions and playable map are present, use `Build-ConsoleTarget.bat Switch2`, `Build-ConsoleTarget.bat PS5` or `Build-ConsoleTarget.bat Xbox`. The Xbox target cooks the shared XSX platform; Series S and Series X require separate runtime device-profile budgets. The script checks for the corresponding platform extension and stops rather than pretending to package when it is missing. These are development packages only.
+
 ## Access and build prerequisites
 
 Console builds cannot be produced from this public repository alone. The developer account must be approved by each platform holder, the appropriate console SDK/GDK and development hardware must be provisioned, and Epic's console platform extensions/source access must be available for the project's Unreal version. Keep SDKs, NDA materials, certificates and platform secrets out of this repository.
