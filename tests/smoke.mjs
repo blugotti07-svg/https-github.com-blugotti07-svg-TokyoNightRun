@@ -422,6 +422,23 @@ try {
     }));
   }
   await mobilePage.close();
+  const ipadContext = await browser.newContext({
+    viewport:{width:1366,height:1024},deviceScaleFactor:2,isMobile:true,hasTouch:true,
+    userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
+  });
+  await ipadContext.addInitScript(()=>Object.defineProperty(navigator,'maxTouchPoints',{configurable:true,get:()=>5}));
+  const ipadPage=await ipadContext.newPage();
+  await ipadPage.goto(base,{waitUntil:'networkidle',timeout:30000});
+  await ipadPage.locator('#driverName').fill('TabletTester');
+  await ipadPage.locator('#driverAge').fill('25');
+  await ipadPage.locator('#profileForm button[type="submit"]').click();
+  await ipadPage.waitForFunction(()=>window.__tnrGameReady===true,null,{timeout:60000});
+  const ipadDiagnostics=await ipadPage.evaluate(()=>window.__tnrDiagnostics?.()||null);
+  if(!ipadDiagnostics?.mobile||ipadDiagnostics.performanceSystems?.mobilePolicy?.mobileFrameCap!==60||ipadDiagnostics.platformProfile?.platform!=='ios'){
+    throw new Error('Desktop-class iPadOS Safari was not routed through the iOS mobile performance profile: '+JSON.stringify({mobile:ipadDiagnostics?.mobile,profile:ipadDiagnostics?.platformProfile,policy:ipadDiagnostics?.performanceSystems?.mobilePolicy}));
+  }
+  await ipadContext.close();
+  console.log('iPadOS desktop-class Safari user-agent correctly selects the iOS mobile renderer budget');
   console.log('iPhone-emulated rendering path, texture memory, traffic, shadow/reflection and instanced draw-call budgets passed');
 
   console.log('TOKYO NIGHT RUN PLAYABILITY SMOKE TEST PASSED');
