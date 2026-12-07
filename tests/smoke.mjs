@@ -391,6 +391,36 @@ try {
   await scanContext.close();
   console.log('First-launch hardware scan, graphics recommendation and cached second-launch behavior passed');
 
+  // Exercise the actual mobile code path with an iPhone user agent and coarse touch input.
+  const mobilePage=await browser.newPage({
+    viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,
+    userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+  });
+  await mobilePage.goto(base,{waitUntil:'networkidle',timeout:30000});
+  await mobilePage.locator('#driverName').fill('MobileTester');
+  await mobilePage.locator('#driverAge').fill('25');
+  await mobilePage.locator('#profileForm button[type="submit"]').click();
+  await mobilePage.waitForFunction(()=>window.__tnrGameReady===true,null,{timeout:60000});
+  const mobileDiagnostics=await mobilePage.evaluate(()=>window.__tnrDiagnostics?.()||null);
+  if(!mobileDiagnostics?.mobile||mobileDiagnostics.performanceSystems?.reflectionCapture!=='disabled on mobile'||
+     mobileDiagnostics.performanceSystems?.mobilePolicy?.dynamicCubemapCapture!==false||
+     mobileDiagnostics.openWorld?.facadeResolution!=='512x1024'||
+     mobileDiagnostics.openWorld?.sidewalkTextureResolution!=='512x512'||
+     mobileDiagnostics.streetGrid?.pedestrianCount!==64||
+     mobileDiagnostics.koiPonds?.estimatedPondDrawCalls!==9||
+     mobileDiagnostics.streetEffects?.barDrawCalls!==6||
+     mobileDiagnostics.streetEffects?.puddleDrawCalls!==1||
+     mobileDiagnostics.streetEffects?.truckWheelDrawCalls!==2||
+     mobileDiagnostics.performanceSystems?.mobilePolicy?.maxActiveTraffic!==18){
+    throw new Error('iPhone-class mobile render budget failed: '+JSON.stringify({
+      mobile:mobileDiagnostics?.mobile,policy:mobileDiagnostics?.performanceSystems?.mobilePolicy,
+      reflection:mobileDiagnostics?.performanceSystems?.reflectionCapture,city:mobileDiagnostics?.openWorld,
+      streetGrid:mobileDiagnostics?.streetGrid,ponds:mobileDiagnostics?.koiPonds,effects:mobileDiagnostics?.streetEffects
+    }));
+  }
+  await mobilePage.close();
+  console.log('iPhone-emulated rendering path, texture memory, traffic, shadow/reflection and instanced draw-call budgets passed');
+
   console.log('TOKYO NIGHT RUN PLAYABILITY SMOKE TEST PASSED');
   console.log(JSON.stringify({ ...diagnostics, throttleRegistered, taxiStarted }));
   testPassed = true;
