@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 
 const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const profiler=await readFile(new URL('../src/runtime-profiler.js',import.meta.url),'utf8');
+const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url),'utf8');
 
 // Reflection captures must restore visibility and environment state even if WebGL throws.
 assert.ok(main.includes('let captureComplete=false;'),'world reflection capture must track completion');
@@ -45,4 +47,18 @@ assert.ok(html.includes('if(loading)finishLoading();'),'first-frame event must f
 assert.ok(html.includes('},60000);'),'startup watchdog must prevent an infinite loading lock');
 assert.ok(html.includes('aria-valuenow'),'startup progress must expose accessible progress state');
 assert.ok(html.includes('% STARTUP'),'startup indicator must not claim a measured asset-load percentage');
+// Runtime profiler keeps a bounded frame window and exposes real subsystem samples.
+assert.ok(main.includes("import { createRuntimeProfiler } from './runtime-profiler.js'"));
+assert.ok(main.includes('runtimeProfiler.recordFrame(frameMs)'));
+assert.ok(main.includes("runtimeProfiler.recordPhase('traffic'"));
+assert.ok(main.includes("runtimeProfiler.recordPhase('collision'"));
+assert.ok(main.includes("runtimeProfiler.recordPhase('streaming'"));
+assert.ok(main.includes("runtimeProfiler.recordPhase('render'"));
+assert.ok(main.includes('runtimeProfile:runtimeProfiler.snapshot()'));
+assert.ok(profiler.includes('new Float32Array(Math.max(30, Math.floor(capacity)))'));
+assert.ok(profiler.includes('p95Ms: Number(percentile(ordered, .95).toFixed(2))'));
+assert.ok(profilingDocs.includes('SwiftShader software rendering')&&profilingDocs.includes('GPU completion time is not measured'));
+assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionTests')"));
+assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionHits')"));
+
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
