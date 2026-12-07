@@ -17,7 +17,7 @@ if not exist "%UE_ROOT%\Engine\Build\BatchFiles\Build.bat" (
 
 echo Building TokyoNightRunUEEditor with Unreal Engine 5.7...
 call "%UE_ROOT%\Engine\Build\BatchFiles\Build.bat" TokyoNightRunUEEditor Win64 Development "%PROJECT%" -WaitMutex -NoHotReloadFromIDE
-if errorlevel 1 exit /b %errorlevel%
+if errorlevel 1 exit /b 1
 
 if /I "%~1"=="package" (
   if not exist "%PROJECT_DIR%Content\Maps\TNR_Tokyo_WP.umap" (
