@@ -327,6 +327,9 @@ try {
   const scanContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const scanPage = await scanContext.newPage();
   await scanPage.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'networkidle', timeout: 30000 });
+  await scanPage.locator('#driverName').fill('ScanTester');
+  await scanPage.locator('#driverAge').fill('25');
+  await scanPage.locator('#profileForm button[type="submit"]').click();
   await scanPage.waitForFunction(() => window.__tnrGameReady === true, null, { timeout: 30000 });
   await scanPage.waitForFunction(() => {
     const button = document.querySelector('#hardwareContinue');
