@@ -369,8 +369,11 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const npcHeadMat = new T.MeshStandardMaterial({color:0xc99a78,roughness:.92});
   const npcBodyMesh = new T.InstancedMesh(new T.CapsuleGeometry(.2,.56,3,6),npcBodyMat,npcCount);
   const npcHeadMesh = new T.InstancedMesh(new T.SphereGeometry(.155,8,7),npcHeadMat,npcCount);
-  npcBodyMesh.castShadow=false; npcHeadMesh.castShadow=false;
-  root.add(npcBodyMesh,npcHeadMesh);
+  const npcArmMesh = new T.InstancedMesh(new T.CapsuleGeometry(.075,.38,2,5),npcBodyMat,npcCount*2);
+  const npcLegMaterial = new T.MeshStandardMaterial({color:0x202a38,roughness:.94});
+  const npcLegMesh = new T.InstancedMesh(new T.CapsuleGeometry(.09,.42,2,5),npcLegMaterial,npcCount*2);
+  for(const mesh of [npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh])mesh.castShadow=false;
+  root.add(npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh);
   const crowd=[];
   const outfitColors=[0x4d6e91,0x873d54,0x477d69,0xb18a4e,0x655a91,0x53606d,0x9a6048];
   for(let i=0;i<npcCount;i++){
@@ -378,23 +381,31 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const fixed=axes[axisIndex]+side*15.0;
     const start=-half+30+((i*67)% (half*2-60));
     const color=new T.Color(outfitColors[i%outfitColors.length]);
-    npcBodyMesh.setColorAt(i,color);
+    npcBodyMesh.setColorAt(i,color);npcArmMesh.setColorAt(i*2,color);npcArmMesh.setColorAt(i*2+1,color);
     crowd.push({vertical,fixed,along:start,direction:i%2?1:-1,phase:i*.73,speed:.55+(i%5)*.12,limit:half-18});
   }
   npcBodyMesh.instanceMatrix.needsUpdate=true;
   if(npcBodyMesh.instanceColor)npcBodyMesh.instanceColor.needsUpdate=true;
+  if(npcArmMesh.instanceColor)npcArmMesh.instanceColor.needsUpdate=true;
   function updateCrowd(dt,playerX=0,playerZ=0){
     const now=performance.now(),activationRadiusSq=340*340;
     for(let i=0;i<crowd.length;i++){
       const p=crowd[i];p.along+=p.direction*p.speed*dt;
       if(p.along>p.limit||p.along< -p.limit)p.direction*=-1;
-      const sway=Math.sin(p.phase+now*.002)*.035;
+      const sway=Math.sin(p.phase+now*.002)*.035,step=Math.sin(p.phase+now*.006)*.22;
       const x=p.vertical?p.fixed:p.along,z=p.vertical?p.along:p.fixed;
       const dx=x-playerX,dz=z-playerZ,active=dx*dx+dz*dz<activationRadiusSq;
-      dummy.position.set(x,active?.88:0,z);dummy.rotation.set(0,p.vertical?(p.direction>0?Math.PI:0):(p.direction>0?-Math.PI/2:Math.PI/2),sway);dummy.scale.setScalar(active?1:0);dummy.updateMatrix();npcBodyMesh.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(x,active?1.53:0,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(active?1:0);dummy.updateMatrix();npcHeadMesh.setMatrixAt(i,dummy.matrix);
+      const yaw=p.vertical?(p.direction>0?Math.PI:0):(p.direction>0?-Math.PI/2:Math.PI/2),scale=active?1:0;
+      dummy.position.set(x,active?.88:0,z);dummy.rotation.set(0,yaw,sway);dummy.scale.setScalar(scale);dummy.updateMatrix();npcBodyMesh.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x,active?1.53:0,z);dummy.rotation.set(0,yaw,0);dummy.scale.setScalar(scale);dummy.updateMatrix();npcHeadMesh.setMatrixAt(i,dummy.matrix);
+      for(let sideIndex=0;sideIndex<2;sideIndex++){
+        const side=sideIndex===0?-1:1,slot=i*2+sideIndex;
+        dummy.position.set(x+side*.24,active?.96:0,z);dummy.rotation.set(0,yaw,side*(.2+step*.55));dummy.scale.setScalar(scale);dummy.updateMatrix();npcArmMesh.setMatrixAt(slot,dummy.matrix);
+        dummy.position.set(x+side*.11,active?.34:0,z);dummy.rotation.set(0,yaw,side*step);dummy.scale.setScalar(scale);dummy.updateMatrix();npcLegMesh.setMatrixAt(slot,dummy.matrix);
+      }
     }
     npcBodyMesh.instanceMatrix.needsUpdate=true;npcHeadMesh.instanceMatrix.needsUpdate=true;
+    npcArmMesh.instanceMatrix.needsUpdate=true;npcLegMesh.instanceMatrix.needsUpdate=true;
   }
   updateCrowd(0);
 
@@ -447,6 +458,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       instancedBuildingCount: totalBuildingCount,
       buildingDrawCalls: buildings.length,
       pedestrianCount: npcCount,
+      pedestrianDrawCalls:4,
+      pedestrianLimbInstances:npcCount*4,
       storefrontSignInstances:signCount,
       awningInstances:awningCount,
       vendingMachineInstances:vendingCount,
