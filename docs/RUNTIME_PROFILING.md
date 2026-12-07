@@ -38,18 +38,18 @@ GitHub Actions browser smoke tests use Chromium with SwiftShader software render
 
 ## Latest CI-only sample
 
-The successful browser smoke profile on commit `11f334c` collected 55 frame samples in Chromium Headless Shell using SwiftShader:
+The successful browser smoke profile on commit `a37da7a` collected 54 frame samples in Chromium Headless Shell using SwiftShader:
 
 | Metric | CI sample |
 |---|---:|
-| Frame P50 | 36.5 ms |
-| Frame P95 | 4,948.2 ms |
-| Frame P99 / worst | 13,606.2 ms |
-| Frame mean | 923.62 ms |
-| Traffic phase EMA | 0.014 ms |
-| Collision phase EMA | 0.026 ms |
-| District streaming phase EMA | 0.146 ms |
-| Render submission phase EMA | 490.269 ms |
+| Frame P50 | 62.9 ms |
+| Frame P95 | 7,546.8 ms |
+| Frame P99 / worst | 19,884.2 ms |
+| Frame mean | 1,562.67 ms |
+| Traffic phase EMA | 0.017 ms |
+| Collision phase EMA | 0.035 ms |
+| District streaming phase EMA | 0.162 ms |
+| Render submission phase EMA | 689.143 ms |
 
 The traffic, collision and streaming samples are tiny relative to the software-rendered frame stalls in this CI run. This is a diagnostic of the CI software-rendering environment, **not** an estimate of performance on the RTX 5080 or any target console. The sample count is also too small for a stable percentile baseline, and the smoke scenario mixes startup, driving, menu interactions and scripted controls rather than a steady-state lap. Use the desktop capture procedure above before deciding whether to optimize rendering, simulation or content density on the actual PC.
 
