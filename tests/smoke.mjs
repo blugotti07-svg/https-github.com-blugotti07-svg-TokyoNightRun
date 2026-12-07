@@ -193,9 +193,11 @@ try {
   if (!modalDismissed) throw new Error('One or more modal close buttons did not dismiss their overlay.');
   const orbitButton=page.locator('#cameraOrbitHold');
   const orbitBefore=await page.evaluate(()=>window.__tnrDiagnostics().input.cameraOrbitYaw);
-  await orbitButton.dispatchEvent('pointerdown',{pointerId:21,pointerType:'mouse',isPrimary:true,button:0,clientX:100,clientY:100});
-  await orbitButton.dispatchEvent('pointermove',{pointerId:21,pointerType:'mouse',isPrimary:true,button:0,clientX:190,clientY:120});
-  await orbitButton.dispatchEvent('pointerup',{pointerId:21,pointerType:'mouse',isPrimary:true,button:0,clientX:190,clientY:120});
+  const orbitBox=await orbitButton.boundingBox();
+  await page.mouse.move(orbitBox.x+orbitBox.width/2,orbitBox.y+orbitBox.height/2);
+  await page.mouse.down();
+  await page.mouse.move(orbitBox.x+orbitBox.width/2+90,orbitBox.y+orbitBox.height/2+20,{steps:4});
+  await page.mouse.up();
   const orbitAfter=await page.evaluate(()=>window.__tnrDiagnostics().input.cameraOrbitYaw);
   if (Math.abs(orbitAfter-orbitBefore)<.3 || await orbitButton.evaluate(el=>el.classList.contains('active'))) throw new Error('360 hold-to-orbit button did not pan and release cleanly.');
   await page.locator('#cameraReset').click();
