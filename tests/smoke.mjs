@@ -403,7 +403,7 @@ try {
   await mobilePage.waitForFunction(()=>window.__tnrGameReady===true,null,{timeout:60000});
   const mobileDiagnostics=await mobilePage.evaluate(()=>window.__tnrDiagnostics?.()||null);
   if(!mobileDiagnostics?.mobile||mobileDiagnostics.performanceSystems?.reflectionCapture!=='disabled on mobile'||
-     mobileDiagnostics.performanceSystems?.mobilePolicy?.dynamicCubemapCapture!==false||
+     mobileDiagnostics.performanceSystems?.mobilePolicy?.dynamicCubemapCapture!==false||mobileDiagnostics.performanceSystems?.mobilePolicy?.mobileFrameCap!==60||
      mobileDiagnostics.openWorld?.facadeResolution!=='512x1024'||
      mobileDiagnostics.openWorld?.sidewalkTextureResolution!=='512x512'||
      mobileDiagnostics.streetGrid?.pedestrianCount!==64||
