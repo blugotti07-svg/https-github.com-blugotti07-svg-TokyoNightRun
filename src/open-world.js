@@ -80,6 +80,7 @@ export function createOpenWorld(THREERef, scene) {
     const canvas = document.createElement('canvas');
     canvas.width = 1024; canvas.height = 2048;
     const ctx = canvas.getContext('2d');
+    ctx.scale(2,2); // Draw the established facade layout at native 1024x2048 texel density.
     const base = ctx.createLinearGradient(0, 0, 512, 0);
     base.addColorStop(0, '#182432'); base.addColorStop(.5, '#344351'); base.addColorStop(1, '#131f2d');
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 1024);
@@ -102,6 +103,7 @@ export function createOpenWorld(THREERef, scene) {
     }
     for (let x = 3; x < 512; x += 63) { ctx.fillStyle = 'rgba(5,11,18,.6)'; ctx.fillRect(x, 0, 4, 1024); }
     // High-resolution facade wear: concrete seams, rain streaks, dusty ledges and subtle glass grime.
+    ctx.setTransform(1,0,0,1,0,0);
     for(let x=0;x<1024;x+=128){ctx.fillStyle='rgba(5,10,16,.32)';ctx.fillRect(x,0,3,2048);ctx.fillStyle='rgba(180,198,211,.10)';ctx.fillRect(x+4,0,2,2048)}
     for(let i=0;i<520;i++){const x=random()*1024,y=random()*2048,len=18+random()*170;const streak=ctx.createLinearGradient(x,y,x+random()*3,y+len);streak.addColorStop(0,'rgba(3,8,14,0)');streak.addColorStop(.55,'rgba(3,8,14,.18)');streak.addColorStop(1,'rgba(3,8,14,0)');ctx.fillStyle=streak;ctx.fillRect(x,y,1+random()*3,len)}
     for(let y=0;y<2048;y+=112){ctx.fillStyle='rgba(175,190,204,.16)';ctx.fillRect(0,y,1024,3);ctx.fillStyle='rgba(2,7,13,.35)';ctx.fillRect(0,y+3,1024,2)}
