@@ -7,6 +7,7 @@
 export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 4096 } = {}) {
   const heightfields = new Map();
   const meshes = new Map();
+  const worldCells = new Map();
   let triangleTests = 0;
   let heightfieldSamples = 0;
 
@@ -31,7 +32,7 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
       const p = { x: Number(positions[k]), y: Number(positions[k + 1]), z: Number(positions[k + 2]) };
       return transform ? transform(p) : p;
     };
-    const grid = new Map();
+    const cellKeys = new Set();
     const cellKey = (x, z) => Math.floor(x / cellSize) + ':' + Math.floor(z / cellSize);
     for (let i = 0; i < indexCount; i += 3) {
       const ia = getIndex(i), ib = getIndex(i + 1), ic = getIndex(i + 2);
@@ -44,15 +45,17 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
       for (let gx = Math.floor(minX / cellSize); gx <= Math.floor(maxX / cellSize); gx++) {
         for (let gz = Math.floor(minZ / cellSize); gz <= Math.floor(maxZ / cellSize); gz++) {
           const key = gx + ':' + gz;
-          let bucket = grid.get(key);
-          if (!bucket) grid.set(key, bucket = []);
-          if (bucket.length >= maxTrianglesPerCell) throw new RangeError('Triangle mesh exceeds per-cell collision budget.');
-          bucket.push(triIndex);
+          let bucket = worldCells.get(key);
+          if (!bucket) worldCells.set(key, bucket = []);
+          if (bucket.length >= maxTrianglesPerCell) throw new RangeError('World terrain exceeds per-cell collision budget.');
+          bucket.push({ meshId: id, triangleIndex: triIndex });
+          cellKeys.add(key);
         }
       }
     }
-    meshes.set(id, { id, triangles, grid, surface, grip });
-    return () => meshes.delete(id);
+    if (meshes.has(id)) removeTriangleMesh(id);
+    meshes.set(id, { id, triangles, cellKeys, surface, grip });
+    return () => removeTriangleMesh(id);
   }
 
   function sampleHeightfield(field, x, z) {
@@ -101,25 +104,38 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
       if (hit && hit.height >= minHeight && hit.height <= maxHeight && (!best || hit.height > best.height)) best = hit;
     }
     const key = Math.floor(x / cellSize) + ':' + Math.floor(z / cellSize);
-    for (const mesh of meshes.values()) {
-      const bucket = mesh.grid.get(key);
-      if (!bucket) continue;
-      for (const index of bucket) {
-        const triangle = mesh.triangles[index];
+    const bucket = worldCells.get(key);
+    if (bucket) for (const reference of bucket) {
+        const mesh = meshes.get(reference.meshId);
+        if (!mesh) continue;
+        const triangle = mesh.triangles[reference.triangleIndex];
         if (x < triangle.minX - 1e-6 || x > triangle.maxX + 1e-6 || z < triangle.minZ - 1e-6 || z > triangle.maxZ + 1e-6) continue;
         triangleTests++;
         const hit = sampleTriangle(triangle, x, z);
         if (hit && hit.height >= minHeight && hit.height <= maxHeight && (!best || hit.height > best.height)) best = hit;
       }
-    }
     return best;
+  }
+
+  function removeTriangleMesh(id) {
+    const mesh = meshes.get(id);
+    if (!mesh) return false;
+    for (const key of mesh.cellKeys) {
+      const bucket = worldCells.get(key);
+      if (!bucket) continue;
+      const remaining = bucket.filter(reference => reference.meshId !== id);
+      if (remaining.length) worldCells.set(key, remaining);
+      else worldCells.delete(key);
+    }
+    meshes.delete(id);
+    return true;
   }
 
   return {
     addHeightfield, addTriangleMesh, sample,
     removeHeightfield: id => heightfields.delete(id),
-    removeTriangleMesh: id => meshes.delete(id),
-    clear() { heightfields.clear(); meshes.clear(); },
-    diagnostics: () => ({ heightfieldCount: heightfields.size, triangleMeshCount: meshes.size, triangleCount: [...meshes.values()].reduce((n, m) => n + m.triangles.length, 0), triangleTests, heightfieldSamples, spatialCellSize: cellSize })
+    removeTriangleMesh,
+    clear() { heightfields.clear(); meshes.clear(); worldCells.clear(); },
+    diagnostics: () => ({ heightfieldCount: heightfields.size, triangleMeshCount: meshes.size, triangleCount: [...meshes.values()].reduce((n, m) => n + m.triangles.length, 0), indexedWorldCells: worldCells.size, triangleTests, heightfieldSamples, spatialCellSize: cellSize })
   };
 }
