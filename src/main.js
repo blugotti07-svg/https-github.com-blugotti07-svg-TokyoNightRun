@@ -537,18 +537,43 @@ const bodyStations=[
  [2.30,.40,.11,.18]
 ];
 function makeAeroBodyGeometry(){
- const radial=40,vertices=[],uvs=[],indices=[];
- for(let station=0;station<bodyStations.length;station++){
-  const [z,width,height,centerY]=bodyStations[station];
-  for(let j=0;j<radial;j++){const angle=j/radial*Math.PI*2;vertices.push(Math.cos(angle)*width,centerY+Math.sin(angle)*height,z);uvs.push(j/radial,station/(bodyStations.length-1))}
- }
- for(let station=0;station<smoothStations.length-1;station++)for(let j=0;j<radial;j++){
-  const a=station*radial+j,b=station*radial+(j+1)%radial,d=(station+1)*radial+j,c=(station+1)*radial+(j+1)%radial;indices.push(a,b,d,b,c,d);
- }
- const startCenter=vertices.length/3;vertices.push(0,bodyStations[0][3],bodyStations[0][0]);uvs.push(.5,0);
- const endCenter=vertices.length/3;vertices.push(0,smoothStations.at(-1)[3],smoothStations.at(-1)[0]);uvs.push(.5,1);
- for(let j=0;j<radial;j++){indices.push(startCenter,(j+1)%radial,j);const base=(smoothStations.length-1)*radial;indices.push(endCenter,base+j,base+(j+1)%radial)}
- const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
+  const radial=40,vertices=[],uvs=[],indices=[];
+  // Smooth the authored cross-section stations while keeping one static mesh/material.
+  const smoothStations=[];
+  for(let i=0;i<bodyStations.length-1;i++){
+   const a=bodyStations[i],b=bodyStations[i+1];
+   for(let step=0;step<3;step++){
+    const t=step/3;
+    smoothStations.push(a.map((value,k)=>value+(b[k]-value)*t));
+   }
+  }
+  smoothStations.push(bodyStations[bodyStations.length-1]);
+  for(let station=0;station<smoothStations.length;station++){
+   const [z,width,height,centerY]=smoothStations[station];
+   for(let j=0;j<radial;j++){
+    const angle=j/radial*Math.PI*2;
+    vertices.push(Math.cos(angle)*width,centerY+Math.sin(angle)*height,z);
+    uvs.push(j/radial,station/(smoothStations.length-1));
+   }
+  }
+  for(let station=0;station<smoothStations.length-1;station++)for(let j=0;j<radial;j++){
+   const a=station*radial+j,b=station*radial+(j+1)%radial,d=(station+1)*radial+j,c=(station+1)*radial+(j+1)%radial;
+   indices.push(a,b,d,b,c,d);
+  }
+  const startCenter=vertices.length/3;
+  vertices.push(0,smoothStations[0][3],smoothStations[0][0]);uvs.push(.5,0);
+  const endCenter=vertices.length/3;
+  vertices.push(0,smoothStations.at(-1)[3],smoothStations.at(-1)[0]);uvs.push(.5,1);
+  const base=(smoothStations.length-1)*radial;
+  for(let j=0;j<radial;j++){
+   indices.push(startCenter,(j+1)%radial,j);
+   indices.push(endCenter,base+j,base+(j+1)%radial);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  return geometry;
 }
 const bodyGeometry=makeAeroBodyGeometry();
 const body=new THREE.Mesh(bodyGeometry,paint);body.position.y=.42;body.castShadow=true;body.receiveShadow=true;body.userData.paintSurface=true;car.add(body);
