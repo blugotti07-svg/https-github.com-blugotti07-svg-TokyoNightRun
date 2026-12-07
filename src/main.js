@@ -19,7 +19,7 @@ import { createKoiPonds } from './koi-ponds.js';
 import { createSeasonalWildlife } from './seasonal-wildlife.js';
 import { createSeasonalClimate } from './climate-system.js';
 import { runFirstLaunchHardwareScan, getSavedHardwareScan, clearSavedHardwareScan } from './hardware-scan.js';
-import { VEHICLE_MAKERS, IMPORT_PARTS, JAPAN_REGIONS, CHAMPION_RANKS, HOOD_CRATE_COST, VEHICLE_MAKER_BY_CAR, getWeeklyParts, getWeeklyReset, getHoodCrateOdds, rollHoodCrate, getChampionRank, getVehicleMaker } from './underground-culture.js';
+import { VEHICLE_MAKERS, IMPORT_PARTS, HOOD_CRATE_DROPS, JAPAN_REGIONS, CHAMPION_RANKS, HOOD_CRATE_COST, VEHICLE_MAKER_BY_CAR, getWeeklyParts, getWeeklyReset, getHoodCrateOdds, rollHoodCrate, getChampionRank, getVehicleMaker } from './underground-culture.js';
 // Keep the taxi side-job control available to both module and legacy UI code.
 const taxi = document.getElementById('taxi');
 if (taxi) window.taxi = taxi;
