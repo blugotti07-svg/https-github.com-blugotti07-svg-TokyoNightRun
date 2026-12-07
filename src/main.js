@@ -184,7 +184,7 @@ function updatePerformanceOverlay(){
   'QUALITY   '+qualityLevel+'  | PIXEL RATIO '+adaptivePixelRatio.toFixed(2),
   'DISTANCE  '+Math.round(camera.far)+'  | WEBGL '+(webglContextLost?'LOST':'OK'),
   'POST FX   '+(postProcessingActive?'ON':'OFF')+'  | SOFTWARE '+(isSoftwareRenderer?'YES':'NO')
- ].join('\\n');
+ ].join('\n');
 }
 
 function ensurePostProcessing(){
