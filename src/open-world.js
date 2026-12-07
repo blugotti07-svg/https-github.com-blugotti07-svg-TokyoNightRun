@@ -36,7 +36,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;const ctx=canvas.getContext('2d');let state=seed>>>0;
     const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
     const v=bump?118:38;ctx.fillStyle=`rgb(${v},${v},${v})`;ctx.fillRect(0,0,256,256);
-    for(let i=0;i<6500;i++){const q=bump?85+rand()*100:18+rand()*38;ctx.fillStyle=`rgba(${q|0},${q|0},${q|0},.24)`;ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2)}
+    for(let i=0;i<(options.mobile?2600:6500);i++){const q=bump?85+rand()*100:18+rand()*38;ctx.fillStyle=`rgba(${q|0},${q|0},${q|0},.24)`;ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2)}
     for(let i=0;i<14;i++){const x=rand()*256,y=rand()*256;ctx.fillStyle=bump?'rgba(150,150,150,.4)':'rgba(8,11,15,.28)';ctx.beginPath();ctx.ellipse(x,y,8+rand()*26,5+rand()*13,rand()*3,0,Math.PI*2);ctx.fill()}
     for(let i=0;i<18;i++){let x=rand()*256,y=rand()*256;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<5+rand()*7;j++){x+=(rand()-.5)*15;y+=3+rand()*9;ctx.lineTo(x,y)}ctx.strokeStyle=bump?'rgba(28,28,28,.7)':'rgba(5,7,10,.72)';ctx.lineWidth=bump?1.8:1;ctx.stroke()}
     const tex=new T.CanvasTexture(canvas);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;tex.anisotropy=4;tex.repeat.set(3,18);return tex;
@@ -44,11 +44,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const districtAsphaltMap=makeDistrictAsphalt(1921),districtAsphaltBump=makeDistrictAsphalt(4219,true);
   const asphalt = new T.MeshStandardMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.97, metalness:.015 });
   function makeConcreteTexture(seed, bump=false){
-    const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
-    const base=bump?142:91;ctx.fillStyle='rgb('+base+','+base+','+base+')';ctx.fillRect(0,0,1024,1024);
-    for(let i=0;i<36000;i++){const v=bump?95+rand()*85:55+rand()*65;ctx.fillStyle='rgba('+v+','+v+','+v+','+(bump?.18:.13)+')';ctx.fillRect(rand()*1024,rand()*1024,.6+rand()*2,.6+rand()*2)}
-    for(let i=0;i<46;i++){const x=rand()*1024,y=rand()*1024;ctx.strokeStyle=bump?'rgba(35,35,35,.52)':'rgba(24,31,38,.28)';ctx.lineWidth=bump?2:1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*34,y+18+rand()*80);ctx.stroke()}
-    for(let y=128;y<1024;y+=128){ctx.fillStyle=bump?'rgba(45,45,45,.5)':'rgba(20,26,34,.2)';ctx.fillRect(0,y,1024,3)}
+    const textureSize=options.mobile?512:1024,density=(textureSize/1024)**2;
+    const c=document.createElement('canvas');c.width=c.height=textureSize;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+    const base=bump?142:91;ctx.fillStyle='rgb('+base+','+base+','+base+')';ctx.fillRect(0,0,textureSize,textureSize);
+    for(let i=0;i<Math.round(36000*density);i++){const v=bump?95+rand()*85:55+rand()*65;ctx.fillStyle='rgba('+v+','+v+','+v+','+(bump?.18:.13)+')';ctx.fillRect(rand()*textureSize,rand()*textureSize,.6+rand()*2,.6+rand()*2)}
+    for(let i=0;i<Math.round(46*density);i++){const x=rand()*textureSize,y=rand()*textureSize;ctx.strokeStyle=bump?'rgba(35,35,35,.52)':'rgba(24,31,38,.28)';ctx.lineWidth=bump?2:1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*34*density**.5,y+18*density**.5+rand()*80*density**.5);ctx.stroke()}
+    for(let y=textureSize/8;y<textureSize;y+=textureSize/8){ctx.fillStyle=bump?'rgba(45,45,45,.5)':'rgba(20,26,34,.2)';ctx.fillRect(0,y,textureSize,3)}
     const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;t.repeat.set(3,3);t.anisotropy=8;return t;
   }
   const sidewalkMap=makeConcreteTexture(7221),sidewalkBump=makeConcreteTexture(7222,true);
@@ -72,16 +73,17 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const mesh = new T.Mesh(unitBoxGeometry, material);
     mesh.scale.set(w, h, d);
     mesh.position.set(x, y, z);
-    mesh.castShadow = cast;
+    mesh.castShadow = cast && !options.mobile;
     mesh.receiveShadow = true;
     parent.add(mesh);
     return mesh;
   }
   function makeFacadeTexture(seed, warm) {
     const canvas = document.createElement('canvas');
-    canvas.width = 1024; canvas.height = 2048;
+    const facadeScale=options.mobile?1:2;
+    canvas.width=512*facadeScale;canvas.height=1024*facadeScale;
     const ctx = canvas.getContext('2d');
-    ctx.scale(2,2); // Draw the established facade layout at native 1024x2048 texel density.
+    ctx.scale(facadeScale,facadeScale); // Mobile uses half-width/height textures to reduce GPU memory fourfold.
     const base = ctx.createLinearGradient(0, 0, 512, 0);
     base.addColorStop(0, '#182432'); base.addColorStop(.5, '#344351'); base.addColorStop(1, '#131f2d');
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 1024);
@@ -105,9 +107,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     for (let x = 3; x < 512; x += 63) { ctx.fillStyle = 'rgba(5,11,18,.6)'; ctx.fillRect(x, 0, 4, 1024); }
     // High-resolution facade wear: concrete seams, rain streaks, dusty ledges and subtle glass grime.
     ctx.setTransform(1,0,0,1,0,0);
-    for(let x=0;x<1024;x+=128){ctx.fillStyle='rgba(5,10,16,.32)';ctx.fillRect(x,0,3,2048);ctx.fillStyle='rgba(180,198,211,.10)';ctx.fillRect(x+4,0,2,2048)}
-    for(let i=0;i<520;i++){const x=random()*1024,y=random()*2048,len=18+random()*170;const streak=ctx.createLinearGradient(x,y,x+random()*3,y+len);streak.addColorStop(0,'rgba(3,8,14,0)');streak.addColorStop(.55,'rgba(3,8,14,.18)');streak.addColorStop(1,'rgba(3,8,14,0)');ctx.fillStyle=streak;ctx.fillRect(x,y,1+random()*3,len)}
-    for(let y=0;y<2048;y+=112){ctx.fillStyle='rgba(175,190,204,.16)';ctx.fillRect(0,y,1024,3);ctx.fillStyle='rgba(2,7,13,.35)';ctx.fillRect(0,y+3,1024,2)}
+    const texW=canvas.width,texH=canvas.height;
+    for(let x=0;x<texW;x+=128*facadeScale){ctx.fillStyle='rgba(5,10,16,.32)';ctx.fillRect(x,0,3*facadeScale,texH);ctx.fillStyle='rgba(180,198,211,.10)';ctx.fillRect(x+4*facadeScale,0,2*facadeScale,texH)}
+    const streakCount=options.mobile?170:520;
+    for(let i=0;i<streakCount;i++){const x=random()*texW,y=random()*texH,len=(18+random()*170)*facadeScale;const streak=ctx.createLinearGradient(x,y,x+random()*3*facadeScale,y+len);streak.addColorStop(0,'rgba(3,8,14,0)');streak.addColorStop(.55,'rgba(3,8,14,.18)');streak.addColorStop(1,'rgba(3,8,14,0)');ctx.fillStyle=streak;ctx.fillRect(x,y,1+random()*3*facadeScale,len)}
+    for(let y=0;y<texH;y+=112*facadeScale){ctx.fillStyle='rgba(175,190,204,.16)';ctx.fillRect(0,y,texW,3*facadeScale);ctx.fillStyle='rgba(2,7,13,.35)';ctx.fillRect(0,y+3*facadeScale,texW,2*facadeScale)}
     const texture = new T.CanvasTexture(canvas);
     texture.colorSpace = T.SRGBColorSpace;
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
@@ -143,7 +147,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     }
     const tower = new T.Mesh(towerGeometry, mat);
     tower.scale.set(w,h,d); tower.position.set(x,h/2,z);
-    tower.castShadow = true; tower.receiveShadow = true;
+    tower.castShadow = !options.mobile; tower.receiveShadow = true;
     parent.add(tower);
     tower.userData.worldAsset = 'procedural-building';
     // Varied roof plant, parapets and facade fins break up the repeated tower silhouette.
@@ -458,6 +462,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     root.userData.streetDetail = streetDetail;
     // Software/headless GPUs keep the regional landmark silhouette and road network,
     // while thinning nonessential meshes. Full-detail chunks remain unchanged on real GPUs.
+    if (options.mobile && !options.softwareRenderer) {
+      // Mobile keeps only the player vehicle and one elevated-rail landmark in the shadow pass.
+      root.traverse(object => { if (object.isMesh) object.castShadow = object.userData.worldAsset === 'elevated-rail'; });
+      root.userData.mobileShadowBudget = 'player plus sparse elevated rail';
+    }
     if (options.softwareRenderer) {
       let detailIndex = 0;
       root.traverse(object => {
