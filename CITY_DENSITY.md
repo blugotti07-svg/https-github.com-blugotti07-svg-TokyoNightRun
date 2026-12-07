@@ -6,7 +6,7 @@
 - Scrolling regional scenery: 16 streamed districts with Japanese storefront strips, signs, vending machines, lamps, pedestrian signals, crosswalks and district landmarks.
 - Expressway traffic: 24 original procedural NPC cars; active count is constrained by the measured device tier and thermal state.
 - Free-roam pedestrians: 112 desktop / 64 mobile instanced figures, animated on a 20 Hz crowd update. Expressway pedestrians remain a separate collision-aware population.
-- Free-roam street dressing: instanced shop signs, awnings and vending machines, plus 84 streetlamp poles/heads, 441 intersections and batched lane markings.
+- Free-roam street dressing: instanced shop signs, awnings and vending machines, 84 streetlamp poles/heads and pavement light pools, 4 mobile / 8 desktop local accent lights, 441 intersections and batched lane markings.
 
 ## Vehicle silhouettes
 The player vehicle is an original widebody fastback drift coupe with a tapered multi-station shell, sculpted hood, front canards, wide fenders, low roof, side skirts, diffuser, rear wing, larger stance and independent wheel suspension. Traffic cycles through original sedan, SUV, drift-coupe and hatchback profiles with sculpted hood/deck panels and beveled fastback roofs. Some drift coupes have restrained neon underglow. All shapes, colors and liveries are procedural and fictional; there are no real vehicle badges or exact production-car replicas.
