@@ -94,6 +94,9 @@ try {
   if (!diagnostics.openWorld?.sharedPbrAtlasReuse) {
     throw new Error('Streamed districts are not reusing the shared asphalt/concrete PBR atlases: ' + JSON.stringify(diagnostics.openWorld));
   }
+  if (!(diagnostics.openWorld?.visibilityRefreshes >= 1) || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('one probe face per frame')) {
+    throw new Error('District streaming visibility or serialized reflection scheduling did not initialize: ' + JSON.stringify({openWorld:diagnostics.openWorld,performance:diagnostics.performanceSystems}));
+  }
   if (!diagnostics.freeRoamCollision?.sweptBuildingAabb || !diagnostics.freeRoamCollision?.sweptPedestrianCapsules || diagnostics.freeRoamCollision?.vehicleRadiusMeters !== 2.8) {
     throw new Error('Swept vehicle/building and pedestrian collision safeguards did not initialize: ' + JSON.stringify(diagnostics.freeRoamCollision));
   }
