@@ -59,6 +59,8 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   const mirrorTarget=new THREE.WebGLCubeRenderTarget(reflectionSize,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
   const mirrorCamera=new THREE.CubeCamera(.1,180,mirrorTarget);
   scene.add(mirrorCamera);
+  // The same low-resolution local probe feeds bike plastics, visor and mirrors.
+  for(const material of [plastic,plasticLight,helmetMat,visorMat]){material.envMap=mirrorTarget.texture;material.needsUpdate=true}
   let mirrorRefreshFrames=0;
   function makeWheel(z) {
     const wheel = new THREE.Group();
@@ -205,7 +207,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   root.add(wheeliePivot);
   const state={wheelie:0,wheelieVelocity:0,emoteCooldown:0,emote:0,firstPerson:false,mph:0};
   function update(dt,{wheelie=false,emote=false,mph=0,steer=0}={}) {
-    if(root.visible&&renderer&&++mirrorRefreshFrames>=(performanceProfile().platform==='web'?48:72)){mirrorRefreshFrames=0;const wasVisible=mirrorGlass.map(mesh=>mesh.visible);mirrorGlass.forEach(mesh=>mesh.visible=false);mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.88;mirrorCamera.update(renderer,scene);mirrorGlass.forEach((mesh,i)=>mesh.visible=wasVisible[i])}
+    if(root.visible&&renderer&&++mirrorRefreshFrames>=(performanceProfile().platform==='web'?48:72)){mirrorRefreshFrames=0;const wasVisible=root.visible;root.visible=false;mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.88;mirrorCamera.update(renderer,scene);root.visible=wasVisible}
     const target=wheelie?THREE.MathUtils.clamp(.16+Math.max(0,mph-2)*.004,.16,.48):0;
     const torque=target-state.wheelie;
     state.wheelieVelocity+=torque*dt*5.5-state.wheelieVelocity*dt*2.8;
