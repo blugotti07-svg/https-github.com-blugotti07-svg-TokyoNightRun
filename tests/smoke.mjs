@@ -96,6 +96,11 @@ try {
   if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16) {
     throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
   }
+  const cityDetail = diagnostics.openWorld?.streetLevel;
+  if (!cityDetail || diagnostics.openWorld.urbanDistricts !== 8 || cityDetail.storefronts !== 64 || cityDetail.vendingMachines !== 48 || cityDetail.streetLamps !== 48 || cityDetail.crosswalks !== 48) {
+    throw new Error('Dense Japanese city street assets did not initialize as expected: ' + JSON.stringify(diagnostics.openWorld));
+  }
+  console.log('Eight urban districts, 64 storefronts, 48 vending machines, 48 street lamps and 48 zebra crossings passed');
   if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 225 || diagnostics.streetGrid?.instancedBuildingCount < 760 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 24) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
