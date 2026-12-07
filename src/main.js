@@ -1713,7 +1713,7 @@ function applyHardwareBudget(){
  const bumpMode=scale<.45;if(lastBumpMapMode!==bumpMode){scene.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){if(!mat)continue;if(mat.bumpMap||mat.userData.tnrOriginalBumpMap){if(!Object.prototype.hasOwnProperty.call(mat.userData,'tnrOriginalBumpMap'))mat.userData.tnrOriginalBumpMap=mat.bumpMap;mat.bumpMap=bumpMode?null:mat.userData.tnrOriginalBumpMap}}});lastBumpMapMode=bumpMode}
  // Keep reflection energy high on every tier; only update frequency/resolution is tier-bounded.
  paint.envMapIntensity=Math.max(2.1,q.reflections*(scale<.45?1.05:scale<.7?1.75:2.65));glass.envMapIntensity=Math.max(2.25,q.reflections*(scale<.45?1.1:scale<.7?1.9:2.9));scene.environmentIntensity=Math.max(1.25,q.reflections*(scale<.45?.9:scale<.7?1.25:1.75));
- const allowShadows=(!!profile.shadows||visualOverride)&&scale>=.55&&qualityLevel!=='LOW';renderer.shadowMap.enabled=allowShadows;moon.castShadow=allowShadows;
+ const allowShadows=(!!profile.shadows||visualOverride)&&scale>=.55&&qualityLevel!=='LOW';renderer.shadowMap.enabled=allowShadows;sunLight.castShadow=allowShadows;moon.castShadow=false;
  window.__tnrAdaptiveBudget={tier,scale,particleScale,traffic:trafficLimit,rain:activeRainCount,snow:snowFlakes.reduce((n,x)=>n+x.activeCount,0),pedestrians:activePedestrianCount,simulationHz:adaptiveSimulationHz,shadows:allowShadows,anisotropy,quality:qualityLevel,detailDistance,reflectionScale:q.reflections};
 }
 function refreshAdaptiveLod(){
@@ -1748,13 +1748,25 @@ function animate(){
  // Never run both cube probes in one game frame. Each capture is an extra scene
  // render, so serialize world and vehicle faces to protect the 60 FPS budget.
  if(reflectionHeadroom&&!dirtbikeMode&&!isSoftwareRenderer&&++worldReflectionFrames>=worldReflectionFaceInterval){
-  worldReflectionFrames=0;const oldEnvironment=scene.environment,wasCarVisible=car.visible,wasBikeVisible=dirtbike.root.visible;
-  car.visible=false;dirtbike.root.visible=false;scene.environment=skyEnvironment;worldReflectionCamera.position.copy(car.position);worldReflectionCamera.position.y+=2.2;
-  renderReflectionFace(worldReflectionCamera,worldReflectionTarget,worldReflectionFace);worldReflectionFace=(worldReflectionFace+1)%6;
-  scene.environment=worldReflectionFace===0?worldReflectionTarget.texture:oldEnvironment;car.visible=wasCarVisible;dirtbike.root.visible=wasBikeVisible;
+  worldReflectionFrames=0;
+  const oldEnvironment=scene.environment,wasCarVisible=car.visible,wasBikeVisible=dirtbike.root.visible;
+  car.visible=false;dirtbike.root.visible=false;scene.environment=skyEnvironment;
+  worldReflectionCamera.position.copy(car.position);worldReflectionCamera.position.y+=2.2;
+  try{
+   renderReflectionFace(worldReflectionCamera,worldReflectionTarget,worldReflectionFace);
+   worldReflectionFace=(worldReflectionFace+1)%6;
+   if(worldReflectionFace===0)scene.environment=worldReflectionTarget.texture;
+  }finally{
+   scene.environment=oldEnvironment;car.visible=wasCarVisible;dirtbike.root.visible=wasBikeVisible;
+  }
  }else if(reflectionHeadroom&&!dirtbikeMode&&!isSoftwareRenderer&&++playerReflectionFrames>=playerReflectionFaceInterval){
-  playerReflectionFrames=0;const wasVisible=car.visible;car.visible=false;playerReflectionCamera.position.copy(car.position);playerReflectionCamera.position.y+=1.05;
-  renderReflectionFace(playerReflectionCamera,playerReflectionTarget,playerReflectionFace);playerReflectionFace=(playerReflectionFace+1)%6;car.visible=wasVisible;
+  playerReflectionFrames=0;
+  const wasVisible=car.visible;car.visible=false;
+  playerReflectionCamera.position.copy(car.position);playerReflectionCamera.position.y+=1.05;
+  try{
+   renderReflectionFace(playerReflectionCamera,playerReflectionTarget,playerReflectionFace);
+   playerReflectionFace=(playerReflectionFace+1)%6;
+  }finally{car.visible=wasVisible}
  }
  if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
  pollGamepad(dt);
@@ -1770,7 +1782,7 @@ function animate(){
  if(rainOn||snowOn){wiperPhase=(wiperPhase+dt*(2.1+wetness*2.8+(snowOn?.8:0)))%(Math.PI*2);const sweep=Math.sin(wiperPhase)*.72;for(const w of wiperArms)w.pivot.rotation.z=sweep*w.side*.72;}else{for(const w of wiperArms)w.pivot.rotation.z=THREE.MathUtils.damp(w.pivot.rotation.z,0,2.8,dt)}
  const lampPulse=(Math.sin(clock.elapsedTime*7)>0)?1:0;const signalOn=hazardLights||turnSignal!=='off';for(let si=0;si<playerIndicators.length;si++){const active=hazardLights||(turnSignal==='left'&&si%4<2)||(turnSignal==='right'&&si%4>=2);playerIndicators[si].material.emissiveIntensity=active?lampPulse*2.4:0;playerIndicators[si].material.color.set(active&&lampPulse?0xffb347:0x6b421c)}
  nitroActive=(down('ShiftLeft')||down('ShiftRight')||touch.nitro||gamepadState.nitro)&&nitro>0&&gas;
- for(const flame of exhaustFlames){flame.mesh.visible=nitroActive&&speed>8;flame.mesh.scale.set(1,.7+Math.random()*.75,1);flame.mesh.material.color.setHex(nitroActive?(Math.random()>.25?0x4bdfff:0xffa14a):0x4bdfff)}
+ for(let flameIndex=0;flameIndex<exhaustFlames.length;flameIndex++){const flame=exhaustFlames[flameIndex],pulse=Math.sin(clock.elapsedTime*17+flameIndex*1.7);flame.mesh.visible=nitroActive&&speed>8;flame.mesh.scale.set(1,.82+pulse*.18,1);flame.mesh.material.color.setHex(nitroActive&&pulse>.35?0xffa14a:0x4bdfff)}
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
  const max=dirtbikeMode?Math.min(62,(snowOn?38:rainOn?52:60)+(nitroActive?12:0))*vehicleSpeedMultiplier:((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
