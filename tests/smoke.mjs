@@ -242,7 +242,9 @@ try {
     if (pageErrors.length) throw new Error(label + ' caused a browser runtime error: ' + pageErrors.join('\\n'));
   };
   await sendModeKey();
+  await page.waitForFunction(() => (window.__tnrDiagnostics?.().openWorld?.districtAssets?.loadedAssets || 0) > 0, null, {timeout:20000,polling:100});
   let modeState = await page.evaluate(() => window.__tnrDiagnostics());
+  if ((modeState.openWorld?.districtAssets?.loadedAssets || 0) < 1 || (modeState.openWorld?.districtAssets?.requestCount || 0) < 1) throw new Error('Real district GLB bundles did not load from the deployed asset paths: '+JSON.stringify(modeState.openWorld?.districtAssets));
   if (modeState.freeRoam || modeState.openWorld.visibleChunks < 1 || modeState.openWorld.visibleChunks > 4) {
     throw new Error('M-key expressway switch did not keep nearby city chunks bounded: ' + JSON.stringify({freeRoam:modeState.freeRoam,openWorld:modeState.openWorld}));
   }

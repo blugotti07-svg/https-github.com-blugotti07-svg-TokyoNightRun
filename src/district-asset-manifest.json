@@ -7,7 +7,7 @@
       "assets": [
         {
           "id": "shinjuku-streetscape-kit-v1",
-          "url": "/assets/districts/shinjuku/district.glb",
+          "url": "./assets/districts/shinjuku/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -23,7 +23,7 @@
       "assets": [
         {
           "id": "akihabara-streetscape-kit-v1",
-          "url": "/assets/districts/akihabara/district.glb",
+          "url": "./assets/districts/akihabara/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -39,7 +39,7 @@
       "assets": [
         {
           "id": "asakusa-streetscape-kit-v1",
-          "url": "/assets/districts/asakusa/district.glb",
+          "url": "./assets/districts/asakusa/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -55,7 +55,7 @@
       "assets": [
         {
           "id": "rail-streetscape-kit-v1",
-          "url": "/assets/districts/rail/district.glb",
+          "url": "./assets/districts/rail/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -71,7 +71,7 @@
       "assets": [
         {
           "id": "bay-streetscape-kit-v1",
-          "url": "/assets/districts/bay/district.glb",
+          "url": "./assets/districts/bay/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -87,7 +87,7 @@
       "assets": [
         {
           "id": "roppongi-streetscape-kit-v1",
-          "url": "/assets/districts/roppongi/district.glb",
+          "url": "./assets/districts/roppongi/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -103,7 +103,7 @@
       "assets": [
         {
           "id": "ikebukuro-streetscape-kit-v1",
-          "url": "/assets/districts/ikebukuro/district.glb",
+          "url": "./assets/districts/ikebukuro/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -119,7 +119,7 @@
       "assets": [
         {
           "id": "odaiba-streetscape-kit-v1",
-          "url": "/assets/districts/odaiba/district.glb",
+          "url": "./assets/districts/odaiba/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -135,7 +135,7 @@
       "assets": [
         {
           "id": "ueno-streetscape-kit-v1",
-          "url": "/assets/districts/ueno/district.glb",
+          "url": "./assets/districts/ueno/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -151,7 +151,7 @@
       "assets": [
         {
           "id": "yokohama-streetscape-kit-v1",
-          "url": "/assets/districts/yokohama/district.glb",
+          "url": "./assets/districts/yokohama/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -167,7 +167,7 @@
       "assets": [
         {
           "id": "hakone-streetscape-kit-v1",
-          "url": "/assets/districts/hakone/district.glb",
+          "url": "./assets/districts/hakone/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -183,7 +183,7 @@
       "assets": [
         {
           "id": "fuji-streetscape-kit-v1",
-          "url": "/assets/districts/fuji/district.glb",
+          "url": "./assets/districts/fuji/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -199,7 +199,7 @@
       "assets": [
         {
           "id": "kyoto-streetscape-kit-v1",
-          "url": "/assets/districts/kyoto/district.glb",
+          "url": "./assets/districts/kyoto/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -215,7 +215,7 @@
       "assets": [
         {
           "id": "osaka-streetscape-kit-v1",
-          "url": "/assets/districts/osaka/district.glb",
+          "url": "./assets/districts/osaka/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -231,7 +231,7 @@
       "assets": [
         {
           "id": "hokkaido-streetscape-kit-v1",
-          "url": "/assets/districts/hokkaido/district.glb",
+          "url": "./assets/districts/hokkaido/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
@@ -247,7 +247,7 @@
       "assets": [
         {
           "id": "okinawa-streetscape-kit-v1",
-          "url": "/assets/districts/okinawa/district.glb",
+          "url": "./assets/districts/okinawa/district.glb",
           "estimatedBytes": 131072,
           "position": {
             "x": 0,
