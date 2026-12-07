@@ -1,0 +1,23 @@
+{
+  "name": "wasdwasdwasd",
+  "targetBranch": "main",
+  "enforcement": "ci-quality-gates",
+  "requiredChecks": [
+    "production-build",
+    "physics-streaming",
+    "district-glb-assets",
+    "unreal-5.7-source-contract",
+    "chromium-playability",
+    "android-debug-build",
+    "ios-simulator-build",
+    "github-pages-deploy"
+  ],
+  "policies": [
+    "Do not deploy pull-request builds",
+    "Do not cancel an in-progress deployment workflow",
+    "Require all applicable validation jobs before publishing",
+    "Keep browser CI performance separate from real-device FPS claims",
+    "Treat Unreal static checks as distinct from an Unreal Editor compile"
+  ],
+  "note": "Project CI policy mirror. This file does not itself create a GitHub-hosted branch ruleset."
+}

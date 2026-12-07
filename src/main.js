@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createOpenWorld } from './open-world.js';
+import districtAssetManifest from './district-asset-manifest.json';
 import { createFreeRoamNetwork } from './free-roam-network.js';
 import { createVehiclePhysics } from './vehicle-physics.js';
 import { createTireDynamics } from './tire-dynamics.js';
@@ -444,7 +445,7 @@ for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
 
 // Six connected Tokyo districts add a navigable city grid beyond the expressway corridor.
 const terrainCollision=createTerrainCollision({cellSize:24});
-const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420,surfaceTextures,softwareRenderer:isSoftwareRenderer,mobile:isMobileDevice,terrainCollision});
+const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420,surfaceTextures,softwareRenderer:isSoftwareRenderer,mobile:isMobileDevice,terrainCollision,districtAssetManifests:districtAssetManifest.districts,assetLoadConcurrency:isMobileDevice?1:2,assetMemoryBudgetBytes:isMobileDevice?96*1024*1024:384*1024*1024});
 const freeRoamNetwork=createFreeRoamNetwork(THREE,scene,{mobile:isMobileDevice,surfaceTextures,terrainCollision});
 const koiPonds=createKoiPonds(THREE,scene,{mobile:isMobileDevice});
 let freeRoam=false;

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+const base=join(process.cwd(),'Unreal/TokyoNightRunUE');
+const p=JSON.parse(await readFile(join(base,'TokyoNightRunUE.uproject'),'utf8'));
+assert.equal(p.EngineAssociation,'5.7');assert.ok(p.Modules?.some(x=>x.Name==='TokyoNightRunUE'));
+for(const name of ['ChaosVehiclesPlugin','PCG'])assert.ok(p.Plugins?.some(x=>x.Name===name&&x.Enabled));
+const build=await readFile(join(base,'Source/TokyoNightRunUE/TokyoNightRunUE.Build.cs'),'utf8');
+for(const name of ['Core','CoreUObject','Engine','InputCore','ChaosVehicles','ChaosVehiclesCore','Chaos','PhysicsCore','PCG'])assert.ok(build.includes('"'+name+'"'),'missing dependency '+name);
+const pawn=await readFile(join(base,'Source/TokyoNightRunUE/TNRVehiclePawn.cpp'),'utf8');
+for(const name of ['Throttle','Steering','Brake','Handbrake'])assert.ok(pawn.includes('"'+name+'"'),'missing input '+name);
+assert.ok(pawn.includes('EnableStreamingSource'));
+const config=await readFile(join(base,'Config/DefaultEngine.ini'),'utf8');
+assert.ok(config.includes('GlobalDefaultGameMode=/Script/TokyoNightRunUE.TNRGameMode')&&config.includes('bSubstepping=True'));
+console.log('UNREAL 5.7 SOURCE CONTRACT VALIDATION PASSED (static source check, not editor compilation)');

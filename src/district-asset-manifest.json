@@ -1,0 +1,263 @@
+{
+  "version": 1,
+  "units": "metres",
+  "coordinateSystem": "Three.js Y-up; forward -Z",
+  "districts": {
+    "shinjuku": {
+      "assets": [
+        {
+          "id": "shinjuku-streetscape-kit-v1",
+          "url": "/assets/districts/shinjuku/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "akihabara": {
+      "assets": [
+        {
+          "id": "akihabara-streetscape-kit-v1",
+          "url": "/assets/districts/akihabara/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -200
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "asakusa": {
+      "assets": [
+        {
+          "id": "asakusa-streetscape-kit-v1",
+          "url": "/assets/districts/asakusa/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -400
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "rail": {
+      "assets": [
+        {
+          "id": "rail-streetscape-kit-v1",
+          "url": "/assets/districts/rail/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -600
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "bay": {
+      "assets": [
+        {
+          "id": "bay-streetscape-kit-v1",
+          "url": "/assets/districts/bay/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -800
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "roppongi": {
+      "assets": [
+        {
+          "id": "roppongi-streetscape-kit-v1",
+          "url": "/assets/districts/roppongi/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -1000
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "ikebukuro": {
+      "assets": [
+        {
+          "id": "ikebukuro-streetscape-kit-v1",
+          "url": "/assets/districts/ikebukuro/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -1200
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "odaiba": {
+      "assets": [
+        {
+          "id": "odaiba-streetscape-kit-v1",
+          "url": "/assets/districts/odaiba/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -1400
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "ueno": {
+      "assets": [
+        {
+          "id": "ueno-streetscape-kit-v1",
+          "url": "/assets/districts/ueno/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -1600
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "yokohama": {
+      "assets": [
+        {
+          "id": "yokohama-streetscape-kit-v1",
+          "url": "/assets/districts/yokohama/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -1800
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "hakone": {
+      "assets": [
+        {
+          "id": "hakone-streetscape-kit-v1",
+          "url": "/assets/districts/hakone/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2000
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "fuji": {
+      "assets": [
+        {
+          "id": "fuji-streetscape-kit-v1",
+          "url": "/assets/districts/fuji/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2200
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "kyoto": {
+      "assets": [
+        {
+          "id": "kyoto-streetscape-kit-v1",
+          "url": "/assets/districts/kyoto/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2400
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "osaka": {
+      "assets": [
+        {
+          "id": "osaka-streetscape-kit-v1",
+          "url": "/assets/districts/osaka/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2600
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "hokkaido": {
+      "assets": [
+        {
+          "id": "hokkaido-streetscape-kit-v1",
+          "url": "/assets/districts/hokkaido/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -2800
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    },
+    "okinawa": {
+      "assets": [
+        {
+          "id": "okinawa-streetscape-kit-v1",
+          "url": "/assets/districts/okinawa/district.glb",
+          "estimatedBytes": 131072,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -3000
+          },
+          "collision": false,
+          "surface": "district-architecture"
+        }
+      ]
+    }
+  }
+}

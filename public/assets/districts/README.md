@@ -31,4 +31,4 @@ Example:
 
 The loader prioritizes assets by distance, caps concurrent requests, enforces an estimated decoded-memory budget, caches shared GLBs by URL and unloads district render/collision instances together. Network requests already in flight may finish after cancellation; stale results are prevented from attaching to the world.
 
-**Current content status:** this directory is a manifest specification. The game still uses procedural district geometry until actual optimized GLB bundles are authored and added.
+**Current content status:** 16 local binary glTF 2.0 district bundles are included and registered by `src/district-asset-manifest.json`. The bundles provide modular building masses and storefront/roof structures in four regional styles. The procedural city remains the main high-density visual layer; GLBs are additional streamed content. `npm run test:assets` validates every GLB header, embedded JSON, mesh accessors, file presence and manifest coverage.
