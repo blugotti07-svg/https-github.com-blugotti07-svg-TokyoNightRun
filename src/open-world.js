@@ -83,10 +83,13 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     return mesh;
   }
   function makeFacadeTexture(seed, warm) {
+    // Facade atlases are deliberately tiered: 32 district variants can otherwise
+    // reserve hundreds of MB of GPU texture memory before the player starts driving.
     const canvas = document.createElement('canvas');
-    canvas.width = 1024; canvas.height = 2048;
+    canvas.width = options.mobile ? 512 : 768;
+    canvas.height = options.mobile ? 1024 : 1536;
     const ctx = canvas.getContext('2d');
-    ctx.scale(2,2); // Draw the established facade layout at native 1024x2048 texel density.
+    ctx.scale(canvas.width / 512, canvas.height / 1024);
     const base = ctx.createLinearGradient(0, 0, 512, 0);
     base.addColorStop(0, '#182432'); base.addColorStop(.5, '#344351'); base.addColorStop(1, '#131f2d');
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 1024);
@@ -110,9 +113,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     for (let x = 3; x < 512; x += 63) { ctx.fillStyle = 'rgba(5,11,18,.6)'; ctx.fillRect(x, 0, 4, 1024); }
     // High-resolution facade wear: concrete seams, rain streaks, dusty ledges and subtle glass grime.
     ctx.setTransform(1,0,0,1,0,0);
-    for(let x=0;x<1024;x+=128){ctx.fillStyle='rgba(5,10,16,.32)';ctx.fillRect(x,0,3,2048);ctx.fillStyle='rgba(180,198,211,.10)';ctx.fillRect(x+4,0,2,2048)}
-    for(let i=0;i<520;i++){const x=random()*1024,y=random()*2048,len=18+random()*170;const streak=ctx.createLinearGradient(x,y,x+random()*3,y+len);streak.addColorStop(0,'rgba(3,8,14,0)');streak.addColorStop(.55,'rgba(3,8,14,.18)');streak.addColorStop(1,'rgba(3,8,14,0)');ctx.fillStyle=streak;ctx.fillRect(x,y,1+random()*3,len)}
-    for(let y=0;y<2048;y+=112){ctx.fillStyle='rgba(175,190,204,.16)';ctx.fillRect(0,y,1024,3);ctx.fillStyle='rgba(2,7,13,.35)';ctx.fillRect(0,y+3,1024,2)}
+    for(let x=0;x<canvas.width;x+=96){ctx.fillStyle='rgba(5,10,16,.32)';ctx.fillRect(x,0,3,canvas.height);ctx.fillStyle='rgba(180,198,211,.10)';ctx.fillRect(x+4,0,2,canvas.height)}
+    for(let i=0;i<Math.round(canvas.width*canvas.height/4000);i++){const x=random()*canvas.width,y=random()*canvas.height,len=10+random()*Math.min(150,canvas.height*.12);const streak=ctx.createLinearGradient(x,y,x+random()*3,y+len);streak.addColorStop(0,'rgba(3,8,14,0)');streak.addColorStop(.55,'rgba(3,8,14,.18)');streak.addColorStop(1,'rgba(3,8,14,0)');ctx.fillStyle=streak;ctx.fillRect(x,y,1+random()*3,len)}
+    for(let y=0;y<canvas.height;y+=84){ctx.fillStyle='rgba(175,190,204,.16)';ctx.fillRect(0,y,canvas.width,2);ctx.fillStyle='rgba(2,7,13,.35)';ctx.fillRect(0,y+2,canvas.width,2)}
     const texture = new T.CanvasTexture(canvas);
     texture.colorSpace = T.SRGBColorSpace;
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
@@ -495,6 +498,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   let distanceTravelled = 0;
   let streamingEnabled = false;
   let streamingPlayerZ = 0;
+  let visibilityRefreshes = 0;
+  let recycledChunkCount = 0;
   const STREAM_RADIUS = Number.isFinite(options.streamRadius) ? Math.max(200, options.streamRadius) : 420;
   const STREAM_HYSTERESIS=CHUNK_LENGTH*.25;
 
@@ -502,6 +507,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // list. All 16 chunks remain resident/recyclable, but distant districts stay
   // hidden so a mode switch never submits the entire city to the GPU at once.
   function updateChunkVisibility() {
+    visibilityRefreshes++;
     let visibleChunks = 0;
     for (const chunk of chunks) {
       const chunkCenterZ = chunk.root.position.z - CHUNK_LENGTH * .5;
@@ -520,13 +526,22 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   }
 
   function update(travel, playerZ = streamingPlayerZ) {
-    distanceTravelled += Math.max(0, travel || 0);
+    const delta = Number.isFinite(travel) ? travel : 0;
+    distanceTravelled += Math.max(0, delta);
     streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
+    if (Math.abs(delta) < 1e-6) return;
+    let recycled = false;
     for (const chunk of chunks) {
-      chunk.root.position.z += travel || 0;
-      if (chunk.root.position.z > 90) chunk.root.position.z -= LOOP_LENGTH;
+      chunk.root.position.z += delta;
+      if (chunk.root.position.z > 90) {
+        chunk.root.position.z -= LOOP_LENGTH;
+        recycled = true;
+        recycledChunkCount++;
+      }
     }
-    updateChunkVisibility();
+    // Every chunk and the player move by the same delta. Relative distances do
+    // not change until a chunk wraps, so avoid scanning all districts each frame.
+    if (recycled) updateChunkVisibility();
   }
   function getDistrictName(distance = distanceTravelled) {
     const index = Math.floor(Math.max(0, distance) / CHUNK_LENGTH) % districts.length;
@@ -538,6 +553,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     update,
     setActive,
     getDistrictName,
-    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
   };
 }
