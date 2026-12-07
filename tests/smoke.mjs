@@ -350,7 +350,7 @@ try {
   await fastClick('#garageBtn');await fastClick('#garageClose');
   console.log('Testing underground exchange tabs');
   await fastClick('#marketBtn');
-  if(await page.locator('#marketItems .market-item').count()!==4)throw new Error('Weekly limited-import rotation did not show four parts');
+  if(await page.locator('#marketItems .market-item').count()!==6)throw new Error('Weekly limited-import rotation did not show six parts');
   await fastClick('#crateTab');
   if(await page.locator('#crateOdds > div').count()!==20)throw new Error('Hood crate must disclose every possible drop');
   const crateOddsText=await page.locator('#crateOdds').innerText();
