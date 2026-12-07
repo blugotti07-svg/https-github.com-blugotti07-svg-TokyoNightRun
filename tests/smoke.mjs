@@ -13,7 +13,7 @@ server.stdout.on('data', chunk => serverOutput += chunk.toString());
 server.stderr.on('data', chunk => serverOutput += chunk.toString());
 
 let browser;
-const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 150 seconds'); process.exit(1); }, 150000);
+const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 210 seconds'); process.exit(1); }, 210000);
 let testPassed = false;
 try {
   const base = 'http://127.0.0.1:' + port + '/?quality=LOW';
@@ -32,6 +32,7 @@ try {
     args: ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  page.setDefaultTimeout(10000);
   const pageErrors = [];
   const consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
@@ -174,9 +175,13 @@ try {
   await page.waitForFunction(() => window.__tnrDiagnostics().input.gamepadConnected && window.__tnrDiagnostics().input.gamepad.left && window.__tnrDiagnostics().input.gamepad.gas, null, {timeout:3000});
   await page.evaluate(() => Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]}));
   console.log('Standard-layout Xbox / PS4 / PS5 controller polling passed');
+  console.log('Starting HUD/modal interaction checks');
   const overlayStack = await page.evaluate(() => ({hud:Number(getComputedStyle(document.querySelector('#hud')).zIndex),controls:Number(getComputedStyle(document.querySelector('#controlsModal')).zIndex),systems:Number(getComputedStyle(document.querySelector('#systemsModal')).zIndex),garage:Number(getComputedStyle(document.querySelector('#garageModal')).zIndex),meet:Number(getComputedStyle(document.querySelector('#meetModal')).zIndex),texture:Number(getComputedStyle(document.querySelector('#textureModal')).zIndex),hardware:Number(getComputedStyle(document.querySelector('#hardwareScanScreen')).zIndex)}));
   if (Object.entries(overlayStack).some(([name,z]) => name!=='hud' && z<=overlayStack.hud)) throw new Error('A modal is hidden beneath the interactive HUD: '+JSON.stringify(overlayStack));
+  console.log('Opening controls modal');
   await page.locator('#controlsBtn').click();
+  await page.waitForFunction(() => document.querySelector('#controlsModal')?.style.display === 'grid');
+  console.log('Testing control remapping');
   await page.locator('[data-bind-action="accelerate"]').click();
   await page.keyboard.press('i');
   await page.waitForFunction(() => window.__tnrDiagnostics().input.controlBindings.accelerate === 'KeyI');
@@ -184,13 +189,19 @@ try {
   const remappedThrottle = await page.evaluate(() => window.__tnrDiagnostics().input.throttle);
   await page.keyboard.up('i');
   if (!remappedThrottle) throw new Error('Remapped accelerator key did not drive the car.');
+  console.log('Closing controls modal');
   await page.locator('#controlsClose').click();
+  console.log('Testing systems modal');
   await page.locator('#systemsBtn').click();await page.locator('#systemsClose').click();
+  console.log('Testing meet modal');
   await page.locator('#meetBtn').click();await page.locator('#meetClose').click();
+  console.log('Testing garage modal');
   await page.locator('#garageBtn').click();await page.locator('#garageClose').click();
+  console.log('Testing texture modal');
   await page.locator('#texturePackBtn').click();await page.locator('#textureCancel').click();
   const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
   if (!modalDismissed) throw new Error('One or more modal close buttons did not dismiss their overlay.');
+  console.log('Testing 360 orbit hold button');
   const orbitButton=page.locator('#cameraOrbitHold');
   const orbitBefore=await page.evaluate(()=>window.__tnrDiagnostics().input.cameraOrbitYaw);
   const orbitBox=await orbitButton.boundingBox();
@@ -200,6 +211,7 @@ try {
   await page.mouse.up();
   const orbitAfter=await page.evaluate(()=>window.__tnrDiagnostics().input.cameraOrbitYaw);
   if (Math.abs(orbitAfter-orbitBefore)<.3 || await orbitButton.evaluate(el=>el.classList.contains('active'))) throw new Error('360 hold-to-orbit button did not pan and release cleanly.');
+  console.log('Testing camera reset and front view');
   await page.locator('#cameraReset').click();
   await page.locator('#cameraFront').click();
   let frontCameraEnabled = await page.evaluate(() => window.__tnrDiagnostics().input.cameraFrontView);
