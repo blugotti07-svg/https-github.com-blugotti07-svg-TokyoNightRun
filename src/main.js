@@ -436,17 +436,15 @@ const treadMat=new THREE.MeshStandardMaterial({color:0x252a32,roughness:1});
 const rimMat=new THREE.MeshStandardMaterial({color:0xa9b9c8,metalness:1,roughness:.18});
 const treadBlockGeometry=new THREE.BoxGeometry(.12,.018,.062);
 const treadBlockMaterial=new THREE.MeshStandardMaterial({color:0x252a30,roughness:1,metalness:0});
-const sidewallMat=new THREE.MeshStandardMaterial({color:0x292d33,map:rubberMap,bumpMap:rubberMap,bumpScale:.012,roughness:.96});
+const sidewallMat=new THREE.MeshStandardMaterial({color:0x171b21,map:rubberMap,bumpMap:rubberMap,bumpScale:.018,roughness:.98});
 const carTireProfile=[new THREE.Vector2(.275,-.105),new THREE.Vector2(.335,-.132),new THREE.Vector2(.405,-.128),new THREE.Vector2(.442,-.085),new THREE.Vector2(.45,-.04),new THREE.Vector2(.45,.04),new THREE.Vector2(.442,.085),new THREE.Vector2(.405,.128),new THREE.Vector2(.335,.132),new THREE.Vector2(.275,.105)];
-const carTireGeometry=new THREE.LatheGeometry(carTireProfile,72);carTireGeometry.rotateZ(Math.PI/2);
+const carTireGeometry=new THREE.LatheGeometry(carTireProfile,128);carTireGeometry.rotateZ(Math.PI/2);carTireGeometry.computeVertexNormals();
 for(const x of [-1,1])for(const z of [-1.35,1.35]){
  const wheelGroup=new THREE.Group();wheelGroup.position.set(x*1.04,.471,z);car.add(wheelGroup);
  const tire=new THREE.Mesh(carTireGeometry,tireMat);tire.castShadow=true;tire.receiveShadow=true;wheelGroup.add(tire);
- // Molded sidewall shoulders and two bead rings give the tire a layered radial profile.
- for(const side of [-1,1]){
-  const sidewall=new THREE.Mesh(new THREE.TorusGeometry(.327,.021,12,72),sidewallMat);sidewall.rotation.y=Math.PI/2;sidewall.position.x=side*.132;wheelGroup.add(sidewall);
-  const bead=new THREE.Mesh(new THREE.TorusGeometry(.238,.012,8,64),sidewallMat);bead.rotation.y=Math.PI/2;bead.position.x=side*.139;wheelGroup.add(bead);
- }
+ // No separate torus overlays: those raised concentric rings caused the
+ // visible bulging lines. The continuous rubber profile and bump map provide
+ // the sidewall shape and fine-grain rubber detail without intersecting seams.
  // Instanced directional tread blocks: 64 blocks per tire, rotated around the rolling circumference.
  const treadBlocks=new THREE.InstancedMesh(treadBlockGeometry,treadBlockMaterial,64);
  const treadDummy=new THREE.Object3D();
