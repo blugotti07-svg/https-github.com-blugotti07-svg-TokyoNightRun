@@ -2,7 +2,7 @@ import { registerPlugin } from '@capacitor/core';
 
 const NativePerformance = registerPlugin('TNRDevicePerformance');
 const BASE = Object.freeze({platform:'web',family:'unknown',tier:'mobile-balanced',maxPixelRatio:1.15,targetFps:60,headroomTarget:.15,shadows:false,maxParticles:180,maxTraffic:12,thermalState:'unknown',lowPowerMode:false,native:false});
-function browserPlatform(){const ua=navigator.userAgent||'';if(/iPhone|iPad|iPod/i.test(ua))return'ios';if(/Android/i.test(ua))return'android';return'web'}
+function browserPlatform(){const ua=navigator.userAgent||'';if(/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&Number(navigator.maxTouchPoints||0)>1))return'ios';if(/Android/i.test(ua))return'android';return'web'}
 function profileFromNative(info,platform){
  const p={...BASE,platform,native:true};
  if(platform==='ios'){
@@ -20,6 +20,12 @@ function profileFromNative(info,platform){
   else if(/mali|immortalis|tensor|google|gs\d+/i.test(hints))Object.assign(p,{family:'android-modern-gpu',tier:'mobile-balanced',maxPixelRatio:1.1,shadows:false,maxParticles:260,maxTraffic:16});
   else Object.assign(p,{family:'android-generic',tier:'mobile-efficient',maxPixelRatio:.9,shadows:false,maxParticles:140,maxTraffic:10});
  }
+ // Memory and CPU limits matter as much as the advertised GPU family on sustained mobile sessions.
+ const memoryGiB=p.memoryBytes>0?p.memoryBytes/1024**3:0;
+ if(memoryGiB>0&&memoryGiB<5){p.maxPixelRatio=Math.min(p.maxPixelRatio,.9);p.maxParticles=Math.min(p.maxParticles,150);p.maxTraffic=Math.min(p.maxTraffic,10);p.shadows=false}
+ else if(memoryGiB>0&&memoryGiB<7){p.maxPixelRatio=Math.min(p.maxPixelRatio,1.08);p.maxParticles=Math.min(p.maxParticles,230);p.maxTraffic=Math.min(p.maxTraffic,14);p.shadows=false}
+ else if(memoryGiB>=7&&memoryGiB<9){p.maxPixelRatio=Math.min(p.maxPixelRatio,1.3);p.maxParticles=Math.min(p.maxParticles,380);p.maxTraffic=Math.min(p.maxTraffic,16)}
+ if(p.processorCount>0&&p.processorCount<6){p.maxParticles=Math.min(p.maxParticles,180);p.maxTraffic=Math.min(p.maxTraffic,10);p.maxPixelRatio=Math.min(p.maxPixelRatio,1)}
  if(p.lowPowerMode){p.maxPixelRatio=Math.min(p.maxPixelRatio,.85);p.maxParticles=Math.floor(p.maxParticles*.6);p.maxTraffic=Math.floor(p.maxTraffic*.7);p.shadows=false}
  if(/serious|critical|severe|shutdown|emergency/i.test(String(p.thermalState))){p.maxPixelRatio=Math.min(p.maxPixelRatio,.8);p.maxParticles=Math.floor(p.maxParticles*.5);p.maxTraffic=Math.floor(p.maxTraffic*.65);p.shadows=false}
  else if(/fair|light|moderate/i.test(String(p.thermalState))){p.maxPixelRatio=Math.min(p.maxPixelRatio,1);p.maxParticles=Math.floor(p.maxParticles*.8)}
@@ -43,7 +49,7 @@ export function createDevicePerformanceManager(){
  };
  const refresh=async()=>{
   if(platform==='web'||document.visibilityState==='hidden')return profile;
-  try{nativeInfo=await NativePerformance.getDeviceProfile()||{};profile=mergeNative();notify()}
+  try{nativeInfo=await NativePerformance.getDeviceProfile()||{};const next=mergeNative();const changed=JSON.stringify(next)!==JSON.stringify(profile);profile=next;if(changed)notify()}
   catch(error){console.info('TNR native performance bridge not installed yet; using conservative mobile defaults.',error)}
   return profile;
  };
