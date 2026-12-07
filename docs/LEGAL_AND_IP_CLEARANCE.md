@@ -26,6 +26,9 @@ An initial general-web screen surfaced existing uses that make several earlier c
 
 The exact phrase **TOKYO NIGHT RUN** also appears in public running-event names. That does not by itself establish a conflict with a video game, but it makes a proper title clearance search especially important before launch. The current eight maker names and their Japanese kanji/readings/translations remain unapproved candidates pending formal searches and native-language review.
 
+Screening references (for leads only, not legal determinations): [Tokyu Kogyo Kurogane historical automotive use](https://en.wikipedia.org/wiki/Tokyu_Kogyo_Kurogane) and [Tamachi Industries' Kurogane history](https://tamachi.jp/en/about/history.php); [Refone's RAIKO automotive turbo-parts brand](https://www.refoneturbo.com/complete-turbocharger_c1_4); [Hoshikage belt-maker listing](https://www.spartex.kz/addinfo/makes.php); [Mizuchi game/music publisher reference](https://www.glimmusic.com/index.html); [TOKYO NIGHT RUN event coverage](https://news.3rd-in.co.jp/article/cc6333d8-b107-11f0-9fef-9ca3ba083d71). Search-engine snippets are not substitutes for checking official trademark registers or reviewing the underlying records.
+
+
 ## Trademark and brand clearance
 
 For each game title, fictional maker, model, emblem, slogan, part maker, event name and important UI mark:
