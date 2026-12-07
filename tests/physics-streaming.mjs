@@ -69,6 +69,8 @@ const unsupportedPhysics = createVehiclePhysics(THREE, {
 const wheelStart = physicsWheels.map(w => w.position.clone());
 const unsupportedFrame = unsupportedPhysics.step(1 / 60);
 assert.equal(unsupportedFrame.groundedWheels, 0, 'non-contact samples must not count as grounded wheels');
+assert.ok(physicsWheels.every(w => w.userData.suspension.normalLoad === 0),
+  'unsupported wheels must not generate phantom tire load');
 assert.equal(physicsChassis.position.y, 3, 'unsupported samples must not pull the chassis down to a phantom floor');
 assert.ok(physicsWheels.every((w, i) => w.position.distanceTo(wheelStart[i]) < 1e-8),
   'wheels without contact must keep their last valid positions');
