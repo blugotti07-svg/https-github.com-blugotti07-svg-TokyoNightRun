@@ -20,27 +20,37 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   root.add(cityGround);
   // Tileable asphalt atlas with aggregate grain, branching cracks, faded wheel paths and old sealant patches.
   function makeRoadTexture(seed, bump = false) {
-    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+    const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 1024;
     const ctx = canvas.getContext('2d'); let state = seed >>> 0;
     const rand = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
     const base = bump ? 142 : 55;
-    ctx.fillStyle = `rgb(${base},${base},${base})`; ctx.fillRect(0,0,512,512);
-    for (let i=0;i<18000;i++) { const v = bump ? 90+rand()*90 : 22+rand()*32; ctx.fillStyle = `rgba(${v|0},${v|0},${v|0},.24)`; ctx.fillRect(rand()*512,rand()*512,.7+rand()*2,.7+rand()*2); }
-    for (let i=0;i<26;i++) { const x=rand()*512,y=rand()*512,rx=12+rand()*46,ry=7+rand()*22; ctx.fillStyle=bump?'rgba(145,145,145,.42)':'rgba(12,15,19,.32)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,rand()*Math.PI,0,Math.PI*2);ctx.fill();ctx.strokeStyle=bump?'rgba(75,75,75,.28)':'rgba(118,124,129,.20)';ctx.lineWidth=1+rand()*2;ctx.stroke(); }
-    for (let i=0;i<32;i++) { let x=rand()*512,y=rand()*512;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<6+rand()*8;j++){x+=(rand()-.5)*22;y+=4+rand()*13;ctx.lineTo(x,y);if(j===3&&rand()>.5){ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*25,y+14);ctx.moveTo(x,y)}}ctx.strokeStyle=bump?'rgba(35,35,35,.7)':'rgba(7,9,12,.72)';ctx.lineWidth=bump?2:1.3;ctx.stroke(); }
+    ctx.fillStyle = `rgb(${base},${base},${base})`; ctx.fillRect(0,0,1024,1024);
+    for (let i=0;i<72000;i++) { const v = bump ? 90+rand()*90 : 22+rand()*32; ctx.fillStyle = `rgba(${v|0},${v|0},${v|0},.24)`; ctx.fillRect(rand()*1024,rand()*1024,.7+rand()*2,.7+rand()*2); }
+    for (let i=0;i<52;i++) { const x=rand()*1024,y=rand()*1024,rx=12+rand()*46,ry=7+rand()*22; ctx.fillStyle=bump?'rgba(145,145,145,.42)':'rgba(12,15,19,.32)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,rand()*Math.PI,0,Math.PI*2);ctx.fill();ctx.strokeStyle=bump?'rgba(75,75,75,.28)':'rgba(118,124,129,.20)';ctx.lineWidth=1+rand()*2;ctx.stroke(); }
+    for (let i=0;i<64;i++) { let x=rand()*1024,y=rand()*1024;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<6+rand()*8;j++){x+=(rand()-.5)*22;y+=4+rand()*13;ctx.lineTo(x,y);if(j===3&&rand()>.5){ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*25,y+14);ctx.moveTo(x,y)}}ctx.strokeStyle=bump?'rgba(35,35,35,.7)':'rgba(7,9,12,.72)';ctx.lineWidth=bump?2:1.3;ctx.stroke(); }
     if(!bump){
       // Fine mineral aggregate, worn tire tracks and irregular water-darkened patches.
-      for(let i=0;i<26000;i++){const v=24+rand()*42;ctx.fillStyle=`rgba(${v|0},${v|0},${v|0},.18)`;ctx.fillRect(rand()*512,rand()*512,.45+rand()*1.1,.45+rand()*1.1)}
-      for(let i=0;i<42;i++){const y=rand()*512;ctx.strokeStyle='rgba(8,12,17,.22)';ctx.lineWidth=3+rand()*8;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(150,y+(rand()-.5)*18,350,y+(rand()-.5)*18,512,y+(rand()-.5)*12);ctx.stroke()}
-      for(let i=0;i<24;i++){const x=rand()*512,y=rand()*512;ctx.fillStyle='rgba(4,12,20,.22)';ctx.beginPath();ctx.ellipse(x,y,10+rand()*34,3+rand()*9,rand()*Math.PI,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(177,199,211,.13)';ctx.lineWidth=1;ctx.stroke()}
+      for(let i=0;i<104000;i++){const v=24+rand()*42;ctx.fillStyle=`rgba(${v|0},${v|0},${v|0},.18)`;ctx.fillRect(rand()*1024,rand()*1024,.45+rand()*1.1,.45+rand()*1.1)}
+      for(let i=0;i<42;i++){const y=rand()*1024;ctx.strokeStyle='rgba(8,12,17,.22)';ctx.lineWidth=3+rand()*8;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(150,y+(rand()-.5)*18,350,y+(rand()-.5)*18,1024,y+(rand()-.5)*12);ctx.stroke()}
+      for(let i=0;i<24;i++){const x=rand()*1024,y=rand()*1024;ctx.fillStyle='rgba(4,12,20,.22)';ctx.beginPath();ctx.ellipse(x,y,10+rand()*34,3+rand()*9,rand()*Math.PI,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(177,199,211,.13)';ctx.lineWidth=1;ctx.stroke()}
     }
-    const texture = new T.CanvasTexture(canvas); texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;texture.anisotropy=4;texture.repeat.set(36,36);return texture;
+    const texture = new T.CanvasTexture(canvas); texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;texture.anisotropy=4;texture.repeat.set(42,42);return texture;
   }
   const roadColorMap=makeRoadTexture(4817),roadBumpMap=makeRoadTexture(9143,true);
   const roadMat = new T.MeshPhysicalMaterial({ color: 0xffffff, map:roadColorMap, bumpMap:roadBumpMap, bumpScale:.12, roughness:.92, metalness:.035, clearcoat:.08, clearcoatRoughness:.42, envMapIntensity:.85 });
   const roadEdgeMat = new T.MeshBasicMaterial({color:0xb8c5d2,transparent:true,opacity:.48});
   const laneDashMat = new T.MeshBasicMaterial({color:0xe6edf4,transparent:true,opacity:.72});
-  const sidewalkMat = new T.MeshStandardMaterial({ color: 0x555963, roughness: .96 });
+  function makeSidewalkAtlas(seed,bump=false){
+    const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+    const base=bump?145:88;ctx.fillStyle='rgb('+base+','+base+','+base+')';ctx.fillRect(0,0,1024,1024);
+    for(let i=0;i<50000;i++){const v=bump?90+rand()*95:54+rand()*62;ctx.fillStyle='rgba('+v+','+v+','+v+','+(bump?.2:.16)+')';ctx.fillRect(rand()*1024,rand()*1024,.5+rand()*2,.5+rand()*2)}
+    for(let y=0;y<=1024;y+=128){ctx.fillStyle=bump?'rgba(28,28,28,.6)':'rgba(20,27,35,.28)';ctx.fillRect(0,y,1024,3)}
+    for(let x=0;x<=1024;x+=256){ctx.fillStyle=bump?'rgba(40,40,40,.48)':'rgba(18,24,31,.22)';ctx.fillRect(x,0,3,1024)}
+    for(let i=0;i<60;i++){const x=rand()*1024,y=rand()*1024;ctx.strokeStyle=bump?'rgba(35,35,35,.55)':'rgba(24,31,38,.3)';ctx.lineWidth=bump?2:1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*36,y+12+rand()*70);ctx.stroke()}
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;t.repeat.set(6,6);t.anisotropy=8;return t;
+  }
+  const sidewalkColorMap=makeSidewalkAtlas(8141),sidewalkBumpMap=makeSidewalkAtlas(8142,true);
+  const sidewalkMat = new T.MeshStandardMaterial({color:0xffffff,map:sidewalkColorMap,bumpMap:sidewalkBumpMap,bumpScale:.055,roughness:.92});
   const curbMat = new T.MeshStandardMaterial({ color: 0xa1a8b2, roughness: .82 });
   const lineMat = new T.MeshBasicMaterial({ color: 0xe7e8e8 });
   const lampMat = new T.MeshStandardMaterial({ color: 0x3b4654, metalness: .75, roughness: .34 });
@@ -81,8 +91,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   // Broken puddle films sit just above the asphalt and catch the scene environment.
   // They fade in with rain/wetness and are batched to one draw call.
   const puddleMaterial = new T.MeshPhysicalMaterial({
-    color:0x536675, metalness:.24, roughness:.14, clearcoat:1,
-    clearcoatRoughness:.045, envMapIntensity:2.35, transparent:true,
+    color:0x6e8799, metalness:.38, roughness:.065, clearcoat:1,
+    clearcoatRoughness:.018, envMapIntensity:3.8, transparent:true,
     opacity:0, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1
   });
   const puddleCount = mobile ? 240 : 520;
@@ -164,15 +174,15 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   // PBR-inspired Tokyo facade atlas: dark curtain glass, anodized mullions,
   // floor bands and subtle window reflections instead of toy-like pixel blocks.
   const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 1024;
+  canvas.width = 1024; canvas.height = 1024;
   const ctx = canvas.getContext('2d');
-  const wall = ctx.createLinearGradient(0, 0, 512, 0);
+  const wall = ctx.createLinearGradient(0, 0, 1024, 0);
   wall.addColorStop(0, '#202b39'); wall.addColorStop(.48, '#46515c'); wall.addColorStop(1, '#1a2532');
-  ctx.fillStyle = wall; ctx.fillRect(0, 0, 512, 1024);
+  ctx.fillStyle = wall; ctx.fillRect(0, 0, 1024, 1024);
   for (let floor = 0; floor < 16; floor++) {
     const y = 18 + floor * 62;
     ctx.fillStyle = floor % 4 === 0 ? 'rgba(175,190,201,.22)' : 'rgba(5,12,21,.28)';
-    ctx.fillRect(0, y + 52, 512, 8);
+    ctx.fillRect(0, y + 52, 1024, 8);
     for (let bay = 0; bay < 7; bay++) {
       const x = 12 + bay * 72;
       const lit = ((floor * 17 + bay * 11) % 13) > 4;
@@ -187,8 +197,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
     }
   }
   // Vertical architectural fins and occasional service panels.
-  for (let x = 4; x < 512; x += 72) { ctx.fillStyle = 'rgba(5,12,20,.52)'; ctx.fillRect(x, 0, 5, 1024); }
-  for (let y = 0; y < 1024; y += 248) { ctx.fillStyle = 'rgba(180,194,205,.2)'; ctx.fillRect(0, y, 512, 3); }
+  for (let x = 4; x < 1024; x += 72) { ctx.fillStyle = 'rgba(5,12,20,.52)'; ctx.fillRect(x, 0, 5, 1024); }
+  for (let y = 0; y < 1024; y += 248) { ctx.fillStyle = 'rgba(180,194,205,.2)'; ctx.fillRect(0, y, 1024, 3); }
   const facade = new T.CanvasTexture(canvas);
   facade.colorSpace = T.SRGBColorSpace;
   facade.magFilter = T.LinearFilter;
@@ -375,7 +385,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
       asphaltBumpMap:true,
       architectureStyle:'rounded-modern-glass-facades',
       beveledBuildingGeometry:true,
-      facadeResolution:'512x1024'
+      facadeResolution:'1024x1024'
     })
   };
 }
