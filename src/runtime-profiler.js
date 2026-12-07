@@ -3,7 +3,14 @@ const PHASES = Object.freeze(['traffic', 'collision', 'streaming', 'render']);
 export function createRuntimeProfiler(capacity = 300) {
   const frameSamples = new Float32Array(Math.max(30, Math.floor(capacity)));
   const phases = Object.fromEntries(PHASES.map(name => [name, { lastMs: 0, emaMs: 0, maxMs: 0, samples: 0 }]));
-  const counters = Object.create(null);
+  const counters = Object.assign(Object.create(null), {
+    trafficVehiclesUpdated: 0,
+    trafficCollisionTests: 0,
+    trafficCollisionHits: 0,
+    playerSweepQueries: 0,
+    districtStreamUpdates: 0,
+    freeRoamGridFrames: 0
+  });
   let frameIndex = 0;
   let frameSampleCount = 0;
   let frameTotalMs = 0;
