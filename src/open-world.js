@@ -537,7 +537,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       }
       scheduleDistrictLoad();
     };
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(run,{timeout:180});
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run,{timeout:32});
     else setTimeout(run,16);
   }
 
@@ -560,7 +560,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       const distance=Math.abs(chunkCenterZ-streamingPlayerZ);
       const visible=streamingEnabled&&distance<=(chunk.streamingVisible?STREAM_RADIUS+STREAM_HYSTERESIS:STREAM_RADIUS);
       chunk.streamingVisible=visible;chunk.root.visible=visible&&chunk.loaded;
-      if (visible) visibleChunks++;
+      if (visible&&chunk.loaded) visibleChunks++;
     }
     // Swap geometry on existing meshes; only one tier is resident per building mesh.
     for (const lod of buildingLods) {
