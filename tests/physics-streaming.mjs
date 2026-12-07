@@ -84,6 +84,16 @@ assert.ok(Number.isFinite(tire.slipRatio) && Number.isFinite(tire.slipAngle));
 assert.ok(Math.hypot(tire.longitudinalForce, tire.lateralForce) <= tire.frictionCoefficient * tire.normalLoad + 1e-4,
   'combined tire force must remain inside the friction circle');
 
+// Tire solver hot-path state is reused rather than allocating a new record per wheel per frame.
+const stableTireState=tires.solveWheel('reuse-check',{longitudinalVelocity:12,lateralVelocity:1,angularVelocity:28,radius:.34,normalLoad:3200,surfaceGrip:.9});
+const reusedTireState=tires.solveWheel('reuse-check',{longitudinalVelocity:13,lateralVelocity:1.2,angularVelocity:30,radius:.34,normalLoad:3200,surfaceGrip:.9});
+assert.equal(stableTireState,reusedTireState,'tire state record should be reused for each wheel ID');
+const firstTireSummary=tires.step([{id:'reuse-check',longitudinalVelocity:12,angularVelocity:28,normalLoad:3200}]);
+const secondTireSummary=tires.step([{id:'reuse-check',longitudinalVelocity:13,angularVelocity:30,normalLoad:3200}]);
+assert.equal(firstTireSummary,secondTireSummary,'tire step summary should be reused rather than reallocated');
+assert.equal(secondTireSummary.wheels,1);
+
+
 const scene = new THREE.Scene();
 const mockLoader = {
   load(url, onLoad) {
