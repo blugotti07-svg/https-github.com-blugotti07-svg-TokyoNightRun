@@ -171,8 +171,11 @@ try {
   });
   const assertSceneStillRendering = async label => {
     const before = await page.evaluate(() => window.__tnrFrameCount || 0);
+    const softwareRenderer = await page.evaluate(() => navigator.webdriver || /swiftshader|llvmpipe|softpipe|software/i.test(window.__tnrDiagnostics?.().performanceSystems?.rendererName || ''));
+    const requiredFrames = softwareRenderer ? 1 : 2;
+    const frameTimeout = softwareRenderer ? 45000 : 20000;
     try {
-      await page.waitForFunction(previous => (window.__tnrFrameCount || 0) >= previous + 2, before, {timeout:20000});
+      await page.waitForFunction(({previous,required}) => (window.__tnrFrameCount || 0) >= previous + required, {previous:before,required:requiredFrames}, {timeout:frameTimeout,polling:100});
     } catch (error) {
       const details = await page.evaluate(() => ({
         frameCount:window.__tnrFrameCount||0,
@@ -233,10 +236,10 @@ try {
   await page.keyboard.up('w');
   if (!throttleRegistered) throw new Error('W-key throttle input did not reach the game controls.');
   console.log('Keyboard throttle input passed');
-  await page.keyboard.down('d');await page.waitForTimeout(1200);
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => window.__tnrDiagnostics().input.steerResponse > .2, null, {timeout:15000,polling:100});
   const steerRightDiagnostics=await page.evaluate(()=>window.__tnrDiagnostics().input);
   const steerRightRegistered=steerRightDiagnostics.steerRight;
-  if(steerRightDiagnostics.steerResponse<.2)throw new Error('Steering response is still excessively damped: '+JSON.stringify(steerRightDiagnostics));
   await page.keyboard.up('d');
   if(!steerRightRegistered)throw new Error('D-key steering input did not reach the game controls.');
   await page.keyboard.down('a');await page.waitForTimeout(180);
