@@ -84,13 +84,14 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
   fogPane.position.set(0,1.2,-.765);frostPane.position.set(0,1.2,-.77);
   fogPane.visible=false;frostPane.visible=false;root.add(fogPane,frostPane);
 
-  let season='winter', seasonYear=0, seasonMonth=0, seasonDay=0;
+  const japanFormatter=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric'});
+  let season='winter', seasonYear=0, seasonMonth=0, seasonDay=0, calendarClock=0;
   let wind=.3, gust=.2, gustClock=0, humidity=.5, temperature=12, wetness=0;
   let fogAmount=0, frostAmount=0, initialized=false, activeCount=0, playerRef=null;
   const colorScratch=new T.Color();
 
   function japanDate(now=new Date()) {
-    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(now);
+    const parts=japanFormatter.formatToParts(now);
     const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
     const month=Number(p.month),day=Number(p.day),year=Number(p.year);
     const current=month>=3&&month<=5?'spring':month>=6&&month<=8?'summer':month>=9&&month<=11?'autumn':'winter';
@@ -119,16 +120,15 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
   }
   function updateCalendar(now=new Date()) {
     const d=japanDate(now);
-    const changed=!initialized||d.season!==season||d.year!==seasonYear||d.month!==seasonMonth;
-    if(changed){
-      season=d.season;seasonYear=d.year;seasonMonth=d.month;seasonDay=d.day;initialized=true;
-      resetParticles(season);
-    } else seasonDay=d.day;
+    const changed=!initialized||d.season!==season||d.year!==seasonYear;
+    if(changed){season=d.season;seasonYear=d.year;initialized=true;resetParticles(season)}
+    seasonMonth=d.month;seasonDay=d.day;
     return {season,year:seasonYear,month:seasonMonth,day:seasonDay,defaultWeather:defaultWeather(season),timezone:'Asia/Tokyo',changed};
   }
   function update(dt,{player=null,weather='clear',wind:windInput=.3,wetness:wetInput=0,speed=0}={}) {
     if(player)playerRef=player;
-    const calendar=updateCalendar();
+    calendarClock+=dt;
+    const calendar=(!initialized||calendarClock>=30)?(calendarClock=0,updateCalendar()):{season,year:seasonYear,month:seasonMonth,day:seasonDay,defaultWeather:defaultWeather(season),timezone:'Asia/Tokyo',changed:false};
     if(!playerRef)return calendar;
     root.position.copy(playerRef.position);
     root.quaternion.copy(playerRef.quaternion);
