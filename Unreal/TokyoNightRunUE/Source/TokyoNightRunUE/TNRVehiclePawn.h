@@ -4,7 +4,6 @@
 #include "WheeledVehiclePawn.h"
 #include "TNRVehiclePawn.generated.h"
 
-UCLASS()
 class UWorldPartitionStreamingSourceComponent;
 
 UCLASS()
