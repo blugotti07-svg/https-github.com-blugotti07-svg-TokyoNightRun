@@ -137,7 +137,8 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
 
   function update(dt,{freeRoam=true,travel=0,player=null}={}){
     for(const pond of ponds)setPondVisible(pond,pond.expressway?!freeRoam:freeRoam,dt,travel,player);
-    for(const mesh of batches)mesh.instanceMatrix.needsUpdate=true;
+    const anyVisible=ponds.some(pond=>pond.active);
+    for(const mesh of batches){mesh.visible=anyVisible;if(anyVisible)mesh.instanceMatrix.needsUpdate=true}
   }
   return {root,update,diagnostics:()=>({ponds:ponds.length,fish:ponds.reduce((n,p)=>n+p.fish.length,0),expresswayPonds:ponds.filter(p=>p.expressway).length,freeRoamPonds:ponds.filter(p=>!p.expressway).length,estimatedPondDrawCalls:9,instancedLandscaping:true,fishDrawCalls:2,visiblePonds:ponds.filter(p=>p.active).length})};
 }
