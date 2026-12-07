@@ -17,7 +17,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   const tubeMat=new THREE.MeshBasicMaterial({color:0x36d9ff});
   const frameMat=new THREE.MeshStandardMaterial({color:0x111b2b,metalness:.72,roughness:.35});
   const signTexture=(()=>{
-    const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d);
+    const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
     x.fillStyle='#041323';x.fillRect(0,0,512,128);x.shadowColor='#21cfff';x.shadowBlur=24;
     x.fillStyle='#67eaff';x.font='900 76px sans-serif';x.textAlign='center';x.fillText('NIGHT BAR',256,91);
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
@@ -201,7 +201,19 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     const playerPos=player?.position||new THREE.Vector3();
     // Bars and flags recycle down the expressway with the city corridor.
     if(!freeRoam){
-      for(const b of bars){b.position.z+=travel;if(b.position.z>28)b.position.z-=720}
+      for(const b of bars){
+        b.z+=travel;if(b.z>28)b.z-=720;
+        const i=b.index,x=b.x,z=b.z;
+        barDummy.position.set(x,3.2,z);barDummy.rotation.set(0,0,0);barDummy.scale.set(1,1,1);barDummy.updateMatrix();canopyBatch.setMatrixAt(i,barDummy.matrix);
+        barDummy.position.set(x,2.55,z-1.08);barDummy.updateMatrix();fasciaBatch.setMatrixAt(i,barDummy.matrix);
+        barDummy.position.set(x,2.57,z-1.195);barDummy.updateMatrix();signBatch.setMatrixAt(i,barDummy.matrix);
+        barDummy.position.set(x-2.5,1.55,z-.7);barDummy.updateMatrix();postBatch.setMatrixAt(i*2,barDummy.matrix);
+        barDummy.position.set(x+2.5,1.55,z-.7);barDummy.updateMatrix();postBatch.setMatrixAt(i*2+1,barDummy.matrix);
+        barDummy.position.set(x,3.76,z-1.06);barDummy.updateMatrix();stripBatch.setMatrixAt(i,barDummy.matrix);
+        barDummy.position.set(x,.018,z+1.5);barDummy.rotation.set(-Math.PI/2,0,0);barDummy.updateMatrix();poolBatch.setMatrixAt(i,barDummy.matrix);
+      }
+      for(const light of barLights){const bar=bars[light.index];light.light.position.z=bar.z-1.4}
+      for(const mesh of barBatches)mesh.instanceMatrix.needsUpdate=true
       for(const f of flags){f.g.position.z+=travel;if(f.g.position.z>28)f.g.position.z-=784}
       for(const p of puddles){p.mesh.position.z+=travel;if(p.mesh.position.z>22)p.mesh.position.z-=312;p.cooldown=Math.max(0,p.cooldown-dt)}
     }
