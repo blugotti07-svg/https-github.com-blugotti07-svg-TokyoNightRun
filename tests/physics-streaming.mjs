@@ -57,6 +57,9 @@ assert.equal(streamer.diagnostics().loadedAssets, 1, 'visible district asset sho
 assert.ok(streamer.diagnostics().boundedMemory && streamer.diagnostics().boundedConcurrency);
 streamer.unloadDistrict('shinjuku');
 assert.equal(streamer.diagnostics().loadedAssets, 0, 'district unload should detach loaded asset');
+streamer.update({ x: 0, z: 0 }, ['shinjuku']);
+await new Promise(resolve => setTimeout(resolve, 10));
+assert.equal(streamer.diagnostics().loadedAssets, 1, 'district should be able to stream back in after unloading');
 streamer.dispose();
 
 console.log('Terrain heightfield/mesh, tire friction-circle and bounded district-streaming tests passed.');
