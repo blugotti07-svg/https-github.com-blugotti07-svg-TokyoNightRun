@@ -14,7 +14,7 @@ const taxi = document.getElementById('taxi');
 if (taxi) window.taxi = taxi;
 const loading=document.querySelector('#loading');
 const scene=new THREE.Scene();
-const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&Number(navigator.maxTouchPoints||0)>1)||matchMedia('(pointer:coarse)').matches;
 const devicePerformance=createDevicePerformanceManager();
 const savedHardwareScan=getSavedHardwareScan();
 let savedGraphicsSettings=null;try{savedGraphicsSettings=JSON.parse(localStorage.getItem('tnr-graphics-settings-v1')||'null')}catch{}
