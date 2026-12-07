@@ -17,6 +17,17 @@ assert.ok(!main.includes('flame.mesh.scale.set(1,.7+Math.random()*.75,1)'),'remo
 assert.ok(main.includes('renderer.shadowMap.enabled=allowShadows;sunLight.castShadow=allowShadows;moon.castShadow=false;'),
   'adaptive shadow budget must synchronize the key light cast-shadow flag');
 
+// Cache UI nodes and update the non-critical HUD at 20 Hz instead of querying/writing DOM every render frame.
+assert.ok(main.includes("const hudSpeedEl=document.querySelector('#speed')"));
+assert.ok(main.includes('hudRefreshAccumulator>=.05'),'HUD updates should be throttled to 20 Hz');
+assert.ok(main.includes('const hudDistrictEl=document.querySelector(\'#districtName\')'));
+assert.ok(main.includes('districtHudRefreshAccumulator>=.15'),'district labels should update at a lower cadence');
+assert.ok(main.includes('const tireFrameInputs=carWheels.map((wheel,index)=>({id:index,radius:.448}))'),
+  'tire solver inputs should be allocated once');
+assert.ok(main.includes('const tireFrame=tireDynamics.step(tireFrameInputs)'),
+  'hot loop should pass preallocated tire samples');
+
+
 // Loading is not complete until the first actual rendered frame, with a watchdog escape hatch.
 assert.ok(html.includes('paintProgress(Math.min(92,progress+1))'),'startup indicator must stop short of completion');
 assert.ok(html.includes('if(loading)finishLoading();'),'first-frame event must finish loading');
