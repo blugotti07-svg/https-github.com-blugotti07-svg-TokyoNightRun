@@ -161,7 +161,7 @@ try {
   if (!diagnostics.dayNight?.liveSun || !diagnostics.dayNight?.liveMoon || !diagnostics.dayNight?.liveEnvironment || diagnostics.dayNight.cycleMinutes !== 1440 || diagnostics.dayNight.timezone !== 'Asia/Tokyo' || !diagnostics.dayNight.realTimeSynced || !Number.isFinite(japanPhaseError) || japanPhaseError > .002) {
     throw new Error('Dynamic day/night is not synchronized to the real Japan clock: ' + JSON.stringify({dayNight:diagnostics.dayNight,expectedJapanPhase,japanPhaseError}));
   }
-  if (!diagnostics.input?.wheelGrounding || diagnostics.input.wheelGrounding.carCenterY-diagnostics.input.wheelGrounding.carTireRadius < diagnostics.input.wheelGrounding.roadSurfaceY-.001) {
+  if (!diagnostics.input?.wheelGrounding || !Number.isFinite(diagnostics.input.wheelGrounding.carCenterY) || Math.abs(diagnostics.input.wheelGrounding.carCenterY-diagnostics.input.wheelGrounding.carTireRadius-diagnostics.input.wheelGrounding.roadSurfaceY)>.03) {
     throw new Error('Player tire grounding clearance is below the road plane: ' + JSON.stringify(diagnostics.input?.wheelGrounding));
   }
   if (diagnostics.input?.riderStore?.outfits !== 6) throw new Error('Six coin-funded rider outfits did not initialize: ' + JSON.stringify(diagnostics.input?.riderStore));
@@ -360,7 +360,7 @@ try {
   await fastClick('#bikeMode');
   let bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
   if (!bikeDiagnostics.dirtbikeMode) throw new Error('Dirtbike mode did not activate.');
-  if (bikeDiagnostics.input.wheelGrounding.bikeCenterY-bikeDiagnostics.input.wheelGrounding.bikeTireRadius < bikeDiagnostics.input.wheelGrounding.roadSurfaceY-.001) throw new Error('Motorcycle tire grounding clearance is below the road plane: '+JSON.stringify(bikeDiagnostics.input.wheelGrounding));
+  if (!Number.isFinite(bikeDiagnostics.input.wheelGrounding.bikeCenterY) || Math.abs(bikeDiagnostics.input.wheelGrounding.bikeCenterY-bikeDiagnostics.input.wheelGrounding.bikeTireRadius-bikeDiagnostics.input.wheelGrounding.roadSurfaceY)>.03) throw new Error('Motorcycle tire grounding clearance is below the road plane: '+JSON.stringify(bikeDiagnostics.input.wheelGrounding));
   await fastClick('#riderStore');
   const outfitStoreCount = await page.locator('#riderStoreGrid .rider-outfit').count();
   if (outfitStoreCount !== 6) throw new Error('Rider outfit store did not render all six outfits: ' + outfitStoreCount);
