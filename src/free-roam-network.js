@@ -522,6 +522,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       roadSegments: axes.length * 2,
       buildingFacadeVariants:buildingMats.map((mat,index)=>({type:['curtain-wall','weathered-concrete','brick'][index],textured:!!mat.map,normalMapped:!!mat.normalMap,roughnessMapped:!!mat.roughnessMap})),
       roadDrawCalls:2,
+      staticStreetInstanceBuffers:true,
       roadEdgeDrawCalls:2,
       sidewalkDrawCalls:2,
       curbDrawCalls:2,
