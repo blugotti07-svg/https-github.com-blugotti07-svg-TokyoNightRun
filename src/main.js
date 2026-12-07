@@ -249,17 +249,23 @@ for(const x of [-8.65,8.65]){
 const buildings=[],neonMats=[0xff397d,0x24c9ff,0xa46cff,0xffb84d].map(c=>new THREE.MeshBasicMaterial({color:c}));
 const facadeMats=[0x151d31,0x20283a,0x111b2b,0x292333].map(c=>new THREE.MeshStandardMaterial({color:c,map:facadeMap,bumpMap:facadeBump,bumpScale:.045,roughness:.76,metalness:.22}));
 const windowMats=[0x63cfff,0xffc66b,0xff4e92].map(c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.62,roughness:.28,metalness:.12}));
+const expresswayTowerShape=new THREE.Shape();
+expresswayTowerShape.moveTo(-.46,-.5);expresswayTowerShape.lineTo(.46,-.5);expresswayTowerShape.quadraticCurveTo(.5,-.5,.5,-.44);expresswayTowerShape.lineTo(.5,.44);expresswayTowerShape.quadraticCurveTo(.5,.5,.44,.5);expresswayTowerShape.lineTo(-.44,.5);expresswayTowerShape.quadraticCurveTo(-.5,.5,-.5,.44);expresswayTowerShape.lineTo(-.5,-.44);expresswayTowerShape.quadraticCurveTo(-.5,-.5,-.46,-.5);
+const expresswayTowerGeometry=new THREE.ExtrudeGeometry(expresswayTowerShape,{depth:1,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025,curveSegments:5});expresswayTowerGeometry.translate(0,0,-.5);expresswayTowerGeometry.computeVertexNormals();
 function makeBuilding(side,z){
  const w=3+Math.random()*7,h=9+Math.random()*35,d=7+Math.random()*14;
  const g=new THREE.Group();g.position.set(side*(13+w/2),h/2,z);
- const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),facadeMats[Math.floor(Math.random()*facadeMats.length)]);body.castShadow=true;g.add(body);
+ const body=new THREE.Mesh(expresswayTowerGeometry,facadeMats[Math.floor(Math.random()*facadeMats.length)]);body.scale.set(w,h,d);body.castShadow=true;g.add(body);
+ // Window bays sit in recessed dark frames with restrained warm/cool interior light.
  const rows=Math.max(2,Math.floor(h/3));
+ const frameMat=new THREE.MeshStandardMaterial({color:0x101a28,metalness:.55,roughness:.38});
  for(let r=0;r<rows;r++)for(let c=0;c<Math.max(1,Math.floor(w/1.5));c++){
   if(Math.random()<.23)continue;
-  const win=new THREE.Mesh(new THREE.PlaneGeometry(.48,.78),windowMats[Math.floor(Math.random()*3)]);
-  win.position.set(-w/2+.8+c*1.45,-h/2+1.5+r*2.7,d/2+.012);win.userData.lodDetail=true;g.add(win);
+  const pane=new THREE.Mesh(new THREE.PlaneGeometry(.52,.82),windowMats[Math.floor(Math.random()*3)]);
+  pane.position.set(-w/2+.8+c*1.45,-h/2+1.5+r*2.7,d/2+.014);pane.userData.lodDetail=true;g.add(pane);
+  const sill=new THREE.Mesh(new THREE.BoxGeometry(.58,.045,.045),frameMat);sill.position.set(pane.position.x,pane.position.y-.44,d/2+.035);g.add(sill);
  }
- if(Math.random()<.7){const signColor=[0xff397d,0x24c9ff,0xa46cff,0xffb84d][Math.floor(Math.random()*4)];const sign=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.9,.14),new THREE.MeshStandardMaterial({color:signColor,emissive:signColor,emissiveIntensity:2.1,metalness:.25,roughness:.28}));sign.position.set(0,h*.2,d/2+.13);g.add(sign);if(Math.random()<.42){const wash=new THREE.PointLight(signColor,3.8,Math.max(12,w*2.8),2);wash.position.set(0,h*.2,d/2+1.2);g.add(wash)}}
+ if(Math.random()<.7){const signColor=[0xe13d73,0x25a9c7,0x8e70c5,0xd39a54][Math.floor(Math.random()*4)];const sign=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.72,.1),new THREE.MeshStandardMaterial({color:signColor,emissive:signColor,emissiveIntensity:1.25,metalness:.35,roughness:.34}));sign.position.set(0,h*.2,d/2+.13);g.add(sign);if(Math.random()<.25){const wash=new THREE.PointLight(signColor,2.2,Math.max(12,w*2.8),2);wash.position.set(0,h*.2,d/2+1.2);g.add(wash)}}
  scene.add(g);buildings.push({group:g,side,w,d,h});
 }
 for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
@@ -307,12 +313,17 @@ const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughne
 const bodyShape=new THREE.Shape();bodyShape.moveTo(-.91,0);bodyShape.quadraticCurveTo(-1.04,.015,-1.02,.16);bodyShape.lineTo(-.91,.51);bodyShape.quadraticCurveTo(-.88,.63,-.73,.63);bodyShape.lineTo(.73,.63);bodyShape.quadraticCurveTo(.88,.63,.91,.51);bodyShape.lineTo(1.02,.16);bodyShape.quadraticCurveTo(1.04,.015,.91,0);bodyShape.closePath();
 const bodyGeometry=new THREE.ExtrudeGeometry(bodyShape,{depth:4.18,steps:1,bevelEnabled:true,bevelSegments:4,bevelSize:.055,bevelThickness:.045,curveSegments:16});bodyGeometry.translate(0,0,-2.09);bodyGeometry.computeVertexNormals();
 const body=new THREE.Mesh(bodyGeometry,paint);body.position.y=.42;body.castShadow=true;body.receiveShadow=true;body.userData.paintSurface=true;car.add(body);
-const hood=new THREE.Mesh(new THREE.BoxGeometry(1.88,.15,1.32,18,4,16),paint);hood.position.set(0,1.05,-1.25);hood.userData.paintSurface=true;car.add(hood);
+const hoodPlan=new THREE.Shape();
+hoodPlan.moveTo(-.86,-.66);hoodPlan.quadraticCurveTo(-.94,-.66,-.94,-.56);hoodPlan.lineTo(-.88,.54);hoodPlan.quadraticCurveTo(-.87,.66,-.75,.66);hoodPlan.lineTo(.75,.66);hoodPlan.quadraticCurveTo(.87,.66,.88,.54);hoodPlan.lineTo(.94,-.56);hoodPlan.quadraticCurveTo(.94,-.66,.86,-.66);hoodPlan.closePath();
+const hoodGeometry=new THREE.ExtrudeGeometry(hoodPlan,{depth:.14,steps:1,bevelEnabled:true,bevelSegments:5,bevelSize:.045,bevelThickness:.035,curveSegments:10});hoodGeometry.translate(0,0,-.07);hoodGeometry.rotateX(Math.PI/2);hoodGeometry.computeVertexNormals();
+const hood=new THREE.Mesh(hoodGeometry,paint);hood.position.set(0,1.105,-1.25);hood.userData.paintSurface=true;hood.castShadow=true;car.add(hood);
 // Sculpted hood creases, louvred side vents and front canards give the coupe a lower GT silhouette.
 const hoodCreaseMat=new THREE.MeshPhysicalMaterial({color:0x8e1834,metalness:.86,roughness:.2,clearcoat:1});
 for(const side of [-1,1]){const ridge=new THREE.Mesh(new THREE.BoxGeometry(.035,.025,1.05,2,1,12),hoodCreaseMat);ridge.position.set(side*.58,1.135,-1.28);ridge.rotation.x=-.025;car.add(ridge);const vent=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,.42,4,1,8),dark);vent.position.set(side*.78,.91,-.42);vent.rotation.y=side*.12;car.add(vent);const canard=new THREE.Mesh(new THREE.BoxGeometry(.48,.045,.22,5,1,3),dark);canard.position.set(side*.91,.39,-1.98);canard.rotation.y=side*.22;canard.rotation.z=side*.08;car.add(canard)}
 const cabinShape=new THREE.Shape();cabinShape.moveTo(-.77,0);cabinShape.lineTo(-.61,.53);cabinShape.quadraticCurveTo(-.55,.64,-.42,.66);cabinShape.lineTo(.42,.66);cabinShape.quadraticCurveTo(.55,.64,.61,.53);cabinShape.lineTo(.77,0);cabinShape.closePath();const cabinGeometry=new THREE.ExtrudeGeometry(cabinShape,{depth:1.72,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025,curveSegments:12});cabinGeometry.translate(0,1.02,-.61);const cabin=new THREE.Mesh(cabinGeometry,glass);cabin.castShadow=true;cabin.receiveShadow=true;car.add(cabin);
-const roof=new THREE.Mesh(new THREE.BoxGeometry(1.52,.1,1.55),dark);roof.position.set(0,1.73,.25);car.add(roof);
+const roofPlan=new THREE.Shape();roofPlan.moveTo(-.68,-.72);roofPlan.quadraticCurveTo(-.76,-.72,-.76,-.64);roofPlan.lineTo(-.72,.64);roofPlan.quadraticCurveTo(-.72,.72,-.64,.72);roofPlan.lineTo(.64,.72);roofPlan.quadraticCurveTo(.72,.72,.72,.64);roofPlan.lineTo(.68,-.64);roofPlan.quadraticCurveTo(.68,-.72,.6,-.72);roofPlan.closePath();
+const roofGeometry=new THREE.ExtrudeGeometry(roofPlan,{depth:.095,steps:1,bevelEnabled:true,bevelSegments:5,bevelSize:.055,bevelThickness:.03,curveSegments:10});roofGeometry.translate(0,0,-.0475);roofGeometry.rotateX(Math.PI/2);roofGeometry.computeVertexNormals();
+const roof=new THREE.Mesh(roofGeometry,dark);roof.position.set(0,1.755,.25);roof.castShadow=true;car.add(roof);
 const playerWindshield=new THREE.Mesh(new THREE.PlaneGeometry(1.38,.56),glass.clone());playerWindshield.position.set(0,1.42,-.69);playerWindshield.rotation.y=Math.PI;car.add(playerWindshield);
 const playerRearWindow=new THREE.Mesh(new THREE.PlaneGeometry(1.34,.52),glass.clone());playerRearWindow.position.set(0,1.42,1.19);car.add(playerRearWindow);
 const playerSidePanels=[];
