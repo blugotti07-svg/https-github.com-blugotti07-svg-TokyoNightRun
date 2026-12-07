@@ -83,6 +83,9 @@ try {
   if (!diagnostics.webgl || diagnostics.canvasWidth < 640 || diagnostics.canvasHeight < 360) {
     throw new Error('WebGL canvas is not initialized at a usable size: ' + JSON.stringify(diagnostics));
   }
+  if (!diagnostics.gpuResources || diagnostics.gpuResources.geometries < 1 || diagnostics.gpuResources.textures < 1 || diagnostics.pixelRatio > 1.25) {
+    throw new Error('GPU resource telemetry or conservative framebuffer budget failed: ' + JSON.stringify({gpu:diagnostics.gpuResources,pixelRatio:diagnostics.pixelRatio}));
+  }
   if (diagnostics.frameCount < 10 || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
   }
