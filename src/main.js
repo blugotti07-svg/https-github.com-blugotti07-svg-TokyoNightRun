@@ -511,6 +511,7 @@ const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const glassBre
 const snowTracks=[],snowTrackMaterial=new THREE.MeshBasicMaterial({color:0x35414d,transparent:true,opacity:.62,depthWrite:false});
 const snowballs=[];let pendingTheft=null;
 const skidGeometry=new THREE.PlaneGeometry(1,1);
+const snowTrackGeometry=new THREE.PlaneGeometry(1,1);
 const collisionScuffGeometry=new THREE.BoxGeometry(1,1,1);
 const collisionScuffMaterials=[new THREE.MeshBasicMaterial({color:0xb8c3ca,transparent:true,opacity:.78,depthWrite:false}),new THREE.MeshBasicMaterial({color:0x252b34,transparent:true,opacity:.68,depthWrite:false})];
 const burnoutSmokeGeometry=new THREE.SphereGeometry(1,7,6);
@@ -772,10 +773,10 @@ document.querySelector('#textureInstall').addEventListener('click',async()=>{
  }catch(error){textureStatus.textContent=error.message+' No restart was performed and no pack was marked as installed.';button.disabled=false;button.textContent='RETRY INSTALL';}
 });
 function addSnowTrack(x,z){
- const mark=new THREE.Mesh(new THREE.PlaneGeometry(.22,1.55),snowTrackMaterial.clone());
- mark.rotation.x=-Math.PI/2;mark.position.set(x,.043,z);mark.material.opacity=.28+Math.random()*.16;scene.add(mark);
+ const mark=new THREE.Mesh(snowTrackGeometry,snowTrackMaterial.clone());
+ mark.rotation.x=-Math.PI/2;mark.scale.set(.22,1.55,1);mark.position.set(x,.043,z);mark.material.opacity=.28+Math.random()*.16;scene.add(mark);
  snowTracks.push({mesh:mark,life:0,maxLife:48});
- if(snowTracks.length>340){const old=snowTracks.shift();scene.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose()}
+ if(snowTracks.length>220){const old=snowTracks.shift();scene.remove(old.mesh);old.mesh.material.dispose()}
 }
 function updateSnowTracks(dt,travel){
  snowTrackClock-=dt;
@@ -794,7 +795,7 @@ function updateSnowParticles(dt,travel){
 function addSkidMark(x,z,intensity=1){
  const length=.7+Math.min(1.3,intensity*.035);
  const mark=new THREE.Mesh(skidGeometry,skidMaterial.clone());mark.rotation.x=-Math.PI/2;mark.scale.set(.14,length,1);mark.position.set(x,.035,z);mark.material.opacity=.22+Math.min(.34,intensity*.012);scene.add(mark);skidMarks.push({mesh:mark,life:0,maxLife:18});
- if(skidMarks.length>420){const old=skidMarks.shift();scene.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose()}
+ if(skidMarks.length>260){const old=skidMarks.shift();scene.remove(old.mesh);old.mesh.material.dispose()}
 }
 function updateSkids(dt,hand,slip,travel){
  const intensity=(hand?1:0)+Math.max(0,slip-.12)*3;
