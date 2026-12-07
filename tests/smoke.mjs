@@ -147,7 +147,7 @@ try {
     throw new Error('Koi pond decoration or animated fish failed to initialize: ' + JSON.stringify(diagnostics.koiPonds));
   }
   console.log('Traffic diagnostics', JSON.stringify({traffic:diagnostics.traffic,active:diagnostics.trafficActive,types:diagnostics.trafficTypes,underglow:diagnostics.underglowTraffic,geometryCache:diagnostics.trafficGeometryCache}));
-  if (!diagnostics.trafficGeometryCache?.staticGeometrySharing || !diagnostics.trafficGeometryCache?.parkedDentIsolation || diagnostics.trafficGeometryCache.uniqueDentableBodyShells !== 34 || diagnostics.trafficGeometryCache.sharedStaticGeometries < 8) {
+  if (!diagnostics.trafficGeometryCache?.staticGeometrySharing || !diagnostics.trafficGeometryCache?.parkedDentIsolation || diagnostics.trafficGeometryCache.uniqueDentableBodyShells !== 34 || diagnostics.trafficGeometryCache.uniqueDentablePanelMeshes !== 130 || diagnostics.trafficGeometryCache.sharedStaticGeometries < 8) {
     throw new Error('Shared static vehicle geometry cache or independent parked-car damage meshes failed: ' + JSON.stringify(diagnostics.trafficGeometryCache));
   }
   if (Object.values(diagnostics.trafficTypes||{}).reduce((sum,count)=>sum+count,0) !== 24 || diagnostics.trafficActive < 1 || !diagnostics.trafficTypes?.sedan || !diagnostics.trafficTypes?.suv || !diagnostics.trafficTypes?.['drift-coupe'] || !diagnostics.underglowTraffic) {
