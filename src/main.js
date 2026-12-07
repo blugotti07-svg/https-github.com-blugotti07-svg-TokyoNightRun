@@ -120,6 +120,7 @@ const renderer=new THREE.WebGLRenderer({antialias:!isMobileDevice,powerPreferenc
 // only after the frame-time monitor confirms sustained headroom.
 renderer.setPixelRatio(Math.min(devicePixelRatio,isMobileDevice?.9:1.15));
 renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;renderer.setClearColor(0x101a2b,1);
 document.body.appendChild(renderer.domElement);
@@ -177,10 +178,10 @@ function getQualityPixelCap(q=qualityPresets[qualityLevel]){
  const visualOverride=graphicsPreference==='visual'&&!profile.lowPowerMode&&!/serious|critical|severe/.test(String(profile.thermalState));
  if(visualOverride&&!profile.native){
   const score=Number(profile.benchmarkScore)||50;
-  const visualCap=score<30?.9:score<43?1:score<59?1.1:score<76?1.2:1.25;
+  const visualCap=score<30?.9:score<43?1:score<59?1.2:score<76?1.4:1.6;
   cap=Math.max(cap,visualCap);
  }
- return Math.min(q.pixel,cap,isMobileDevice?1:1.25);
+ return Math.min(q.pixel,cap,isMobileDevice?1:(visualOverride?1.6:1.25));
 }
 function applyQuality(level){
  qualityLevel=qualityPresets[level]?level:'HIGH';
@@ -189,7 +190,12 @@ function applyQuality(level){
  renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
  const hardwareProfile=devicePerformance.getProfile();
  renderer.shadowMap.enabled=qualityLevel!=='LOW'&&(!!hardwareProfile.shadows||(!isMobileDevice&&hardwareProfile.platform==='web'));
- renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;sunLight.castShadow=renderer.shadowMap.enabled;moon.castShadow=false;const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit,isMobileDevice?768:1024);sunLight.shadow.mapSize.set(shadowSize,shadowSize);sunLight.shadow.radius=qualityLevel==='ULTIMATE'?4:qualityLevel==='VERY HIGH'?3:2;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;sunLight.castShadow=renderer.shadowMap.enabled;moon.castShadow=false;const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit,isMobileDevice?768:3072);sunLight.shadow.mapSize.set(shadowSize,shadowSize);
+ const reflectionResolution=qualityLevel==='ULTIMATE'?256:qualityLevel==='VERY HIGH'?192:qualityLevel==='HIGH'?128:64;
+ playerReflectionTarget.setSize(reflectionResolution,reflectionResolution);
+ const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
+ const anisotropy=Math.min(q.anisotropy,maxAnisotropy);
+ scene.traverse(object=>{const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);for(const material of materials){for(const key of ['map','bumpMap','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap']){const texture=material?.[key];if(texture?.isTexture&&texture.anisotropy!==anisotropy){texture.anisotropy=anisotropy;texture.needsUpdate=true;}}}});sunLight.shadow.radius=qualityLevel==='ULTIMATE'?4:qualityLevel==='VERY HIGH'?3:2;
  scene.fog.density=q.fog*(.82+wetness*.18);
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
@@ -357,8 +363,14 @@ for(let z=8;z>-820;z-=30)for(const side of [-1,1]){
 }
 // Player car model assembled from simple meshes; replaceable with licensed detailed vehicle assets later.
 const car=new THREE.Group();scene.add(car);
-const paintFlake=makeSurfaceTexture('rubber','#7c253c',101);paintFlake.repeat.set(3,5);
-const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.012,metalness:.84,roughness:.16,clearcoat:1,clearcoatRoughness:.055,envMapIntensity:2.1});
+function makeMetallicFlakeTexture(seed=101){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,512);
+ let state=seed>>>0;const random=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+ for(let i=0;i<4200;i++){const x=random()*512,y=random()*512,r=.2+random()*.72,a=.07+random()*.24;ctx.fillStyle=random()>.18?`rgba(255,255,255,${a})`:`rgba(35,48,72,${a*.55})`;ctx.beginPath();ctx.ellipse(x,y,r,r*(.45+random()),random()*Math.PI,0,Math.PI*2);ctx.fill();}
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(3,5);texture.anisotropy=4;return texture;
+}
+const paintFlake=makeMetallicFlakeTexture(101);
+const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0035,metalness:.9,roughness:.19,clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1});
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughness:.075,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.25,reflectivity:1});
 const playerReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?32:64,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
