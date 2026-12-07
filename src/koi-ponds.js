@@ -93,10 +93,13 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
   [[-250,-250],[250,-250],[-250,250],[250,250]].forEach(([x,z],i)=>addPond(x,z,i,false));
   [[-78,-180],[78,-420],[-78,-720],[78,-1020]].forEach(([x,z],i)=>addPond(x,z,i+4,true));
 
-  function update(dt,{freeRoam=true,travel=0}={}) {
+  function update(dt,{freeRoam=true,travel=0,player=null}={}) {
     for(const pond of ponds){
       pond.group.visible=pond.expressway?!freeRoam:freeRoam;
       if(pond.expressway){pond.group.position.z+=travel;if(pond.group.position.z>35)pond.group.position.z-=1200}
+      // Hidden or distant ponds do not spend CPU updating fish and ripples.
+      if(!pond.group.visible)continue;
+      if(player&&pond.group.position.distanceToSquared(player)>190*190)continue;
       for(const fish of pond.fish){fish.phase+=dt*fish.speed;const a=fish.phase+fish.offset;fish.group.position.set(Math.cos(a)*fish.radius,.43+Math.sin(a*2.1)*.045,Math.sin(a)*fish.radius);fish.group.rotation.y=-a+Math.PI/2;fish.tail.rotation.y=Math.sin(fish.phase*7)*.34}
       for(let i=0;i<pond.rippleState.length;i++){const r=pond.rippleState[i];r.phase+=dt*.8;const pulse=(r.phase%(Math.PI*2))/(Math.PI*2);dummy.position.set(r.x,.265,r.z);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.setScalar(.7+pulse*1.35);dummy.updateMatrix();pond.ripples.setMatrixAt(i,dummy.matrix)}
       pond.ripples.instanceMatrix.needsUpdate=true;
