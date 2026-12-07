@@ -9,7 +9,8 @@ export function createDistrictAssetStreamer(T, scene, {
   maxConcurrent = 2,
   maxResidentBytes = 384 * 1024 * 1024,
   loader = new GLTFLoader(),
-  onError = (error, asset) => console.warn('District asset failed:', asset?.id, error)
+  onError = (error, asset) => console.warn('District asset failed:', asset?.id, error),
+  terrainCollision = null
 } = {}) {
   const assets = new Map();
   const queue = [];
@@ -45,8 +46,21 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   function attach(asset, entry) {
     if (asset.cancelled || disposed) return;
-    if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; scene.add(asset.root); }
-    asset.root.add(entry.scene.clone(true));
+    if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; asset.root.position.set(asset.position?.x||0,asset.position?.y||0,asset.position?.z||0); scene.add(asset.root); }
+    const instance=entry.scene.clone(true);
+    asset.root.add(instance);
+    if(asset.collision===true&&terrainCollision?.addTriangleMesh){
+      instance.updateMatrixWorld(true);asset.collisionIds=[];let meshIndex=0;
+      const vertex=new T.Vector3();
+      instance.traverse(object=>{
+        if(!object.isMesh||!object.geometry?.attributes?.position)return;
+        const source=object.geometry.attributes.position,positions=new Float32Array(source.count*3);
+        for(let i=0;i<source.count;i++){vertex.fromBufferAttribute(source,i).applyMatrix4(object.matrixWorld);positions[i*3]=vertex.x;positions[i*3+1]=vertex.y;positions[i*3+2]=vertex.z;}
+        const id=asset.id+':collision:'+meshIndex++;
+        terrainCollision.addTriangleMesh(id,{positions,indices:object.geometry.index?.array||null,surface:asset.surface||'district-mesh',grip:Number.isFinite(asset.grip)?asset.grip:.95});
+        asset.collisionIds.push(id);
+      });
+    }
     asset.loaded = true; asset.loading = false; asset.lastDistance = distanceTo(asset);
     entry.refs++; entry.lastUsed = performance.now(); asset.cacheUrl = asset.url;
     loadedCount++;
@@ -110,6 +124,8 @@ export function createDistrictAssetStreamer(T, scene, {
     asset.generation++;
     asset.queued = false;
     if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
+    for(const id of asset.collisionIds||[])terrainCollision?.removeTriangleMesh?.(id);
+    asset.collisionIds=[];
     if (asset.cacheUrl) {
       const entry = cache.get(asset.cacheUrl);
       if (entry) { entry.refs = Math.max(0, entry.refs - 1); entry.lastUsed = performance.now(); }
