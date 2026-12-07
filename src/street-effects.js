@@ -126,28 +126,33 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   const tireMat=new THREE.MeshStandardMaterial({color:0x090b0e,roughness:.98});
   const metalMat=new THREE.MeshStandardMaterial({color:0x778493,metalness:.9,roughness:.27});
   const cab=new THREE.Group();cab.position.set(0,0,-3);truck.add(cab);
-  const cabBody=new THREE.Mesh(new THREE.BoxGeometry(2.55,2.25,2.55),truckPaint);cabBody.position.set(0,1.75,0);cabBody.castShadow=true;cabBody.receiveShadow=true;cab.add(cabBody);
+  const cabBody=new THREE.Mesh(new THREE.BoxGeometry(2.55,2.25,2.55),truckPaint);cabBody.position.set(0,1.75,0);cabBody.castShadow=!mobile;cabBody.receiveShadow=true;cab.add(cabBody);
   const windshield=new THREE.Mesh(new THREE.BoxGeometry(2.25,.92,.08),windowMat);windshield.position.set(0,2.2,-1.31);cab.add(windshield);
   const cabRoof=new THREE.Mesh(new THREE.BoxGeometry(2.4,.18,1.7),truckDark);cabRoof.position.set(0,2.92,.12);cab.add(cabRoof);
   const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.7,.28,.28),metalMat);bumper.position.set(0,.68,-1.42);cab.add(bumper);
   for(const x of [-1,1]){const mirror=new THREE.Mesh(new THREE.BoxGeometry(.18,.32,.18),metalMat);mirror.position.set(x*1.42,2.1,-1);cab.add(mirror);mirror.castShadow=true}
   const trailer=new THREE.Group();trailer.position.set(0,0,5.1);truck.add(trailer);
-  const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.48,.35,12.2),truckDark);chassis.position.set(0,.85,1.4);chassis.castShadow=true;trailer.add(chassis);
-  const bed=new THREE.Mesh(new THREE.BoxGeometry(2.55,1.55,11.7),truckPaint);bed.position.set(0,2.02,1.45);bed.castShadow=true;bed.receiveShadow=true;trailer.add(bed);
+  const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.48,.35,12.2),truckDark);chassis.position.set(0,.85,1.4);chassis.castShadow=!mobile;trailer.add(chassis);
+  const bed=new THREE.Mesh(new THREE.BoxGeometry(2.55,1.55,11.7),truckPaint);bed.position.set(0,2.02,1.45);bed.castShadow=!mobile;bed.receiveShadow=true;trailer.add(bed);
   const load=new THREE.Mesh(new THREE.BoxGeometry(2.35,.85,10.8),new THREE.MeshStandardMaterial({color:0x77736c,roughness:1}));load.position.set(0,3.17,1.4);trailer.add(load);
   const hatchPivot=new THREE.Group();hatchPivot.position.set(0,2.05,7.35);trailer.add(hatchPivot);
   const hatch=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.62,.12),metalMat);hatch.position.set(0,-.05,.02);hatch.castShadow=true;hatchPivot.add(hatch);
   const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,2.55,10),truckDark);hinge.rotation.z=Math.PI/2;hinge.position.y=.82;hatchPivot.add(hinge);
+  const truckTires=new THREE.InstancedMesh(new THREE.TorusGeometry(.43,.13,mobile?8:10,mobile?16:24),tireMat,18);
+  const truckRims=new THREE.InstancedMesh(new THREE.CylinderGeometry(.25,.25,.22,mobile?12:16),metalMat,18);
+  truckTires.frustumCulled=false;truckRims.frustumCulled=false;truckTires.castShadow=!mobile;truckRims.castShadow=!mobile;truck.add(truckTires,truckRims);
+  let truckWheelIndex=0;
   function addTruckAxle(parent,z){
+    const parentZ=parent.position.z||0;
     for(const side of [-1,1]){
-      const wheel=new THREE.Group();wheel.position.set(side*1.34,.55,z);parent.add(wheel);
-      const tire=new THREE.Mesh(new THREE.TorusGeometry(.43,.13,10,24),tireMat);tire.rotation.y=Math.PI/2;tire.castShadow=true;wheel.add(tire);
-      const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.22,16),metalMat);rim.rotation.z=Math.PI/2;rim.castShadow=true;wheel.add(rim);
+      dummy.position.set(side*1.34,.55,z+parentZ);dummy.rotation.set(0,Math.PI/2,0);dummy.scale.set(1,1,1);dummy.updateMatrix();truckTires.setMatrixAt(truckWheelIndex,dummy.matrix);
+      dummy.rotation.set(0,0,Math.PI/2);dummy.updateMatrix();truckRims.setMatrixAt(truckWheelIndex,dummy.matrix);truckWheelIndex++;
     }
   }
-  // Three tractor axles plus six trailer axles = eighteen visible wheels.
+  // Three tractor axles plus six trailer axles = eighteen visible wheels in two draw calls.
   for(const z of [-4.25,-2.55,-.85])addTruckAxle(truck,z);
   for(const z of [.4,1.4,2.4,3.4,4.4,5.4])addTruckAxle(trailer,z);
+  truckTires.instanceMatrix.needsUpdate=true;truckRims.instanceMatrix.needsUpdate=true;
   // Tractor steering axle pair: 18 wheels total across nine axles.
   truck.position.set(3.7,0,-138);
   let hatchPhase=0,truckClock=0,pourClock=0,gravelCursor=0;
