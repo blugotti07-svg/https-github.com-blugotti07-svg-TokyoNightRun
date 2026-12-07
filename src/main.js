@@ -20,17 +20,41 @@ if(savedHardwareScan?.profile)devicePerformance.setScanResults(savedHardwareScan
 
 /* Procedural sky + cloud + sun environment map. This is image-based reflection lighting,
    not hardware ray tracing; it gives car clearcoat a live scene environment. */
+let skyEnvironmentCanvas=null,skyEnvironmentContext=null,skyEnvironmentBase=null;
 function makeSkyEnvironment(){
  const c=document.createElement('canvas');c.width=isMobileDevice?1024:2048;c.height=isMobileDevice?512:1024;const ctx=c.getContext('2d');ctx.scale(c.width/1024,c.height/512);
  const sky=ctx.createLinearGradient(0,0,0,512);sky.addColorStop(0,'#102b53');sky.addColorStop(.48,'#536d8b');sky.addColorStop(.76,'#e0a987');sky.addColorStop(1,'#151b2b');ctx.fillStyle=sky;ctx.fillRect(0,0,1024,512);
  for(let i=0;i<190;i++){const x=(i*137)%1024,y=90+(i*71)%245,rx=35+(i*17)%95,ry=7+(i*11)%20;const cloud=ctx.createRadialGradient(x,y,2,x,y,rx);cloud.addColorStop(0,'rgba(238,241,250,.30)');cloud.addColorStop(1,'rgba(160,184,214,0)');ctx.fillStyle=cloud;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
- const sun=ctx.createRadialGradient(770,185,4,770,185,115);sun.addColorStop(0,'rgba(255,249,224,1)');sun.addColorStop(.12,'rgba(255,226,177,.8)');sun.addColorStop(.42,'rgba(255,187,139,.22)');sun.addColorStop(1,'rgba(255,160,120,0)');ctx.fillStyle=sun;ctx.fillRect(630,45,280,280);
+ // The sun/moon are drawn at their current simulated positions by updateSkyEnvironment().
  // Neon skyline silhouettes and window bands give metallic paint a Tokyo night reflection, not just a flat sky tint.
  for(let i=0;i<58;i++){const x=(i*83)%1080-25,w=9+(i*19)%25,h=18+(i*31)%105,y=438-h;ctx.fillStyle=i%4===0?'rgba(11,17,31,.98)':'rgba(13,23,39,.96)';ctx.fillRect(x,y,w,h);for(let wy=y+7;wy<435;wy+=11){if((i+Math.floor(wy/11))%3!==0){ctx.fillStyle=i%3===0?'rgba(255,58,130,.72)':i%3===1?'rgba(47,207,255,.66)':'rgba(255,188,102,.62)';ctx.fillRect(x+2,wy,Math.max(2,w-4),2)}}}
  const horizonGlow=ctx.createLinearGradient(0,390,0,470);horizonGlow.addColorStop(0,'rgba(35,113,166,0)');horizonGlow.addColorStop(.55,'rgba(36,111,166,.16)');horizonGlow.addColorStop(1,'rgba(255,57,125,.22)');ctx.fillStyle=horizonGlow;ctx.fillRect(0,390,1024,80);
+ skyEnvironmentCanvas=c;skyEnvironmentContext=ctx;
+ skyEnvironmentBase=document.createElement('canvas');skyEnvironmentBase.width=c.width;skyEnvironmentBase.height=c.height;skyEnvironmentBase.getContext('2d').drawImage(c,0,0);
  const tex=new THREE.CanvasTexture(c);tex.mapping=THREE.EquirectangularReflectionMapping;tex.colorSpace=THREE.SRGBColorSpace;tex.needsUpdate=true;return tex;
 }
 const skyEnvironment=makeSkyEnvironment();scene.background=skyEnvironment;scene.environment=skyEnvironment;scene.environmentIntensity=1.35;
+let gameDayCycle=.78,dayNightRefresh=0,daylightFactor=0;
+function updateSkyEnvironment(phase,daylight){
+ if(!skyEnvironmentCanvas||!skyEnvironmentBase||!skyEnvironmentContext)return;
+ const canvas=skyEnvironmentCanvas,ctx=skyEnvironmentContext;
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(skyEnvironmentBase,0,0);
+ ctx.setTransform(canvas.width/1024,0,0,canvas.height/512,0,0);
+ const angle=phase*Math.PI*2-Math.PI/2,above=Math.sin(angle)>-.12;
+ const x=512+Math.cos(angle)*420,y=260-Math.sin(angle)*188;
+ if(above){
+  const glow=ctx.createRadialGradient(x,y,4,x,y,128);glow.addColorStop(0,'rgba(255,250,224,.98)');glow.addColorStop(.16,'rgba(255,224,175,.72)');glow.addColorStop(.48,'rgba(255,176,125,.2)');glow.addColorStop(1,'rgba(255,160,120,0)');
+  ctx.fillStyle=glow;ctx.fillRect(x-140,y-140,280,280);
+  ctx.fillStyle='rgba(255,247,218,.92)';ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill();
+ }else{
+  const moonX=512-Math.cos(angle)*420,moonY=260+Math.sin(angle)*188;
+  ctx.fillStyle='rgba(220,235,255,.9)';ctx.beginPath();ctx.arc(moonX,moonY,12,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(18,28,48,.9)';ctx.beginPath();ctx.arc(moonX+5,moonY-3,11,0,Math.PI*2);ctx.fill();
+ }
+ const night=1-daylight;ctx.fillStyle='rgba(4,9,22,'+(night*.68)+')';ctx.fillRect(0,0,1024,512);
+ skyEnvironment.needsUpdate=true;
+}
+updateSkyEnvironment(gameDayCycle,0);
 
 // Runtime-generated tileable surface maps keep the build self-contained and avoid missing asset files.
 function makeSurfaceTexture(kind,base,seed=1){
@@ -105,9 +129,32 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!cameraOrbit.dragging)
 const stopCameraDrag=()=>{cameraOrbit.dragging=false};renderer.domElement.addEventListener('pointerup',stopCameraDrag);renderer.domElement.addEventListener('pointercancel',stopCameraDrag);renderer.domElement.addEventListener('lostpointercapture',stopCameraDrag);
 renderer.domElement.addEventListener('wheel',e=>{cameraOrbit.distance=THREE.MathUtils.clamp(cameraOrbit.distance+Math.sign(e.deltaY)*.85,5.5,22);e.preventDefault()},{passive:false});
 // Render directly through WebGLRenderer. Avoid post-processing startup failures on mobile and browser GPUs.
-scene.add(new THREE.HemisphereLight(0x9ab8e6,0x100d18,1.45));
-const moon=new THREE.DirectionalLight(0x9abaff,1.3);moon.position.set(-18,35,14);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
+const hemisphereLight=new THREE.HemisphereLight(0x9ab8e6,0x100d18,1.25);scene.add(hemisphereLight);
+const sunLight=new THREE.DirectionalLight(0xffe3bd,1.8);sunLight.position.set(32,48,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-90;sunLight.shadow.camera.right=90;sunLight.shadow.camera.top=90;sunLight.shadow.camera.bottom=-90;sunLight.shadow.camera.near=.5;sunLight.shadow.camera.far=220;sunLight.shadow.bias=-.00018;sunLight.shadow.normalBias=.025;scene.add(sunLight);
+const moon=new THREE.DirectionalLight(0x9abaff,.42);moon.position.set(-18,35,14);moon.castShadow=false;scene.add(moon);
 const warmFill=new THREE.DirectionalLight(0xffb58a,.42);warmFill.position.set(24,12,-35);scene.add(warmFill);
+function updateDayNight(dt){
+ gameDayCycle=(gameDayCycle+dt/900)%1;
+ const angle=gameDayCycle*Math.PI*2-Math.PI/2,elevation=Math.sin(angle);
+ const daylight=THREE.MathUtils.smoothstep(elevation,-.12,.32);
+ const twilight=1-THREE.MathUtils.smoothstep(Math.abs(elevation),.02,.48);
+ daylightFactor=daylight;
+ sunLight.position.set(Math.cos(angle)*58,Math.sin(angle)*58,18);
+ moon.position.copy(sunLight.position).multiplyScalar(-1);
+ sunLight.intensity=daylight*2.25;
+ moon.intensity=(1-daylight)*.58;
+ hemisphereLight.intensity=.3+daylight*1.28;
+ hemisphereLight.color.setRGB(.035+daylight*.48,.055+daylight*.58,.12+daylight*.72);
+ hemisphereLight.groundColor.setRGB(.012+daylight*.075,.014+daylight*.085,.025+daylight*.11);
+ warmFill.intensity=(.12+twilight*.38)*qualityPresets[qualityLevel].lights;
+ scene.environmentIntensity=qualityPresets[qualityLevel].reflections*(.48+daylight*.72);
+ scene.backgroundIntensity=.52+daylight*.58;
+ scene.fog.color.setRGB(.012+daylight*.19,.018+daylight*.27,.04+daylight*.38);
+ scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18)*(1-daylight*.13);
+ renderer.toneMappingExposure=qualityPresets[qualityLevel].lights*(.94+daylight*.2);
+ dayNightRefresh+=dt;
+ if(dayNightRefresh>8){dayNightRefresh=0;updateSkyEnvironment(gameDayCycle,daylight)}
+}
 
 const qualityPresets={
  LOW:{pixel:.82,shadow:512,fog:.0038,rain:false,lights:.72,anisotropy:1,particles:.45,worldScale:.62,reflections:.72,detail:0.62},
@@ -137,12 +184,13 @@ function applyQuality(level){
  const q=qualityPresets[qualityLevel];
  adaptivePixelRatio=Math.min(devicePixelRatio,getQualityPixelCap(q));
  renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
- renderer.shadowMap.enabled=!!devicePerformance.getProfile().shadows&&qualityLevel!=='LOW';moon.castShadow=renderer.shadowMap.enabled;
- const hardwareProfile=devicePerformance.getProfile();const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit);moon.shadow.mapSize.set(shadowSize,shadowSize);moon.shadow.radius=qualityLevel==='ULTIMATE'?5:qualityLevel==='VERY HIGH'?3:2;
+ const hardwareProfile=devicePerformance.getProfile();
+ renderer.shadowMap.enabled=qualityLevel!=='LOW'&&(!!hardwareProfile.shadows||(!isMobileDevice&&hardwareProfile.platform==='web'));
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;sunLight.castShadow=renderer.shadowMap.enabled;moon.castShadow=false;const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit,isMobileDevice?768:1024);sunLight.shadow.mapSize.set(shadowSize,shadowSize);sunLight.shadow.radius=qualityLevel==='ULTIMATE'?4:qualityLevel==='VERY HIGH'?3:2;
  scene.fog.density=q.fog*(.82+wetness*.18);
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
- scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});moon.intensity=1.3*q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=1.18*q.lights;
+ scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});sunLight.intensity*=q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=1.18*q.lights;
  document.querySelector('#qualitySelect').value=qualityLevel;const prioritySelect=document.querySelector('#graphicsPreferenceSelect');if(prioritySelect)prioritySelect.value=graphicsPreference;
  paint.envMapIntensity=q.reflections;glass.envMapIntensity=q.reflections*1.15;scene.environmentIntensity=q.reflections;
  applyHardwareBudget();
