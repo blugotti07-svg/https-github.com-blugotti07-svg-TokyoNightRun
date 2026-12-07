@@ -405,7 +405,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   for(const mesh of [shopSigns,shopAwnings,vendingMachines,vendingDisplays]){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.frustumCulled=false;root.add(mesh)}
 
   // Dense pedestrian population: instanced body/head meshes keep the crowd to two draw calls.
-  const npcCount = mobile ? 64 : 112;
+  const npcCount = mobile ? 80 : 180;
   const npcBodyMat = new T.MeshStandardMaterial({color:0x7890a6,roughness:.88});
   const npcHeadMat = new T.MeshStandardMaterial({color:0xc99a78,roughness:.92});
   const npcBodyMesh = new T.InstancedMesh(new T.CapsuleGeometry(.2,.56,3,6),npcBodyMat,npcCount);
