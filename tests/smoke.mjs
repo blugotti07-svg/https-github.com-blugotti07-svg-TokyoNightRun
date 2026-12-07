@@ -100,6 +100,12 @@ try {
   if (!diagnostics.freeRoamCollision?.sweptBuildingAabb || !diagnostics.freeRoamCollision?.sweptPedestrianCapsules || diagnostics.freeRoamCollision?.vehicleRadiusMeters !== 2.8 || !diagnostics.freeRoamCollision?.speedAdaptiveSweepMargin || !diagnostics.freeRoamCollision?.tireGroundClearance) {
     throw new Error('Swept vehicle/building, pedestrian and tire-ground safeguards did not initialize: ' + JSON.stringify(diagnostics.freeRoamCollision));
   }
+  if (!diagnostics.streetGrid?.surfaceSampling?.roadAndGround || !diagnostics.streetGrid?.surfaceSampling?.worldSpaceHeight || !diagnostics.streetGrid?.surfaceSampling?.worldSpaceNormal) {
+    throw new Error('Terrain surface sampler is missing rendered road/ground height and normal data: ' + JSON.stringify(diagnostics.streetGrid?.surfaceSampling));
+  }
+  if (diagnostics.suspension?.solver !== 'four-corner-surface-sampled-spring-damper' || !diagnostics.suspension?.terrainAware || !diagnostics.suspension?.allWheelsGrounded || diagnostics.suspension?.groundedWheels !== 4 || !diagnostics.suspension?.worldToChassisContactProjection) {
+    throw new Error('Terrain-aware wheel contact solver did not keep all four tires grounded: ' + JSON.stringify(diagnostics.suspension));
+  }
   if (!diagnostics.streetGrid?.staticStreetInstanceBuffers) {
     throw new Error('Immutable street geometry is not using static GPU instance buffers: ' + JSON.stringify(diagnostics.streetGrid));
   }
