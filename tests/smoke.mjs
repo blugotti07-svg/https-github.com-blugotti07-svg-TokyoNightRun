@@ -176,6 +176,12 @@ try {
     throw new Error('Player tire grounding clearance is below the road plane: ' + JSON.stringify(diagnostics.input?.wheelGrounding));
   }
   if (diagnostics.input?.riderStore?.outfits !== 6) throw new Error('Six coin-funded rider outfits did not initialize: ' + JSON.stringify(diagnostics.input?.riderStore));
+  const culture=diagnostics.undergroundCulture;
+  if(!culture||culture.makers!==8||culture.uniqueMakerIds!==8||culture.carMakerAssignments!==8||culture.importParts!==12||culture.crateOddsTotal!==100||culture.regions!==8||!culture.earnedCurrencyOnly||!culture.cosmeticOnly||culture.paidRandomRewards||culture.onlineLeaderboard) {
+    throw new Error('Underground culture, original marques, loot odds or offline leaderboard safeguards failed: '+JSON.stringify(culture));
+  }
+  console.log('Eight fictional makers, 12 imported cosmetics, 100% disclosed crate odds and eight local regional crowns initialized');
+
   if (diagnostics.frameCount < 10 || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
   }
@@ -342,9 +348,23 @@ try {
   await fastClick('#meetBtn');await fastClick('#meetClose');
   console.log('Testing garage modal');
   await fastClick('#garageBtn');await fastClick('#garageClose');
+  console.log('Testing underground exchange tabs');
+  await fastClick('#marketBtn');
+  if(await page.locator('#marketItems .market-item').count()!==4)throw new Error('Weekly limited-import rotation did not show four parts');
+  await fastClick('#crateTab');
+  if(await page.locator('#crateOdds > div').count()!==12)throw new Error('Hood crate must disclose every possible drop');
+  const crateOddsText=await page.locator('#crateOdds').innerText();
+  if(!crateOddsText.includes('12%')||!crateOddsText.includes('6%'))throw new Error('Hood crate probability table missing item-level odds');
+  await fastClick('#makerTab');
+  if(await page.locator('#makerList .maker-entry').count()!==8)throw new Error('Eight original fictional maker emblems are not rendered');
+  await fastClick('#leaderTab');
+  if(await page.locator('#regionSelect option').count()!==8)throw new Error('Regional crown selector must include all eight Japan regions');
+  await page.locator('#regionSelect').selectOption('kansai');
+  if(!(await page.locator('#regionalTitle').innerText()).includes('KANSAI'))throw new Error('Regional crown board did not switch region');
+  await fastClick('#undergroundClose');
   console.log('Testing texture modal');
   await fastClick('#texturePackBtn');await fastClick('#textureCancel');
-  const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
+  const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
   if (!modalDismissed) throw new Error('One or more modal close buttons did not dismiss their overlay.');
   console.log('Testing 360 orbit hold button');
   const orbitButton=page.locator('#cameraOrbitHold');
