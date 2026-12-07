@@ -6,6 +6,14 @@ async function gpuBenchmark(){
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
   if(!gl)return {gpuMs:null,webgl:false,webgl2:false};
   const webgl2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;
+  // Software rasterizers (SwiftShader/llvmpipe) make a synthetic GPU score misleading
+  // and can stall when the game already owns a busy WebGL context. Detect and skip them.
+  const debugInfo=gl.getExtension('WEBGL_debug_renderer_info');
+  const rendererName=debugInfo?String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)||''):'';
+  if(/swiftshader|llvmpipe|software rasterizer|software renderer/i.test(rendererName)){
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return {gpuMs:null,webgl:true,webgl2,softwareRenderer:true,rendererName};
+  }
   const vs=webgl2?'#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}':'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
   const fs=webgl2?'#version 300 es\nprecision highp float;out vec4 c;void main(){vec2 uv=gl_FragCoord.xy/160.0;float v=uv.x+uv.y;for(int i=0;i<5;i++){v=sin(v*1.37+float(i));}c=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}':'precision highp float;void main(){vec2 uv=gl_FragCoord.xy/160.0;float v=uv.x+uv.y;for(int i=0;i<5;i++){v=sin(v*1.37+float(i));}gl_FragColor=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}';
   const compile=(type,source)=>{const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader)||'shader compile failed');return shader};
@@ -22,8 +30,11 @@ async function gpuBenchmark(){
       await new Promise(resolve=>setTimeout(resolve,0));
     }
     gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return {gpuMs:Number(gpuMs.toFixed(2)),webgl:true,webgl2};
-  }catch(error){gl.getExtension('WEBGL_lose_context')?.loseContext();return {gpuMs:null,webgl:true,webgl2,benchmarkError:String(error)}}
+    return {gpuMs:Number(gpuMs.toFixed(2)),webgl:true,webgl2,softwareRenderer:false,rendererName};
+  }catch(error){
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return {gpuMs:null,webgl:true,webgl2,softwareRenderer:false,rendererName,benchmarkError:String(error)}
+  }
 }
 async function cpuBenchmark(){
   const start=performance.now(),deadline=start+48;let n=0,value=.123;
@@ -76,7 +87,7 @@ async function performHardwareScan({devicePerformance,force=false}={}){
     metrics:{gpuMs:gl.gpuMs,cpuOpsPerSecond:cpu.cpuOpsPerSecond,memoryGb:memoryGb||null,logicalCores:cores,
       screen:screen.width+'×'+screen.height,devicePixelRatio:Number(devicePixelRatio.toFixed(2)),
       webgl:gl.webgl,webgl2:gl.webgl2,lowPowerMode:lowPower,thermalState:thermal,
-      elapsedMs:Math.round(performance.now()-started),benchmarkNote:gl.gpuMs==null?'GPU benchmark unavailable; conservative fallback used':'Short local GPU/CPU capability test'}
+      elapsedMs:Math.round(performance.now()-started),benchmarkNote:gl.softwareRenderer?'Software renderer detected; GPU benchmark skipped to avoid misleading results':gl.gpuMs==null?'GPU benchmark unavailable; conservative fallback used':'Short local GPU/CPU capability test',gpuRenderer:gl.rendererName||'Not exposed',softwareRenderer:!!gl.softwareRenderer}
   };
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(result))}catch{}
   return result;
