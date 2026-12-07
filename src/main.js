@@ -346,7 +346,7 @@ function makeBuilding(side,z){
 for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
 
 // Six connected Tokyo districts add a navigable city grid beyond the expressway corridor.
-const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420});
+const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420,surfaceTextures});
 const freeRoamNetwork=createFreeRoamNetwork(THREE,scene,{mobile:isMobileDevice,surfaceTextures});
 const koiPonds=createKoiPonds(THREE,scene,{mobile:isMobileDevice});
 let freeRoam=false;
