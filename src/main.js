@@ -588,6 +588,10 @@ const trafficBodyGeometryTemplate=new THREE.ExtrudeGeometry(trafficShellTemplate
 trafficBodyGeometryTemplate.translate(0,0,-1.84);trafficBodyGeometryTemplate.computeVertexNormals();
 const trafficCabinShape=new THREE.Shape();trafficCabinShape.moveTo(-.7,0);trafficCabinShape.lineTo(-.53,.46);trafficCabinShape.quadraticCurveTo(-.48,.54,-.35,.56);trafficCabinShape.lineTo(.35,.56);trafficCabinShape.quadraticCurveTo(.48,.54,.53,.46);trafficCabinShape.lineTo(.7,0);trafficCabinShape.closePath();const trafficCabinGeometry=new THREE.ExtrudeGeometry(trafficCabinShape,{depth:1.62,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025,curveSegments:12});trafficCabinGeometry.translate(0,0,-.81);trafficCabinGeometry.computeVertexNormals();
 const trafficGlassMat=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.35,roughness:.08,transparent:true,opacity:.83,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.9,side:THREE.DoubleSide});
+function makeTrafficAeroPanel(width,length,thickness,taper=.12){
+ const shape=new THREE.Shape();shape.moveTo(-width*.5+taper,-length*.5);shape.quadraticCurveTo(-width*.5,-length*.5,-width*.5,-length*.5+taper);shape.lineTo(-width*.5+taper*.35,length*.5-taper*.35);shape.quadraticCurveTo(-width*.5+taper*.4,length*.5,width*.5-taper*.4,length*.5);shape.lineTo(width*.5-taper,length*.5-taper);shape.quadraticCurveTo(width*.5,length*.5,width*.5,length*.5-taper);shape.lineTo(width*.5-taper,-length*.5+taper);shape.quadraticCurveTo(width*.5,-length*.5,width*.5-taper,-length*.5);shape.closePath();
+ const geometry=new THREE.ExtrudeGeometry(shape,{depth:thickness,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.035,bevelThickness:.025,curveSegments:8});geometry.translate(0,0,-thickness*.5);geometry.rotateX(Math.PI/2);geometry.computeVertexNormals();return geometry;
+}
 function makeTrafficGlass(g,z,tag){
  const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.28,.49),trafficGlassMat.clone());
  pane.position.set(0,1.22,z);pane.rotation.y=z<0?Math.PI:0;pane.userData.glassPanel=tag;g.add(pane);return pane;
@@ -601,8 +605,8 @@ function spawnTraffic(z,lane){
  const g=new THREE.Group();g.userData.vehicleType=type;
  const c=new THREE.MeshPhysicalMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038,0x6e7c89,0xb8a17b,0xf18bb7,0xb7ed37,0x087d69,0x9be5f4,0xe36d24,0x7045b9][Math.floor(Math.random()*12)],metalness:.76,roughness:.23,clearcoat:.95,clearcoatRoughness:.075,envMapIntensity:1.65});
  const b=new THREE.Mesh(trafficBodyGeometryTemplate.clone(),c);b.position.y=.37;b.castShadow=true;b.receiveShadow=true;b.userData.paintSurface=true;g.add(b);
- const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,1.12,10,3,8),c);hood.position.set(0,.96,-1.22);hood.userData.paintSurface=true;g.add(hood);
- const deck=new THREE.Mesh(new THREE.BoxGeometry(1.72,.14,.86,10,2,6),c);deck.position.set(0,.94,1.36);deck.userData.paintSurface=true;g.add(deck);
+ const hood=new THREE.Mesh(makeTrafficAeroPanel(1.72,1.2,.12,.18),c);hood.position.set(0,.98,-1.22);hood.userData.paintSurface=true;g.add(hood);
+ const deck=new THREE.Mesh(makeTrafficAeroPanel(1.72,.92,.11,.16),c);deck.position.set(0,.96,1.36);deck.userData.paintSurface=true;g.add(deck);
  const skirtMat=new THREE.MeshStandardMaterial({color:0x10141d,metalness:.48,roughness:.38});
  const sidePanels=[];
  for(const side of [-1,1]){
@@ -612,7 +616,7 @@ function spawnTraffic(z,lane){
  }
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.78,.18,.045),new THREE.MeshStandardMaterial({color:0x080b10,metalness:.35,roughness:.5}));grille.position.set(0,.55,-1.89);g.add(grille);
  const cabinMat=new THREE.MeshPhysicalMaterial({color:type==='drift-coupe'?0x101827:0x17283a,metalness:.48,roughness:.2,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.8});const cabin=new THREE.Mesh(trafficCabinGeometry,cabinMat);cabin.position.set(0,spec.roofY-.56,.12);cabin.scale.y=type==='drift-coupe'?.86:type==='suv'?1.08:1;cabin.castShadow=true;g.add(cabin);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(type==='drift-coupe'?1.06:1.12,.055,type==='drift-coupe'?1.18:1.26),new THREE.MeshPhysicalMaterial({color:type==='drift-coupe'?0x11131d:0x202b39,metalness:.7,roughness:.2,clearcoat:1}));roof.position.set(0,spec.roofY-.035,.12);g.add(roof);
+ const roof=new THREE.Mesh(makeTrafficAeroPanel(type==='drift-coupe'?1.06:1.12,type==='drift-coupe'?1.18:1.26,.075,.14),new THREE.MeshPhysicalMaterial({color:type==='drift-coupe'?0x11131d:0x202b39,metalness:.7,roughness:.2,clearcoat:1}));roof.position.set(0,spec.roofY,.12);g.add(roof);
  const windshield=makeTrafficGlass(g,-.68,'windshield');
  const rearWindow=makeTrafficGlass(g,.92,'rear-window');
  const rearLamps=[];for(const x of [-.58,.58]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.07),new THREE.MeshPhysicalMaterial({color:0xff253f,emissive:0xe50028,emissiveIntensity:1.8,roughness:.2}));l.position.set(x,.8,1.88);g.add(l);rearLamps.push(l)}
@@ -640,7 +644,7 @@ function spawnTraffic(z,lane){
  g.userData.glassPanels={windshield,rearWindow};traffic.push({group:g,body:b,hood,deck,sidePanels,damagePanels:{body:b,hood,deck,sides:sidePanels},hitCooldown:0,bumpers,rearLamps,frontLamps,wheels,glassPanels:{windshield,rearWindow},damage:{bumperFront:false,bumperRear:false,frontLampBroken:[false,false],rearLampBroken:[false,false],wheels:0},type,underglow,routeAxis:'z',routeFixed:lane,routeDirection:1,routeSpeed:5+(traffic.length%5)});
 }
 // Put visible traffic close enough to the starting camera to be unmistakable.
-for(let i=0;i<18;i++)spawnTraffic(-24-i*29,[-7.2,-2.4,2.4,7.2][i%4]);
+for(let i=0;i<24;i++)spawnTraffic(-24-i*25,[-7.2,-2.4,2.4,7.2][i%4]);
 const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.BufferGeometry();const rainCount=850;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*38;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=-Math.random()*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bcfff,size:.075,transparent:true,opacity:.58}));rainGeo.setDrawRange(0,rainCount);let activeRainCount=rainCount;rainGroup.add(rain);
 // Three distinct procedural snowflake stamps keep flakes visually varied rather than identical dots.
 function makeSnowflakeTexture(style){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.translate(32,32);x.strokeStyle='rgba(255,255,255,.96)';x.lineWidth=style===1?2.1:1.6;x.lineCap='round';for(let a=0;a<6;a++){x.save();x.rotate(a*Math.PI/3);x.beginPath();x.moveTo(0,2);x.lineTo(0,-27);x.stroke();if(style!==2){for(const y of [-10,-17,-23]){x.beginPath();x.moveTo(0,y);x.lineTo(style===0?-5:-4,y-5);x.moveTo(0,y);x.lineTo(style===0?5:4,y-5);x.stroke()}}else{x.beginPath();x.arc(0,-19,4,0,Math.PI*2);x.stroke()}x.restore()}if(style===1){x.fillStyle='#fff';x.beginPath();x.arc(0,0,3,0,Math.PI*2);x.fill()}return new THREE.CanvasTexture(c)}
