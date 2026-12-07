@@ -30,7 +30,7 @@ assert.equal(getChampionRank(9000).name,'National Night Sovereign');
 const monday=new Date('2026-12-07T10:00:00Z');
 assert.deepEqual(getWeeklyParts(monday),getWeeklyParts(new Date('2026-12-07T22:00:00Z')));
 assert.notDeepEqual(getWeeklyParts(monday),getWeeklyParts(new Date('2026-12-14T10:00:00Z')));
-assert.ok(getWeeklyReset(monday)>monday);
+assert.equal(getWeeklyReset(monday).toISOString(),'2026-12-14T00:00:00.000Z');
 const index=await readFile(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(index.includes('id="marketBtn"')&&index.includes('id="rankingsBtn"'));
 assert.ok(index.includes('HOOD CRATE ODDS')&&index.includes('DUPLICATE COMPENSATION'));
