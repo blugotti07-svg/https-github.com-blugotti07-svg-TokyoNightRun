@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "project": "Tokyo Night Run",
+  "engine": "Unreal Engine 5.7",
+  "status": "provisional-targets-require-approved-console-SDKs-and-devkit-profiling",
+  "sharedRules": {
+    "framePacing": "fixed-step vehicle physics; render interpolation; no frame-rate-dependent driving",
+    "streaming": "World Partition with district cells, HLOD, async asset loading and prioritized road/collision data",
+    "crowds": "near-field full simulation; mid-field simplified agents; far-field instanced silhouettes",
+    "traffic": "near-field Chaos vehicles only; distant traffic uses lightweight lane agents and pooled actors",
+    "effects": "distance-tiered Niagara; pooled debris; bounded weather particle counts",
+    "materials": "shared master materials and texture atlases; avoid per-vehicle material-instance explosion",
+    "fallback": "all optional visual systems must have a deterministic low-cost fallback"
+  },
+  "platforms": {
+    "switch2": {
+      "displayModes": {
+        "handheld": {
+          "output": "1920x1080",
+          "targetFps": 60,
+          "dynamicResolution": "720p-1080p internal; tune on device"
+        },
+        "docked": {
+          "output": "up to 3840x2160 display output",
+          "targetFps": 60,
+          "dynamicResolution": "900p-1440p internal starting target; upscale to output"
+        }
+      },
+      "fallbackMode": {
+        "targetFps": 30,
+        "note": "Enable if sustained 60 FPS cannot be maintained after device profiling."
+      },
+      "activeTrafficVehicles": 10,
+      "visibleTrafficAgents": 24,
+      "activePedestrians": 18,
+      "weatherParticles": 90,
+      "maxActiveDebrisPieces": 12,
+      "shadowQuality": "low; short cascade distance; no virtual shadow maps",
+      "globalIllumination": "baked lighting and selective screen-space effects; no Lumen baseline",
+      "reflections": "reflection captures and low-cost screen-space reflections; no hardware ray tracing baseline",
+      "geometry": "HLOD and aggressive LOD; Nanite only after platform-specific validation",
+      "textureStreamingPoolMiB": 768,
+      "maxHeroTextureDimension": 2048,
+      "notes": "Handheld thermals and battery use take priority; reduce effects and crowd simulation before sacrificing vehicle handling."
+    },
+    "ps5": {
+      "displayModes": {
+        "performance": {
+          "output": "2560x1440 target",
+          "targetFps": 60,
+          "dynamicResolution": "1080p-1440p internal; tune on devkit"
+        },
+        "quality": {
+          "output": "3840x2160 target",
+          "targetFps": 30,
+          "dynamicResolution": "1440p-2160p internal; tune on devkit"
+        }
+      },
+      "activeTrafficVehicles": 24,
+      "visibleTrafficAgents": 64,
+      "activePedestrians": 48,
+      "weatherParticles": 240,
+      "maxActiveDebrisPieces": 32,
+      "shadowQuality": "high; virtual shadow maps only after profiling",
+      "globalIllumination": "Lumen software path as a measured option; baked fallback",
+      "reflections": "Lumen software reflections as a measured option; hardware ray tracing opt-in only after profiling",
+      "geometry": "Nanite for suitable static architecture; HLOD for distant districts",
+      "textureStreamingPoolMiB": 1536,
+      "maxHeroTextureDimension": 4096,
+      "notes": "Performance mode is the default target; quality mode trades frame rate for resolution and effects."
+    },
+    "xboxSeriesS": {
+      "displayModes": {
+        "performance": {
+          "output": "1920x1080 target",
+          "targetFps": 60,
+          "dynamicResolution": "720p-1080p internal; tune on devkit"
+        },
+        "quality": {
+          "output": "2560x1440 target",
+          "targetFps": 30,
+          "dynamicResolution": "900p-1440p internal; tune on devkit"
+        }
+      },
+      "activeTrafficVehicles": 14,
+      "visibleTrafficAgents": 40,
+      "activePedestrians": 28,
+      "weatherParticles": 140,
+      "maxActiveDebrisPieces": 18,
+      "shadowQuality": "medium; reduced distance and resolution; no virtual shadow maps baseline",
+      "globalIllumination": "baked lighting or reduced-cost Lumen software path after profiling",
+      "reflections": "reflection captures and reduced-cost screen-space reflections; hardware ray tracing disabled",
+      "geometry": "aggressive HLOD and LOD; reduce material complexity and unique mesh variants",
+      "textureStreamingPoolMiB": 1024,
+      "maxHeroTextureDimension": 2048,
+      "notes": "Treat CPU, GPU and memory as constrained together; prioritize stable frame pacing and driving response over density."
+    },
+    "xboxSeriesX": {
+      "displayModes": {
+        "performance": {
+          "output": "2560x1440 target",
+          "targetFps": 60,
+          "dynamicResolution": "1080p-1440p internal; tune on devkit"
+        },
+        "quality": {
+          "output": "3840x2160 target",
+          "targetFps": 30,
+          "dynamicResolution": "1440p-2160p internal; tune on devkit"
+        }
+      },
+      "activeTrafficVehicles": 24,
+      "visibleTrafficAgents": 64,
+      "activePedestrians": 48,
+      "weatherParticles": 240,
+      "maxActiveDebrisPieces": 32,
+      "shadowQuality": "high; virtual shadow maps only after profiling",
+      "globalIllumination": "Lumen software path as a measured option; baked fallback",
+      "reflections": "Lumen software reflections as a measured option; hardware ray tracing opt-in only after profiling",
+      "geometry": "Nanite for suitable static architecture; HLOD for distant districts",
+      "textureStreamingPoolMiB": 1536,
+      "maxHeroTextureDimension": 4096,
+      "notes": "Performance mode is the default target; quality mode trades frame rate for resolution and effects."
+    }
+  }
+}
