@@ -88,6 +88,9 @@ try {
   if (!diagnostics.carAero.sculptedHood || !diagnostics.carAero.beveledRoof || !diagnostics.streetGrid?.beveledBuildingGeometry || diagnostics.streetGrid?.architectureStyle !== 'rounded-modern-glass-facades') {
     throw new Error('Modern sculpted vehicle and rounded glass city architecture did not initialize: ' + JSON.stringify({car:diagnostics.carAero,city:diagnostics.streetGrid}));
   }
+  if (diagnostics.streetGrid?.laneMarkingDrawCalls !== 2 || (diagnostics.streetGrid?.laneMarkingInstances || 0) < 1500) {
+    throw new Error('City lane markings are not using instanced rendering: ' + JSON.stringify(diagnostics.streetGrid));
+  }
   if (!diagnostics.openWorld?.pbrSurfaceSet || !diagnostics.streetGrid?.pbrSurfaceSet || (diagnostics.streetGrid?.surfaceMaps?.length || 0) < 6 || !diagnostics.surfaceDetail?.pbrTextureSet || (diagnostics.surfaceDetail?.materialMaps?.length || 0) < 8) {
     throw new Error('Layered PBR road, concrete, brick, rubber and metal texture library did not initialize: ' + JSON.stringify({street:diagnostics.streetGrid,surfaces:diagnostics.surfaceDetail}));
   }
