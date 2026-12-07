@@ -82,7 +82,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   // Continuous edge guides remain lightweight; the thousands of lane dashes are instanced.
   const dashPerStreet=Math.ceil(1440/34),laneDashInstanceCount=axes.length*dashPerStreet;
   const dashAcross=new T.InstancedMesh(new T.PlaneGeometry(9,.18),laneDashMat,laneDashInstanceCount);
-  const dashAlong=new T.InstancedMesh(new T.PlaneGeometry(.18,9),laneDashMat,dashCount);
+  const dashAlong=new T.InstancedMesh(new T.PlaneGeometry(.18,9),laneDashMat,laneDashInstanceCount);
   const dashDummy=new T.Object3D();let acrossIndex=0,alongIndex=0;
   dashAcross.frustumCulled=false;dashAlong.frustumCulled=false;
   for(const z of axes){
