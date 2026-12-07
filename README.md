@@ -195,4 +195,4 @@ These are design budgets, not measured performance or completed native ports. Co
 
 ## Performance audit
 
-Recent browser-runtime improvements and the repeatable profiling plan are documented in [docs/PERFORMANCE_AUDIT.md](docs/PERFORMANCE_AUDIT.md). The audit distinguishes source-level regression checks from real GPU/console benchmarks; no platform FPS claim is made without target-hardware captures.
+Recent browser-runtime improvements and the repeatable profiling plan are documented in [docs/PERFORMANCE_AUDIT.md](docs/PERFORMANCE_AUDIT.md). The live frame/subsystem profiler and capture protocol are documented in [docs/RUNTIME_PROFILING.md](docs/RUNTIME_PROFILING.md). The audit distinguishes source-level regression checks from real GPU/console benchmarks; no platform FPS claim is made without target-hardware captures.
