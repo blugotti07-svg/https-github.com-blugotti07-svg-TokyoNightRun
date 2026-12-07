@@ -169,23 +169,23 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
     frostAmount=T.MathUtils.damp(frostAmount,targetFrost,.6,dt);
     fogMaterial.opacity=windshield?fogAmount:0;frostMaterial.opacity=windshield?frostAmount:0;
     fogPane.visible=windshield&&fogAmount>.025;frostPane.visible=windshield&&frostAmount>.025;
-    const palette=seasonColors[season],seasonWind=wind+gust*.48;
+    const palette=seasonColors[season],seasonWind=wind+gust*.48,nowMs=performance.now();
     for(let i=0;i<activeCount;i++){
       const ix=i*3,v=velocities[i],phase=phases[i];
       const spring=season==='spring',autumn=season==='autumn',summer=season==='summer',winter=season==='winter';
-      const flutter=Math.sin(performance.now()*.0015+phase)*.75;
+      const flutter=Math.sin(nowMs*.0015+phase)*.75;
       v.x+=(seasonWind*.9+flutter*.35-v.x*.35)*dt;
-      v.z+=(Math.cos(phase+performance.now()*.0007)*.12-v.z*.4)*dt;
-      if(spring||autumn)v.y+=(Math.sin(phase+performance.now()*.0012)*.5-v.y*.12)*dt;
-      else if(summer)v.y+=(Math.sin(phase+performance.now()*.0018)*.16-v.y*.2)*dt;
+      v.z+=(Math.cos(phase+nowMs*.0007)*.12-v.z*.4)*dt;
+      if(spring||autumn)v.y+=(Math.sin(phase+nowMs*.0012)*.5-v.y*.12)*dt;
+      else if(summer)v.y+=(Math.sin(phase+nowMs*.0018)*.16-v.y*.2)*dt;
       else v.y-=.12*dt;
       positions[ix]+=v.x*dt;positions[ix+1]+=v.y*dt;positions[ix+2]+=v.z*dt+speed*dt*.015;
-      positions[ix+2]+=Math.sin(performance.now()*.0008+phase)*seasonWind*dt*.16;
+      positions[ix+2]+=Math.sin(nowMs*.0008+phase)*seasonWind*dt*.16;
       if(positions[ix+1]<.12||positions[ix+2]>8||Math.abs(positions[ix])>27){
         positions[ix]=(Math.random()-.5)*44;positions[ix+1]=10+Math.random()*14;positions[ix+2]=-42-Math.random()*45;
         v.set((Math.random()-.5)*.5,-.12-Math.random()*.4,(Math.random()-.5)*.5);
       }
-      if(spring||autumn)v.x+=Math.sin(phase+performance.now()*.001)*dt*.18;
+      if(spring||autumn)v.x+=Math.sin(phase+nowMs*.001)*dt*.18;
       if(winter)v.y*=.999;
     }
     geometry.attributes.position.needsUpdate=true;
