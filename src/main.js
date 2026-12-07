@@ -169,6 +169,7 @@ function setDiagnosticsOverlayVisible(visible){
   document.body.appendChild(diagnosticsOverlay);
  }
  if(diagnosticsOverlay)diagnosticsOverlay.style.display=diagnosticsOverlayVisible?'block':'none';
+ if(diagnosticsOverlayVisible)updatePerformanceOverlay();
 }
 function updatePerformanceOverlay(){
  if(!diagnosticsOverlayVisible||!diagnosticsOverlay)return;
