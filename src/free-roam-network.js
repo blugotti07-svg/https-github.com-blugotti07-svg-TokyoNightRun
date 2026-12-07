@@ -387,6 +387,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   if(npcArmMesh.instanceColor)npcArmMesh.instanceColor.needsUpdate=true;
   function updateCrowd(dt,playerX=0,playerZ=0){
     const now=performance.now(),activationRadiusSq=340*340;
+    let changedInstances=false;
     for(let i=0;i<crowd.length;i++){
       const p=crowd[i];p.along+=p.direction*p.speed*dt;
       if(p.along>p.limit||p.along< -p.limit)p.direction*=-1;
@@ -396,7 +397,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       // Distant pedestrians keep their route position but do not rewrite four GPU
       // instance matrices every update. Write a zero-scale transform only on cull edges.
       if(!active&&!p.renderedActive)continue;
-      p.renderedActive=active;
+      p.renderedActive=active;changedInstances=true;
       const yaw=p.vertical?(p.direction>0?Math.PI:0):(p.direction>0?-Math.PI/2:Math.PI/2),scale=active?1:0;
       dummy.position.set(x,active?.88:0,z);dummy.rotation.set(0,yaw,sway);dummy.scale.setScalar(scale);dummy.updateMatrix();npcBodyMesh.setMatrixAt(i,dummy.matrix);
       dummy.position.set(x,active?1.53:0,z);dummy.rotation.set(0,yaw,0);dummy.scale.setScalar(scale);dummy.updateMatrix();npcHeadMesh.setMatrixAt(i,dummy.matrix);
@@ -406,8 +407,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
         dummy.position.set(x+side*.11,active?.34:0,z);dummy.rotation.set(0,yaw,side*step);dummy.scale.setScalar(scale);dummy.updateMatrix();npcLegMesh.setMatrixAt(slot,dummy.matrix);
       }
     }
-    npcBodyMesh.instanceMatrix.needsUpdate=true;npcHeadMesh.instanceMatrix.needsUpdate=true;
-    npcArmMesh.instanceMatrix.needsUpdate=true;npcLegMesh.instanceMatrix.needsUpdate=true;
+    if(changedInstances){
+      npcBodyMesh.instanceMatrix.needsUpdate=true;npcHeadMesh.instanceMatrix.needsUpdate=true;
+      npcArmMesh.instanceMatrix.needsUpdate=true;npcLegMesh.instanceMatrix.needsUpdate=true;
+    }
   }
   updateCrowd(0);
 
