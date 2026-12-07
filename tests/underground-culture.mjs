@@ -52,5 +52,5 @@ assert.ok(main.includes('const trafficRange=scale<.45?180:scale<.7?260:scale<.9?
 assert.ok(main.includes('refreshAdaptiveLod.wheelWorldPosition'),'wheel LOD should reuse its vector instead of allocating per wheel');
 assert.ok(!main.includes('Nissan Skyline GT-R')&&!main.includes('Toyota Supra')&&!main.includes('Mazda RX-7')&&!main.includes('Nissan Silvia'),'original vehicle design notes must not cite production-car styling references');
 const docs=await readFile(new URL('../docs/LEGAL_AND_IP_CLEARANCE.md',import.meta.url),'utf8');
-for(const term of ['USPTO','J-PlatPat','WIPO','complete gacha','legal counsel','rights ledger'])assert.ok(docs.toLowerCase().includes(term.toLowerCase()),'legal checklist missing '+term);
+for(const term of ['USPTO','J-PlatPat','WIPO','complete-gacha','legal counsel','rights ledger'])assert.ok(docs.toLowerCase().includes(term.toLowerCase()),'legal checklist missing '+term);
 console.log('UNDERGROUND CULTURE, ODDS, REGIONAL PROGRESSION AND IP-GATE TESTS PASSED');
