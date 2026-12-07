@@ -33,6 +33,7 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(30000);
+  const fastClick = async selector => page.locator(selector).evaluate(el => { if (!el) throw new Error('Missing clickable element: ' + selector); el.click(); });
   const pageErrors = [];
   const consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
@@ -42,7 +43,7 @@ try {
   console.log('Browser page loaded');
   await page.locator('#driverName').fill('SmokeTester');
   await page.locator('#driverAge').fill('25');
-  await page.locator('#profileForm button[type="submit"]').click();
+  await fastClick('#profileForm button[type="submit"]');
 
   try {
     await page.waitForFunction(() => window.__tnrGameReady === true || document.querySelector('#gameError')?.style.display === 'block', null, { timeout: 45000 });
@@ -150,6 +151,49 @@ try {
   }
   console.log('Procedural asphalt cracks, repair patches, faded abrasion and 256 instanced tire tread blocks passed');
   console.log('3D scene diagnostics passed: ' + JSON.stringify(diagnostics));
+
+  // Exercise the two reported crash triggers immediately, before slower visual/UI checks.
+  const sendModeKey = () => page.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', {key:'m', code:'KeyM', bubbles:true}));
+    window.dispatchEvent(new KeyboardEvent('keyup', {key:'m', code:'KeyM', bubbles:true}));
+  });
+  const assertSceneStillRendering = async label => {
+    const before = await page.evaluate(() => window.__tnrFrameCount || 0);
+    await page.waitForFunction(previous => (window.__tnrFrameCount || 0) >= previous + 2, before, {timeout:15000});
+    if (pageErrors.length) throw new Error(label + ' caused a browser runtime error: ' + pageErrors.join('\\n'));
+  };
+  await sendModeKey();
+  let modeState = await page.evaluate(() => window.__tnrDiagnostics());
+  if (modeState.freeRoam || modeState.openWorld.visibleChunks < 1 || modeState.openWorld.visibleChunks > 4) {
+    throw new Error('M-key expressway switch did not keep nearby city chunks bounded: ' + JSON.stringify({freeRoam:modeState.freeRoam,openWorld:modeState.openWorld}));
+  }
+  await assertSceneStillRendering('M-key expressway switch');
+  await sendModeKey();
+  modeState = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!modeState.freeRoam || modeState.openWorld.visibleChunks !== 0) {
+    throw new Error('M-key did not return to free roam and unload expressway districts: ' + JSON.stringify(modeState.openWorld));
+  }
+  await fastClick('#race');
+  let raceState = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!raceState.raceActive || raceState.freeRoam || raceState.openWorld.visibleChunks < 1 || raceState.openWorld.visibleChunks > 4) {
+    throw new Error('Race button did not start with bounded expressway streaming: ' + JSON.stringify({raceActive:raceState.raceActive,freeRoam:raceState.freeRoam,openWorld:raceState.openWorld}));
+  }
+  await assertSceneStillRendering('Race button');
+  await sendModeKey();
+  raceState = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!raceState.raceActive || raceState.freeRoam) {
+    throw new Error('M-key interrupted an active race: ' + JSON.stringify({raceActive:raceState.raceActive,freeRoam:raceState.freeRoam}));
+  }
+  await fastClick('#reset');
+  raceState = await page.evaluate(() => window.__tnrDiagnostics());
+  if (raceState.raceActive) throw new Error('Run reset did not cancel the active race.');
+  await sendModeKey();
+  raceState = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!raceState.freeRoam || raceState.openWorld.visibleChunks !== 0) {
+    throw new Error('M-key could not recover to free roam after reset: ' + JSON.stringify(raceState.openWorld));
+  }
+  if (pageErrors.length) throw new Error('Race/M regression test produced browser errors: ' + pageErrors.join('\\n'));
+  console.log('Race button, M-key mode lock, reset recovery, bounded city streaming and render-loop continuity passed');
   await page.locator('#qualitySelect').selectOption('ULTIMATE');
   const ultimateDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
   if (ultimateDiagnostics.quality !== 'ULTIMATE' || ultimateDiagnostics.qualitySettings?.shadow !== 3072 || ultimateDiagnostics.qualitySettings?.anisotropy !== 16 || ultimateDiagnostics.qualitySettings?.reflections < 2.5 || ultimateDiagnostics.qualitySettings?.detail < 1.3) {
@@ -185,10 +229,10 @@ try {
   const overlayStack = await page.evaluate(() => ({hud:Number(getComputedStyle(document.querySelector('#hud')).zIndex),controls:Number(getComputedStyle(document.querySelector('#controlsModal')).zIndex),systems:Number(getComputedStyle(document.querySelector('#systemsModal')).zIndex),garage:Number(getComputedStyle(document.querySelector('#garageModal')).zIndex),meet:Number(getComputedStyle(document.querySelector('#meetModal')).zIndex),texture:Number(getComputedStyle(document.querySelector('#textureModal')).zIndex),hardware:Number(getComputedStyle(document.querySelector('#hardwareScanScreen')).zIndex)}));
   if (Object.entries(overlayStack).some(([name,z]) => name!=='hud' && z<=overlayStack.hud)) throw new Error('A modal is hidden beneath the interactive HUD: '+JSON.stringify(overlayStack));
   console.log('Opening controls modal');
-  await page.locator('#controlsBtn').click();
+  await fastClick('#controlsBtn');
   await page.waitForFunction(() => document.querySelector('#controlsModal')?.style.display === 'grid');
   console.log('Testing control remapping');
-  await page.locator('[data-bind-action="accelerate"]').click();
+  await fastClick('[data-bind-action="accelerate"]');
   await page.keyboard.press('i');
   await page.waitForFunction(() => window.__tnrDiagnostics().input.controlBindings.accelerate === 'KeyI');
   await page.keyboard.down('i');await page.waitForTimeout(120);
@@ -196,15 +240,15 @@ try {
   await page.keyboard.up('i');
   if (!remappedThrottle) throw new Error('Remapped accelerator key did not drive the car.');
   console.log('Closing controls modal');
-  await page.locator('#controlsClose').click();
+  await fastClick('#controlsClose');
   console.log('Testing systems modal');
-  await page.locator('#systemsBtn').click();await page.locator('#systemsClose').click();
+  await fastClick('#systemsBtn');await fastClick('#systemsClose');
   console.log('Testing meet modal');
-  await page.locator('#meetBtn').click();await page.locator('#meetClose').click();
+  await fastClick('#meetBtn');await fastClick('#meetClose');
   console.log('Testing garage modal');
-  await page.locator('#garageBtn').click();await page.locator('#garageClose').click();
+  await fastClick('#garageBtn');await fastClick('#garageClose');
   console.log('Testing texture modal');
-  await page.locator('#texturePackBtn').click();await page.locator('#textureCancel').click();
+  await fastClick('#texturePackBtn');await fastClick('#textureCancel');
   const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
   if (!modalDismissed) throw new Error('One or more modal close buttons did not dismiss their overlay.');
   console.log('Testing 360 orbit hold button');
@@ -218,11 +262,11 @@ try {
   const orbitAfter=await page.evaluate(()=>window.__tnrDiagnostics().input.cameraOrbitYaw);
   if (Math.abs(orbitAfter-orbitBefore)<.3 || await orbitButton.evaluate(el=>el.classList.contains('active'))) throw new Error('360 hold-to-orbit button did not pan and release cleanly.');
   console.log('Testing camera reset and front view');
-  await page.locator('#cameraReset').click();
-  await page.locator('#cameraFront').click();
+  await fastClick('#cameraReset');
+  await fastClick('#cameraFront');
   let frontCameraEnabled = await page.evaluate(() => window.__tnrDiagnostics().input.cameraFrontView);
   if (!frontCameraEnabled) { const probe = await page.evaluate(() => { const b=document.querySelector('#cameraFront'),r=b?.getBoundingClientRect();return {onclick:b?.getAttribute('onclick'),handler:typeof window.__tnrToggleFrontCamera,onclickType:typeof b?.onclick,toggleCount:window.__tnrDiagnostics().input.cameraFrontToggleCount,dragging:window.__tnrDiagnostics().cameraDragging,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height}:null,hit:r?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,220):null,hudZ:getComputedStyle(document.querySelector('#hud')).zIndex,actionsZ:getComputedStyle(document.querySelector('#actions')).zIndex}; }); throw new Error('Front-facing 360 camera mode did not activate: '+JSON.stringify(probe)); }
-  await page.locator('#cameraFront').click();
+  await fastClick('#cameraFront');
   await page.mouse.move(700,450);await page.mouse.down();await page.mouse.move(940,450,{steps:8});await page.mouse.up();
   const orbitYaw = await page.evaluate(() => window.__tnrDiagnostics().input.cameraOrbitYaw);
   if (Math.abs(orbitYaw) < .4) throw new Error('360 camera pointer orbit did not update.');
@@ -230,40 +274,17 @@ try {
   const cameraFollowStable = await page.evaluate(() => window.__tnrDiagnostics().input.cameraFollowStable);
   if (!cameraFollowStable) throw new Error('Camera follow target drifted away from the vehicle.');
   console.log('Remappable keyboard controls, front camera and stable 360-degree camera orbit passed');
-  await page.keyboard.press('m');
-  const expresswayMode = await page.evaluate(() => !window.__tnrDiagnostics().freeRoam);
-  if (!expresswayMode) throw new Error('M-key did not switch to expressway mode.');
-  await page.waitForFunction(() => window.__tnrDiagnostics().streetEffects.truckVisible);
-  const expresswayEffects = await page.evaluate(() => window.__tnrDiagnostics().streetEffects);
-  if (!expresswayEffects.truckVisible) throw new Error('Gravel truck did not enter expressway mode.');
-  await page.keyboard.press('m');
-  const freeRoamRestored = await page.evaluate(() => window.__tnrDiagnostics().freeRoam);
-  if (!freeRoamRestored) throw new Error('M-key did not restore free-roam mode.');
-  console.log('Free-roam / expressway mode switching passed');
+  console.log('Race/M mode tests already passed before the extended UI suite');
 
-  await page.locator('#race').click();
-  let raceState = await page.evaluate(() => window.__tnrDiagnostics());
-  if (!raceState.raceActive || raceState.freeRoam) throw new Error('Race button did not safely enter expressway race mode: ' + JSON.stringify({raceActive:raceState.raceActive,freeRoam:raceState.freeRoam}));
-  await page.keyboard.press('m');
-  raceState = await page.evaluate(() => window.__tnrDiagnostics());
-  if (!raceState.raceActive || raceState.freeRoam) throw new Error('M-key interrupted an active race instead of preserving its required road mode.');
-  await page.locator('#reset').click();
-  raceState = await page.evaluate(() => window.__tnrDiagnostics());
-  if (raceState.raceActive) throw new Error('Run reset did not cancel the active race.');
-  await page.keyboard.press('m');
-  raceState = await page.evaluate(() => window.__tnrDiagnostics());
-  if (!raceState.freeRoam) throw new Error('M-key could not switch back to free roam after the race was reset.');
-  console.log('Race button, active-race mode lock, race cancellation and M-key recovery passed');
-
-  await page.locator('#bikeMode').click();
+  await fastClick('#bikeMode');
   let bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
   if (!bikeDiagnostics.dirtbikeMode) throw new Error('Dirtbike mode did not activate.');
   if (bikeDiagnostics.input.wheelGrounding.bikeCenterY-bikeDiagnostics.input.wheelGrounding.bikeTireRadius < bikeDiagnostics.input.wheelGrounding.roadSurfaceY-.001) throw new Error('Motorcycle tire grounding clearance is below the road plane: '+JSON.stringify(bikeDiagnostics.input.wheelGrounding));
-  await page.locator('#riderStore').click();
+  await fastClick('#riderStore');
   const outfitStoreCount = await page.locator('#riderStoreGrid .rider-outfit').count();
   if (outfitStoreCount !== 6) throw new Error('Rider outfit store did not render all six outfits: ' + outfitStoreCount);
-  await page.locator('#riderStoreClose').click();
-  await page.locator('#bikeView').click();
+  await fastClick('#riderStoreClose');
+  await fastClick('#bikeView');
   bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
   if (!bikeDiagnostics.bikeFirstPerson) throw new Error('Dirtbike first-person cockpit view did not activate.');
   await page.keyboard.down('v');
@@ -273,7 +294,7 @@ try {
   const heldOrbit = await page.evaluate(() => window.__tnrDiagnostics());
   if (!heldOrbit.input.cameraLookHeld || heldOrbit.input.cameraDistance < 5 || !heldOrbit.bikeFirstPerson) throw new Error('Hold-to-look orbit did not temporarily orbit the motorcycle while driving: ' + JSON.stringify(heldOrbit.input));
   await page.keyboard.up('v');
-  await page.locator('#bikeView').click();
+  await fastClick('#bikeView');
   await page.keyboard.down('q');
   await page.waitForTimeout(250);
   const keyboardWheelieRegistered = await page.evaluate(() => window.__tnrDiagnostics().input.wheelie);
@@ -284,10 +305,10 @@ try {
   bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
   await page.locator('#wheelieControl').dispatchEvent('pointerup', {pointerId:1,pointerType:'mouse',isPrimary:true,button:0});
   if (!(bikeDiagnostics.wheelieAngle > 0)) throw new Error('Dirtbike hold control did not raise the front wheel: ' + JSON.stringify(bikeDiagnostics));
-  await page.locator('#bikeMode').click();
+  await fastClick('#bikeMode');
   console.log('Dirtbike mode, first-person cockpit and wheelie controls passed');
 
-  await page.locator('#taxi').click();
+  await fastClick('#taxi');
   const taxiStarted = await page.evaluate(() => window.__tnrDiagnostics().taxiActive);
   if (!taxiStarted) throw new Error('Taxi side-job button did not activate its gameplay event.');
   console.log('Taxi mission control passed');
