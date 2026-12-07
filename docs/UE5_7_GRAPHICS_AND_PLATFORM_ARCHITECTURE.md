@@ -52,6 +52,18 @@ Do **not** assume desktop Nanite, hardware ray tracing, Virtual Shadow Maps, TSR
 6. Use a data-driven weather system with shared state (rain, wetness, wind, temperature, snow/frost and season) feeding road grip, vehicle materials, particles, foliage, puddles and lighting. Use pooled Niagara systems and deterministic quality budgets.
 7. Keep gameplay systems independent from rendering quality. Traffic density, crowd density, particle counts, reflection quality, shadow quality and draw distance should scale without changing driving rules or mission outcomes.
 
+## Native hardware adaptation already prototyped
+
+The browser prototype now has a separately unit-tested device-profile policy:
+
+- iOS reads Metal GPU family support, processor counts, physical memory, thermal state and Low Power Mode from the native Swift bridge.
+- Android uses SoC/hardware identifiers, available processor count, total memory, power-save mode and thermal status. Qualcomm SM-series and MediaTek Dimensity identifiers receive differentiated, conservative budgets; unknown hardware stays on an efficient fallback.
+- Memory, CPU count, thermal state and Low Power Mode clamp the GPU-family tier rather than letting a flagship GPU label override a constrained device.
+- iPadOS desktop-class Safari user agents are detected as iOS/tablet hardware rather than accidentally entering the desktop renderer budget.
+- Native profile polling is single-flight to avoid overlapping capability requests.
+
+These are capability-based starting budgets, not a promise of sustained frame rate. The final Unreal project must use Unreal Device Profiles and platform profilers as the source of truth; the browser bridge is not carried over as a replacement for the Metal RHI or Unreal's native device-profile system.
+
 ## Performance budgets and profiling gates
 
 - Desktop target: 60 FPS baseline with frame-time headroom; higher refresh rates are optional, not a substitute for stable 16.67 ms frame pacing.
