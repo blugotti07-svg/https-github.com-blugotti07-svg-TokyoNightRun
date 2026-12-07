@@ -510,6 +510,10 @@ const burnoutSmoke=[];
 const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const glassBreaks=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
 const snowTracks=[],snowTrackMaterial=new THREE.MeshBasicMaterial({color:0x35414d,transparent:true,opacity:.62,depthWrite:false});
 const snowballs=[];let pendingTheft=null;
+const skidGeometry=new THREE.PlaneGeometry(1,1);
+const collisionScuffGeometry=new THREE.BoxGeometry(1,1,1);
+const collisionScuffMaterials=[new THREE.MeshBasicMaterial({color:0xb8c3ca,transparent:true,opacity:.78,depthWrite:false}),new THREE.MeshBasicMaterial({color:0x252b34,transparent:true,opacity:.68,depthWrite:false})];
+const burnoutSmokeGeometry=new THREE.SphereGeometry(1,7,6);
 let wallet=(()=>{try{return Number(localStorage.getItem('tnr-wallet')||0)}catch{return 0}})(), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
 const toastEl=document.querySelector('#toast');
 function toast(message){toastEl.textContent=message;toastEl.style.opacity=1;toastTimer=2.4}
@@ -789,7 +793,7 @@ function updateSnowParticles(dt,travel){
 }
 function addSkidMark(x,z,intensity=1){
  const length=.7+Math.min(1.3,intensity*.035);
- const mark=new THREE.Mesh(new THREE.PlaneGeometry(.14,length),skidMaterial.clone());mark.rotation.x=-Math.PI/2;mark.position.set(x,.035,z);mark.material.opacity=.22+Math.min(.34,intensity*.012);scene.add(mark);skidMarks.push({mesh:mark,life:0,maxLife:18});
+ const mark=new THREE.Mesh(skidGeometry,skidMaterial.clone());mark.rotation.x=-Math.PI/2;mark.scale.set(.14,length,1);mark.position.set(x,.035,z);mark.material.opacity=.22+Math.min(.34,intensity*.012);scene.add(mark);skidMarks.push({mesh:mark,life:0,maxLife:18});
  if(skidMarks.length>420){const old=skidMarks.shift();scene.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose()}
 }
 function updateSkids(dt,hand,slip,travel){
@@ -800,22 +804,23 @@ function updateSkids(dt,hand,slip,travel){
   skidClock=.075;
   const abrasion=(burnoutActive?3.6:hand?2.3:.65)+Math.max(0,slip)*1.4;tireWear=Math.min(100,tireWear+abrasion*dt*2.8);tireHeat=Math.min(145,tireHeat+abrasion*dt*13);
  }else{tireHeat=Math.max(24,tireHeat-dt*2.4);tireWear=Math.max(0,tireWear-dt*.002)}
- for(let i=skidMarks.length-1;i>=0;i--){const mark=skidMarks[i];mark.life+=dt;mark.mesh.position.z+=travel;if(mark.life>mark.maxLife){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();skidMarks.splice(i,1)}else mark.mesh.material.opacity*=Math.pow(.999,dt*60)}
+ for(let i=skidMarks.length-1;i>=0;i--){const mark=skidMarks[i];mark.life+=dt;mark.mesh.position.z+=travel;if(mark.life>mark.maxLife){scene.remove(mark.mesh);mark.mesh.material.dispose();skidMarks.splice(i,1)}else mark.mesh.material.opacity*=Math.pow(.999,dt*60)}
 }
 function updateBurnoutSmoke(dt){
  burnoutClock-=dt;
  if(burnoutActive&&burnoutClock<=0){
   for(const index of [2,3]){
    const wheel=carWheels[index],pos=wheel.getWorldPosition(new THREE.Vector3());
-   const puff=new THREE.Mesh(new THREE.SphereGeometry(.16+Math.random()*.13,7,6),new THREE.MeshBasicMaterial({color:0xc7d0d7,transparent:true,opacity:.24,depthWrite:false}));
-   puff.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.22,.12,.1));scene.add(puff);
+   const puffScale=.16+Math.random()*.13;
+   const puff=new THREE.Mesh(burnoutSmokeGeometry,new THREE.MeshBasicMaterial({color:0xc7d0d7,transparent:true,opacity:.24,depthWrite:false}));
+   puff.scale.setScalar(puffScale);puff.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.22,.12,.1));scene.add(puff);
    burnoutSmoke.push({mesh:puff,velocity:new THREE.Vector3((Math.random()-.5)*.5,.45+Math.random()*.45,(Math.random()-.5)*.4),life:0,maxLife:1.35});
   }
   burnoutClock=.065;
  }
  for(let i=burnoutSmoke.length-1;i>=0;i--){
   const p=burnoutSmoke[i];p.life+=dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.multiplyScalar(1+dt*1.8);p.mesh.material.opacity=Math.max(0,.24*(1-p.life/p.maxLife));
-  if(p.life>=p.maxLife){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();burnoutSmoke.splice(i,1)}
+  if(p.life>=p.maxLife){scene.remove(p.mesh);p.mesh.material.dispose();burnoutSmoke.splice(i,1)}
  }
 }
 
@@ -889,11 +894,12 @@ function addCollisionScuff(vehicle,worldPoint,force){
  for(let i=0;i<count;i++){
   const length=.12+Math.random()*(.24+Math.min(.42,force*.035)),width=.009+Math.random()*.025;
   const chipped= Math.random()<THREE.MathUtils.clamp(.18+force*.045,.18,.72);
-  const scratch=new THREE.Mesh(new THREE.BoxGeometry(width,.009+Math.random()*.008,length),new THREE.MeshBasicMaterial({color:chipped?0xb8c3ca:0x252b34,transparent:true,opacity:.5+Math.random()*.42,depthWrite:false}));
+  const scratch=new THREE.Mesh(collisionScuffGeometry,collisionScuffMaterials[chipped?0:1]);
+  scratch.scale.set(width,.009+Math.random()*.008,length);
   scratch.position.set(local.x+(Math.random()-.5)*.58,Math.max(.15,local.y+(Math.random()-.5)*.2),local.z+(Math.random()-.5)*.62);
   scratch.rotation.y=(Math.random()-.5)*1.6;scratch.rotation.z=(Math.random()-.5)*.42;vehicle.add(scratch);collisionScuffs.push(scratch);
  }
- while(collisionScuffs.length>420){const old=collisionScuffs.shift();old.parent?.remove(old);old.geometry.dispose();old.material.dispose()}
+ while(collisionScuffs.length>180){const old=collisionScuffs.shift();old.parent?.remove(old)}
 }
 function dentVehiclePanel(panel,worldPoint,force){
  if(!panel?.parent||panel.userData.detached)return;
