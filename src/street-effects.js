@@ -93,12 +93,14 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   // Puddles on the expressway and instanced droplets for spray/splash/burnout effects.
   const puddles=[];
   const puddleMat=new THREE.MeshPhysicalMaterial({color:0x244b68,metalness:.58,roughness:.075,clearcoat:1,clearcoatRoughness:.035,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide});
+  const puddleBatch=new THREE.InstancedMesh(new THREE.CircleGeometry(1.7,24),puddleMat,12),puddleDummy=new THREE.Object3D();
+  puddleBatch.frustumCulled=false;puddleBatch.castShadow=false;puddleBatch.receiveShadow=true;root.add(puddleBatch);
   for(let i=0;i<12;i++){
-    const x=[-6.5,-3.2,2.6,6.1][i%4],z=-18-Math.floor(i/4)*78;
-    const mesh=new THREE.Mesh(new THREE.CircleGeometry(1.7+(i%3)*.55,24),puddleMat);
-    mesh.rotation.x=-Math.PI/2;mesh.scale.set(1.4,.65,1);mesh.position.set(x,.026,z);mesh.receiveShadow=true;root.add(mesh);
-    puddles.push({mesh,x,z,cooldown:0});
+    const x=[-6.5,-3.2,2.6,6.1][i%4],z=-18-Math.floor(i/4)*78,scale=(1.7+(i%3)*.55)/1.7;
+    puddleDummy.position.set(x,.026,z);puddleDummy.rotation.set(-Math.PI/2,0,0);puddleDummy.scale.set(1.4*scale,.65*scale,1);puddleDummy.updateMatrix();puddleBatch.setMatrixAt(i,puddleDummy.matrix);
+    puddles.push({index:i,x,z,cooldown:0});
   }
+  puddleBatch.instanceMatrix.needsUpdate=true;
   const dropletGeo=new THREE.SphereGeometry(.045,6,5);
   const dropletMat=new THREE.MeshStandardMaterial({color:0x8ddfff,metalness:.2,roughness:.12,transparent:true,opacity:.78});
   const droplets=new THREE.InstancedMesh(dropletGeo,dropletMat,mobile?64:120);droplets.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(droplets);
@@ -215,7 +217,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
       for(const light of barLights){const bar=bars[light.index];light.light.position.z=bar.z-1.4}
       for(const mesh of barBatches)mesh.instanceMatrix.needsUpdate=true
       for(const f of flags){f.g.position.z+=travel;if(f.g.position.z>28)f.g.position.z-=784}
-      for(const p of puddles){p.mesh.position.z+=travel;if(p.mesh.position.z>22)p.mesh.position.z-=312;p.cooldown=Math.max(0,p.cooldown-dt)}
+      for(const p of puddles){p.z+=travel;if(p.z>22)p.z-=312;p.cooldown=Math.max(0,p.cooldown-dt);puddleDummy.position.set(p.x,.026,p.z);puddleDummy.rotation.set(-Math.PI/2,0,0);const scale=(1.7+(p.index%3)*.55)/1.7;puddleDummy.scale.set(1.4*scale,.65*scale,1);puddleDummy.updateMatrix();puddleBatch.setMatrixAt(p.index,puddleDummy.matrix)}puddleBatch.instanceMatrix.needsUpdate=true
     }
     // Verlet cloth simulation with pinned pole edge, wind force, gravity and
     // iterative structural/shear constraints. This is lightweight game cloth, not a full solver.
@@ -273,7 +275,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     splashCooldown=Math.max(0,splashCooldown-dt);
     let overWater=false;
     for(const p of puddles){
-      if(Math.abs(p.mesh.position.z-playerPos.z)<2.2&&Math.abs(p.mesh.position.x-playerPos.x)<2.4)overWater=true;
+      if(Math.abs(p.z-playerPos.z)<2.2&&Math.abs(p.x-playerPos.x)<2.4)overWater=true;
     }
     if(overWater&&speed>4&&splashCooldown<=0){spray(playerPos,mobile?12:24,Math.min(11,speed*.28),.9);splashCooldown=.22}
     if(burnout&&wetness>.18&&(overWater||rainOn)&&splashCooldown<=0){if(bike){const rear=player.localToWorld(new THREE.Vector3(0,.35,.12));spray(rear,mobile?14:28,4.4,1.15)}else{const leftRear=player.localToWorld(new THREE.Vector3(-.92,.32,1.18)),rightRear=player.localToWorld(new THREE.Vector3(.92,.32,1.18));spray(leftRear,mobile?7:14,4.4,1.15);spray(rightRear,mobile?7:14,4.4,1.15)}splashCooldown=.16}
