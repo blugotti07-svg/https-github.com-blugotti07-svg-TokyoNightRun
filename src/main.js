@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createOpenWorld } from './open-world.js';
 import { createFreeRoamNetwork } from './free-roam-network.js';
 import { createDevicePerformanceManager } from './device-performance.js';
+import { createSurfaceTextureLibrary } from './surface-library.js';
 import { createDirtbike } from './dirtbike.js';
 import { createStreetEffects } from './street-effects.js';
 import { createKoiPonds } from './koi-ponds.js';
@@ -109,6 +110,7 @@ const concreteMap=makeSurfaceTexture('concrete','#55545a',41);concreteMap.repeat
 const rubberMap=makeSurfaceTexture('rubber','#101216',53);rubberMap.repeat.set(2,2);
 const asphaltBump=makeSurfaceTexture('asphalt','#808080',71);asphaltBump.repeat.copy(asphaltMap.repeat);asphaltBump.colorSpace=THREE.NoColorSpace;
 const facadeBump=makeSurfaceTexture('concrete','#808080',83);facadeBump.repeat.set(1,1);facadeBump.colorSpace=THREE.NoColorSpace;
+const surfaceTextures=createSurfaceTextureLibrary(THREE,{anisotropy:Math.min(8,renderer.capabilities.getMaxAnisotropy()),mobile:isMobileDevice});
 
 scene.fog=new THREE.FogExp2(0x081020,0.0032);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1200);
@@ -213,14 +215,15 @@ function applyQuality(level){
 
 devicePerformance.onChange(()=>applyQuality(qualityLevel));
 
-const roadMat=new THREE.MeshPhysicalMaterial({color:0x292f3a,map:asphaltMap,bumpMap:asphaltBump,bumpScale:.075,roughness:.88,metalness:.12,clearcoat:.12,clearcoatRoughness:.42});
+const roadMat=new THREE.MeshPhysicalMaterial({color:0x292f3a,map:asphaltMap,bumpMap:asphaltBump,bumpScale:.075,normalMap:surfaceTextures.asphaltNormal,normalScale:new THREE.Vector2(.34,.34),roughnessMap:surfaceTextures.asphaltRoughness,roughness:.88,metalness:.12,clearcoat:.12,clearcoatRoughness:.42});
 // Broad, unmistakable asphalt ribbon centred on the playable start area.
 const road=new THREE.Mesh(new THREE.PlaneGeometry(22,900),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,0,-390);road.receiveShadow=true;scene.add(road);
-const roadShoulderMat=new THREE.MeshStandardMaterial({color:0x343b48,roughness:.86});
+const roadShoulderMat=new THREE.MeshStandardMaterial({color:0x343b48,map:surfaceTextures.concreteColor,normalMap:surfaceTextures.concreteNormal,normalScale:new THREE.Vector2(.2,.2),roughnessMap:surfaceTextures.concreteRoughness,roughness:.86});
 const roadShoulders=[];
 for(const sx of [-11.25,11.25]){const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,900),roadShoulderMat);shoulder.position.set(sx,-.035,-390);scene.add(shoulder);roadShoulders.push(shoulder);}
 
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,1100),new THREE.MeshStandardMaterial({color:0x080e18,roughness:.95}));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,-390);scene.add(ground);
+const groundMaterial=new THREE.MeshStandardMaterial({color:0x080e18,map:surfaceTextures.concreteColor,normalMap:surfaceTextures.concreteNormal,normalScale:new THREE.Vector2(.16,.16),roughnessMap:surfaceTextures.concreteRoughness,roughness:.95});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,1100),groundMaterial);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,-390);scene.add(ground);
 // Four clearly marked night-racing lanes with reflective dashed dividers.
 const lineMat=new THREE.MeshBasicMaterial({color:0xffffff});
 const dashes=[];
@@ -344,7 +347,7 @@ for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
 
 // Six connected Tokyo districts add a navigable city grid beyond the expressway corridor.
 const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420});
-const freeRoamNetwork=createFreeRoamNetwork(THREE,scene,{mobile:isMobileDevice});
+const freeRoamNetwork=createFreeRoamNetwork(THREE,scene,{mobile:isMobileDevice,surfaceTextures});
 const koiPonds=createKoiPonds(THREE,scene,{mobile:isMobileDevice});
 let freeRoam=false;
 function setFreeRoamMode(enabled,notify=true){
@@ -473,16 +476,16 @@ for(const side of [-1,1]){
 
 
 const carWheels=[];
-const tireMat=new THREE.MeshStandardMaterial({color:0x090b10,map:rubberMap,bumpMap:rubberMap,bumpScale:.035,roughness:.97,metalness:.01});
+const tireMat=new THREE.MeshStandardMaterial({color:0x090b10,map:surfaceTextures.rubberColor,bumpMap:rubberMap,bumpScale:.035,normalMap:surfaceTextures.rubberNormal,normalScale:new THREE.Vector2(.2,.2),roughnessMap:surfaceTextures.rubberRoughness,roughness:.97,metalness:.01});
 const treadMat=new THREE.MeshStandardMaterial({color:0x252a32,roughness:1});
-const rimMat=new THREE.MeshStandardMaterial({color:0xa9b9c8,metalness:1,roughness:.18});
+const rimMat=new THREE.MeshStandardMaterial({color:0xa9b9c8,map:surfaceTextures.brushedMetal,metalness:1,roughness:.22});
 const treadBlockGeometry=new THREE.BoxGeometry(.12,.018,.062);
 const treadBlockMaterial=new THREE.MeshStandardMaterial({color:0x252a30,roughness:1,metalness:0});
-const sidewallMat=new THREE.MeshStandardMaterial({color:0x171b21,map:rubberMap,bumpMap:rubberMap,bumpScale:.018,roughness:.98});
+const sidewallMat=new THREE.MeshStandardMaterial({color:0x171b21,map:surfaceTextures.rubberColor,bumpMap:rubberMap,bumpScale:.018,normalMap:surfaceTextures.rubberNormal,normalScale:new THREE.Vector2(.12,.12),roughnessMap:surfaceTextures.rubberRoughness,roughness:.98});
 const carTireProfile=[new THREE.Vector2(.275,-.105),new THREE.Vector2(.335,-.132),new THREE.Vector2(.405,-.128),new THREE.Vector2(.442,-.085),new THREE.Vector2(.45,-.04),new THREE.Vector2(.45,.04),new THREE.Vector2(.442,.085),new THREE.Vector2(.405,.128),new THREE.Vector2(.335,.132),new THREE.Vector2(.275,.105)];
 const carTireGeometry=new THREE.LatheGeometry(carTireProfile,128);carTireGeometry.rotateZ(Math.PI/2);carTireGeometry.computeVertexNormals();
 for(const x of [-1,1])for(const z of [-1.35,1.35]){
- const wheelGroup=new THREE.Group();wheelGroup.position.set(x*1.04,.471,z);car.add(wheelGroup);
+ const wheelGroup=new THREE.Group();wheelGroup.position.set(x*1.04,.471,z);wheelGroup.userData.suspension={restY:.457,offset:0,velocity:0,phase:Math.abs(x)*1.7+Math.abs(z)*.9,side:x,front:z<0};car.add(wheelGroup);
  const tire=new THREE.Mesh(carTireGeometry,tireMat);tire.castShadow=true;tire.receiveShadow=true;wheelGroup.add(tire);
  // No separate torus overlays: those raised concentric rings caused the
  // visible bulging lines. The continuous rubber profile and bump map provide
@@ -1410,11 +1413,15 @@ function animate(){
   const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip);
   if(freeRoam){
-   const turnRate=-steer*(.34+Math.min(speed,42)*.024)*(hand?1.22:1)*surfaceGrip;
-   yawRate=THREE.MathUtils.damp(yawRate,turnRate,hand?3.1:5.2,dt);car.rotation.y+=yawRate*dt;
+   const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*(hand?1.22:1)*surfaceGrip;
+   const freeRoamCornering=THREE.MathUtils.clamp(steer*speed*speed*.072,-lateralLimit,lateralLimit);
+   driftVelocity+=(freeRoamCornering-driftVelocity*(hand?1.05:4.6))*dt;
+   driftVelocity=THREE.MathUtils.clamp(driftVelocity,-Math.abs(speed)*.34,Math.abs(speed)*.34);
+   const slipYaw=THREE.MathUtils.clamp(driftVelocity/Math.max(7,Math.abs(speed)),-.28,.28);
+   yawRate=THREE.MathUtils.damp(yawRate,turnRate-slipYaw*.32,hand?3.1:5.2,dt);car.rotation.y+=yawRate*dt;
    const heading=car.rotation.y,forward=speed*dt*.72,previousX=car.position.x,previousZ=car.position.z;
    car.position.x-=Math.sin(heading)*forward;car.position.z-=Math.cos(heading)*forward;
-   car.position.x+=Math.cos(heading)*driftVelocity*dt*.18;car.position.z-=Math.sin(heading)*driftVelocity*dt*.18;
+   car.position.x+=Math.cos(heading)*driftVelocity*dt*.24;car.position.z-=Math.sin(heading)*driftVelocity*dt*.24;
    const roadInfo=freeRoamNetwork.getRoadInfo(car.position.x,car.position.z);
    if(roadInfo.blocked){car.position.set(previousX,0,previousZ);driftVelocity*=.2;if(brake){if(!reverseEngaged)toast(roadInfo.pedestrian?'PEDESTRIAN CONTACT · REVERSING':'OBSTACLE CONTACT · REVERSING');reverseEngaged=true;speed=-Math.max(4,Math.min(12,Math.abs(speed)*.45+3))}else{speed=Math.max(0,speed*.35);reverseEngaged=false}}
    else if(!roadInfo.onRoad){speed=Math.min(speed,7.5);speed=Math.max(0,speed-2.2*dt)}
@@ -1431,7 +1438,18 @@ function animate(){
  // Subtle body pitch/roll communicates acceleration, braking and cornering load.
  car.rotation.x=THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*(dirtbikeMode?.005:.0035),-.12,.15),3.8,dt);
  car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*(dirtbikeMode?.12:.045)-driftVelocity*.009,4.2,dt);
- for(let wi=0;wi<carWheels.length;wi++){carWheels[wi].rotation.y=wi<2?steer*.34:0;}
+ // Four independent spring-damper wheel struts add visible bump response and load transfer.
+ const lateralLoad=steer*speed*speed*.045;
+ for(let wi=0;wi<carWheels.length;wi++){
+  const wheel=carWheels[wi],s=wheel.userData.suspension;
+  const roadRipple=(Math.sin((car.position.z+wheel.position.z)*.73+s.phase)*.007+Math.sin((car.position.z+wheel.position.z)*1.61+s.phase*.7)*.003)*Math.min(1,Math.abs(speed)/18);
+  const loadTransfer=-longitudinalAccel*(s.front?.0024:-.0024)-lateralLoad*s.side*.0016;
+  const target=THREE.MathUtils.clamp(roadRipple+loadTransfer,-.075,.075);
+  s.velocity+=(target-s.offset)*92*dt-s.velocity*15*dt;
+  s.offset=THREE.MathUtils.clamp(s.offset+s.velocity*dt,-.085,.085);
+  wheel.position.y=s.restY+activeRoadHeight+s.offset;
+  wheel.rotation.y=wi<2?steer*.34:0;
+ }
  if(dirtbikeMode){dirtbike.root.position.copy(car.position);dirtbike.root.rotation.y=car.rotation.y;const bikeResult=dirtbike.update(dt,{wheelie:down('KeyQ')||touch.wheelie,emote:down('KeyE')||touch.emote,mph:Math.round(speed*2.236936),steer:steerInput,roadHeight:activeRoadHeight});if(bikeResult.combo)addPoints(50,'WHEELIE EMOTE COMBO');if(dirtbikeRaceActive){dirtbikeRaceDistance+=speed*dt*.72;dirtbikeRaceTimer-=dt;if(dirtbikeRaceDistance>=1100){dirtbikeRaceActive=false;addPoints(1400,'DIRTBIKE RACE VICTORY');setActivity('Dirtbike race won · '+Math.round(dirtbikeRaceDistance)+' m');toast('DIRTBIKE CHAMPION · +1,400 POINTS')}else if(dirtbikeRaceTimer<=0){dirtbikeRaceActive=false;const reward=Math.floor(dirtbikeRaceDistance*.65);if(reward>0)addPoints(reward,'DIRTBIKE RACE FINISH');setActivity('Dirtbike race complete · '+Math.round(dirtbikeRaceDistance)+' m');toast('RACE FINISHED · '+reward+' POINTS')}}bikeDashTimer+=dt;if(bikeDashTimer>.12){const mph=Math.round(speed*2.236936),rpm=THREE.MathUtils.clamp((mph/Math.max(1,max*2.236936))*.92,0,1);dirtbike.drawDisplay(mph,rpm,speed<1?'N':String(Math.min(6,Math.floor(Math.abs(speed)/9)+1)));bikeDashTimer=0}}
  driftAngle=Math.abs(Math.atan2(driftVelocity,Math.max(1,speed))*180/Math.PI);
  // Normalized lateral slip is consumed by the tire-mark and wear system below.
@@ -1542,7 +1560,8 @@ rain.visible=true;applyQuality(qualityLevel);
 const initialJapanClimate=seasonalClimate.updateCalendar();
 setWeather(initialJapanClimate.defaultWeather,false);
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
-window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),seasonalWildlife:seasonalWildlife.diagnostics(),seasonalClimate:seasonalClimate.diagnostics(),racingSkins:{player:garageCatalog.length,npcPalette:12,exhaustOutlets:exhaustFlames.length},koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},surfaceDetail:{asphaltWearTexture:true,cracks:true,repairPatches:true,fadedAbrasion:true,tireTreadBlocks:carWheels.reduce((n,w)=>n+(w.userData.treadBlockCount||0),0),tireSidewallLayers:true},sceneObjects:scene.children.length,gpuResources:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length||0,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,jsHeapBytes:performance.memory?.usedJSHeapSize||null},buildings:buildings.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),worldRegions:openWorld.diagnostics().districtNames,performanceSystems:{adaptiveBehavior:true,cityRendering:'16 streamed regional chunks',rendererName,softwareRenderer:isSoftwareRenderer,buildingLod:true,vehicleLod:true,reflections:'dynamic global world cube probe plus high-resolution local car probe and time-varying sky environment',hardwareSpecificQuality:true,adaptiveTraffic:true,adaptiveParticles:true,gpuResolutionScaling:true,memoryAwareStreaming:'bounded regional chunks; browser memory API is advisory',cpuAwareSimulation:true,weather:true,shadows:renderer.shadowMap.enabled,physics:'frame-budgeted prototype simulation'},playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,qualitySettings:qualityPresets[qualityLevel],pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,raceDistance:Math.round(raceRun),roadSurface:{freeRoamVisible:freeRoamNetwork.root.visible,expresswayVisible:road.visible,roadSegments:freeRoamNetwork.diagnostics().roadSegments,roadWidth:freeRoamNetwork.diagnostics().roadWidth},carAero:{widebodyFlares:4,vinylPanels:3,frontWheelSteering:true,sculptedHood:true,beveledRoof:true,roundedExpresswayBuildings:true},input:{throttle:actionDown('accelerate'),steerLeft:actionDown('left'),steerRight:actionDown('right'),accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote,cameraOrbitYaw:Number(cameraOrbit.yaw.toFixed(2)),cameraOrbitPitch:Number(cameraOrbit.pitch.toFixed(2)),cameraFrontView,cameraFrontToggleCount,cameraDragging:cameraOrbit.dragging,cameraLookBind:'Hold 360 ORBIT button and drag; keyboard: hold V + move mouse; controller: hold R3 + move right stick',cameraLookHeld:!!keys['KeyV']||gamepadState.look,cameraDistance:Number(camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position).toFixed(2)),gamepadConnected:gamepadState.connected,gamepad: {...gamepadState},dayNight:{phase:Number(gameDayCycle.toFixed(3)),daylight:Number(daylightFactor.toFixed(2)),cycleMinutes:15,realTimeSkyRefresh:true,liveSun:true,liveMoon:true,liveEnvironment:true},riderStore:{outfits:riderOutfitCatalog.length,owned:riderOutfitOwned.size,selected:selectedRiderOutfit},wheelGrounding:{carCenterY:carWheels[0]?.position.y,carTireRadius:.457,bikeCenterY:dirtbike.rearWheel.position.y,bikeTireRadius:.513,roadSurfaceY:freeRoam?.014:0},reverseEngaged,cameraFollowStable:camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position)<40,controlBindings:{...controlBindings}}});
+window.__tnrDiagnostics=()=>({dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),seasonalWildlife:seasonalWildlife.diagnostics(),seasonalClimate:seasonalClimate.diagnostics(),racingSkins:{player:garageCatalog.length,npcPalette:12,exhaustOutlets:exhaustFlames.length},koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},surfaceDetail:{asphaltWearTexture:true,cracks:true,repairPatches:true,fadedAbrasion:true,pbrTextureSet:true,materialMaps:Object.keys(surfaceTextures),tireTreadBlocks:carWheels.reduce((n,w)=>n+(w.userData.treadBlockCount||0),0),tireSidewallLayers:true},
+ suspension:{wheelStruts:carWheels.length,independentSpringDamper:true,travelMeters:.17,loadTransfer:true},vehicleHandling:{surfaceGripModel:true,wetGripPenalty:true,handbrakeRearGrip:true,freeRoamLateralSlip:true,driftAngleDegrees:Math.round(driftAngle)},sceneObjects:scene.children.length,gpuResources:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length||0,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,jsHeapBytes:performance.memory?.usedJSHeapSize||null},buildings:buildings.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),worldRegions:openWorld.diagnostics().districtNames,performanceSystems:{adaptiveBehavior:true,cityRendering:'16 streamed regional chunks',rendererName,softwareRenderer:isSoftwareRenderer,buildingLod:true,vehicleLod:true,reflections:'dynamic global world cube probe plus high-resolution local car probe and time-varying sky environment',hardwareSpecificQuality:true,adaptiveTraffic:true,adaptiveParticles:true,gpuResolutionScaling:true,memoryAwareStreaming:'bounded regional chunks; browser memory API is advisory',cpuAwareSimulation:true,weather:true,shadows:renderer.shadowMap.enabled,physics:'frame-budgeted prototype simulation'},playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,qualitySettings:qualityPresets[qualityLevel],pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,raceDistance:Math.round(raceRun),roadSurface:{freeRoamVisible:freeRoamNetwork.root.visible,expresswayVisible:road.visible,roadSegments:freeRoamNetwork.diagnostics().roadSegments,roadWidth:freeRoamNetwork.diagnostics().roadWidth},carAero:{widebodyFlares:4,vinylPanels:3,frontWheelSteering:true,sculptedHood:true,beveledRoof:true,roundedExpresswayBuildings:true},input:{throttle:actionDown('accelerate'),steerLeft:actionDown('left'),steerRight:actionDown('right'),accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote,cameraOrbitYaw:Number(cameraOrbit.yaw.toFixed(2)),cameraOrbitPitch:Number(cameraOrbit.pitch.toFixed(2)),cameraFrontView,cameraFrontToggleCount,cameraDragging:cameraOrbit.dragging,cameraLookBind:'Hold 360 ORBIT button and drag; keyboard: hold V + move mouse; controller: hold R3 + move right stick',cameraLookHeld:!!keys['KeyV']||gamepadState.look,cameraDistance:Number(camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position).toFixed(2)),gamepadConnected:gamepadState.connected,gamepad: {...gamepadState},dayNight:{phase:Number(gameDayCycle.toFixed(3)),daylight:Number(daylightFactor.toFixed(2)),cycleMinutes:15,realTimeSkyRefresh:true,liveSun:true,liveMoon:true,liveEnvironment:true},riderStore:{outfits:riderOutfitCatalog.length,owned:riderOutfitOwned.size,selected:selectedRiderOutfit},wheelGrounding:{carCenterY:carWheels[0]?.position.y,carTireRadius:.457,bikeCenterY:dirtbike.rearWheel.position.y,bikeTireRadius:.513,roadSurfaceY:freeRoam?.014:0},reverseEngaged,cameraFollowStable:camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position)<40,controlBindings:{...controlBindings}}});
 setFreeRoamMode(true,false);
 animate();
 
