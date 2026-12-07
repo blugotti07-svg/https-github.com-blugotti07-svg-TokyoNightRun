@@ -380,6 +380,24 @@ const playerTrunk=new THREE.Mesh(new THREE.BoxGeometry(1.82,.13,.72,10,2,5),pain
 const aeroMat=new THREE.MeshPhysicalMaterial({color:0x101722,metalness:.72,roughness:.26,clearcoat:.8});const splitter=new THREE.Mesh(new THREE.BoxGeometry(2.18,.075,.48,8,1,3),aeroMat);splitter.position.set(0,.29,-2.17);car.add(splitter);for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.12,.16,2.72,2,2,12),aeroMat);skirt.position.set(side*1.01,.37,.08);car.add(skirt);const mirror=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.28),paint);mirror.position.set(side*.88,1.24,-.48);mirror.rotation.y=side*.16;car.add(mirror)}const diffuser=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,.42,6,2,4),aeroMat);diffuser.position.set(0,.28,2.03);car.add(diffuser);for(let fin=0;fin<5;fin++){const vane=new THREE.Mesh(new THREE.BoxGeometry(.045,.13,.36),aeroMat);vane.position.set(-.68+fin*.34,.35,2.04);car.add(vane)}for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.055,.36,.08),aeroMat);post.position.set(side*.58,1.28,1.63);car.add(post)}const rearWing=new THREE.Mesh(new THREE.BoxGeometry(1.9,.07,.34,10,1,4),paint);rearWing.position.set(0,1.48,1.68);rearWing.rotation.x=-.06;car.add(rearWing);
 car.userData.glassPanels={windshield:playerWindshield,rearWindow:playerRearWindow};
 car.userData.damagePanels={body,hood,trunk:playerTrunk,sides:playerSidePanels};
+// Fine body-panel breaks, door hardware, grille mesh and rear light blade give the
+// player coupe readable manufactured parts instead of a single smooth shell.
+const panelGapMat=new THREE.MeshStandardMaterial({color:0x101722,metalness:.38,roughness:.72});
+const brushedTrimMat=new THREE.MeshStandardMaterial({color:0x8e9aa7,metalness:.9,roughness:.24});
+const grille=new THREE.Mesh(new THREE.BoxGeometry(1.08,.2,.045),panelGapMat);grille.position.set(0,.57,-2.12);car.add(grille);
+for(let slat=0;slat<5;slat++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.96,.012,.018),brushedTrimMat);bar.position.set(0,.49+slat*.038,-2.15);car.add(bar)}
+const rearLightBlade=new THREE.Mesh(new THREE.BoxGeometry(1.55,.075,.035),new THREE.MeshStandardMaterial({color:0xff244c,emissive:0xd90032,emissiveIntensity:1.8,roughness:.24}));rearLightBlade.position.set(0,.78,2.115);car.add(rearLightBlade);
+for(const side of [-1,1]){
+ const doorSeamCurve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(side*1.012,.96,-.94),new THREE.Vector3(side*1.022,.92,-.62),
+  new THREE.Vector3(side*1.022,.86,.18),new THREE.Vector3(side*1.012,.8,.92)
+ ]);
+ const doorSeam=new THREE.Mesh(new THREE.TubeGeometry(doorSeamCurve,18,.009,5,false),panelGapMat);car.add(doorSeam);
+ const handle=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,.025),brushedTrimMat);handle.position.set(side*1.025,.99,.42);car.add(handle);
+ const sideMarker=new THREE.Mesh(new THREE.BoxGeometry(.11,.045,.025),new THREE.MeshBasicMaterial({color:0xffb35a}));sideMarker.position.set(side*1.02,.68,-1.16);car.add(sideMarker);
+ const fenderVent=new THREE.Mesh(new THREE.BoxGeometry(.24,.095,.035),panelGapMat);fenderVent.position.set(side*1.045,.75,-1.34);fenderVent.rotation.z=side*.08;car.add(fenderVent);
+}
+
 
 /* Japanese time-attack vinyl package: layered kanji, race numbers and high-contrast diagonal graphics. */
 function makeRaceVinylTexture(){
