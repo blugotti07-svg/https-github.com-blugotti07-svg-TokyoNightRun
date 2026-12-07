@@ -16,7 +16,7 @@ export function createDistrictAssetStreamer(T, scene, {
   const cache = new Map();
   let active = 0, residentBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0;
   let player = { x: 0, z: 0 };
-  let disposed = false;
+  let disposed = false;\n  let queueSequence = 0;
 
   function distanceTo(asset) {
     const dx = (asset.position?.x || 0) - player.x, dz = (asset.position?.z || 0) - player.z;
@@ -69,7 +69,7 @@ export function createDistrictAssetStreamer(T, scene, {
           onError(asset.error, asset); pump(); return;
         }
         const entry = { scene: gltf.scene, bytes, refs: 0, lastUsed: performance.now() };
-        cache.set(asset.url, entry); residentBytes += bytes; attach(asset, entry); pump();
+        cache.set(asset.url, entry); residentBytes += bytes;\n        if(asset.generation===requestGeneration&&!asset.cancelled)attach(asset,entry);\n        pump();
       }, undefined, error => {
         active--; asset.loading = false; asset.error = error; onError(error, asset); pump();
       });
@@ -83,7 +83,7 @@ export function createDistrictAssetStreamer(T, scene, {
       if (!record?.id || !record.url) throw new TypeError('Every district asset needs an id and url.');
       const key = id + ':' + record.id;
       if (assets.has(key)) continue;
-      const asset = { ...record, id: key, districtId: id, position: record.position || { x: 0, z: 0 }, priority: Infinity, loaded: false, loading: false, cancelled: false, root: null, cacheUrl: null };
+      const asset = { ...record, id: key, districtId: id, position: record.position || { x: 0, z: 0 }, priority: Infinity, loaded: false, loading: false, cancelled: false, queued:false, generation:0, root: null, cacheUrl: null };
       assets.set(key, asset); registered.push(key);
     }
     return registered;
@@ -94,13 +94,13 @@ export function createDistrictAssetStreamer(T, scene, {
     for (const asset of assets.values()) {
       const wanted = !visible || visible.has(asset.districtId);
       asset.priority = wanted ? distanceTo(asset) : Infinity;
-      if (wanted && !asset.loaded && !asset.loading && !asset.cancelled) queue.push(asset);
+      if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued) {asset.queued=true;queue.push(asset);}
       if (!wanted && asset.loaded) unloadAsset(asset);
     }
     pump();
   }
   function unloadAsset(asset) {
-    asset.cancelled = true;
+    asset.cancelled = true;\n    asset.generation++;\n    asset.queued = false;
     if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
     if (asset.cacheUrl) {
       const entry = cache.get(asset.cacheUrl);
@@ -113,7 +113,7 @@ export function createDistrictAssetStreamer(T, scene, {
     for (let i = queue.length - 1; i >= 0; i--) if (queue[i].districtId === id) queue.splice(i, 1);
   }
   function loadDistrict(id) {
-    for (const asset of assets.values()) if (asset.districtId === id) { asset.cancelled = false; asset.priority = distanceTo(asset); if (!asset.loaded && !asset.loading) queue.push(asset); }
+    for (const asset of assets.values()) if (asset.districtId === id) { asset.cancelled = false; asset.priority = distanceTo(asset); if (!asset.loaded && !asset.loading && !asset.queued) {asset.queued=true;queue.push(asset);} }
     pump();
   }
   function dispose() {
