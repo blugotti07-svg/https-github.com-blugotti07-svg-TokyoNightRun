@@ -9,6 +9,19 @@ This is a source-controlled Unreal Engine 5.7 C++ project foundation alongside t
 - C++ game mode and an asset-agnostic `AWheeledVehiclePawn` base with throttle, steering, brake and handbrake bindings.
 - Physics sub-stepping, async loading, Lumen GI/reflections and Virtual Shadow Maps defaults.
 
+## High-fidelity renderer baseline
+
+The UE project config now enables Lumen GI/reflections, Virtual Shadow Maps, Nanite project support, virtual textures, texture streaming and a provisional 3072 MB texture-streaming pool. Treat the pool size as a starting budget, not a measured final value: verify it against actual texture residency, VRAM, system RAM and district-transition captures on the target PC before increasing it.
+
+For the RTX-class Windows PC target, evaluate DX12 + SM6 and Lumen Hardware Ray Tracing in the editor, then compare it against Lumen Software Ray Tracing using the same repeatable driving route. Hardware tracing can improve geometry/material fidelity but has meaningful scene-update costs in very large worlds; do not enable hit-lighting reflections globally until instance counts and frame times are profiled. Keep a software-tracing fallback for supported desktop hardware that cannot use DXR.
+
+Mobile must use a separate renderer/quality path. Lumen is not supported by Unreal's Mobile Renderer, so iOS/Android need mobile-compatible lighting, reflection captures, reduced material complexity, smaller texture pools and platform-specific effects rather than inheriting the desktop Lumen profile.
+
+References:
+- [Epic: Rendering Settings](https://dev.epicgames.com/documentation/en-us/unreal-engine/rendering-settings-in-the-unreal-engine-project-settings)
+- [Epic: Lumen Technical Details](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine)
+- [Epic: Lumen Performance Guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-performance-guide-for-unreal-engine)
+
 ## First editor setup
 
 1. Open `TokyoNightRunUE.uproject` in Unreal Engine 5.7 and allow C++ modules to compile.
