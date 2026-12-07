@@ -46,6 +46,7 @@ export function resolveDeviceProfile(info = {}, platform = 'web') {
     p.memoryBytes = number(info.totalMemoryBytes);
     p.thermalState = info.thermalStatus || 'unknown';
     p.lowPowerMode = !!info.powerSaveMode;
+    p.lowMemory = !!info.lowMemory;
 
     const snapdragon = soc.match(/\bSM[- ]?(\d{4})\b/i);
     const dimensity = soc.match(/\b(?:MT|DIMENSITY[- ]?)(\d{4,5})\b/i);
@@ -90,6 +91,12 @@ export function resolveDeviceProfile(info = {}, platform = 'web') {
     p.maxParticles = Math.min(p.maxParticles, 170);
     p.maxTraffic = Math.min(p.maxTraffic, 10);
     p.maxPixelRatio = Math.min(p.maxPixelRatio, 1);
+    p.shadows = false;
+  }
+  if (p.lowMemory) {
+    p.maxPixelRatio = Math.min(p.maxPixelRatio, .8);
+    p.maxParticles = Math.min(p.maxParticles, 100);
+    p.maxTraffic = Math.min(p.maxTraffic, 8);
     p.shadows = false;
   }
   if (p.lowPowerMode) {
