@@ -7,9 +7,10 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:smoke": "node tests/smoke.mjs",
+    "test:smoke": "node tests/physics-streaming.mjs && node tests/smoke.mjs",
     "build:ios": "vite build && cap sync ios",
-    "build:android": "vite build && cap sync android"
+    "build:android": "vite build && cap sync android",
+    "test:physics": "node tests/physics-streaming.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
