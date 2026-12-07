@@ -62,4 +62,42 @@ await new Promise(resolve => setTimeout(resolve, 10));
 assert.equal(streamer.diagnostics().loadedAssets, 1, 'district should be able to stream back in after unloading');
 streamer.dispose();
 
+
+const pendingLoads = [];
+const delayedLoader = { load(url, onLoad) { pendingLoads.push({ url, onLoad }); } };
+const staleScene = new THREE.Scene();
+const staleStreamer = createDistrictAssetStreamer(THREE, staleScene, {
+  loader: delayedLoader, maxConcurrent: 2, maxResidentBytes: 1024 * 1024
+});
+staleStreamer.registerDistrict('shibuya', { assets: [
+  { id: 'tower', url: '/districts/shibuya/tower.glb', estimatedBytes: 64 * 1024 }
+] });
+staleStreamer.update({ x: 0, z: 0 }, ['shibuya']);
+assert.equal(pendingLoads.length, 1, 'first district request should start');
+staleStreamer.update({ x: 0, z: 0 }, []);
+staleStreamer.update({ x: 0, z: 0 }, ['shibuya']);
+assert.equal(pendingLoads.length, 2, 're-entering district should start a new generation');
+const staleRoot = new THREE.Group();
+pendingLoads[0].onLoad({ scene: staleRoot });
+assert.equal(staleStreamer.diagnostics().residentBytes, 0, 'stale completion must not enter the resident cache');
+assert.equal(staleRoot.children.length, 0);
+const freshRoot = new THREE.Group();
+pendingLoads[1].onLoad({ scene: freshRoot });
+assert.equal(staleStreamer.diagnostics().loadedAssets, 1, 'current generation should attach normally');
+staleStreamer.dispose();
+
+const disposeLoads = [];
+const disposeLoader = { load(url, onLoad) { disposeLoads.push(onLoad); } };
+const disposeStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: disposeLoader, maxConcurrent: 1, maxResidentBytes: 1024 * 1024
+});
+disposeStreamer.registerDistrict('asakusa', { assets: [
+  { id: 'gate', url: '/districts/asakusa/gate.glb', estimatedBytes: 64 * 1024 }
+] });
+disposeStreamer.update({ x: 0, z: 0 }, ['asakusa']);
+disposeStreamer.dispose();
+const disposedRoot = new THREE.Group();
+disposeLoads[0]({ scene: disposedRoot });
+assert.equal(disposeStreamer.diagnostics().residentBytes, 0, 'completion after dispose must not repopulate cache');
+
 console.log('Terrain heightfield/mesh, tire friction-circle and bounded district-streaming tests passed.');
