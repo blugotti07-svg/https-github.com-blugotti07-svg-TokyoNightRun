@@ -133,8 +133,11 @@ try {
   await page.keyboard.press('F10');
   await page.waitForFunction(() => document.querySelector('#tnrPerformanceOverlay')?.style.display === 'none');
 
-  if (!diagnostics.input?.dayNight?.liveSun || !diagnostics.input?.dayNight?.liveMoon || !diagnostics.input?.dayNight?.liveEnvironment || diagnostics.input.dayNight.cycleMinutes !== 15) {
-    throw new Error('Dynamic day/night and environment lighting did not initialize: ' + JSON.stringify(diagnostics.input?.dayNight));
+  const japanClockParts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(part => [part.type, part.value]));
+  const expectedJapanPhase = (Number(japanClockParts.hour)*3600 + Number(japanClockParts.minute)*60 + Number(japanClockParts.second)) / 86400;
+  const japanPhaseError = Math.min(Math.abs(diagnostics.dayNight?.phase - expectedJapanPhase), 1 - Math.abs(diagnostics.dayNight?.phase - expectedJapanPhase));
+  if (!diagnostics.dayNight?.liveSun || !diagnostics.dayNight?.liveMoon || !diagnostics.dayNight?.liveEnvironment || diagnostics.dayNight.cycleMinutes !== 1440 || diagnostics.dayNight.timezone !== 'Asia/Tokyo' || !diagnostics.dayNight.realTimeSynced || !Number.isFinite(japanPhaseError) || japanPhaseError > .002) {
+    throw new Error('Dynamic day/night is not synchronized to the real Japan clock: ' + JSON.stringify({dayNight:diagnostics.dayNight,expectedJapanPhase,japanPhaseError}));
   }
   if (!diagnostics.input?.wheelGrounding || diagnostics.input.wheelGrounding.carCenterY-diagnostics.input.wheelGrounding.carTireRadius < diagnostics.input.wheelGrounding.roadSurfaceY-.001) {
     throw new Error('Player tire grounding clearance is below the road plane: ' + JSON.stringify(diagnostics.input?.wheelGrounding));
