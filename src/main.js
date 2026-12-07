@@ -675,7 +675,7 @@ const vehiclePhysics=createVehiclePhysics(THREE,{
  damperRate:19,
  sampleSurface:(x,z)=>freeRoam
   ?freeRoamNetwork.getSurfaceInfo(x,z)
-  :{height:0,normal:{x:0,y:1,z:0},grip:1,surface:'expressway-asphalt',contact:true}
+  :{height:.014,normal:{x:0,y:1,z:0},grip:1,surface:'expressway-asphalt',contact:true}
 });
 const tireDynamics=createTireDynamics({peakFriction:1.12,longitudinalStiffness:10.5,corneringStiffness:7.8});
 
