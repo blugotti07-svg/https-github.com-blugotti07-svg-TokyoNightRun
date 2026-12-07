@@ -280,10 +280,19 @@ function drawMiniMap(){
  c.fillStyle='#ffbf67';for(const t of traffic){const dx=t.group.position.x,dy=t.group.position.z-car.position.z;if(Math.abs(dx)<80&&dy<25&&dy>-420){c.beginPath();c.arc(X(dx),Y(dy),3,0,Math.PI*2);c.fill()}}
  c.fillStyle='#ffd4e7';c.font='bold 10px sans-serif';c.fillText('SAKURA PARK',X(32),Y(-390));
 }
+let treeSeason='';
 function updateSakuraWorld(dt,travel){
+ const activeSeason=seasonalClimate.diagnostics().season;
+ if(activeSeason!==treeSeason){
+  treeSeason=activeSeason;
+  const palettes={spring:[0xf49ac1,0xffb8d4,0xe982b1],summer:[0x3f7d4d,0x579653,0x2d6842],autumn:[0xc96b35,0xe5a044,0x963f34],winter:[0x56616b,0x65717a,0x48535d]};
+  const palette=palettes[activeSeason]||palettes.spring;
+  for(const tree of sakuraTrees)tree.blossoms.forEach((crown,index)=>{crown.material.color.setHex(palette[index%palette.length]);crown.material.roughness=activeSeason==='winter'?.98:.88});
+  sakuraPetals.forEach((petal,index)=>{petal.mesh.visible=activeSeason==='spring'&&!freeRoam&&index<activeSakuraPetalCount});
+ }
  parkGroup.position.z+=travel;if(parkGroup.position.z>25)parkGroup.position.z-=390;
  for(const t of sakuraTrees){t.root.rotation.z=Math.sin(weatherClock*1.15+t.phase)*(.025+windStrength*.075);t.root.rotation.x=Math.cos(weatherClock*.82+t.phase)*(.018+windStrength*.045);for(let j=0;j<t.blossoms.length;j++)t.blossoms[j].rotation.y=Math.sin(weatherClock*1.4+t.phase+j)*.12}
-  for(let petalIndex=0;petalIndex<activeSakuraPetalCount;petalIndex++){const p=sakuraPetals[petalIndex];
+  for(let petalIndex=0;treeSeason==='spring'&&petalIndex<activeSakuraPetalCount;petalIndex++){const p=sakuraPetals[petalIndex];
   const m=p.mesh;
   if(!p.air){m.position.z+=travel;
    const dx=m.position.x-car.position.x,dz=m.position.z-car.position.z;
@@ -345,7 +354,7 @@ function setFreeRoamMode(enabled,notify=true){
  if(changed){
   if(freeRoam)traffic.forEach((t,i)=>{const axis=-400+(i%9)*100,side=i%2?1:-1;t.routeAxis=i%3===0?'x':'z';t.routeFixed=axis+side*4.5;t.routeDirection=i%4<2?1:-1;t.routeSpeed=5+(i%6);const along=-350+((i*97)%700);t.group.position.set(t.routeAxis==='z'?t.routeFixed:along,0,t.routeAxis==='z'?along:t.routeFixed);t.group.rotation.y=t.routeAxis==='z'?(t.routeDirection>0?Math.PI:0):(t.routeDirection>0?-Math.PI/2:Math.PI/2);t.hitCooldown=.3;});
   else traffic.forEach((t,i)=>{t.group.position.set([-7.2,-2.4,2.4,7.2][i%4],0,-24-i*29);t.group.rotation.set(0,0,0);t.hitCooldown=.3;});
- }sakuraPetals.forEach((o,i)=>o.mesh.visible=showExpressway&&i<activeSakuraPetalCount);
+ }sakuraPetals.forEach((o,i)=>o.mesh.visible=showExpressway&&treeSeason==='spring'&&i<activeSakuraPetalCount);
  pedestrians.forEach((o,i)=>o.group.visible=showExpressway&&i<activePedestrianCount);streetProps.forEach(o=>o.group.visible=showExpressway);
  if(freeRoam)parkedCars.forEach((p,i)=>p.group.position.set(i%2===0?-15:15,0,-50-Math.floor(i/2)*100));
  else parkedCars.forEach((p,i)=>p.group.position.set(i%2===0?-6.1:6.1,0,-100-i*88));
@@ -1291,7 +1300,7 @@ function applyHardwareBudget(){
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
- for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*particleScale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=!freeRoam&&i<activeSakuraPetalCount});
+ for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*particleScale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=!freeRoam&&treeSeason==='spring'&&i<activeSakuraPetalCount});
  freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?120:220)*scale)));
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();const anisotropy=Math.min(q.anisotropy,maxAnisotropy,scale<.45?1:scale<.7?2:q.anisotropy);
  const textureSet=[asphaltMap,facadeMap,concreteMap,rubberMap,asphaltBump,facadeBump,paintFlake];for(const texture of textureSet)texture.anisotropy=anisotropy;
