@@ -92,9 +92,11 @@ function resetCameraOrbit(){cameraFrontView=false;cameraOrbit.yaw=0;cameraOrbit.
 function toggleFrontCamera(){cameraFrontToggleCount++;cameraFrontView=!cameraFrontView;cameraOrbit.yaw=cameraFrontView?Math.PI:0;cameraOrbit.pitch=.12;toast(cameraFrontView?'FRONT CAMERA · 360° VIEW':'REAR CHASE CAMERA');}
 camera.position.set(0,5.5,12);camera.lookAt(0,1,-7);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobileDevice,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+// Avoid a high-DPI framebuffer spike during startup; adaptive quality can raise this
+// only after the frame-time monitor confirms sustained headroom.
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobileDevice?.9:1.15));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;renderer.setClearColor(0x101a2b,1);
 document.body.appendChild(renderer.domElement);
 renderer.domElement.style.touchAction='none';
@@ -125,10 +127,10 @@ function getQualityPixelCap(q=qualityPresets[qualityLevel]){
  const visualOverride=graphicsPreference==='visual'&&!profile.lowPowerMode&&!/serious|critical|severe/.test(String(profile.thermalState));
  if(visualOverride&&!profile.native){
   const score=Number(profile.benchmarkScore)||50;
-  const visualCap=score<30?1:score<43?1.15:score<59?1.35:score<76?1.55:2.1;
+  const visualCap=score<30?.9:score<43?1:score<59?1.1:score<76?1.2:1.25;
   cap=Math.max(cap,visualCap);
  }
- return Math.min(q.pixel,cap,2.25);
+ return Math.min(q.pixel,cap,isMobileDevice?1:1.25);
 }
 function applyQuality(level){
  qualityLevel=qualityPresets[level]?level:'HIGH';
@@ -248,24 +250,22 @@ for(const x of [-8.65,8.65]){
 // Neon-lit procedural city blocks: deliberately lightweight for mobile GPUs.
 const buildings=[],neonMats=[0xff397d,0x24c9ff,0xa46cff,0xffb84d].map(c=>new THREE.MeshBasicMaterial({color:c}));
 const facadeMats=[0x151d31,0x20283a,0x111b2b,0x292333].map(c=>new THREE.MeshStandardMaterial({color:c,map:facadeMap,bumpMap:facadeBump,bumpScale:.045,roughness:.76,metalness:.22}));
-const windowMats=[0x63cfff,0xffc66b,0xff4e92].map(c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.62,roughness:.28,metalness:.12}));
+const expresswaySignGeometry=new THREE.BoxGeometry(1,1,.1);
+const expresswaySignMats=[0xe13d73,0x25a9c7,0x8e70c5,0xd39a54].map(color=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.1,metalness:.28,roughness:.38}));
 const expresswayTowerShape=new THREE.Shape();
 expresswayTowerShape.moveTo(-.46,-.5);expresswayTowerShape.lineTo(.46,-.5);expresswayTowerShape.quadraticCurveTo(.5,-.5,.5,-.44);expresswayTowerShape.lineTo(.5,.44);expresswayTowerShape.quadraticCurveTo(.5,.5,.44,.5);expresswayTowerShape.lineTo(-.44,.5);expresswayTowerShape.quadraticCurveTo(-.5,.5,-.5,.44);expresswayTowerShape.lineTo(-.5,-.44);expresswayTowerShape.quadraticCurveTo(-.5,-.5,-.46,-.5);
 const expresswayTowerGeometry=new THREE.ExtrudeGeometry(expresswayTowerShape,{depth:1,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025,curveSegments:5});expresswayTowerGeometry.translate(0,0,-.5);expresswayTowerGeometry.computeVertexNormals();
 function makeBuilding(side,z){
  const w=3+Math.random()*7,h=9+Math.random()*35,d=7+Math.random()*14;
  const g=new THREE.Group();g.position.set(side*(13+w/2),h/2,z);
- const body=new THREE.Mesh(expresswayTowerGeometry,facadeMats[Math.floor(Math.random()*facadeMats.length)]);body.scale.set(w,h,d);body.castShadow=true;g.add(body);
- // Window bays sit in recessed dark frames with restrained warm/cool interior light.
- const rows=Math.max(2,Math.floor(h/3));
- const frameMat=new THREE.MeshStandardMaterial({color:0x101a28,metalness:.55,roughness:.38});
- for(let r=0;r<rows;r++)for(let c=0;c<Math.max(1,Math.floor(w/1.5));c++){
-  if(Math.random()<.23)continue;
-  const pane=new THREE.Mesh(new THREE.PlaneGeometry(.52,.82),windowMats[Math.floor(Math.random()*3)]);
-  pane.position.set(-w/2+.8+c*1.45,-h/2+1.5+r*2.7,d/2+.014);pane.userData.lodDetail=true;g.add(pane);
-  const sill=new THREE.Mesh(new THREE.BoxGeometry(.58,.045,.045),frameMat);sill.position.set(pane.position.x,pane.position.y-.44,d/2+.035);g.add(sill);
+ // The facade atlas already contains high-resolution window bays. Reuse it rather
+ // than allocating dozens of tiny pane/sill meshes and unique materials per tower.
+ const body=new THREE.Mesh(expresswayTowerGeometry,facadeMats[Math.floor(Math.random()*facadeMats.length)]);
+ body.scale.set(w,h,d);body.castShadow=false;body.receiveShadow=true;g.add(body);
+ if(Math.random()<.7){
+  const sign=new THREE.Mesh(expresswaySignGeometry,expresswaySignMats[Math.floor(Math.random()*expresswaySignMats.length)]);
+  sign.scale.set(w*.8,.72,1);sign.position.set(0,h*.2,d/2+.13);g.add(sign);
  }
- if(Math.random()<.7){const signColor=[0xe13d73,0x25a9c7,0x8e70c5,0xd39a54][Math.floor(Math.random()*4)];const sign=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.72,.1),new THREE.MeshStandardMaterial({color:signColor,emissive:signColor,emissiveIntensity:1.25,metalness:.35,roughness:.34}));sign.position.set(0,h*.2,d/2+.13);g.add(sign);if(Math.random()<.25){const wash=new THREE.PointLight(signColor,2.2,Math.max(12,w*2.8),2);wash.position.set(0,h*.2,d/2+1.2);g.add(wash)}}
  scene.add(g);buildings.push({group:g,side,w,d,h});
 }
 for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
@@ -981,17 +981,22 @@ window.addEventListener('tnr-profile-created',event=>{driverProfile=event.detail
 renderGameClock();setInterval(renderGameClock,1000);
 let avatarTimer=0;
 const driverAvatar=new THREE.Group();scene.add(driverAvatar);driverAvatar.visible=false;
+const driverAvatarResources=[];
 function buildDriverAvatar(){
+ for(const resource of driverAvatarResources)resource.dispose();
+ driverAvatarResources.length=0;
  driverAvatar.clear();
- const skinMat=new THREE.MeshStandardMaterial({color:driverProfile.skin,roughness:.8});
- const hairMat=new THREE.MeshStandardMaterial({color:driverProfile.hair,roughness:.9});
- const outfitMat=new THREE.MeshStandardMaterial({color:driverProfile.outfit,roughness:.8});
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.55,4,8),outfitMat);torso.position.y=1.05;driverAvatar.add(torso);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),skinMat);head.position.y=1.58;driverAvatar.add(head);
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.235,12,8,0,Math.PI*2,0,driverProfile.style==='shaved'?.45:1.05),hairMat);hair.position.y=1.68;driverAvatar.add(hair);
- if(driverProfile.style==='spiky'){for(let i=0;i<5;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.07,.22,6),hairMat);spike.position.set(-.15+i*.075,1.87,.02);driverAvatar.add(spike)}}
- if(driverProfile.style==='long'){const back=new THREE.Mesh(new THREE.BoxGeometry(.35,.48,.12),hairMat);back.position.set(0,1.42,.18);driverAvatar.add(back)}
- for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.38,3,6),dark);leg.position.set(x,.48,0);driverAvatar.add(leg)}
+ const ownMaterial=material=>{driverAvatarResources.push(material);return material};
+ const ownGeometry=geometry=>{driverAvatarResources.push(geometry);return geometry};
+ const skinMat=ownMaterial(new THREE.MeshStandardMaterial({color:driverProfile.skin,roughness:.8}));
+ const hairMat=ownMaterial(new THREE.MeshStandardMaterial({color:driverProfile.hair,roughness:.9}));
+ const outfitMat=ownMaterial(new THREE.MeshStandardMaterial({color:driverProfile.outfit,roughness:.8}));
+ const torso=new THREE.Mesh(ownGeometry(new THREE.CapsuleGeometry(.27,.55,4,8)),outfitMat);torso.position.y=1.05;driverAvatar.add(torso);
+ const head=new THREE.Mesh(ownGeometry(new THREE.SphereGeometry(.22,12,10)),skinMat);head.position.y=1.58;driverAvatar.add(head);
+ const hair=new THREE.Mesh(ownGeometry(new THREE.SphereGeometry(.235,12,8,0,Math.PI*2,0,driverProfile.style==='shaved'?.45:1.05)),hairMat);hair.position.y=1.68;driverAvatar.add(hair);
+ if(driverProfile.style==='spiky'){for(let i=0;i<5;i++){const spike=new THREE.Mesh(ownGeometry(new THREE.ConeGeometry(.07,.22,6)),hairMat);spike.position.set(-.15+i*.075,1.87,.02);driverAvatar.add(spike)}}
+ if(driverProfile.style==='long'){const back=new THREE.Mesh(ownGeometry(new THREE.BoxGeometry(.35,.48,.12)),hairMat);back.position.set(0,1.42,.18);driverAvatar.add(back)}
+ for(const x of [-.13,.13]){const leg=new THREE.Mesh(ownGeometry(new THREE.CapsuleGeometry(.09,.38,3,6)),dark);leg.position.set(x,.48,0);driverAvatar.add(leg)}
 }
 function showDriverBesideCar(target){
  buildDriverAvatar();
@@ -1162,8 +1167,11 @@ function updateAdaptiveQuality(frameMs,dt){
  if(adaptiveBudgetTimer>=2.5){let changed=false;const visualMode=graphicsPreference==='visual';if(slowFrameSeconds>(visualMode?4:1.5)&&adaptiveQualityStep>(visualMode?-1:-2)){adaptiveQualityStep--;changed=true;slowFrameSeconds=0;fastFrameSeconds=0}else if(fastFrameSeconds>7&&adaptiveQualityStep<1){adaptiveQualityStep++;changed=true;slowFrameSeconds=0;fastFrameSeconds=0}if(changed)applyHardwareBudget();adaptiveBudgetTimer=0}
 }
 const clock=new THREE.Clock();
+let animationFrameId=0;
+let pageActive=!document.hidden;
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
+ if(!pageActive)return;
+ animationFrameId=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.0333);if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
  pollGamepad(dt);
  const gas=actionDown('accelerate')||touch.gas||gamepadState.gas;
  const brake=actionDown('brake')||touch.brake||gamepadState.brake;
@@ -1300,6 +1308,12 @@ function animate(){
  window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
  if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
 }
+document.addEventListener('visibilitychange',()=>{
+ pageActive=!document.hidden;
+ if(!pageActive){if(animationFrameId)cancelAnimationFrame(animationFrameId);animationFrameId=0;return}
+ clock.getDelta(); // discard the time spent in a background tab
+ if(!animationFrameId)animate();
+});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyQuality(qualityLevel)});
 rain.visible=true;applyQuality(qualityLevel);const seasonalDate=new Date();const seasonalSnow=(seasonalDate.getMonth()===11&&seasonalDate.getDate()>=15)||seasonalDate.getMonth()===0||(seasonalDate.getMonth()===1&&seasonalDate.getDate()<=28);setWeather(seasonalSnow?'snow':'rain');
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
