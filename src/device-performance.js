@@ -34,7 +34,7 @@ function profileFromNative(info,platform){
 export function createDevicePerformanceManager(){
  const platform=browserPlatform();
  let profile=Object.freeze({...BASE,platform,maxPixelRatio:platform==='web'?1.15:1.0,shadows:false});
- let initialized=false,pollTimer=null,scanOverride=null,nativeInfo=null;
+ let initialized=false,pollTimer=null,scanOverride=null,nativeInfo=null,nativeUnavailable=false;
  const listeners=new Set();
  const notify=()=>listeners.forEach(fn=>{try{fn(profile)}catch(error){console.warn('TNR performance listener',error)}});
  const mergeNative=()=>{
@@ -48,9 +48,9 @@ export function createDevicePerformanceManager(){
   });
  };
  const refresh=async()=>{
-  if(platform==='web'||document.visibilityState==='hidden')return profile;
+  if(platform==='web'||nativeUnavailable||document.visibilityState==='hidden')return profile;
   try{nativeInfo=await NativePerformance.getDeviceProfile()||{};const next=mergeNative();const changed=JSON.stringify(next)!==JSON.stringify(profile);profile=next;if(changed)notify()}
-  catch(error){console.info('TNR native performance bridge not installed yet; using conservative mobile defaults.',error)}
+  catch(error){nativeUnavailable=true;console.info('TNR native performance bridge not installed yet; using conservative mobile defaults.',error)}
   return profile;
  };
  return {
