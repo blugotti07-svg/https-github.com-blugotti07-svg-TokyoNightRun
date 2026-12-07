@@ -18,7 +18,20 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   cityGround.position.y = -.14;
   cityGround.receiveShadow = true;
   root.add(cityGround);
-  const roadMat = new T.MeshStandardMaterial({ color: 0x202833, roughness: .94, metalness: .04 });
+  // Tileable asphalt atlas with aggregate grain, branching cracks, faded wheel paths and old sealant patches.
+  function makeRoadTexture(seed, bump = false) {
+    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+    const ctx = canvas.getContext('2d'); let state = seed >>> 0;
+    const rand = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+    const base = bump ? 118 : 37;
+    ctx.fillStyle = `rgb(${base},${base},${base})`; ctx.fillRect(0,0,512,512);
+    for (let i=0;i<18000;i++) { const v = bump ? 90+rand()*90 : 22+rand()*32; ctx.fillStyle = `rgba(${v|0},${v|0},${v|0},.24)`; ctx.fillRect(rand()*512,rand()*512,.7+rand()*2,.7+rand()*2); }
+    for (let i=0;i<26;i++) { const x=rand()*512,y=rand()*512,rx=12+rand()*46,ry=7+rand()*22; ctx.fillStyle=bump?'rgba(145,145,145,.42)':'rgba(12,15,19,.32)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,rand()*Math.PI,0,Math.PI*2);ctx.fill();ctx.strokeStyle=bump?'rgba(75,75,75,.28)':'rgba(118,124,129,.20)';ctx.lineWidth=1+rand()*2;ctx.stroke(); }
+    for (let i=0;i<32;i++) { let x=rand()*512,y=rand()*512;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<6+rand()*8;j++){x+=(rand()-.5)*22;y+=4+rand()*13;ctx.lineTo(x,y);if(j===3&&rand()>.5){ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*25,y+14);ctx.moveTo(x,y)}}ctx.strokeStyle=bump?'rgba(35,35,35,.7)':'rgba(7,9,12,.72)';ctx.lineWidth=bump?2:1.3;ctx.stroke(); }
+    const texture = new T.CanvasTexture(canvas); texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;texture.anisotropy=4;texture.repeat.set(36,36);return texture;
+  }
+  const roadColorMap=makeRoadTexture(4817),roadBumpMap=makeRoadTexture(9143,true);
+  const roadMat = new T.MeshStandardMaterial({ color: 0xffffff, map:roadColorMap, bumpMap:roadBumpMap, bumpScale:.11, roughness: .97, metalness: .015 });
   const sidewalkMat = new T.MeshStandardMaterial({ color: 0x555963, roughness: .96 });
   const curbMat = new T.MeshStandardMaterial({ color: 0xa1a8b2, roughness: .82 });
   const lineMat = new T.MeshBasicMaterial({ color: 0xe7e8e8 });
@@ -259,7 +272,11 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
       buildingDrawCalls: buildings.length,
       pedestrianCount: npcCount,
       mapWidth: half*2,
-      roadWidth
+      roadWidth,
+      asphaltTexture:true,
+      crackTexture:true,
+      repairPatchTexture:true,
+      asphaltBumpMap:true
     })
   };
 }
