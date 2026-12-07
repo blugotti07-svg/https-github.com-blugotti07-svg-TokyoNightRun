@@ -25,6 +25,17 @@ assert.ok(meshHit && Math.abs(meshHit.height - 2) < 1e-5, 'triangle mesh should 
 assert.equal(meshHit.source, 'triangle-mesh');
 assert.equal(meshHit.surface, 'mesh-ramp');
 assert.ok(terrain.diagnostics().triangleTests > 0);
+assert.ok(terrain.diagnostics().indexedWorldCells > 0, 'triangle meshes should share a world-space cell index');
+terrain.addTriangleMesh('ramp', {
+  positions: new Float32Array([20,5,0, 30,15,0, 20,5,10]),
+  indices: new Uint16Array([0,1,2]),
+  surface: 'replacement-ramp', grip: .9
+});
+const replacementHit = terrain.sample(22, 2, { minHeight: 4, maxHeight: 9 });
+assert.ok(replacementHit && Math.abs(replacementHit.height - 7) < 1e-5, 'replacing a mesh id should rebuild its world-cell references');
+assert.equal(replacementHit.surface, 'replacement-ramp');
+assert.equal(terrain.removeTriangleMesh('ramp'), true);
+assert.equal(terrain.sample(22, 2, { minHeight: 4, maxHeight: 9 }), null, 'removing a mesh should remove its shared-index references');
 
 const tires = createTireDynamics();
 const tire = tires.solveWheel('front-left', {
