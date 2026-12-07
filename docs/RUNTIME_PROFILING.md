@@ -51,7 +51,7 @@ The successful browser smoke profile on commit `11f334c` collected 55 frame samp
 | District streaming phase EMA | 0.146 ms |
 | Render submission phase EMA | 490.269 ms |
 
-The traffic, collision and streaming samples are tiny relative to the software-rendered frame stalls in this CI run. This is a diagnostic of the CI software-rendering environment, **not** an estimate of performance on the RTX 5080 or any target console. The sample count is also too small for a stable percentile baseline. Use the desktop capture procedure above before deciding whether to optimize rendering, simulation or content density on the actual PC.
+The traffic, collision and streaming samples are tiny relative to the software-rendered frame stalls in this CI run. This is a diagnostic of the CI software-rendering environment, **not** an estimate of performance on the RTX 5080 or any target console. The sample count is also too small for a stable percentile baseline, and the smoke scenario mixes startup, driving, menu interactions and scripted controls rather than a steady-state lap. Use the desktop capture procedure above before deciding whether to optimize rendering, simulation or content density on the actual PC.
 
 ## Unreal Engine 5.7 follow-up
 
