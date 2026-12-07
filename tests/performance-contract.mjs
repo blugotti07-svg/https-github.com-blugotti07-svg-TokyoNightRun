@@ -27,6 +27,17 @@ assert.ok(main.includes('const tireFrameInputs=carWheels.map((wheel,index)=>({id
 assert.ok(main.includes('const tireFrame=tireDynamics.step(tireFrameInputs)'),
   'hot loop should pass preallocated tire samples');
 
+// Keep the inventory presentation out of the render loop and preserve purchase guards.
+const marketStart=main.indexOf('function renderMarket(){');
+const marketEnd=main.indexOf('function renderCrateOdds(){',marketStart);
+const animateStart=main.indexOf('function animate(){');
+assert.ok(marketStart>=0&&marketEnd>marketStart&&animateStart>marketEnd,'market renderer should be a separate UI path');
+assert.ok(!main.slice(animateStart).includes('renderMarket();'),'shop cards must not rebuild from the per-frame loop');
+assert.ok(main.includes('ownedPartIds.has(part.id)||wallet<part.price'),'purchase handler must reject owned items and insufficient funds');
+const frameLoop=main.slice(animateStart,main.indexOf("document.addEventListener('visibilitychange'",animateStart));
+assert.ok(!frameLoop.includes("document.querySelector('#speed')"),'speed HUD should use cached nodes inside the frame loop');
+
+
 
 // Loading is not complete until the first actual rendered frame, with a watchdog escape hatch.
 assert.ok(html.includes('paintProgress(Math.min(92,progress+1))'),'startup indicator must stop short of completion');
