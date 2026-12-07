@@ -499,6 +499,28 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const blocked=building||pedestrian,streetX=nearestAxis(x),streetZ=nearestAxis(z);
     return {onRoad,blocked,building,pedestrian,intersection:dx<=roadWidth*.5&&dz<=roadWidth*.5,street:'TOKYO GRID · '+Math.round(streetX+half)+' / '+Math.round(streetZ+half),distanceToRoad:Math.min(dx,dz)};
   }
+  // Surface query shared by tire suspension, foot placement and future streamed
+  // terrain collision. Heights match the rendered asphalt and city-ground meshes.
+  function getSurfaceInfo(x, z) {
+    const dx = Math.abs(x - nearestAxis(x));
+    const dz = Math.abs(z - nearestAxis(z));
+    const acrossRoad = dx <= roadWidth * .5;
+    const alongRoad = dz <= roadWidth * .5;
+    const onRoad = acrossRoad || alongRoad;
+    const intersection = acrossRoad && alongRoad;
+    const height = intersection ? .014 : acrossRoad ? .012 : alongRoad ? .014 : -.14;
+    return {
+      height,
+      normal: { x: 0, y: 1, z: 0 },
+      grip: onRoad ? 1 : .72,
+      surface: intersection ? 'asphalt-intersection' : onRoad ? 'asphalt' : 'city-ground',
+      contact: true,
+      onRoad,
+      intersection,
+      distanceToRoad: Math.min(dx, dz)
+    };
+  }
+
   function resetVehicle(vehicle) {
     vehicle.position.set(0, 0, 4);
     vehicle.rotation.set(0, 0, 0);
@@ -516,7 +538,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   }
 
   return {
-    root, axes, spacing, getRoadInfo, resetVehicle, updateLod, updateCrowd, setWeather,
+    root, axes, spacing, getRoadInfo, getSurfaceInfo, resetVehicle, updateLod, updateCrowd, setWeather,
     diagnostics: () => ({
       intersections: axes.length * axes.length,
       roadSegments: axes.length * 2,
