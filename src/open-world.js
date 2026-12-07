@@ -30,7 +30,18 @@ export function createOpenWorld(THREERef, scene) {
     { id: 'okinawa', name: 'OKINAWA · ISLAND COAST', palette: [0x2c5960, 0x3b7472, 0x1b414c], sign: 0x7ef2d2, height: .76 }
   ];
 
-  const asphalt = new T.MeshStandardMaterial({ color: 0x252b35, roughness: .9, metalness: .08 });
+  // Shared worn asphalt maps carry over to side streets and expressway district connectors.
+  function makeDistrictAsphalt(seed, bump = false) {
+    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;const ctx=canvas.getContext('2d');let state=seed>>>0;
+    const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+    const v=bump?118:38;ctx.fillStyle=`rgb(${v},${v},${v})`;ctx.fillRect(0,0,256,256);
+    for(let i=0;i<6500;i++){const q=bump?85+rand()*100:18+rand()*38;ctx.fillStyle=`rgba(${q|0},${q|0},${q|0},.24)`;ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2)}
+    for(let i=0;i<14;i++){const x=rand()*256,y=rand()*256;ctx.fillStyle=bump?'rgba(150,150,150,.4)':'rgba(8,11,15,.28)';ctx.beginPath();ctx.ellipse(x,y,8+rand()*26,5+rand()*13,rand()*3,0,Math.PI*2);ctx.fill()}
+    for(let i=0;i<18;i++){let x=rand()*256,y=rand()*256;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<5+rand()*7;j++){x+=(rand()-.5)*15;y+=3+rand()*9;ctx.lineTo(x,y)}ctx.strokeStyle=bump?'rgba(28,28,28,.7)':'rgba(5,7,10,.72)';ctx.lineWidth=bump?1.8:1;ctx.stroke()}
+    const tex=new T.CanvasTexture(canvas);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;tex.anisotropy=4;tex.repeat.set(3,18);return tex;
+  }
+  const districtAsphaltMap=makeDistrictAsphalt(1921),districtAsphaltBump=makeDistrictAsphalt(4219,true);
+  const asphalt = new T.MeshStandardMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, roughness:.97, metalness:.015 });
   const sidewalk = new T.MeshStandardMaterial({ color: 0x555563, roughness: .92 });
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, roughness: .8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, roughness: .85 });
@@ -257,6 +268,6 @@ export function createOpenWorld(THREERef, scene) {
     districts,
     update,
     getDistrictName,
-    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, districtNames: districts.map(d => d.name) })
+    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true })
   };
 }
