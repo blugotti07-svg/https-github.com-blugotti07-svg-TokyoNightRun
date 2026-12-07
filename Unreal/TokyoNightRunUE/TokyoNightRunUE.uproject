@@ -8,6 +8,6 @@
   ],
   "Plugins": [
     { "Name": "ChaosVehiclesPlugin", "Enabled": true },
-    { "Name": "PCG", "Enabled": true },
+    { "Name": "PCG", "Enabled": true }
   ]
 }
