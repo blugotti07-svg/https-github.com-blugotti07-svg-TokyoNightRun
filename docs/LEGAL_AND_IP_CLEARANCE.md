@@ -20,6 +20,12 @@ This is an initial source-tree review, not a full binary reverse-engineering or 
 - Weekly limited-time shop rotations are currently a local prototype preview based on the device's UTC clock. Do not describe them as a globally synchronized live event until a server-authoritative schedule is implemented.
 - Regional rankings are currently stored locally on the player's device. Do not call them global, online, verified, or cheat-proof. A real leaderboard needs authenticated accounts, server-side event validation, anti-cheat, rate limits, privacy controls, retention rules and moderation.
 
+## Preliminary candidate-name screening notes
+
+An initial general-web screen surfaced existing uses that make several earlier candidate names poor choices for an automotive game: **Kurogane** has historical Japanese automotive use; **RAIKO** is used as a turbocharger/automotive-parts brand; **Hoshikage** appears in an automotive-belt supplier name; and **Mizuchi** is already used as a video-game title. Those four names have been removed from the current fictional maker set and replaced with coined candidates. This is risk triage, not a legal finding of infringement or a full trademark search.
+
+The exact phrase **TOKYO NIGHT RUN** also appears in public running-event names. That does not by itself establish a conflict with a video game, but it makes a proper title clearance search especially important before launch. The current eight maker names and their Japanese kanji/readings/translations remain unapproved candidates pending formal searches and native-language review.
+
 ## Trademark and brand clearance
 
 For each game title, fictional maker, model, emblem, slogan, part maker, event name and important UI mark:
