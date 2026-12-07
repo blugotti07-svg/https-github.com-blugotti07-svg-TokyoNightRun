@@ -8,6 +8,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createOpenWorld } from './open-world.js';
 import { createFreeRoamNetwork } from './free-roam-network.js';
 import { createVehiclePhysics } from './vehicle-physics.js';
+import { createTireDynamics } from './tire-dynamics.js';
+import { createTerrainCollision } from './terrain-collision.js';
 import { createDevicePerformanceManager } from './device-performance.js';
 import { createSurfaceTextureLibrary } from './surface-library.js';
 import { createDirtbike } from './dirtbike.js';
@@ -442,7 +444,8 @@ for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
 
 // Six connected Tokyo districts add a navigable city grid beyond the expressway corridor.
 const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420,surfaceTextures,softwareRenderer:isSoftwareRenderer,mobile:isMobileDevice});
-const freeRoamNetwork=createFreeRoamNetwork(THREE,scene,{mobile:isMobileDevice,surfaceTextures});
+const terrainCollision=createTerrainCollision({cellSize:24});
+const freeRoamNetwork=createFreeRoamNetwork(THREE,scene,{mobile:isMobileDevice,surfaceTextures,terrainCollision});
 const koiPonds=createKoiPonds(THREE,scene,{mobile:isMobileDevice});
 let freeRoam=false;
 function setFreeRoamMode(enabled,notify=true){
@@ -674,6 +677,7 @@ const vehiclePhysics=createVehiclePhysics(THREE,{
   ?freeRoamNetwork.getSurfaceInfo(x,z)
   :{height:0,normal:{x:0,y:1,z:0},grip:1,surface:'expressway-asphalt',contact:true}
 });
+const tireDynamics=createTireDynamics({peakFriction:1.12,longitudinalStiffness:10.5,corneringStiffness:7.8});
 
 const playerHeadlights=[],playerHeadlightBeams=[],playerTailLights=[],playerIndicators=[],wiperArms=[];
 let turnSignal='off',hazardLights=false,wiperPhase=0;
@@ -1625,7 +1629,18 @@ function animate(){
  const wornRuttingGrip=1-Math.min(.045,tireWear*.00045);
  const terrainGrip=freeRoam?freeRoamNetwork.getSurfaceInfo(car.position.x,car.position.z).grip:1;
  const suspensionLoadFactor=vehiclePhysics.getAverageNormalLoad();
- const surfaceGrip=THREE.MathUtils.clamp((1-waterPenalty)*tireCondition*asphaltTextureGrip*wornRuttingGrip*terrainGrip,.28,1);
+ const baseSurfaceGrip=THREE.MathUtils.clamp((1-waterPenalty)*tireCondition*asphaltTextureGrip*wornRuttingGrip*terrainGrip,.28,1);
+ const tireFrame=tireDynamics.step(carWheels.map((wheel,index)=>({
+  id:index,longitudinalVelocity:speed,lateralVelocity:driftVelocity,
+  angularVelocity:(speed/.448)*(hand&& !wheel.userData.suspension?.front?1.42:gas?1.035:1),
+  radius:.448,normalLoad:(wheel.userData.suspension?.normalLoad||1)*3500,
+  surfaceGrip:(wheel.userData.suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip,
+  steerAngle:wheel.userData.suspension?.front?steer*.43:0,
+  brake:brake?1:hand&&!wheel.userData.suspension?.front?.72:0,
+  driveTorque:gas?Math.max(0,engineAcceleration||6.8)*210:0
+ })));
+ const tireTractionFactor=THREE.MathUtils.clamp(1-Math.max(0,tireFrame.peakSlipRatio-.08)*.15-Math.max(0,tireFrame.peakSlipAngle-.22)*.18,.62,1);
+ const surfaceGrip=baseSurfaceGrip*tireTractionFactor;
  const previousSpeed=speed;
  const aeroDrag=.00092*speed*speed;
  const rollingResistance=speed>.05?.18:0;
