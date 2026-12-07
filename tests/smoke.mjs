@@ -89,7 +89,7 @@ try {
   if (!diagnostics.input?.dayNight?.liveSun || !diagnostics.input?.dayNight?.liveMoon || !diagnostics.input?.dayNight?.liveEnvironment || diagnostics.input.dayNight.cycleMinutes !== 15) {
     throw new Error('Dynamic day/night and environment lighting did not initialize: ' + JSON.stringify(diagnostics.input?.dayNight));
   }
-  if (!diagnostics.input?.wheelGrounding || diagnostics.input.wheelGrounding.carCenterY-diagnostics.input.wheelGrounding.carTireRadius < diagnostics.input.wheelGrounding.roadSurfaceY-.001 || diagnostics.input.wheelGrounding.bikeCenterY-diagnostics.input.wheelGrounding.bikeTireRadius < diagnostics.input.wheelGrounding.roadSurfaceY-.001) {
+  if (!diagnostics.input?.wheelGrounding || diagnostics.input.wheelGrounding.carCenterY-diagnostics.input.wheelGrounding.carTireRadius < diagnostics.input.wheelGrounding.roadSurfaceY-.001) {
     throw new Error('Player tire grounding clearance is below the road plane: ' + JSON.stringify(diagnostics.input?.wheelGrounding));
   }
   if (diagnostics.input?.riderStore?.outfits !== 6) throw new Error('Six coin-funded rider outfits did not initialize: ' + JSON.stringify(diagnostics.input?.riderStore));
@@ -209,6 +209,7 @@ try {
   await page.locator('#bikeMode').click();
   let bikeDiagnostics = await page.evaluate(() => window.__tnrDiagnostics());
   if (!bikeDiagnostics.dirtbikeMode) throw new Error('Dirtbike mode did not activate.');
+  if (bikeDiagnostics.input.wheelGrounding.bikeCenterY-bikeDiagnostics.input.wheelGrounding.bikeTireRadius < bikeDiagnostics.input.wheelGrounding.roadSurfaceY-.001) throw new Error('Motorcycle tire grounding clearance is below the road plane: '+JSON.stringify(bikeDiagnostics.input.wheelGrounding));
   await page.locator('#riderStore').click();
   const outfitStoreCount = await page.locator('#riderStoreGrid .rider-outfit').count();
   if (outfitStoreCount !== 6) throw new Error('Rider outfit store did not render all six outfits: ' + outfitStoreCount);
