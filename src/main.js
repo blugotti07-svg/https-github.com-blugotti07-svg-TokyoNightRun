@@ -1379,7 +1379,8 @@ function animate(){
  if(!pageActive)return;
  animationFrameId=requestAnimationFrame(animate);
  try{
- const dt=Math.min(clock.getDelta(),.0333);updateDayNight(dt);\n if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?5:3)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
+ const dt=Math.min(clock.getDelta(),.0333);updateDayNight(dt);
+ if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?5:3)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  if(!dirtbikeMode&&!isSoftwareRenderer&&++worldReflectionFrames>=worldReflectionFaceInterval){
   worldReflectionFrames=0;const oldEnvironment=scene.environment,wasCarVisible=car.visible,wasBikeVisible=dirtbike.root.visible;
   car.visible=false;dirtbike.root.visible=false;scene.environment=skyEnvironment;worldReflectionCamera.position.copy(car.position);worldReflectionCamera.position.y+=2.2;
