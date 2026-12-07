@@ -146,7 +146,7 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
     seasonMonth=d.month;seasonDay=d.day;
     return {season,year:seasonYear,month:seasonMonth,day:seasonDay,defaultWeather:defaultWeather(season),timezone:'Asia/Tokyo',changed};
   }
-  function update(dt,{player=null,weather='clear',wind:windInput=.3,wetness:wetInput=0,speed=0}={}) {
+  function update(dt,{player=null,weather='clear',wind:windInput=.3,wetness:wetInput=0,speed=0,windshield=true}={}) {
     if(player)playerRef=player;
     calendarClock+=dt;
     const calendar=(!initialized||calendarClock>=30)?(calendarClock=0,updateCalendar()):{season,year:seasonYear,month:seasonMonth,day:seasonDay,defaultWeather:defaultWeather(season),timezone:'Asia/Tokyo',changed:false};
@@ -167,8 +167,8 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
     const targetFrost=(cold&&weather!=='rain'&&temperature<4)?0.8:0;
     fogAmount=T.MathUtils.damp(fogAmount,targetFog,1.1,dt);
     frostAmount=T.MathUtils.damp(frostAmount,targetFrost,.6,dt);
-    fogMaterial.opacity=fogAmount;frostMaterial.opacity=frostAmount;
-    fogPane.visible=fogAmount>.025;frostPane.visible=frostAmount>.025;
+    fogMaterial.opacity=windshield?fogAmount:0;frostMaterial.opacity=windshield?frostAmount:0;
+    fogPane.visible=windshield&&fogAmount>.025;frostPane.visible=windshield&&frostAmount>.025;
     const palette=seasonColors[season],seasonWind=wind+gust*.48;
     for(let i=0;i<activeCount;i++){
       const ix=i*3,v=velocities[i],phase=phases[i];
