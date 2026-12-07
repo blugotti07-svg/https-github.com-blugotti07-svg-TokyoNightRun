@@ -4,7 +4,7 @@ A browser-playable 3D night-driving prototype, with a Windows/PC development pat
 
 ## Repository
 
-The active development line is committed directly to `main`. The repository is private, matching the private GitHub setup used for the earlier game-render project.
+The active development line is committed directly to `main`. The repository is public. `.github/CODEOWNERS` requests owner review for all proposed changes, and the Pages workflow blocks direct main-branch deployments from unexpected GitHub actors. GitHub branch protection must also be enabled in repository settings to require pull requests and enforce code-owner approval.
 
 ## First boot: driver creation
 
