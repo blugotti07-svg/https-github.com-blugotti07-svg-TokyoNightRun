@@ -20,7 +20,7 @@ assert.ok(new Set(IMPORT_PARTS.map(x=>x.country)).size>=10,'the import catalog s
 assert.ok(IMPORT_PARTS.every(x=>!/(nissan|toyota|honda|mazda|subaru|mitsubishi|suzuki|bmw|mercedes|porsche|ferrari|lamborghini)/i.test(x.name+' '+x.maker)));
 assert.ok(Math.abs(HOOD_CRATE_DROPS.reduce((sum,x)=>sum+x.chance,0)-100)<1e-9,'crate probabilities must total exactly 100%');
 assert.ok(HOOD_CRATE_DROPS.every(x=>IMPORT_PARTS.some(p=>p.id===x.partId)));
-assert.equal(getHoodCrateOdds().reduce((sum,x)=>sum+x.percent,0),100);
+assert.ok(Math.abs(getHoodCrateOdds().reduce((sum,x)=>sum+x.percent,0)-100)<1e-9,'displayed crate odds must total 100% within floating-point precision');
 assert.equal(rollHoodCrate(()=>0).partId,'northstar-exhaust');
 assert.equal(rollHoodCrate(()=>.999999).partId,'rotterdam-diffuser');
 assert.equal(getWeeklyParts(new Date('2026-12-07T10:00:00Z')).length,6,'weekly showcase should contain six unique parts');
