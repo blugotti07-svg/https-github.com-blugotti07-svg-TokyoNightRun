@@ -613,7 +613,6 @@ for(const side of [-1,1]){
 
 
 const carWheels=[];
-let suspensionBodyOffset=0;
 const tireMat=new THREE.MeshStandardMaterial({color:0x090b10,map:surfaceTextures.rubberColor,bumpMap:rubberMap,bumpScale:.035,normalMap:surfaceTextures.rubberNormal,normalScale:new THREE.Vector2(.2,.2),roughnessMap:surfaceTextures.rubberRoughness,roughness:.97,metalness:.01});
 const treadMat=new THREE.MeshStandardMaterial({color:0x252a32,roughness:1});
 const rimMat=new THREE.MeshStandardMaterial({color:0xa9b9c8,map:surfaceTextures.brushedMetal,metalness:1,roughness:.22});
@@ -1624,7 +1623,9 @@ function animate(){
  const waterPenalty=snowOn ? .48+snowAccumulation*.2 : rainOn ? wetness*.38 : wetness*.12;
  const asphaltTextureGrip=1-Math.abs(Math.sin(car.position.z*.31)*Math.cos(car.position.x*.47))*.035;
  const wornRuttingGrip=1-Math.min(.045,tireWear*.00045);
- const surfaceGrip=THREE.MathUtils.clamp((1-waterPenalty)*tireCondition*asphaltTextureGrip*wornRuttingGrip,.34,1);
+ const terrainGrip=freeRoam?freeRoamNetwork.getSurfaceInfo(car.position.x,car.position.z).grip:1;
+ const suspensionLoadFactor=vehiclePhysics.getAverageNormalLoad();
+ const surfaceGrip=THREE.MathUtils.clamp((1-waterPenalty)*tireCondition*asphaltTextureGrip*wornRuttingGrip*terrainGrip,.28,1);
  const previousSpeed=speed;
  const aeroDrag=.00092*speed*speed;
  const rollingResistance=speed>.05?.18:0;
@@ -1659,7 +1660,7 @@ function animate(){
  const wheelbase=dirtbikeMode?1.42:2.65;
   const steeringAngle=steer*(.43/(1+speed*.018));
   const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
-  const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip);
+  const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip)*suspensionLoadFactor;
   if(freeRoam){
    const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*(hand?1.22:1)*surfaceGrip;
    const freeRoamCornering=THREE.MathUtils.clamp(steer*speed*speed*.072,-lateralLimit,lateralLimit);
