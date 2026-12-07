@@ -520,11 +520,12 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const alongRoad = dz <= roadWidth * .5;
     const onRoad = acrossRoad || alongRoad;
     const intersection = acrossRoad && alongRoad;
-    if(!onRoad){
-      const terrainHit=terrainCollision?.sample?.(x,z);
-      if(terrainHit)return {...terrainHit,onRoad:false,intersection:false,distanceToRoad:Math.min(dx,dz)};
-    }
-    const height = intersection ? .014 : acrossRoad ? .012 : alongRoad ? .014 : -.14;
+    const roadHeight = intersection ? .014 : acrossRoad ? .012 : alongRoad ? .014 : -.14;
+    const terrainHit=terrainCollision?.sample?.(x,z);
+    // A mesh ramp/bridge above asphalt takes precedence; the underlying city
+    // heightfield remains the fallback off-road and never masks the road plane.
+    if(terrainHit&&(!onRoad||terrainHit.height>roadHeight+.015))return {...terrainHit,onRoad:false,intersection:false,distanceToRoad:Math.min(dx,dz)};
+    const height = roadHeight;
     return {
       height,
       normal: { x: 0, y: 1, z: 0 },
