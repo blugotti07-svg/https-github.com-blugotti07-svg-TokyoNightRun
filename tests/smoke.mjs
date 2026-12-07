@@ -77,6 +77,9 @@ try {
   if (!diagnostics.carAero || diagnostics.carAero.widebodyFlares !== 4 || diagnostics.carAero.vinylPanels < 3) {
     throw new Error('Aggressive Japanese race-car aero/vinyl package failed to initialize: ' + JSON.stringify(diagnostics.carAero));
   }
+  if (!diagnostics.carAero.sculptedHood || !diagnostics.carAero.beveledRoof || !diagnostics.streetGrid?.beveledBuildingGeometry || diagnostics.streetGrid?.architectureStyle !== 'rounded-modern-glass-facades') {
+    throw new Error('Modern sculpted vehicle and rounded glass city architecture did not initialize: ' + JSON.stringify({car:diagnostics.carAero,city:diagnostics.streetGrid}));
+  }
   if (!diagnostics.webgl || diagnostics.canvasWidth < 640 || diagnostics.canvasHeight < 360) {
     throw new Error('WebGL canvas is not initialized at a usable size: ' + JSON.stringify(diagnostics));
   }
