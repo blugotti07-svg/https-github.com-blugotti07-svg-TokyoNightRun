@@ -44,6 +44,7 @@ export function resolveDeviceProfile(info = {}, platform = 'web') {
     p.model = info.model || 'unknown';
     p.abi = info.abi || 'unknown';
     p.memoryBytes = number(info.totalMemoryBytes);
+    p.availableMemoryBytes = number(info.availableMemoryBytes);
     p.thermalState = info.thermalStatus || 'unknown';
     p.lowPowerMode = !!info.powerSaveMode;
     p.lowMemory = !!info.lowMemory;
@@ -91,6 +92,17 @@ export function resolveDeviceProfile(info = {}, platform = 'web') {
     p.maxParticles = Math.min(p.maxParticles, 170);
     p.maxTraffic = Math.min(p.maxTraffic, 10);
     p.maxPixelRatio = Math.min(p.maxPixelRatio, 1);
+    p.shadows = false;
+  }
+  if (p.availableMemoryBytes > 0 && p.availableMemoryBytes < 350 * 1024 ** 2) {
+    p.maxPixelRatio = Math.min(p.maxPixelRatio, .72);
+    p.maxParticles = Math.min(p.maxParticles, 80);
+    p.maxTraffic = Math.min(p.maxTraffic, 6);
+    p.shadows = false;
+  } else if (p.availableMemoryBytes > 0 && p.availableMemoryBytes < 700 * 1024 ** 2) {
+    p.maxPixelRatio = Math.min(p.maxPixelRatio, .85);
+    p.maxParticles = Math.min(p.maxParticles, 130);
+    p.maxTraffic = Math.min(p.maxTraffic, 10);
     p.shadows = false;
   }
   if (p.lowMemory) {
