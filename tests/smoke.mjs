@@ -145,7 +145,7 @@ try {
     throw new Error('Dense Japanese city street assets did not initialize as expected: ' + JSON.stringify(diagnostics.openWorld));
   }
   console.log('Eight urban districts, 64 storefronts, 48 vending machines, 48 street lamps and 48 zebra crossings passed');
-  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 441 || diagnostics.streetGrid?.roadSegments !== 42 || diagnostics.streetGrid?.puddleReflectionInstances < 200 || diagnostics.streetGrid?.instancedBuildingCount < 1500 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 64 || diagnostics.streetGrid?.storefrontSignInstances < 140 || diagnostics.streetGrid?.awningInstances < 90 || diagnostics.streetGrid?.vendingMachineInstances < 70) {
+  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 441 || diagnostics.streetGrid?.roadSegments !== 42 || diagnostics.streetGrid?.puddleReflectionInstances < 200 || diagnostics.streetGrid?.instancedBuildingCount < 1500 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 64 || diagnostics.streetGrid?.storefrontSignInstances < 140 || diagnostics.streetGrid?.awningInstances < 90 || diagnostics.streetGrid?.vendingMachineInstances < 70 || diagnostics.streetGrid?.streetLightPools < 80 || diagnostics.streetGrid?.accentLights < 4) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
   if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
