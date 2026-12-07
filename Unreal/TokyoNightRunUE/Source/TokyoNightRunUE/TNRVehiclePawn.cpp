@@ -2,7 +2,8 @@
 #include "ChaosVehicleMovementComponent.h"
 #include "Components/InputComponent.h"
 
-ATNRVehiclePawn::ATNRVehiclePawn()
+ATNRVehiclePawn::ATNRVehiclePawn(const FObjectInitializer& ObjectInitializer)
+    : Super(ObjectInitializer)
 {
     // Mesh, wheel classes and axle offsets are authored in a child Blueprint.
     // Keeping the C++ base asset-agnostic lets the project open before art import.
