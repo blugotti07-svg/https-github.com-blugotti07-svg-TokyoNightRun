@@ -60,15 +60,19 @@ export const CHAMPION_RANKS = Object.freeze([
  {min:9000,name:'National Night Sovereign'}
 ]);
 export const HOOD_CRATE_COST = 900;
+function getUtcWeekStart(now) {
+ const monday = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
+ monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+ return monday;
+}
 export function getWeeklyParts(now = new Date()) {
- const week = Math.floor(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()) / 604800000);
+ const week = Math.floor(getUtcWeekStart(now).getTime() / 604800000);
  const offset = ((week % IMPORT_PARTS.length) + IMPORT_PARTS.length) % IMPORT_PARTS.length;
  return Array.from({length:4},(_,i)=>IMPORT_PARTS[(offset+i*3)%IMPORT_PARTS.length]);
 }
 export function getWeeklyReset(now = new Date()) {
- const next = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
- next.setUTCDate(next.getUTCDate() + (7 - next.getUTCDay()) % 7 || 7);
- next.setUTCHours(0,0,0,0);
+ const next = getUtcWeekStart(now);
+ next.setUTCDate(next.getUTCDate() + 7);
  return next;
 }
 export function getHoodCrateOdds() {
