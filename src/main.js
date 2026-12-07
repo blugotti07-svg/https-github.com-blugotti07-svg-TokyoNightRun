@@ -942,10 +942,12 @@ function renderRegionalBoard(){
  if(!select.options.length)select.innerHTML=JAPAN_REGIONS.map(region=>'<option value="'+region.id+'">'+region.name+'</option>').join('');
  select.value=activeRegionId;
  const region=JAPAN_REGIONS.find(item=>item.id===activeRegionId)||JAPAN_REGIONS[2];
+ const playerRep=regionReputation[region.id]||0;
  document.querySelector('#regionalTitle').textContent=region.title+' · '+region.name.toUpperCase();
+ document.querySelector('#rankLadder').innerHTML=CHAMPION_RANKS.map(rank=>'<div class="rank-step '+(getChampionRank(playerRep).name===rank.name?'current':'')+'"><b>'+rank.name.toUpperCase()+'</b><span>'+rank.min.toLocaleString()+' REP</span></div>').join('');
  const ghostBase=[{name:'MIDNIGHT KITSUNE',rep:1850},{name:'NORTHLINE CREW',rep:1320},{name:'SILK ROAD 07',rep:760}];
  const ghosts=ghostBase.map((entry,index)=>({...entry,rep:Math.max(0,entry.rep+(JAPAN_REGIONS.findIndex(item=>item.id===region.id)%4)*95-index*30)}));
- const player={name:'YOU · LOCAL DRIVER',rep:regionReputation[region.id]||0,player:true};
+ const player={name:'YOU · LOCAL DRIVER',rep:playerRep,player:true};
  const rows=[...ghosts,player].sort((a,b)=>b.rep-a.rep);
  document.querySelector('#leaderboardRows').innerHTML=rows.map((entry,index)=>'<div class="leader-row '+(entry.player?'player':'')+'"><span class="leader-rank">#'+(index+1)+'</span><span>'+entry.name+'<br><small>'+(entry.player?getChampionRank(entry.rep).name:'GHOST CREW · DEMO DATA')+'</small></span><b class="leader-points">'+entry.rep.toLocaleString()+' REP</b></div>').join('');
 }
