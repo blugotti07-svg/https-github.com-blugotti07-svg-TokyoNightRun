@@ -197,7 +197,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   // Wheelie pivot is located at the rear axle so the front end rises naturally.
   const model=new THREE.Group();
   // Move all bike geometry except the rear wheel into the pivoting assembly.
-  const excluded=new Set([rearWheel,frontWheel,cockpit]);
+  const excluded=new Set([rearWheel,frontWheel]);
   const children=[...root.children];
   for(const child of children){if(!excluded.has(child)&&child!==wheeliePivot)model.add(child);}
   wheeliePivot.add(model);
