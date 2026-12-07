@@ -89,6 +89,25 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
   let wind=.3, gust=.2, gustClock=0, humidity=.5, temperature=12, wetness=0;
   let fogAmount=0, frostAmount=0, initialized=false, activeCount=0, playerRef=null;
   const colorScratch=new T.Color();
+  const particleTextures={};
+  function particleTexture(kind){
+    if(particleTextures[kind])return particleTextures[kind];
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d');
+    ctx.translate(32,32);
+    if(kind==='spring'){
+      ctx.fillStyle='#fff0f6';ctx.beginPath();for(let i=0;i<5;i++){ctx.ellipse(0,-13,7,13,i*Math.PI*2/5,0,Math.PI*2)}ctx.fill();
+      ctx.fillStyle='#f38ab1';ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();
+    }else if(kind==='autumn'){
+      ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(0,-25);ctx.quadraticCurveTo(25,-8,0,25);ctx.quadraticCurveTo(-25,-8,0,-25);ctx.fill();
+      ctx.strokeStyle='rgba(85,43,20,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-21);ctx.lineTo(0,22);ctx.stroke();
+    }else if(kind==='winter'){
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.lineCap='round';
+      for(let i=0;i<6;i++){ctx.save();ctx.rotate(i*Math.PI/3);ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(0,25);ctx.moveTo(0,-15);ctx.lineTo(-7,-21);ctx.moveTo(0,-15);ctx.lineTo(7,-21);ctx.restore();ctx.stroke()}
+    }else{
+      const glow=ctx.createRadialGradient(0,0,1,0,0,24);glow.addColorStop(0,'rgba(255,255,220,1)');glow.addColorStop(.25,'rgba(255,238,130,.9)');glow.addColorStop(1,'rgba(255,238,130,0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);ctx.fill();
+    }
+    const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;particleTextures[kind]=tex;return tex;
+  }
 
   function japanDate(now=new Date()) {
     const parts=japanFormatter.formatToParts(now);
@@ -115,7 +134,9 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
     }
     geometry.attributes.position.needsUpdate=true;geometry.attributes.color.needsUpdate=true;
     seasonParticles.visible=true;
-    seasonParticles.material.opacity=nextSeason==='winter'?.38:nextSeason==='autumn'?.88:nextSeason==='summer'?.58:.78;
+    const textureKind=nextSeason==='spring'?'spring':nextSeason==='autumn'?'autumn':nextSeason==='winter'?'winter':'summer';
+    seasonParticles.material.map=particleTexture(textureKind);seasonParticles.material.alphaTest=.035;seasonParticles.material.needsUpdate=true;
+    seasonParticles.material.opacity=nextSeason==='winter'?.58:nextSeason==='autumn'?.88:nextSeason==='summer'?.78:.9;
     seasonParticles.material.size=nextSeason==='summer'?(mobile?.12:.16):(mobile?.18:.24);
   }
   function updateCalendar(now=new Date()) {
