@@ -130,8 +130,8 @@ const stopCameraDrag=()=>{cameraOrbit.dragging=false};window.addEventListener('m
 renderer.domElement.addEventListener('wheel',e=>{cameraOrbit.distance=THREE.MathUtils.clamp(cameraOrbit.distance+Math.sign(e.deltaY)*.85,5.5,22);e.preventDefault()},{passive:false});
 // Render directly through WebGLRenderer. Avoid post-processing startup failures on mobile and browser GPUs.
 const hemisphereLight=new THREE.HemisphereLight(0x9ab8e6,0x100d18,1.25);scene.add(hemisphereLight);
-const sunLight=new THREE.DirectionalLight(0xffe3bd,1.8);sunLight.position.set(32,48,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-90;sunLight.shadow.camera.right=90;sunLight.shadow.camera.top=90;sunLight.shadow.camera.bottom=-90;sunLight.shadow.camera.near=.5;sunLight.shadow.camera.far=220;sunLight.shadow.bias=-.00018;sunLight.shadow.normalBias=.025;scene.add(sunLight);
-const moon=new THREE.DirectionalLight(0x9abaff,.42);moon.position.set(-18,35,14);moon.castShadow=false;scene.add(moon);
+const sunLight=new THREE.DirectionalLight(0xffe3bd,1.8);sunLight.position.set(32,48,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-90;sunLight.shadow.camera.right=90;sunLight.shadow.camera.top=90;sunLight.shadow.camera.bottom=-90;sunLight.shadow.camera.near=.5;sunLight.shadow.camera.far=220;sunLight.shadow.camera.updateProjectionMatrix();sunLight.shadow.bias=-.00018;sunLight.shadow.normalBias=.025;scene.add(sunLight);scene.add(sunLight.target);
+const moon=new THREE.DirectionalLight(0x9abaff,.42);moon.position.set(-18,35,14);moon.castShadow=false;scene.add(moon);scene.add(moon.target);
 const warmFill=new THREE.DirectionalLight(0xffb58a,.42);warmFill.position.set(24,12,-35);scene.add(warmFill);
 function updateDayNight(dt){
  gameDayCycle=(gameDayCycle+dt/900)%1;
@@ -139,8 +139,11 @@ function updateDayNight(dt){
  const daylight=THREE.MathUtils.smoothstep(elevation,-.12,.32);
  const twilight=1-THREE.MathUtils.smoothstep(Math.abs(elevation),.02,.48);
  daylightFactor=daylight;
- sunLight.position.set(Math.cos(angle)*58,Math.sin(angle)*58,18);
- moon.position.copy(sunLight.position).multiplyScalar(-1);
+ const focus=dirtbikeMode?dirtbike.root.position:car.position;
+ sunLight.position.set(focus.x+Math.cos(angle)*58,focus.y+Math.sin(angle)*58,focus.z+18);
+ sunLight.target.position.copy(focus);
+ moon.position.set(focus.x-Math.cos(angle)*58,focus.y-Math.sin(angle)*58,focus.z-18);
+ moon.target.position.copy(focus);
  sunLight.intensity=daylight*2.25;
  moon.intensity=(1-daylight)*.58;
  hemisphereLight.intensity=.3+daylight*1.28;
