@@ -86,7 +86,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     }
     for(let i=0;i<28;i++){
       const a=i*Math.PI*2/28;
-      const block=addMesh(wheel,new THREE.BoxGeometry(.105,.085,.16),rubberBlock,[Math.cos(a)*.48,Math.sin(a)*.48,0],[0,0,a]);
+      const block=addMesh(wheel,new THREE.BoxGeometry(.105,.045,.13),rubberBlock,[Math.cos(a)*.49,Math.sin(a)*.49,0],[0,0,a]);
       block.userData.lodDetail=true;
     }
     const disc=addMesh(wheel,new THREE.CylinderGeometry(.22,.22,.035,40),alloyMat,[.09,0,0],[0,0,Math.PI/2]);
