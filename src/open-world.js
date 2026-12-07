@@ -131,6 +131,28 @@ export function createOpenWorld(THREERef, scene) {
     tower.castShadow = true; tower.receiveShadow = true;
     parent.add(tower);
     tower.userData.worldAsset = 'procedural-building';
+    // Varied roof plant, parapets and facade fins break up the repeated tower silhouette.
+    const roofMat = steel;
+    if (h > 24 && random() > .28) {
+      const plantW=w*(.22+random()*.16),plantD=d*(.2+random()*.16);
+      box(parent,plantW,1.35,plantD,shopConcrete,x-w*.22,h+.68,z-d*.12,false);
+      box(parent,plantW*.32,2.1,plantD*.32,roofMat,x+w*.2,h+1.05,z+d*.12,false);
+      box(parent,w*.84,.22,.24,shopTrim,x,h+.12,z+d*.48,false);
+    }
+    if (h > 18 && random() > .45) {
+      for (const side of [-1,1]) {
+        box(parent,.075,h*.72,.12,steel,x+side*w*.43,h*.53,z+d*.505,false);
+      }
+    }
+    // Street-facing ground-floor glazing, mullions and a recessed entrance give
+    // each block a believable human-scale base beneath the upper facade.
+    if (random() > .38) {
+      const front=z+d*.505,groundH=Math.min(3.6,h*.18),glassW=w*.62;
+      box(parent,glassW,groundH,.055,shopGlass,x,.5+groundH*.5,front,false);
+      for (const side of [-1,0,1]) box(parent,.07,groundH+.12,.09,shopTrim,x+side*glassW*.5,.5+groundH*.5,front+.04,false);
+      box(parent,glassW*.72,.42,.12,neonMaterials[Math.floor(random()*neonMaterials.length)],x,.5+groundH+.28,front+.06,false);
+      box(parent,glassW*.82,.08,.16,shopTrim,x,.5+groundH+.52,front+.06,false);
+    }
     if (random() > .3) {
       box(parent, w * .72, .85, .28, neonMaterials[Math.floor(random() * neonMaterials.length)],
         x, Math.min(h - 1.5, h * (.34 + random() * .3)), z + d / 2 + .18, false);
