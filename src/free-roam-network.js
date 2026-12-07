@@ -216,7 +216,17 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   facade.colorSpace = T.SRGBColorSpace;
   facade.magFilter = T.LinearFilter;
   facade.minFilter = T.LinearMipmapLinearFilter;
-  buildingMats.forEach((mat,index) => { mat.map = index===2&&surfaceTextures?.brickColor?surfaceTextures.brickColor:facade; mat.normalMap=surfaceTextures?.concreteNormal||null; mat.normalScale.set(.16,.16); mat.roughnessMap=surfaceTextures?.concreteRoughness||null; mat.needsUpdate = true; });
+  // Three distinct facade families share the same compact PBR atlas library:
+  // curtain-wall glazing, weathered concrete and brick. This avoids a single
+  // repeated glass texture across every building while keeping texture memory bounded.
+  buildingMats.forEach((mat,index) => {
+    mat.map=index===1?(surfaceTextures?.concreteColor||facade):index===2?(surfaceTextures?.brickColor||facade):facade;
+    mat.normalMap=index===2?null:(surfaceTextures?.concreteNormal||null);
+    mat.normalScale.set(.16,.16);
+    mat.roughnessMap=index===0?null:(surfaceTextures?.concreteRoughness||null);
+    mat.roughness=index===0?.7:index===1?.94:.82;
+    mat.needsUpdate=true;
+  });
 
   // Soft radiused corners and a shallow roof bevel give the skyline a
   // contemporary architectural profile while retaining instanced rendering.
@@ -506,6 +516,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     diagnostics: () => ({
       intersections: axes.length * axes.length,
       roadSegments: axes.length * 2,
+      buildingFacadeVariants:buildingMats.map((mat,index)=>({type:['curtain-wall','weathered-concrete','brick'][index],textured:!!mat.map,normalMapped:!!mat.normalMap,roughnessMapped:!!mat.roughnessMap})),
       roadDrawCalls:2,
       roadEdgeDrawCalls:2,
       sidewalkDrawCalls:2,
