@@ -16,7 +16,7 @@ export function createDistrictAssetStreamer(T, scene, {
   const cache = new Map();
   let active = 0, residentBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0;
   let player = { x: 0, z: 0 };
-  let disposed = false;\n  let queueSequence = 0;
+  let disposed = false;
 
   function distanceTo(asset) {
     const dx = (asset.position?.x || 0) - player.x, dz = (asset.position?.z || 0) - player.z;
@@ -60,6 +60,7 @@ export function createDistrictAssetStreamer(T, scene, {
       const cached = cache.get(asset.url);
       if (cached) { attach(asset, cached); continue; }
       active++; requestCount++; asset.loading = true;
+      const requestGeneration = asset.generation;
       loader.load(asset.url, gltf => {
         active--;
         const bytes = Math.max(1, asset.estimatedBytes || 8 * 1024 * 1024);
@@ -69,9 +70,13 @@ export function createDistrictAssetStreamer(T, scene, {
           onError(asset.error, asset); pump(); return;
         }
         const entry = { scene: gltf.scene, bytes, refs: 0, lastUsed: performance.now() };
-        cache.set(asset.url, entry); residentBytes += bytes;\n        if(asset.generation===requestGeneration&&!asset.cancelled)attach(asset,entry);\n        pump();
+        cache.set(asset.url, entry); residentBytes += bytes;
+        if(asset.generation===requestGeneration&&!asset.cancelled)attach(asset,entry);
+        pump();
       }, undefined, error => {
-        active--; asset.loading = false; asset.error = error; onError(error, asset); pump();
+        active--;
+        if (asset.generation === requestGeneration) { asset.loading = false; asset.error = error; onError(error, asset); }
+        pump();
       });
     }
   }
@@ -100,7 +105,9 @@ export function createDistrictAssetStreamer(T, scene, {
     pump();
   }
   function unloadAsset(asset) {
-    asset.cancelled = true;\n    asset.generation++;\n    asset.queued = false;
+    asset.cancelled = true;
+    asset.generation++;
+    asset.queued = false;
     if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
     if (asset.cacheUrl) {
       const entry = cache.get(asset.cacheUrl);
