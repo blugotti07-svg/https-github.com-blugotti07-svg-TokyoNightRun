@@ -30,7 +30,9 @@ const hudNitroLabelEl=document.querySelector('#nitroLabel');
 const hudHypeValueEl=document.querySelector('#hypeValue');
 const hudHypeFillEl=document.querySelector('#hypeFill');
 const hudGearEl=document.querySelector('#gear');
-let hudRefreshAccumulator=0;
+const hudDistrictEl=document.querySelector('#districtName');
+const hudMapLabelEl=document.querySelector('#miniMapLabel');
+let hudRefreshAccumulator=0,districtHudRefreshAccumulator=0;
 const scene=new THREE.Scene();
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const devicePerformance=createDevicePerformanceManager();
@@ -1780,6 +1782,9 @@ function animate(){
  pollGamepad(dt);
  // Free-roam street ribbons sit 12–14 mm above the city base; the expressway
  // ribbon is at y=0. Keep each tire tangent to the active road plane.
+ districtHudRefreshAccumulator+=dt;
+ const refreshDistrictHud=districtHudRefreshAccumulator>=.15;
+ if(refreshDistrictHud)districtHudRefreshAccumulator%=.15;
  const activeRoadHeight=freeRoam?.014:0;
  const gas=actionDown('accelerate')||touch.gas||gamepadState.gas;
  const brake=actionDown('brake')||touch.brake||gamepadState.brake;
@@ -1920,12 +1925,21 @@ function animate(){
   for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
   for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
   for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
-  openWorld.update(travel,car.position.z);const districtName=openWorld.getDistrictName(score);const districtHud=document.querySelector('#districtName');if(districtHud)districtHud.textContent=districtName;const mapLabel=document.querySelector('#miniMapLabel');if(mapLabel)mapLabel.textContent='AREA MAP · '+districtName.split(' · ')[0];
+  openWorld.update(travel,car.position.z);
+  if(refreshDistrictHud){
+   const districtName=openWorld.getDistrictName(score);
+   const districtText=districtName,mapText='AREA MAP · '+districtName.split(' · ')[0];
+   if(hudDistrictEl&&hudDistrictEl.textContent!==districtText)hudDistrictEl.textContent=districtText;
+   if(hudMapLabelEl&&hudMapLabelEl.textContent!==mapText)hudMapLabelEl.textContent=mapText;
+  }
   updateSakuraWorld(dt,travel);updateSnowTracks(dt,travel);updateSnowParticles(dt,travel);
  }else{
-  const info=freeRoamNetwork.getRoadInfo(car.position.x,car.position.z);
-  const districtHud=document.querySelector('#districtName');if(districtHud)districtHud.textContent=info.street;
-  const mapLabel=document.querySelector('#miniMapLabel');if(mapLabel)mapLabel.textContent='TOKYO GRID · '+(info.intersection?'INTERSECTION':'STREET');
+  if(refreshDistrictHud){
+   const info=freeRoamNetwork.getRoadInfo(car.position.x,car.position.z);
+   const districtText=info.street,mapText='TOKYO GRID · '+(info.intersection?'INTERSECTION':'STREET');
+   if(hudDistrictEl&&hudDistrictEl.textContent!==districtText)hudDistrictEl.textContent=districtText;
+   if(hudMapLabelEl&&hudMapLabelEl.textContent!==mapText)hudMapLabelEl.textContent=mapText;
+  }
   updateSnowTracks(dt,0);updateSnowParticles(dt,0);
  }
  if(theftHold>0){theftHold=Math.max(0,theftHold-dt);if(theftHold===0)finishWheelTheft()}
