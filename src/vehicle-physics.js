@@ -20,7 +20,7 @@ export function createVehiclePhysics(T, {
   const worldPosition = new T.Vector3();
   const targetWorldPosition = new T.Vector3();
   const normal = new T.Vector3(0, 1, 0);
-  let bodyOffset = 0;
+  let bodyOffset = 0;\n  const chassisRestY = chassis?.position?.y || 0;
   let lastContactCount = 0;
   let lastAverageLoad = 1;
   let lastSurface = 'unknown';
@@ -88,7 +88,7 @@ export function createVehiclePhysics(T, {
 
     const averageOffset = offsetSum / wheels.length;
     bodyOffset = damp(bodyOffset, averageOffset * .72, 9, safeDt);
-    chassis.position.y = bodyOffset;
+    const supportHeight = contacts.reduce((highest, contact) => Math.max(highest, contact.height), -Infinity);\n    const minimumRideHeight = Number.isFinite(supportHeight) ? supportHeight + wheelRadius + contactClearance + .002 : nominalSurfaceHeight + wheelRadius + contactClearance;\n    chassis.position.y = Math.max(chassisRestY + bodyOffset, minimumRideHeight);
     chassis.updateMatrixWorld(true);
 
     // Place each tire centre along the sampled surface normal, then convert back
