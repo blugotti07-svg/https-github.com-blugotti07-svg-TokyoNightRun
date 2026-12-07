@@ -200,9 +200,9 @@ function applyQuality(level){
  renderer.shadowMap.enabled=!isSoftwareRenderer&&qualityLevel!=='LOW'&&(!!hardwareProfile.shadows||(!isMobileDevice&&hardwareProfile.platform==='web'));
  renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;sunLight.castShadow=renderer.shadowMap.enabled;moon.castShadow=false;const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit,isMobileDevice?768:3072);sunLight.shadow.mapSize.set(shadowSize,shadowSize);
  const reflectionProfile=devicePerformance.getProfile();
- const reflectionResolution=isSoftwareRenderer?32:isMobileDevice?(reflectionProfile.maxPixelRatio>=1.4?96:64):qualityLevel==='ULTIMATE'?320:qualityLevel==='VERY HIGH'?256:qualityLevel==='HIGH'?192:128;
+ const reflectionResolution=isSoftwareRenderer?32:isMobileDevice?16:qualityLevel==='ULTIMATE'?320:qualityLevel==='VERY HIGH'?256:qualityLevel==='HIGH'?192:128;
  playerReflectionTarget.setSize(reflectionResolution,reflectionResolution);
- worldReflectionTarget.setSize(isMobileDevice?32:Math.min(192,reflectionResolution),isMobileDevice?32:Math.min(192,reflectionResolution));
+ worldReflectionTarget.setSize(isMobileDevice?16:Math.min(192,reflectionResolution),isMobileDevice?16:Math.min(192,reflectionResolution));
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
  const anisotropy=Math.min(q.anisotropy,maxAnisotropy);
  scene.traverse(object=>{const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);for(const material of materials){for(const key of ['map','bumpMap','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap']){const texture=material?.[key];if(texture?.isTexture&&texture.anisotropy!==anisotropy){texture.anisotropy=anisotropy;texture.needsUpdate=true;}}}});sunLight.shadow.radius=qualityLevel==='ULTIMATE'?4:qualityLevel==='VERY HIGH'?3:2;
@@ -400,15 +400,17 @@ function makeMetallicFlakeTexture(seed=101){
 }
 const paintFlake=makeMetallicFlakeTexture(101);
 const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0035,metalness:.9,roughness:.19,clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1});
+// Use the local scene probe on desktop; mobile uses the procedural sky map and skips probe rendering.
+paint.envMap=isMobileDevice?skyEnvironment:playerReflectionTarget.texture;paint.needsUpdate=true;
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughness:.075,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.25,reflectivity:1});
 // High-resolution local probe: the player car reflects nearby neon, buildings and sky.
 // Desktop uses a 512px cube map; mobile stays bounded to avoid thermal/memory spikes.
-const playerReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?64:512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
+const playerReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?16:512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
 const playerReflectionCamera=new THREE.CubeCamera(.1,180,playerReflectionTarget);scene.add(playerReflectionCamera);
 // A second moving world probe feeds reflections to roads, glass, signs and building materials.
 // The procedural sky remains the capture background, avoiding recursive environment feedback.
-const worldReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?32:256,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
+const worldReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?16:256,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
 const worldReflectionCamera=new THREE.CubeCamera(.1,520,worldReflectionTarget);scene.add(worldReflectionCamera);
 let playerReflectionFrames=0,worldReflectionFrames=0,playerReflectionFace=0,worldReflectionFace=0;
 // Spread cube-probe capture over multiple frames instead of rendering six faces at once.
