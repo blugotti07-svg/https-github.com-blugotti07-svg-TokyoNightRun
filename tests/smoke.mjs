@@ -429,6 +429,15 @@ try {
   if (!taxiStarted) throw new Error('Taxi side-job button did not activate its gameplay event.');
   console.log('Taxi mission control passed');
   if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\n'));
+  const runtimeProfile = await page.evaluate(() => window.__tnrDiagnostics().runtimeProfile);
+  if (!runtimeProfile || runtimeProfile.frames.samples < 10 ||
+      runtimeProfile.phases.traffic.samples < 1 ||
+      runtimeProfile.phases.collision.samples < 1 ||
+      runtimeProfile.phases.streaming.samples < 1 ||
+      runtimeProfile.phases.render.samples < 10) {
+    throw new Error('Runtime profiling did not collect frame, traffic, collision, streaming and render samples: ' + JSON.stringify(runtimeProfile));
+  }
+  console.log('RUNTIME PROFILE SNAPSHOT ' + JSON.stringify(runtimeProfile));
 
   await page.close();
   const scanContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
