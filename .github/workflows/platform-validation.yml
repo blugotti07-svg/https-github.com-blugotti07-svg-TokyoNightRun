@@ -1,0 +1,97 @@
+name: Native platform and Unreal source validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug-build:
+    name: Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install web dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build web game
+        run: npm run build
+      - name: Generate and sync Capacitor Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Compile Android debug APK
+        run: |
+          cd android
+          ./gradlew --no-daemon assembleDebug
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: tokyo-night-run-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ios-simulator-build:
+    name: iOS Simulator app
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install web dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build web game
+        run: npm run build
+      - name: Generate and sync Capacitor iOS project
+        run: |
+          npx cap add ios
+          npx cap sync ios
+      - name: Compile unsigned iOS Simulator app
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+      - name: Upload iOS Simulator app
+        uses: actions/upload-artifact@v5
+        with:
+          name: tokyo-night-run-ios-simulator
+          path: build/ios/Build/Products/Debug-iphonesimulator/App.app
+          if-no-files-found: error
+          retention-days: 14
+
+  unreal-57-source-contract:
+    name: Unreal Engine 5.7 source contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Validate Unreal project descriptor, plugins, modules and input contracts
+        run: node tests/unreal-source.mjs
+      - name: Package Unreal source scaffold
+        run: tar -czf TokyoNightRunUE-5.7-source-scaffold.tar.gz -C Unreal TokyoNightRunUE
+      - name: Upload Unreal source scaffold
+        uses: actions/upload-artifact@v5
+        with:
+          name: tokyo-night-run-unreal-57-source-scaffold
+          path: TokyoNightRunUE-5.7-source-scaffold.tar.gz
+          if-no-files-found: error
+          retention-days: 14
