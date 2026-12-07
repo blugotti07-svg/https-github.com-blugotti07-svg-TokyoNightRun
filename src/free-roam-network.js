@@ -251,7 +251,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       dummy.updateMatrix();
       buildingInstances[group].push({ matrix: dummy.matrix.clone(), x, z });
       counts[group]++;
-      const cellKey=gx+':'+gz;let cellBounds=solidBoundsByCell.get(cellKey);if(!cellBounds){cellBounds=[];solidBoundsByCell.set(cellKey,cellBounds)}cellBounds.push({minX:x-w*.5,maxX:x+w*.5,minZ:z-d*.5,maxZ:z+d*.5});
+      const bounds={minX:x-w*.5,maxX:x+w*.5,minZ:z-d*.5,maxZ:z+d*.5};const minCellX=T.MathUtils.clamp(Math.floor((bounds.minX+half)/spacing),0,19),maxCellX=T.MathUtils.clamp(Math.floor((bounds.maxX+half)/spacing),0,19),minCellZ=T.MathUtils.clamp(Math.floor((bounds.minZ+half)/spacing),0,19),maxCellZ=T.MathUtils.clamp(Math.floor((bounds.maxZ+half)/spacing),0,19);for(let cx=minCellX;cx<=maxCellX;cx++)for(let cz=minCellZ;cz<=maxCellZ;cz++){const cellKey=cx+':'+cz;let cellBounds=solidBoundsByCell.get(cellKey);if(!cellBounds){cellBounds=[];solidBoundsByCell.set(cellKey,cellBounds)}cellBounds.push(bounds)}
     }
   }
   buildings.forEach((mesh, i) => {
