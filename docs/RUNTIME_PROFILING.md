@@ -36,6 +36,23 @@ The profile is session-local. Reloading the page resets its rolling samples and 
 
 GitHub Actions browser smoke tests use Chromium with SwiftShader software rendering. The recorded frame intervals from that environment are useful for startup/regression coverage only; they are **not** a GPU performance benchmark and must not be compared with the desktop RTX 5080 target. CI also does not provide an accurate GPU timestamp query for Three.js render completion.
 
+## Latest CI-only sample
+
+The successful browser smoke profile on commit `11f334c` collected 55 frame samples in Chromium Headless Shell using SwiftShader:
+
+| Metric | CI sample |
+|---|---:|
+| Frame P50 | 36.5 ms |
+| Frame P95 | 4,948.2 ms |
+| Frame P99 / worst | 13,606.2 ms |
+| Frame mean | 923.62 ms |
+| Traffic phase EMA | 0.014 ms |
+| Collision phase EMA | 0.026 ms |
+| District streaming phase EMA | 0.146 ms |
+| Render submission phase EMA | 490.269 ms |
+
+The traffic, collision and streaming samples are tiny relative to the software-rendered frame stalls in this CI run. This is a diagnostic of the CI software-rendering environment, **not** an estimate of performance on the RTX 5080 or any target console. The sample count is also too small for a stable percentile baseline. Use the desktop capture procedure above before deciding whether to optimize rendering, simulation or content density on the actual PC.
+
 ## Unreal Engine 5.7 follow-up
 
 After the native UE project is built and running on the target PC, capture Unreal Insights traces with Game, Draw and GPU tracks enabled. Profile the same route and scenarios, then compare median/P95/P99 frame times, Game Thread, Render Thread, GPU time, draw calls, triangles, streaming I/O, resident texture memory and hitch count. Keep the 16.67 ms frame budget as a target, not a reported result, until a repeatable hardware capture proves it.
