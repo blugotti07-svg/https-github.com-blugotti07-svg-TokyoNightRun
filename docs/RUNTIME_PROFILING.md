@@ -1,0 +1,41 @@
+# Runtime profiling protocol
+
+This profiler measures browser-side frame pacing and selected CPU phases. It is instrumentation, not a claim that the game meets 60 FPS.
+
+## What is measured
+
+- **Frame interval:** rolling P50/P95/P99 and mean over the most recent 300 animation-frame intervals. Worst frame and count above 50 ms are lifetime values for the current page session.
+- **Traffic:** time spent in the traffic simulation update when its adaptive update step runs. It includes vehicle movement and traffic collision broad-phase/narrow-phase work.
+- **Collision:** player swept-footprint road/building queries and the damage-processing path when a traffic collision actually occurs. A low sample count means few collision events were exercised; do not treat it as a representative collision benchmark.
+- **Streaming:** time spent in `openWorld.update()`, which updates the 16-chunk expressway/district world. The 15x15 free-roam street grid is a bounded static grid with LOD/crowd updates, not the same district-streaming path.
+- **Render:** CPU time spent submitting the Three.js renderer or post-processing composer call. GPU completion time is not measured by this CPU timer.
+
+The snapshot also includes traffic vehicles updated, traffic collision tests/hits, player sweep queries, district stream updates and free-roam grid frames.
+
+## Browser capture
+
+1. Run `npm install` and `npm run dev`, then open the game in a desktop Chromium browser.
+2. Open DevTools Console and enter `window.__tnrDiagnostics().runtimeProfile`.
+3. Warm the game for at least 60 seconds before collecting a baseline.
+4. Capture a free-roam baseline, then drive in dense traffic with rain/snow, collisions, and a car meet active.
+5. Press **M** to switch to the expressway/district-chunk world. Drive through several district transitions and capture another snapshot.
+6. Repeat each scenario three times. Record browser version, GPU, driver, resolution, quality preset, power mode and temperature alongside the snapshots.
+
+The profile is session-local. Reloading the page resets its rolling samples and counters.
+
+## Reading results
+
+- 60 FPS requires a frame interval of 16.67 ms; 30 FPS requires 33.33 ms.
+- Use P95 and P99 as well as the mean. A good average can hide severe hitches.
+- Compare traffic, collision, streaming and render phase EMA/max values across the same device and settings.
+- If render CPU time is low but frame intervals are high, investigate GPU-bound work with browser GPU tooling or Unreal Insights after migration.
+- If traffic time rises with active vehicles, inspect update cadence, candidate counts and geometry/animation work before reducing world population.
+- If streaming time spikes at district boundaries, inspect asset load queue depth, resident bytes, chunk visibility refreshes and recycled chunk counts.
+
+## CI limitation
+
+GitHub Actions browser smoke tests use Chromium with SwiftShader software rendering. The recorded frame intervals from that environment are useful for startup/regression coverage only; they are **not** a GPU performance benchmark and must not be compared with the desktop RTX 5080 target. CI also does not provide an accurate GPU timestamp query for Three.js render completion.
+
+## Unreal Engine 5.7 follow-up
+
+After the native UE project is built and running on the target PC, capture Unreal Insights traces with Game, Draw and GPU tracks enabled. Profile the same route and scenarios, then compare median/P95/P99 frame times, Game Thread, Render Thread, GPU time, draw calls, triangles, streaming I/O, resident texture memory and hitch count. Keep the 16.67 ms frame budget as a target, not a reported result, until a repeatable hardware capture proves it.
