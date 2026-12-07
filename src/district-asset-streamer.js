@@ -56,6 +56,7 @@ export function createDistrictAssetStreamer(T, scene, {
     queue.sort((a, b) => a.priority - b.priority);
     while (active < maxConcurrent && queue.length) {
       const asset = queue.shift();
+      asset.queued = false;
       if (asset.cancelled || asset.loaded || asset.loading) continue;
       const cached = cache.get(asset.url);
       if (cached) { attach(asset, cached); continue; }
