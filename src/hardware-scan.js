@@ -19,7 +19,7 @@ async function gpuBenchmark(){
     let gpuMs=0;
     for(let batch=0;batch<4;batch++){
       const batchStart=performance.now();for(let draw=0;draw<2;draw++)gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();gpuMs+=performance.now()-batchStart;
-      await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+      await new Promise(resolve=>setTimeout(resolve,0)); // Yield to the event loop without waiting for a potentially slow render frame.
     }
     gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();
     return {gpuMs:Number(gpuMs.toFixed(2)),webgl:true,webgl2};
@@ -31,7 +31,7 @@ async function cpuBenchmark(){
   while(performance.now()<deadline){
     const batchEnd=Math.min(deadline,performance.now()+6);
     do{for(let i=0;i<240;i++){value=Math.sin(value+Math.sqrt(i+1)*.0007);n++}}while(performance.now()<batchEnd);
-    await new Promise(resolve=>requestAnimationFrame(resolve));
+    await new Promise(resolve=>setTimeout(resolve,0)); // Keep the scan responsive even when the game renderer is frame-limited.
   }
   const elapsed=Math.max(1,performance.now()-start);
   return {cpuOpsPerSecond:Math.round(n*1000/elapsed),cpuMs:Number(elapsed.toFixed(2)),checksum:Number(value.toFixed(5))};
