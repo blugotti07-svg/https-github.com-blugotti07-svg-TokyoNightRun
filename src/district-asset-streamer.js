@@ -24,16 +24,20 @@ export function createDistrictAssetStreamer(T, scene, {
     return Math.hypot(dx, dz);
   }
   function disposeObject(root) {
+    const geometries = new Set(), materials = new Set(), textures = new Set();
     root?.traverse?.(object => {
       if (!object.isMesh) return;
-      object.geometry?.dispose?.();
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
-      for (const material of materials) {
-        if (!material) continue;
-        for (const value of Object.values(material)) if (value?.isTexture) value.dispose();
-        material.dispose?.();
+      if (object.geometry) geometries.add(object.geometry);
+      const objectMaterials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of objectMaterials) {
+        if (!material || materials.has(material)) continue;
+        materials.add(material);
+        for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
       }
     });
+    for (const texture of textures) texture.dispose();
+    for (const material of materials) material.dispose?.();
+    for (const geometry of geometries) geometry.dispose?.();
   }
   function evictUntilBudget(required = 0) {
     if (residentBytes + required <= maxResidentBytes) return;
@@ -79,6 +83,14 @@ export function createDistrictAssetStreamer(T, scene, {
       const requestGeneration = asset.generation;
       loader.load(asset.url, gltf => {
         active--;
+        // A district may have streamed out (or the scene may have been
+        // disposed) while this request was in flight. Never cache stale
+        // results: a newer generation may already be loading the same URL.
+        if (disposed || asset.generation !== requestGeneration || asset.cancelled) {
+          disposeObject(gltf?.scene);
+          pump();
+          return;
+        }
         const bytes = Math.max(1, asset.estimatedBytes || 8 * 1024 * 1024);
         evictUntilBudget(bytes);
         if (bytes > maxResidentBytes || residentBytes + bytes > maxResidentBytes) {
@@ -87,7 +99,7 @@ export function createDistrictAssetStreamer(T, scene, {
         }
         const entry = { scene: gltf.scene, bytes, refs: 0, lastUsed: performance.now() };
         cache.set(asset.url, entry); residentBytes += bytes;
-        if(asset.generation===requestGeneration&&!asset.cancelled)attach(asset,entry);
+        attach(asset,entry);
         pump();
       }, undefined, error => {
         active--;
