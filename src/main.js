@@ -1630,19 +1630,6 @@ function animate(){
  const terrainGrip=freeRoam?freeRoamNetwork.getSurfaceInfo(car.position.x,car.position.z).grip:1;
  const suspensionLoadFactor=vehiclePhysics.getAverageNormalLoad();
  const baseSurfaceGrip=THREE.MathUtils.clamp((1-waterPenalty)*tireCondition*asphaltTextureGrip*wornRuttingGrip*terrainGrip,.28,1);
- const tireFrame=tireDynamics.step(carWheels.map((wheel,index)=>({
-  id:index,longitudinalVelocity:speed,lateralVelocity:driftVelocity,
-  angularVelocity:(speed/.448)*(hand&& !wheel.userData.suspension?.front?1.42:gas?1.035:1),
-  radius:.448,normalLoad:(wheel.userData.suspension?.normalLoad||1)*3500,
-  surfaceGrip:(wheel.userData.suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip,
-  steerAngle:wheel.userData.suspension?.front?steer*.43:0,
-  brake:brake?1:(hand&&!wheel.userData.suspension?.front?0.72:0),
-  driveTorque:gas?6.8*210:0
- })));
- const tireTractionFactor=THREE.MathUtils.clamp(1-Math.max(0,tireFrame.peakSlipRatio-.08)*.15-Math.max(0,tireFrame.peakSlipAngle-.22)*.18,.62,1);
- const tireLongitudinalAcceleration=tireFrame.totalLongitudinalForce/1350;
- const tireLateralAcceleration=tireFrame.totalLateralForce/1350;
- const surfaceGrip=baseSurfaceGrip*tireTractionFactor;
  const previousSpeed=speed;
  const aeroDrag=.00092*speed*speed;
  const rollingResistance=speed>.05?.18:0;
@@ -1657,6 +1644,19 @@ function animate(){
  const rpmBand=THREE.MathUtils.clamp(.72+Math.sin(Math.min(1,speedRatio*1.7)*Math.PI)*.28,.58,1);
  const boostTorque=nitroActive?1.24:1;
  const engineAcceleration=(dirtbikeMode?5.8:6.8)*powerBand*rpmBand*boostTorque*(.78+gearRatio*.12);
+ const tireFrame=tireDynamics.step(carWheels.map((wheel,index)=>({
+  id:index,longitudinalVelocity:speed,lateralVelocity:driftVelocity,
+  angularVelocity:(speed/.448)*(hand&&!wheel.userData.suspension?.front?1.42:gas?1.035:1),
+  radius:.448,normalLoad:(wheel.userData.suspension?.normalLoad||1)*3500,
+  surfaceGrip:(wheel.userData.suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip,
+  steerAngle:wheel.userData.suspension?.front?steer*.43:0,
+  brake:brake?1:(hand&&!wheel.userData.suspension?.front?0.72:0),
+  driveTorque:gas?engineAcceleration*210:0
+ })));
+ const tireTractionFactor=THREE.MathUtils.clamp(1-Math.max(0,tireFrame.peakSlipRatio-.08)*.15-Math.max(0,tireFrame.peakSlipAngle-.22)*.18,.62,1);
+ const tireLongitudinalAcceleration=tireFrame.totalLongitudinalForce/1350;
+ const tireLateralAcceleration=tireFrame.totalLateralForce/1350;
+ const surfaceGrip=baseSurfaceGrip*tireTractionFactor;
  if(reverseEngaged&&brake){speed=THREE.MathUtils.damp(speed,-Math.max(4,Math.min(12,Math.abs(speed)+3)),5.5,dt)}
  else{
   if(!brake)reverseEngaged=false;
