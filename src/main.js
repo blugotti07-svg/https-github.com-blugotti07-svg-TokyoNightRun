@@ -1028,7 +1028,7 @@ document.querySelector('#openHoodCrate').addEventListener('click',()=>{
   button.disabled=false;renderMarket();
  },780);
 });
-window.__tnrCultureDiagnostics=()=>({makers:VEHICLE_MAKERS.length,uniqueMakerIds:new Set(VEHICLE_MAKERS.map(x=>x.id)).size,carMakerAssignments:Object.keys(VEHICLE_MAKER_BY_CAR||{}).length,importParts:IMPORT_PARTS.length,crateOddsTotal:HOOD_CRATE_DROPS.reduce((sum,item)=>sum+item.chance,0),crateCost:HOOD_CRATE_COST,earnedCurrencyOnly:true,cosmeticOnly:true,paidRandomRewards:false,onlineLeaderboard:false,localLeaderboard:true,activeRegionId,regions:JAPAN_REGIONS.length,regionReputation:{...regionReputation},ownedParts:ownedPartIds.size});
+window.__tnrCultureDiagnostics=()=>({makers:VEHICLE_MAKERS.length,uniqueMakerIds:new Set(VEHICLE_MAKERS.map(x=>x.id)).size,carMakerAssignments:Object.keys(VEHICLE_MAKER_BY_CAR||{}).length,importParts:IMPORT_PARTS.length,crateOddsTotal:Number(HOOD_CRATE_DROPS.reduce((sum,item)=>sum+item.chance,0).toFixed(6)),crateCost:HOOD_CRATE_COST,earnedCurrencyOnly:true,cosmeticOnly:true,paidRandomRewards:false,onlineLeaderboard:false,localLeaderboard:true,activeRegionId,regions:JAPAN_REGIONS.length,regionReputation:{...regionReputation},ownedParts:ownedPartIds.size});
 renderMarket();renderCrateOdds();renderMakers();renderRegionalBoard();
  
 /* Rider outfit store: outfits are bought with earned in-game coins and saved locally. */
