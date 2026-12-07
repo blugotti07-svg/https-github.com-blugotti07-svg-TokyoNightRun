@@ -356,7 +356,7 @@ function setFreeRoamMode(enabled,notify=true){
  const showExpressway=!freeRoam;
  road.visible=showExpressway;ground.visible=showExpressway;parkGroup.visible=showExpressway;snowRoad.visible=showExpressway&&snowOn;snowPark.visible=showExpressway&&snowOn;
  roadShoulders.forEach(o=>o.visible=showExpressway);dashes.forEach(o=>o.visible=showExpressway);centerStripe.visible=showExpressway;expresswayEdges.forEach(o=>o.visible=showExpressway);
- buildings.forEach(o=>o.group.visible=showExpressway);lamps.forEach(o=>o.visible=showExpressway);openWorld.chunks.forEach(o=>o.root.visible=showExpressway);
+ buildings.forEach(o=>o.group.visible=showExpressway);lamps.forEach(o=>o.visible=showExpressway);openWorld.setActive(showExpressway,car.position.z);
  traffic.forEach(o=>o.group.visible=o.group.userData.adaptiveActive!==false);
  if(changed){
   if(freeRoam)traffic.forEach((t,i)=>{const axis=-400+(i%9)*100,side=i%2?1:-1;t.routeAxis=i%3===0?'x':'z';t.routeFixed=axis+side*4.5;t.routeDirection=i%4<2?1:-1;t.routeSpeed=5+(i%6);const along=-350+((i*97)%700);t.group.position.set(t.routeAxis==='z'?t.routeFixed:along,0,t.routeAxis==='z'?along:t.routeFixed);t.group.rotation.y=t.routeAxis==='z'?(t.routeDirection>0?Math.PI:0):(t.routeDirection>0?-Math.PI/2:Math.PI/2);t.hitCooldown=.3;});
@@ -1440,7 +1440,7 @@ function animate(){
   for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
   for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
   for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
-  openWorld.update(travel);const districtName=openWorld.getDistrictName(score);const districtHud=document.querySelector('#districtName');if(districtHud)districtHud.textContent=districtName;const mapLabel=document.querySelector('#miniMapLabel');if(mapLabel)mapLabel.textContent='AREA MAP · '+districtName.split(' · ')[0];
+  openWorld.update(travel,car.position.z);const districtName=openWorld.getDistrictName(score);const districtHud=document.querySelector('#districtName');if(districtHud)districtHud.textContent=districtName;const mapLabel=document.querySelector('#miniMapLabel');if(mapLabel)mapLabel.textContent='AREA MAP · '+districtName.split(' · ')[0];
   updateSakuraWorld(dt,travel);updateSnowTracks(dt,travel);updateSnowParticles(dt,travel);
  }else{
   const info=freeRoamNetwork.getRoadInfo(car.position.x,car.position.z);
