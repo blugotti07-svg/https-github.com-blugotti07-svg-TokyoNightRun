@@ -571,7 +571,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       crowdSpatialCells,
       crowdSpatialCandidateChecks,
       buildingSpatialBuckets:buildingSpatialBuckets.length,
-      collision:{continuousSweptCircleVsAabb:true,roundedCornerContact:true,vehicleRadiusMeters:2.8,buildingChecksIgnoreRoadFlag:true,sweptPedestrianCapsules:true},
+      collision:{sweptBuildingAabb:true,continuousSweptCircleVsAabb:true,roundedCornerContact:true,vehicleRadiusMeters:2.8,buildingChecksIgnoreRoadFlag:true,sweptPedestrianCapsules:true},
       buildingSpatialCandidateChecks,
       pedestrianLimbInstances:npcCount*4,
       storefrontSignInstances:signCount,
