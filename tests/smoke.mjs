@@ -177,10 +177,10 @@ try {
   }
   if (diagnostics.input?.riderStore?.outfits !== 6) throw new Error('Six coin-funded rider outfits did not initialize: ' + JSON.stringify(diagnostics.input?.riderStore));
   const culture=diagnostics.undergroundCulture;
-  if(!culture||culture.makers!==8||culture.uniqueMakerIds!==8||culture.carMakerAssignments!==8||culture.importParts!==12||culture.crateOddsTotal!==100||culture.regions!==8||!culture.earnedCurrencyOnly||!culture.cosmeticOnly||culture.paidRandomRewards||culture.onlineLeaderboard) {
+  if(!culture||culture.makers!==8||culture.uniqueMakerIds!==8||culture.carMakerAssignments!==8||culture.importParts!==20||culture.crateOddsTotal!==100||culture.regions!==8||!culture.earnedCurrencyOnly||!culture.cosmeticOnly||culture.paidRandomRewards||culture.onlineLeaderboard) {
     throw new Error('Underground culture, original marques, loot odds or offline leaderboard safeguards failed: '+JSON.stringify(culture));
   }
-  console.log('Eight fictional makers, 12 imported cosmetics, 100% disclosed crate odds and eight local regional crowns initialized');
+  console.log('Eight fictional makers, 20 imported cosmetics, 100% disclosed crate odds and eight local regional crowns initialized');
 
   if (diagnostics.frameCount < 10 || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
@@ -352,9 +352,9 @@ try {
   await fastClick('#marketBtn');
   if(await page.locator('#marketItems .market-item').count()!==4)throw new Error('Weekly limited-import rotation did not show four parts');
   await fastClick('#crateTab');
-  if(await page.locator('#crateOdds > div').count()!==12)throw new Error('Hood crate must disclose every possible drop');
+  if(await page.locator('#crateOdds > div').count()!==20)throw new Error('Hood crate must disclose every possible drop');
   const crateOddsText=await page.locator('#crateOdds').innerText();
-  if(!crateOddsText.includes('12%')||!crateOddsText.includes('6%'))throw new Error('Hood crate probability table missing item-level odds');
+  if(!crateOddsText.includes('7%')||!crateOddsText.includes('3.75%'))throw new Error('Hood crate probability table missing item-level odds');
   await fastClick('#makerTab');
   if(await page.locator('#makerList .maker-entry').count()!==8)throw new Error('Eight original fictional maker emblems are not rendered');
   await fastClick('#leaderTab');
