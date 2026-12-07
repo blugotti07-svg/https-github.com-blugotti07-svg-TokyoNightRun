@@ -75,7 +75,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     roadDummy.position.set(0,.012,axes[i]);roadDummy.rotation.set(-Math.PI/2,0,0);roadDummy.updateMatrix();roadAcross.setMatrixAt(i,roadDummy.matrix);
     roadDummy.position.set(axes[i],.014,0);roadDummy.rotation.set(-Math.PI/2,0,0);roadDummy.updateMatrix();roadAlong.setMatrixAt(i,roadDummy.matrix);
   }
-  for(const mesh of [roadAcross,roadAlong]){mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.frustumCulled=false;root.add(mesh)}
+  for(const mesh of [roadAcross,roadAlong]){mesh.instanceMatrix.setUsage(T.StaticDrawUsage);mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.frustumCulled=false;root.add(mesh)}
   
   //  // Continuous edge guides remain lightweight; the thousands of lane dashes are instanced.
   const dashPerStreet=Math.ceil(1440/34),laneDashInstanceCount=axes.length*dashPerStreet;
@@ -94,7 +94,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     for(const side of [-1,1]){dashDummy.position.set(x+side*(roadWidth*.5-1.05),.046,0);dashDummy.rotation.set(-Math.PI/2,0,0);dashDummy.updateMatrix();edgeAlong.setMatrixAt(edgeAlongIndex++,dashDummy.matrix)}
     for(let z=-720;z<720;z+=34){dashDummy.position.set(x,.048,z);dashDummy.rotation.set(-Math.PI/2,0,0);dashDummy.updateMatrix();dashAlong.setMatrixAt(alongIndex++,dashDummy.matrix)}
   }
-  for(const mesh of [edgeAcross,edgeAlong,dashAcross,dashAlong]){mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;root.add(mesh)}
+  for(const mesh of [edgeAcross,edgeAlong,dashAcross,dashAlong]){mesh.instanceMatrix.setUsage(T.StaticDrawUsage);mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;root.add(mesh)}
   edgeAcross.name='InstancedCrossStreetEdgeGuides';edgeAlong.name='InstancedLongStreetEdgeGuides';
   dashAcross.name='InstancedCrossStreetLaneDashes';dashAlong.name='InstancedLongStreetLaneDashes';
 
@@ -121,6 +121,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     puddleDummy.scale.set(.7+puddleRand()*2.8,.16+puddleRand()*.48,1);
     puddleDummy.updateMatrix();puddles.setMatrixAt(i,puddleDummy.matrix);
   }
+  puddles.instanceMatrix.setUsage(T.StaticDrawUsage);
   puddles.instanceMatrix.needsUpdate=true;
   puddles.frustumCulled=false;
   root.add(puddles);
@@ -140,7 +141,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     walkDummy.position.set(x+side*14.5,.027,0);walkDummy.rotation.set(-Math.PI/2,0,0);walkDummy.updateMatrix();walkAlong.setMatrixAt(walkAlongIndex++,walkDummy.matrix);
     walkDummy.position.set(x+side*12.9,.11,0);walkDummy.rotation.set(0,0,0);walkDummy.updateMatrix();curbAlong.setMatrixAt(curbAlongIndex++,walkDummy.matrix);
   }
-  for(const mesh of [walkAcross,walkAlong,curbAcross,curbAlong]){mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;root.add(mesh)}
+  for(const mesh of [walkAcross,walkAlong,curbAcross,curbAlong]){mesh.instanceMatrix.setUsage(T.StaticDrawUsage);mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;root.add(mesh)}
 
   // Lane dividers and zebra crossings share instanced geometry.
   const dashGeometry = new T.BoxGeometry(5.2, .025, .16);
@@ -158,6 +159,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     dummy.rotation.set(0, Math.PI / 2, 0); dummy.updateMatrix();
     dashes.setMatrixAt(dashIndex++, dummy.matrix);
   }
+  dashes.instanceMatrix.setUsage(T.StaticDrawUsage);
   dashes.instanceMatrix.needsUpdate = true;
   root.add(dashes);
 
@@ -277,6 +279,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   }
   buildings.forEach((mesh, i) => {
     mesh.count = counts[i];
+    // LOD changes update these transforms occasionally; mark their buffer as dynamic.
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.instanceMatrix.needsUpdate = true;
   });
   const totalBuildingCount = counts.reduce((sum, n) => sum + n, 0);
