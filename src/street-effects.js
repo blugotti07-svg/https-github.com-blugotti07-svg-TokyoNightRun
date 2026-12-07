@@ -52,9 +52,9 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   const flagMats = [0x16c9ff,0xff438f,0x9d70ff].map(color=>new THREE.MeshStandardMaterial({color,roughness:.78,side:THREE.DoubleSide}));
   for(let i=0;i<7;i++){
     const g=new THREE.Group();g.position.set(i%2?12.6:-12.6,0,-24-i*112);
-    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,7.2,8),poleMat);pole.position.y=3.6;pole.castShadow=true;g.add(pole);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,7.2,8),poleMat);pole.position.y=3.6;pole.castShadow=!mobile;g.add(pole);
     const geo=new THREE.PlaneGeometry(2.35,1.35,8,5);geo.translate(1.175,5.95,0);
-    const cloth=new THREE.Mesh(geo,flagMats[i%flagMats.length]);cloth.castShadow=true;cloth.receiveShadow=true;g.add(cloth);
+    const cloth=new THREE.Mesh(geo,flagMats[i%flagMats.length]);cloth.castShadow=!mobile;cloth.receiveShadow=!mobile;g.add(cloth);
     const base=geo.attributes.position.array.slice();
     const sim=base.slice(),previous=base.slice(),constraints=[];
     const cols=9,rows=6;
@@ -136,7 +136,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   const bed=new THREE.Mesh(new THREE.BoxGeometry(2.55,1.55,11.7),truckPaint);bed.position.set(0,2.02,1.45);bed.castShadow=!mobile;bed.receiveShadow=true;trailer.add(bed);
   const load=new THREE.Mesh(new THREE.BoxGeometry(2.35,.85,10.8),new THREE.MeshStandardMaterial({color:0x77736c,roughness:1}));load.position.set(0,3.17,1.4);trailer.add(load);
   const hatchPivot=new THREE.Group();hatchPivot.position.set(0,2.05,7.35);trailer.add(hatchPivot);
-  const hatch=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.62,.12),metalMat);hatch.position.set(0,-.05,.02);hatch.castShadow=true;hatchPivot.add(hatch);
+  const hatch=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.62,.12),metalMat);hatch.position.set(0,-.05,.02);hatch.castShadow=!mobile;hatchPivot.add(hatch);
   const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,2.55,10),truckDark);hinge.rotation.z=Math.PI/2;hinge.position.y=.82;hatchPivot.add(hinge);
   const truckTires=new THREE.InstancedMesh(new THREE.TorusGeometry(.43,.13,mobile?8:10,mobile?16:24),tireMat,18);
   const truckRims=new THREE.InstancedMesh(new THREE.CylinderGeometry(.25,.25,.22,mobile?12:16),metalMat,18);
