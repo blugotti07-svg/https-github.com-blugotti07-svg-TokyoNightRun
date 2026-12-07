@@ -1488,7 +1488,7 @@ function animate(){
   cameraLookTarget.copy(followTarget.position).add(cameraTargetOffset);
   const teleported=!cameraLastFollowPosition||cameraLastFollowPosition.distanceTo(followTarget.position)>32||camera.position.distanceTo(followTarget.position)>46;
   if(teleported){camera.position.copy(cameraDesiredPosition);if(!cameraLastFollowPosition)cameraLastFollowPosition=new THREE.Vector3();cameraLastFollowPosition.copy(followTarget.position)}
-  else{camera.position.lerp(cameraDesiredPosition,1-Math.exp(-9*dt));cameraLastFollowPosition.lerp(followTarget.position,1-Math.exp(-8*dt))}
+  else{const followSharpness=lookAroundHeld?22:9;camera.position.lerp(cameraDesiredPosition,1-Math.exp(-followSharpness*dt));cameraLastFollowPosition.lerp(followTarget.position,1-Math.exp(-8*dt))}
   camera.lookAt(cameraLookTarget);
  }
  
