@@ -359,6 +359,7 @@ try {
   if(await page.locator('#makerList .maker-entry').count()!==8)throw new Error('Eight original fictional maker emblems are not rendered');
   await fastClick('#leaderTab');
   if(await page.locator('#regionSelect option').count()!==8)throw new Error('Regional crown selector must include all eight Japan regions');
+  if(await page.locator('#rankLadder .rank-step').count()!==5)throw new Error('Five-step district-to-national title hierarchy is missing');
   await page.locator('#regionSelect').selectOption('kansai');
   if(!(await page.locator('#regionalTitle').innerText()).includes('KANSAI'))throw new Error('Regional crown board did not switch region');
   await fastClick('#undergroundClose');
