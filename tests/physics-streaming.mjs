@@ -11,7 +11,7 @@ assert.equal(sweptCircleIntersectsAabb(-10, 0, 10, 0, -1, -2, 1, 2, 0.5), true,
   'fast vehicle sweep should hit a thin wall');
 assert.equal(sweptCircleIntersectsAabb(-3, -3, -2, -2, 0, 0, 1, 1, 1), false,
   'nearby diagonal corner should not behave like an expanded square');
-assert.equal(sweptCircleIntersectsAabb(-3, -3, -2, -2, 0, 0, 1, 1, 1.5), true,
+assert.equal(sweptCircleIntersectsAabb(-3, -3, -2, -2, 0, 0, 1, 1, 3), true,
   'larger swept footprint should contact the rounded corner');
 assert.equal(sweptCircleIntersectsAabb(0.5, 0.5, 0.5, 0.5, 0, 0, 1, 1, 0), true,
   'stationary overlap should remain a collision');
