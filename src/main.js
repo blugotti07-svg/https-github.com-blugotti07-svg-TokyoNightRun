@@ -1457,9 +1457,11 @@ function animate(){
  window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
  if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
  }catch(error){
-  console.error('TOKYO NIGHT RUN frame recovered after runtime error',error);
   const box=document.getElementById('gameError');
-  if(box&&!box.dataset.frameErrorReported){box.dataset.frameErrorReported='true';box.style.display='block';box.textContent='RECOVERED GAME FRAME ERROR\\n'+String(error?.stack||error?.message||error);}
+  if(!box||!box.dataset.frameErrorReported){
+   console.error('TOKYO NIGHT RUN frame recovered after runtime error',error);
+   if(box){box.dataset.frameErrorReported='true';box.style.display='block';box.textContent='RECOVERED GAME FRAME ERROR\\n'+String(error?.stack||error?.message||error);}
+  }
  }
 }
 document.addEventListener('visibilitychange',()=>{
