@@ -59,3 +59,10 @@ The GitHub workflow validates and archives the source scaffold, but it cannot ho
 4. Only after that map and its required assets exist, run `Build-TokyoNightRunUE.bat package` to cook and archive a Windows development build under `Builds/Win64`.
 
 The script deliberately refuses to package a blank project when the required playable map is missing. A successful source-contract CI check is not a substitute for the local Unreal compile or in-editor gameplay test.
+
+
+## Console target preparation
+
+Provisional hardware budgets for Switch 2 handheld/docked, PS5, Xbox Series S and Xbox Series X are defined in `Config/TNRConsoleProfiles.json`. Read `CONSOLE_PORTING.md` before importing assets or changing renderer settings. The budgets are not hardware benchmarks and must be tuned on approved development kits.
+
+After the appropriate platform approval, SDK and UE 5.7 platform extensions are installed, and after the playable World Partition map exists, use `Build-ConsoleTarget.bat Switch2`, `Build-ConsoleTarget.bat PS5` or `Build-ConsoleTarget.bat Xbox`. The Xbox target uses the shared XSX platform package for Series S and Series X; device-profile settings must select the appropriate performance budget on each model. The script intentionally stops when the required SDK/platform extension is absent. It does not bypass platform approval or produce a retail-certification build.
