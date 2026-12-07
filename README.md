@@ -90,6 +90,10 @@ npx cap sync ios
 npx cap open ios
 ```
 
+## Unreal Engine 5.7 migration target
+
+The planned native project is `TokyoNightRunUE`. The graphics and platform architecture is documented in [UE5.7 Graphics and Platform Architecture](docs/UE5_7_GRAPHICS_AND_PLATFORM_ARCHITECTURE.md). It separates the high-end PC renderer from Metal iOS and Vulkan Android profiles, and maps the current prototype systems to World Partition, PCG, Substrate, Nanite/Lumen desktop rendering and scalable mobile alternatives. This is a migration blueprint, not a claim that the Unreal project has already been generated.
+
 ## Performance and status
 
 60 FPS is a target, not a guarantee. Device profiling, thermal testing and tuning on actual phones/PCs are still required. The current cars and city are procedural placeholders. Detailed authored vehicle assets, advanced tire/suspension simulation, audio, persistent online services, save-data management, QA and store packaging remain future work.
