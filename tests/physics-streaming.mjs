@@ -1,8 +1,22 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createTerrainCollision } from '../src/terrain-collision.js';
+import { sweptCircleIntersectsAabb } from '../src/swept-collision.js';
 import { createTireDynamics } from '../src/tire-dynamics.js';
 import { createDistrictAssetStreamer } from '../src/district-asset-streamer.js';
+
+// Continuous collision coverage: fast sweeps cannot tunnel through walls,
+// while the rounded corner avoids the false-positive square expansion.
+assert.equal(sweptCircleIntersectsAabb(-10, 0, 10, 0, -1, -2, 1, 2, 0.5), true,
+  'fast vehicle sweep should hit a thin wall');
+assert.equal(sweptCircleIntersectsAabb(-3, -3, -2, -2, 0, 0, 1, 1, 1), false,
+  'nearby diagonal corner should not behave like an expanded square');
+assert.equal(sweptCircleIntersectsAabb(-3, -3, -2, -2, 0, 0, 1, 1, 1.5), true,
+  'larger swept footprint should contact the rounded corner');
+assert.equal(sweptCircleIntersectsAabb(0.5, 0.5, 0.5, 0.5, 0, 0, 1, 1, 0), true,
+  'stationary overlap should remain a collision');
+assert.equal(sweptCircleIntersectsAabb(NaN, 0, 1, 1, 0, 0, 2, 2, 1), false,
+  'invalid coordinates should fail closed');
 
 const terrain = createTerrainCollision({ cellSize: 4 });
 terrain.addHeightfield('slope', {

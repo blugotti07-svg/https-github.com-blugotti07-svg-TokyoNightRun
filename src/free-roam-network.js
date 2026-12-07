@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sweptCircleIntersectsAabb } from './swept-collision.js';
 
 /**
  * Bounded, data-driven 15x15 Tokyo street grid for free-roam driving.
@@ -472,14 +473,6 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     return THREE.MathUtils.clamp(Math.round((value + half) / spacing), 0, axes.length - 1) * spacing - half;
   }
   let collisionQueryGeneration=0;
-  function segmentIntersectsAabb(x0,z0,x1,z1,minX,minZ,maxX,maxZ){
-    const dx=x1-x0,dz=z1-z0;let enter=0,exit=1;
-    if(Math.abs(dx)<1e-8){if(x0<minX||x0>maxX)return false}
-    else{let a=(minX-x0)/dx,b=(maxX-x0)/dx;if(a>b){const swap=a;a=b;b=swap}enter=Math.max(enter,a);exit=Math.min(exit,b);if(enter>exit)return false}
-    if(Math.abs(dz)<1e-8){if(z0<minZ||z0>maxZ)return false}
-    else{let a=(minZ-z0)/dz,b=(maxZ-z0)/dz;if(a>b){const swap=a;a=b;b=swap}enter=Math.max(enter,a);exit=Math.min(exit,b);if(enter>exit)return false}
-    return true;
-  }
   function segmentDistanceSquared(px,pz,x0,z0,x1,z1){
     const dx=x1-x0,dz=z1-z0,len=dx*dx+dz*dz;
     const t=len>1e-8?T.MathUtils.clamp(((px-x0)*dx+(pz-z0)*dz)/len,0,1):0;
@@ -495,7 +488,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       const candidates=buildingSpatialBuckets[gx*axes.length+gz];buildingSpatialCandidateChecks+=candidates.length;
       for(const bounds of candidates){
         if(bounds.lastCollisionQuery===generation)continue;bounds.lastCollisionQuery=generation;
-        if(segmentIntersectsAabb(previousX,previousZ,x,z,bounds.minX-vehicleRadius,bounds.minZ-vehicleRadius,bounds.maxX+vehicleRadius,bounds.maxZ+vehicleRadius)){building=true;break}
+        if(sweptCircleIntersectsAabb(previousX,previousZ,x,z,bounds.minX,bounds.minZ,bounds.maxX,bounds.maxZ,vehicleRadius)){building=true;break}
       }
     }
     let pedestrian=false;const crowdRadius=1.15+vehicleRadius;
@@ -578,7 +571,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       crowdSpatialCells,
       crowdSpatialCandidateChecks,
       buildingSpatialBuckets:buildingSpatialBuckets.length,
-      collision:{sweptBuildingAabb:true,vehicleRadiusMeters:2.8,buildingChecksIgnoreRoadFlag:true,sweptPedestrianCapsules:true},
+      collision:{continuousSweptCircleVsAabb:true,roundedCornerContact:true,vehicleRadiusMeters:2.8,buildingChecksIgnoreRoadFlag:true,sweptPedestrianCapsules:true},
       buildingSpatialCandidateChecks,
       pedestrianLimbInstances:npcCount*4,
       storefrontSignInstances:signCount,
