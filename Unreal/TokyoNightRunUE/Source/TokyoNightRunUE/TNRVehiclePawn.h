@@ -10,7 +10,7 @@ class TOKYONIGHTRUNUE_API ATNRVehiclePawn : public AWheeledVehiclePawn
     GENERATED_BODY()
 
 public:
-    ATNRVehiclePawn();
+    explicit ATNRVehiclePawn(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
