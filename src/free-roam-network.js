@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * Geometry is instanced (buildings, road paint and street lights) to keep
  * draw calls predictable on mobile GPUs. Coordinates are world metres.
  */
-export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
+export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTextures = null } = {}) {
   const root = new T.Group();
   root.name = 'TokyoFreeRoamStreetGrid';
   scene.add(root);
@@ -13,7 +13,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   const half = 700;
   const roadWidth = 28;
   const axes = Array.from({ length: 21 }, (_, i) => -half + i * spacing);
-  const cityGround = new T.Mesh(new T.PlaneGeometry(1520, 1520), new T.MeshStandardMaterial({ color: 0x101722, roughness: .98 }));
+  const cityGroundMaterial = new T.MeshStandardMaterial({ color: 0x101722, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.34,.34), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.98 });
+  const cityGround = new T.Mesh(new T.PlaneGeometry(1520, 1520), cityGroundMaterial);
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = -.14;
   cityGround.receiveShadow = true;
@@ -37,7 +38,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
     const texture = new T.CanvasTexture(canvas); texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;texture.anisotropy=4;texture.repeat.set(42,42);return texture;
   }
   const roadColorMap=makeRoadTexture(4817),roadBumpMap=makeRoadTexture(9143,true);
-  const roadMat = new T.MeshPhysicalMaterial({ color: 0xffffff, map:roadColorMap, bumpMap:roadBumpMap, bumpScale:.12, roughness:.92, metalness:.035, clearcoat:.08, clearcoatRoughness:.42, envMapIntensity:.85 });
+  const roadMat = new T.MeshPhysicalMaterial({ color: 0xffffff, map:roadColorMap, bumpMap:roadBumpMap, bumpScale:.12, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.42,.42), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.92, metalness:.035, clearcoat:.08, clearcoatRoughness:.42, envMapIntensity:.85 });
   const roadEdgeMat = new T.MeshBasicMaterial({color:0xb8c5d2,transparent:true,opacity:.48});
   const laneDashMat = new T.MeshBasicMaterial({color:0xe6edf4,transparent:true,opacity:.72});
   function makeSidewalkAtlas(seed,bump=false){
@@ -50,8 +51,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
     const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;t.repeat.set(6,6);t.anisotropy=8;return t;
   }
   const sidewalkColorMap=makeSidewalkAtlas(8141),sidewalkBumpMap=makeSidewalkAtlas(8142,true);
-  const sidewalkMat = new T.MeshStandardMaterial({color:0xffffff,map:sidewalkColorMap,bumpMap:sidewalkBumpMap,bumpScale:.055,roughness:.92});
-  const curbMat = new T.MeshStandardMaterial({ color: 0xa1a8b2, roughness: .82 });
+  const sidewalkMat = new T.MeshStandardMaterial({color:0xffffff,map:sidewalkColorMap,bumpMap:sidewalkBumpMap,bumpScale:.055,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.2,.2),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.92});
+  const curbMat = new T.MeshStandardMaterial({ color: 0xa1a8b2, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.18,.18), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.82 });
   const lineMat = new T.MeshBasicMaterial({ color: 0xe7e8e8 });
   const lampMat = new T.MeshStandardMaterial({ color: 0x3b4654, metalness: .75, roughness: .34 });
   const lampGlow = new T.MeshBasicMaterial({ color: 0xffd9a0 });
@@ -203,7 +204,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   facade.colorSpace = T.SRGBColorSpace;
   facade.magFilter = T.LinearFilter;
   facade.minFilter = T.LinearMipmapLinearFilter;
-  buildingMats.forEach(mat => { mat.map = facade; mat.needsUpdate = true; });
+  buildingMats.forEach((mat,index) => { mat.map = index===2&&surfaceTextures?.brickColor?surfaceTextures.brickColor:facade; mat.normalMap=index===2?(surfaceTextures?.concreteNormal||null):null; mat.normalScale.set(.16,.16); mat.roughnessMap=surfaceTextures?.concreteRoughness||null; mat.needsUpdate = true; });
 
   // Soft radiused corners and a shallow roof bevel give the skyline a
   // contemporary architectural profile while retaining instanced rendering.
@@ -383,6 +384,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
       crackTexture:true,
       repairPatchTexture:true,
       asphaltBumpMap:true,
+      pbrSurfaceSet:!!surfaceTextures,
+      surfaceMaps:surfaceTextures?['asphalt-normal','asphalt-roughness','concrete-color','concrete-normal','brick-facade','concrete-roughness']:[],
       architectureStyle:'rounded-modern-glass-facades',
       beveledBuildingGeometry:true,
       facadeResolution:'1024x1024'
