@@ -189,6 +189,8 @@ function updateDayNight(dt){
  const twilight=1-THREE.MathUtils.smoothstep(Math.abs(elevation),.02,.48);
  daylightFactor=daylight;
  const focus=dirtbikeMode?dirtbike.root.position:car.position;
+ const nightLampFactor=(1-daylight)*(.42+twilight*.58);
+ for(const light of streetLampLights)light.intensity=light.userData.tnrBaseIntensity*nightLampFactor*qualityPresets[qualityLevel].lights;
  sunLight.position.set(focus.x+Math.cos(angle)*58,focus.y+Math.sin(angle)*58,focus.z+18);
  sunLight.target.position.copy(focus);
  moon.position.set(focus.x-Math.cos(angle)*58,focus.y-Math.sin(angle)*58,focus.z-18);
@@ -432,13 +434,13 @@ function setFreeRoamMode(enabled,notify=true){
  return freeRoam;
 }
 // Roadside lamps with emissive heads.
-const lamps=[];
+const lamps=[],streetLampLights=[];
 const lampPoolMat=new THREE.MeshBasicMaterial({color:0x4baeff,transparent:true,opacity:.075,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
 for(let z=8;z>-820;z-=30)for(const side of [-1,1]){
  const g=new THREE.Group();g.position.set(side*9.6,0,z);
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,5,6),new THREE.MeshStandardMaterial({color:0x465568,metalness:.8,roughness:.3}));pole.position.y=2.5;g.add(pole);
  const head=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,.25),new THREE.MeshBasicMaterial({color:0x9bdfff}));head.position.set(-side*.35,5,0);g.add(head);
- const glow=new THREE.PointLight(0x4baeff,13,22,2);glow.position.set(-side*.35,4.8,0);g.add(glow);const pool=new THREE.Mesh(new THREE.CircleGeometry(3.4,24),lampPoolMat);pool.rotation.x=-Math.PI/2;pool.position.set(-side*.35,.012,-2.4);g.add(pool);scene.add(g);lamps.push(g);
+ const glow=new THREE.PointLight(0x4baeff,13,22,2);glow.userData.tnrBaseIntensity=13;streetLampLights.push(glow);glow.position.set(-side*.35,4.8,0);g.add(glow);const pool=new THREE.Mesh(new THREE.CircleGeometry(3.4,24),lampPoolMat);pool.rotation.x=-Math.PI/2;pool.position.set(-side*.35,.012,-2.4);g.add(pool);scene.add(g);lamps.push(g);
 }
 // Player car model assembled from simple meshes; replaceable with licensed detailed vehicle assets later.
 const car=new THREE.Group();scene.add(car);
