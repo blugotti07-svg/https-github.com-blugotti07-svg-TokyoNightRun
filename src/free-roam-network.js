@@ -9,10 +9,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   const root = new T.Group();
   root.name = 'TokyoFreeRoamStreetGrid';
   scene.add(root);
-  const spacing = 87.5;
+  const spacing = 70;
   const half = 700;
-  const roadWidth = 26;
-  const axes = Array.from({ length: 17 }, (_, i) => -half + i * spacing);
+  const roadWidth = 28;
+  const axes = Array.from({ length: 21 }, (_, i) => -half + i * spacing);
   const cityGround = new T.Mesh(new T.PlaneGeometry(1520, 1520), new T.MeshStandardMaterial({ color: 0x101722, roughness: .98 }));
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = -.14;
@@ -28,10 +28,16 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
     for (let i=0;i<18000;i++) { const v = bump ? 90+rand()*90 : 22+rand()*32; ctx.fillStyle = `rgba(${v|0},${v|0},${v|0},.24)`; ctx.fillRect(rand()*512,rand()*512,.7+rand()*2,.7+rand()*2); }
     for (let i=0;i<26;i++) { const x=rand()*512,y=rand()*512,rx=12+rand()*46,ry=7+rand()*22; ctx.fillStyle=bump?'rgba(145,145,145,.42)':'rgba(12,15,19,.32)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,rand()*Math.PI,0,Math.PI*2);ctx.fill();ctx.strokeStyle=bump?'rgba(75,75,75,.28)':'rgba(118,124,129,.20)';ctx.lineWidth=1+rand()*2;ctx.stroke(); }
     for (let i=0;i<32;i++) { let x=rand()*512,y=rand()*512;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<6+rand()*8;j++){x+=(rand()-.5)*22;y+=4+rand()*13;ctx.lineTo(x,y);if(j===3&&rand()>.5){ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*25,y+14);ctx.moveTo(x,y)}}ctx.strokeStyle=bump?'rgba(35,35,35,.7)':'rgba(7,9,12,.72)';ctx.lineWidth=bump?2:1.3;ctx.stroke(); }
+    if(!bump){
+      // Fine mineral aggregate, worn tire tracks and irregular water-darkened patches.
+      for(let i=0;i<26000;i++){const v=24+rand()*42;ctx.fillStyle=`rgba(${v|0},${v|0},${v|0},.18)`;ctx.fillRect(rand()*512,rand()*512,.45+rand()*1.1,.45+rand()*1.1)}
+      for(let i=0;i<42;i++){const y=rand()*512;ctx.strokeStyle='rgba(8,12,17,.22)';ctx.lineWidth=3+rand()*8;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(150,y+(rand()-.5)*18,350,y+(rand()-.5)*18,512,y+(rand()-.5)*12);ctx.stroke()}
+      for(let i=0;i<24;i++){const x=rand()*512,y=rand()*512;ctx.fillStyle='rgba(4,12,20,.22)';ctx.beginPath();ctx.ellipse(x,y,10+rand()*34,3+rand()*9,rand()*Math.PI,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(177,199,211,.13)';ctx.lineWidth=1;ctx.stroke()}
+    }
     const texture = new T.CanvasTexture(canvas); texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;texture.anisotropy=4;texture.repeat.set(36,36);return texture;
   }
   const roadColorMap=makeRoadTexture(4817),roadBumpMap=makeRoadTexture(9143,true);
-  const roadMat = new T.MeshStandardMaterial({ color: 0xffffff, map:roadColorMap, bumpMap:roadBumpMap, bumpScale:.11, roughness: .94, metalness: .025 });
+  const roadMat = new T.MeshPhysicalMaterial({ color: 0xffffff, map:roadColorMap, bumpMap:roadBumpMap, bumpScale:.12, roughness:.92, metalness:.035, clearcoat:.08, clearcoatRoughness:.42, envMapIntensity:.85 });
   const roadEdgeMat = new T.MeshBasicMaterial({color:0xb8c5d2,transparent:true,opacity:.48});
   const laneDashMat = new T.MeshBasicMaterial({color:0xe6edf4,transparent:true,opacity:.72});
   const sidewalkMat = new T.MeshStandardMaterial({ color: 0x555963, roughness: .96 });
@@ -71,6 +77,33 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
     for(const side of [-1,1]){const edge=new T.Mesh(new T.PlaneGeometry(.16,1500),roadEdgeMat);edge.rotation.x=-Math.PI/2;edge.position.set(x+side*(roadWidth*.5-1.05),.046,0);root.add(edge)}
     for(let z=-720;z<720;z+=34){const dash=new T.Mesh(new T.PlaneGeometry(.18,9),laneDashMat);dash.rotation.x=-Math.PI/2;dash.position.set(x,.048,z);root.add(dash)}
   }
+
+  // Broken puddle films sit just above the asphalt and catch the scene environment.
+  // They fade in with rain/wetness and are batched to one draw call.
+  const puddleMaterial = new T.MeshPhysicalMaterial({
+    color:0x536675, metalness:.24, roughness:.14, clearcoat:1,
+    clearcoatRoughness:.045, envMapIntensity:2.35, transparent:true,
+    opacity:0, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1
+  });
+  const puddleCount = mobile ? 240 : 520;
+  const puddles = new T.InstancedMesh(new T.CircleGeometry(1,16),puddleMaterial,puddleCount);
+  puddles.name='WetAsphaltPuddleReflections';
+  const puddleDummy=new T.Object3D();
+  let puddleSeed=0x5a17cafe;
+  const puddleRand=()=>{puddleSeed=(puddleSeed*1664525+1013904223)>>>0;return puddleSeed/4294967296};
+  for(let i=0;i<puddleCount;i++){
+    const axis=axes[Math.floor(puddleRand()*axes.length)];
+    const along=(puddleRand()-.5)*1390;
+    const lateral=(puddleRand()-.5)*roadWidth*.62;
+    const horizontal=puddleRand()>.5;
+    puddleDummy.position.set(horizontal?along:axis+lateral,.024,horizontal?axis+lateral:along);
+    puddleDummy.rotation.set(-Math.PI/2,0,puddleRand()*Math.PI);
+    puddleDummy.scale.set(.7+puddleRand()*2.8,.16+puddleRand()*.48,1);
+    puddleDummy.updateMatrix();puddles.setMatrixAt(i,puddleDummy.matrix);
+  }
+  puddles.instanceMatrix.needsUpdate=true;
+  puddles.frustumCulled=false;
+  root.add(puddles);
 
   // Sidewalk ribbons run parallel to each street, outside the curb.
   for (const z of axes) for (const side of [-1, 1]) {
@@ -189,7 +222,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   const counts = [0, 0, 0];
   const buildingInstances = [[], [], []];
   const solidBounds = [];
-  for (let gx = 0; gx < 16; gx++) for (let gz = 0; gz < 16; gz++) {
+  for (let gx = 0; gx < 20; gx++) for (let gz = 0; gz < 20; gz++) {
     const blockX = -half + spacing * .5 + gx * spacing;
     const blockZ = -half + spacing * .5 + gz * spacing;
     for (let b = 0; b < 4; b++) {
@@ -235,8 +268,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   }
 
   // Compact street lamps: instanced poles and glowing heads on alternating corners.
-  const lampPole = new T.InstancedMesh(new T.CylinderGeometry(.12, .16, 5.4, 6), lampMat, 72);
-  const lampHead = new T.InstancedMesh(new T.BoxGeometry(1.15, .16, .34), lampGlow, 72);
+  const lampPole = new T.InstancedMesh(new T.CylinderGeometry(.12, .16, 5.4, 6), lampMat, 96);
+  const lampHead = new T.InstancedMesh(new T.BoxGeometry(1.15, .16, .34), lampGlow, 96);
   let lampIndex = 0;
   for (let i = 0; i < axes.length; i++) for (let j = 0; j < 4; j++) {
     const x = axes[i] + (j % 2 ? 13 : -13);
@@ -312,11 +345,25 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
     vehicle.position.set(0, 0, 4);
     vehicle.rotation.set(0, 0, 0);
   }
+  function setWeather(wetness=0,raining=false){
+    const wet=T.MathUtils.clamp(wetness,0,1);
+    roadMat.roughness=T.MathUtils.lerp(.94,.16,wet);
+    roadMat.clearcoat=T.MathUtils.lerp(.08,.98,wet);
+    roadMat.clearcoatRoughness=T.MathUtils.lerp(.42,.045,wet);
+    roadMat.envMapIntensity=.85+wet*2.05;
+    roadMat.bumpScale=T.MathUtils.lerp(.12,.055,wet);
+    puddleMaterial.opacity=wet*(raining?.34:.2);
+    puddleMaterial.envMapIntensity=1.1+wet*2.6;
+    puddles.visible=wet>.035;
+  }
+
   return {
-    root, axes, spacing, getRoadInfo, resetVehicle, updateLod, updateCrowd,
+    root, axes, spacing, getRoadInfo, resetVehicle, updateLod, updateCrowd, setWeather,
     diagnostics: () => ({
       intersections: axes.length * axes.length,
       roadSegments: axes.length * 2,
+      streetSpacing:spacing,
+      puddleReflectionInstances:puddleCount,
       instancedBuildingCount: totalBuildingCount,
       buildingDrawCalls: buildings.length,
       pedestrianCount: npcCount,
