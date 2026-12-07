@@ -101,7 +101,7 @@ export function createDistrictAssetStreamer(T, scene, {
       const wanted = !visible || visible.has(asset.districtId);
       asset.priority = wanted ? distanceTo(asset) : Infinity;
       if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued) {asset.queued=true;queue.push(asset);}
-      if (!wanted && asset.loaded) unloadAsset(asset);
+      if (!wanted && (asset.loaded || asset.loading || asset.queued)) unloadAsset(asset);
     }
     pump();
   }
