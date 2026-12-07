@@ -25,7 +25,7 @@ Use frame time as the primary measure, not just FPS:
 | 60 FPS | 16.67 ms |
 | 30 FPS | 33.33 ms |
 
-The browser prototype's performance overlay reports frame time, smoothed FPS, maximum observed frame time, long-frame count, draw calls, triangles, geometry count, texture count and quality tier. Press F10 to toggle it.
+The browser prototype's F10 overlay reports smoothed FPS, P95/P99 frame intervals, worst frame, long-frame count, EMA CPU time for traffic/collision/streaming/render, traffic collision test/hit counts, draw calls, triangles, geometry count, texture count and quality tier. The profiler's full 300-frame snapshot is also available from `window.__tnrDiagnostics().runtimeProfile`.
 
 ## Repeatable profiling route
 
