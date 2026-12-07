@@ -97,14 +97,16 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
   function setPondVisible(pond,visible,dt,travel,player){
     const index=pond.index,position=pond.position;
     if(pond.expressway){position.z+=travel;if(position.z>35)position.z-=1200}
-    const active=visible&&(!player||position.distanceToSquared(player)<=190*190);
+    const active=visible&&(!player||position.distanceToSquared(player)<=190*190),wasActive=pond.active;
     pond.active=active;
     if(!active){
-      hideInstance(pondBases,index);hideInstance(pondWater,index);hideInstance(pondRims,index);
-      for(let i=0;i<18;i++)hideInstance(pondRocks,index*18+i);
-      for(let i=0;i<3;i++){hideInstance(pondLilies,index*3+i);hideInstance(pondFlowers,index*3+i)}
-      for(let i=0;i<2;i++)hideInstance(pondRipples,index*2+i);
-      for(const fish of pond.fish){hideInstance(fishBodies,fish.instanceIndex);hideInstance(fishTails,fish.instanceIndex)}
+      if(wasActive){
+        hideInstance(pondBases,index);hideInstance(pondWater,index);hideInstance(pondRims,index);
+        for(let i=0;i<18;i++)hideInstance(pondRocks,index*18+i);
+        for(let i=0;i<3;i++){hideInstance(pondLilies,index*3+i);hideInstance(pondFlowers,index*3+i)}
+        for(let i=0;i<2;i++)hideInstance(pondRipples,index*2+i);
+        for(const fish of pond.fish){hideInstance(fishBodies,fish.instanceIndex);hideInstance(fishTails,fish.instanceIndex)}
+      }
       return;
     }
     setPondBase(pondBases,index,position,.02);
