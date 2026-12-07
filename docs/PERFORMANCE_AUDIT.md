@@ -1,0 +1,54 @@
+# Tokyo Night Run — performance and startup audit
+
+This document records source-level improvements and the repeatable validation method. It deliberately separates code checks from measured runtime performance.
+
+## Changes in this pass
+
+- Cached high-frequency HUD nodes and throttled speed, gear, nitro and hype presentation updates to 20 Hz. Vehicle simulation and rendering remain on their normal frame cadence.
+- Cached district and minimap label nodes; refresh road/district text at 6–7 Hz rather than querying the DOM and rebuilding strings on every rendered frame.
+- Preallocated four tire-solver input records and update them in place each frame.
+- Reused tire state objects by wheel ID and update the solver summary in place; count saturated wheels during the existing wheel loop rather than spreading/filtering the state map every step.
+- Replaced per-frame randomized exhaust scale/color with a deterministic time-based pulse.
+- Wrapped reflection capture visibility/environment changes in `try/finally`, so an exception cannot leave the player vehicle hidden or the scene environment changed.
+- Kept the completed world reflection texture active after a successful six-face capture; restore the previous environment when a capture fails or is incomplete.
+- Synchronized the key directional light's cast-shadow flag with the adaptive shadow budget.
+- Reworked startup progress: it is explicitly a staged startup indicator, stops at 92%, and reaches 100% only after the first successful rendered frame. A 60-second watchdog shows a useful error and dismisses the overlay rather than trapping the player indefinitely.
+- Added an accessible progressbar value and source-level regression tests.
+- The parts market remains a lightweight DOM/SVG showcase; its item cards do not create extra WebGL renderers or Three.js draw calls. The market only rebuilds its six weekly cards when the market is rendered, not in the game loop.
+
+## Frame-time budgets
+
+Use frame time as the primary measure, not just FPS:
+
+| Target | Frame-time budget |
+|---|---:|
+| 60 FPS | 16.67 ms |
+| 30 FPS | 33.33 ms |
+
+The browser prototype's performance overlay reports frame time, smoothed FPS, maximum observed frame time, long-frame count, draw calls, triangles, geometry count, texture count and quality tier. Press F10 to toggle it.
+
+## Repeatable profiling route
+
+Capture the same route and conditions after each change:
+
+1. Start at the Shinjuku expressway spawn and record a stationary baseline.
+2. Drive the same high-speed loop through dense traffic.
+3. Repeat during heavy rain and during snow.
+4. Trigger a car meet, drift smoke, collisions and debris.
+5. Cross district boundaries repeatedly to exercise asset streaming.
+6. Open the parts market, switch tabs, inspect crate odds, buy a part and open a crate.
+7. Repeat after a 15-minute thermal/soak run on target hardware.
+
+Record median, 95th percentile and worst frame time; CPU and GPU frame time where available; draw calls; triangles; texture and geometry counts; JS heap where exposed; district resident bytes; and hitch count. Do not compare a software-rendered CI run as if it were a real GPU benchmark.
+
+## Unreal Engine 5.7 profiling
+
+The Unreal project is a separate native foundation; the browser optimizations do not automatically optimize its renderer or content. Use a repeatable packaged Development build and Unreal Insights on each approved target device. Start with `stat unit`, `stat gpu`, `stat streaming` and `stat memory`, then capture Unreal Insights traces to identify whether the Game Thread, Draw/Render Thread, GPU, streaming or memory is limiting the frame. Test packaged builds rather than relying only on Play-In-Editor.
+
+At 60 FPS, the total frame budget is 16.67 ms; at 30 FPS it is 33.33 ms. Measure CPU and GPU separately and leave headroom for worst-case traffic, weather, collisions and district transitions.
+
+## Current verification boundary
+
+The new Node regression checks validate source contracts and deterministic logic. The browser smoke test validates first-frame startup and game diagnostics in Chromium/SwiftShader. SwiftShader is a software renderer and is not evidence of RTX 5080, console or handheld frame rates.
+
+No measured FPS improvement, console build, Unreal Editor compile, retail-console certification, or thermal qualification is claimed until those tests are run on the actual target hardware.
