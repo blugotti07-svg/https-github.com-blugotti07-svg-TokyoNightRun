@@ -184,3 +184,10 @@ The first launch performs a short local WebGL GPU benchmark and JavaScript CPU t
 ## Camera, regional map and vehicle pass
 
 The driving camera now includes a front-facing 360° orbit view (B or the FRONT / 360 CAM control), persistent free-look orbit, and recovery when the follow target teleports or drifts outside its safe radius. Key remapping now rejects duplicate bindings by unassigning the previous action, and the in-game scan-again action runs a fresh benchmark without depending on a cached first-launch panel. The free-roam street grid expands to a 1.4 km square with 225 intersections and 784 instanced buildings; the connected regional route chunks cover Tokyo, Yokohama, Hakone, Fuji, Kyoto, Osaka, Hokkaido and Okinawa. Traffic and car-meet vehicles now use tapered cabin profiles, richer alloy wheel assemblies and more aerodynamic silhouettes. These are procedural browser-game models, not photogrammetry or a complete real-scale Japan map.
+
+
+## Console expansion: Switch 2, PS5 and Xbox Series
+
+The Unreal Engine 5.7 project now has a provisional hardware-budget matrix for Nintendo Switch 2 (handheld/docked), PlayStation 5, Xbox Series S and Xbox Series X. See [the console porting guide](Unreal/TokyoNightRunUE/CONSOLE_PORTING.md) and the machine-readable [console profiles](Unreal/TokyoNightRunUE/Config/TNRConsoleProfiles.json). The profiles define starting targets for dynamic resolution, traffic/crowd simulation, weather particles, debris, shadows, lighting/reflections, texture streaming and hero texture dimensions.
+
+These are design budgets, not measured performance or completed native ports. Console builds require approval from each platform holder, access to the relevant SDK/GDK and Unreal platform extensions, and testing on development hardware. The current browser/Three.js build remains a PC prototype; console release work belongs in the Unreal project. The Switch 2 public developer portal currently says development-environment access requests are not being accepted.
