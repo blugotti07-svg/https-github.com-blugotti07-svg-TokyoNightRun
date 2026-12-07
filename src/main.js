@@ -373,10 +373,13 @@ const paintFlake=makeMetallicFlakeTexture(101);
 const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0035,metalness:.9,roughness:.19,clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1});
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughness:.075,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.25,reflectivity:1});
-const playerReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?32:64,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+// High-resolution local probe: the player car reflects nearby neon, buildings and sky.
+// Desktop uses a 512px cube map; mobile stays bounded to avoid thermal/memory spikes.
+const playerReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?64:512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
 const playerReflectionCamera=new THREE.CubeCamera(.1,180,playerReflectionTarget);scene.add(playerReflectionCamera);
 paint.envMap=playerReflectionTarget.texture;glass.envMap=playerReflectionTarget.texture;paint.needsUpdate=true;glass.needsUpdate=true;
 let playerReflectionFrames=0;
+const playerReflectionInterval=isMobileDevice?90:36;
 const bodyShape=new THREE.Shape();bodyShape.moveTo(-.91,0);bodyShape.quadraticCurveTo(-1.04,.015,-1.02,.16);bodyShape.lineTo(-.91,.51);bodyShape.quadraticCurveTo(-.88,.63,-.73,.63);bodyShape.lineTo(.73,.63);bodyShape.quadraticCurveTo(.88,.63,.91,.51);bodyShape.lineTo(1.02,.16);bodyShape.quadraticCurveTo(1.04,.015,.91,0);bodyShape.closePath();
 const bodyGeometry=new THREE.ExtrudeGeometry(bodyShape,{depth:4.18,steps:1,bevelEnabled:true,bevelSegments:4,bevelSize:.055,bevelThickness:.045,curveSegments:16});bodyGeometry.translate(0,0,-2.09);bodyGeometry.computeVertexNormals();
 const body=new THREE.Mesh(bodyGeometry,paint);body.position.y=.42;body.castShadow=true;body.receiveShadow=true;body.userData.paintSurface=true;car.add(body);
@@ -1284,7 +1287,8 @@ function applyHardwareBudget(){
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();const anisotropy=Math.min(q.anisotropy,maxAnisotropy,scale<.45?1:scale<.7?2:q.anisotropy);
  const textureSet=[asphaltMap,facadeMap,concreteMap,rubberMap,asphaltBump,facadeBump,paintFlake];for(const texture of textureSet)texture.anisotropy=anisotropy;
  scene.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){if(!mat)continue;if(mat.bumpMap){if(!Object.prototype.hasOwnProperty.call(mat.userData,'tnrOriginalBumpMap'))mat.userData.tnrOriginalBumpMap=mat.bumpMap;mat.bumpMap=scale<.45?null:mat.userData.tnrOriginalBumpMap}}});
- paint.envMapIntensity=q.reflections*(scale<.45?.62:scale<.7?.82:1);glass.envMapIntensity=q.reflections*(scale<.45?.7:scale<.7?.9:1.15);scene.environmentIntensity=q.reflections*(scale<.45?.65:scale<.7?.85:1);
+ // Keep reflection energy high on every tier; only update frequency/resolution is tier-bounded.
+ paint.envMapIntensity=Math.max(2.1,q.reflections*(scale<.45?1.05:scale<.7?1.75:2.65));glass.envMapIntensity=Math.max(2.25,q.reflections*(scale<.45?1.1:scale<.7?1.9:2.9));scene.environmentIntensity=Math.max(1.25,q.reflections*(scale<.45?.9:scale<.7?1.25:1.75));
  const allowShadows=(!!profile.shadows||visualOverride)&&scale>=.55&&qualityLevel!=='LOW';renderer.shadowMap.enabled=allowShadows;moon.castShadow=allowShadows;
  window.__tnrAdaptiveBudget={tier,scale,particleScale,traffic:trafficLimit,rain:activeRainCount,snow:snowFlakes.reduce((n,x)=>n+x.activeCount,0),pedestrians:activePedestrianCount,simulationHz:adaptiveSimulationHz,shadows:allowShadows,anisotropy,quality:qualityLevel,detailDistance,reflectionScale:q.reflections};
 }
@@ -1311,7 +1315,7 @@ function animate(){
  animationFrameId=requestAnimationFrame(animate);
  try{
  const dt=Math.min(clock.getDelta(),.0333);updateDayNight(dt);
- if(!dirtbikeMode&&qualityLevel!=='LOW'&&++playerReflectionFrames>=(isMobileDevice?180:90)){playerReflectionFrames=0;const wasVisible=car.visible;car.visible=false;playerReflectionCamera.position.copy(car.position);playerReflectionCamera.position.y+=1.05;playerReflectionCamera.update(renderer,scene);car.visible=wasVisible}
+ if(!dirtbikeMode&&++playerReflectionFrames>=playerReflectionInterval){playerReflectionFrames=0;const wasVisible=car.visible;car.visible=false;playerReflectionCamera.position.copy(car.position);playerReflectionCamera.position.y+=1.05;playerReflectionCamera.update(renderer,scene);car.visible=wasVisible}
  if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
  pollGamepad(dt);
  // Free-roam street ribbons sit 12–14 mm above the city base; the expressway
