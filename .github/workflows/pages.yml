@@ -54,7 +54,7 @@ jobs:
       - name: Install headless browser
         run: npx playwright install --with-deps chromium
       - name: Verify playable 3D startup in Chromium
-        run: npm run test:smoke
+        run: npm run test:all
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
