@@ -76,13 +76,13 @@ try {
   if (!diagnostics.seasonalClimate || !['spring','summer','autumn','winter'].includes(diagnostics.seasonalClimate.season) || diagnostics.seasonalClimate.timezone !== 'Asia/Tokyo' || diagnostics.seasonalClimate.particles < 100) {
     throw new Error('Japan-calendar seasonal climate system did not initialize: ' + JSON.stringify(diagnostics.seasonalClimate));
   }
-  if (!String(diagnostics.performanceSystems?.reflections || '').includes('global world cube probe') || (diagnostics.streetEffects?.flags || 0) < 7) {
+  if (!String(diagnostics.performanceSystems?.reflections || '').includes('global world cube probe') || diagnostics.performanceSystems?.reflectionCapture !== 'incremental six-face cubemap updates spread across frames' || (diagnostics.streetEffects?.flags || 0) < 7) {
     throw new Error('Global environment reflections or wind-driven street flags did not initialize: ' + JSON.stringify({reflections:diagnostics.performanceSystems?.reflections,streetEffects:diagnostics.streetEffects}));
   }
   if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 34 || diagnostics.roadSurface.roadWidth < 25) {
     throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(diagnostics.roadSurface));
   }
-  if (!diagnostics.carAero || diagnostics.carAero.widebodyFlares !== 4 || diagnostics.carAero.vinylPanels < 3) {
+  if (!diagnostics.carAero || diagnostics.carAero.widebodyFlares !== 4 || diagnostics.carAero.vinylPanels < 3 || diagnostics.carAero.aerodynamicBodyStations < 9 || diagnostics.carAero.bodyLength < 5 || !diagnostics.carAero.largerJdmDriftCoupe) {
     throw new Error('Aggressive Japanese race-car aero/vinyl package failed to initialize: ' + JSON.stringify(diagnostics.carAero));
   }
   if (!diagnostics.carAero.sculptedHood || !diagnostics.carAero.beveledRoof || !diagnostics.streetGrid?.beveledBuildingGeometry || diagnostics.streetGrid?.architectureStyle !== 'rounded-modern-glass-facades') {
@@ -129,10 +129,10 @@ try {
     throw new Error('Koi pond decoration or animated fish failed to initialize: ' + JSON.stringify(diagnostics.koiPonds));
   }
   console.log('Traffic diagnostics', JSON.stringify({traffic:diagnostics.traffic,active:diagnostics.trafficActive,types:diagnostics.trafficTypes,underglow:diagnostics.underglowTraffic}));
-  if (Object.values(diagnostics.trafficTypes||{}).reduce((sum,count)=>sum+count,0) !== 18 || diagnostics.trafficActive < 1 || !diagnostics.trafficTypes?.sedan || !diagnostics.trafficTypes?.suv || !diagnostics.trafficTypes?.['drift-coupe'] || !diagnostics.underglowTraffic) {
+  if (Object.values(diagnostics.trafficTypes||{}).reduce((sum,count)=>sum+count,0) !== 24 || diagnostics.trafficActive < 1 || !diagnostics.trafficTypes?.sedan || !diagnostics.trafficTypes?.suv || !diagnostics.trafficTypes?.['drift-coupe'] || !diagnostics.underglowTraffic) {
     throw new Error('Original sedan/SUV/drift traffic fleet failed to initialize: ' + JSON.stringify(diagnostics.trafficTypes));
   }
-  if (!diagnostics.damageSystem || diagnostics.damageSystem.playerGlassPanels !== 2 || diagnostics.damageSystem.trafficGlassPanels !== 36 || diagnostics.damageSystem.trafficDamagePanels < 72 || diagnostics.damageSystem.playerBodyVertices < 100) {
+  if (!diagnostics.damageSystem || diagnostics.damageSystem.playerGlassPanels !== 2 || diagnostics.damageSystem.trafficGlassPanels !== 48 || diagnostics.damageSystem.trafficDamagePanels < 72 || diagnostics.damageSystem.playerBodyVertices < 100) {
     throw new Error('Vehicle dent, glass or panel damage systems failed to initialize: ' + JSON.stringify(diagnostics.damageSystem));
   }
   console.log('Koi ponds, expanded traffic fleet, vehicle glass and panel damage systems initialized');
@@ -145,7 +145,7 @@ try {
     throw new Error('Dense Japanese city street assets did not initialize as expected: ' + JSON.stringify(diagnostics.openWorld));
   }
   console.log('Eight urban districts, 64 storefronts, 48 vending machines, 48 street lamps and 48 zebra crossings passed');
-  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 441 || diagnostics.streetGrid?.roadSegments !== 42 || diagnostics.streetGrid?.puddleReflectionInstances < 200 || diagnostics.streetGrid?.instancedBuildingCount < 1500 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 24) {
+  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 441 || diagnostics.streetGrid?.roadSegments !== 42 || diagnostics.streetGrid?.puddleReflectionInstances < 200 || diagnostics.streetGrid?.instancedBuildingCount < 1500 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 64 || diagnostics.streetGrid?.storefrontSignInstances < 140 || diagnostics.streetGrid?.awningInstances < 90 || diagnostics.streetGrid?.vendingMachineInstances < 70) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
   if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
@@ -234,7 +234,9 @@ try {
   if (!throttleRegistered) throw new Error('W-key throttle input did not reach the game controls.');
   console.log('Keyboard throttle input passed');
   await page.keyboard.down('d');await page.waitForTimeout(180);
-  const steerRightRegistered=await page.evaluate(()=>window.__tnrDiagnostics().input.steerRight);
+  const steerRightDiagnostics=await page.evaluate(()=>window.__tnrDiagnostics().input);
+  const steerRightRegistered=steerRightDiagnostics.steerRight;
+  if(steerRightDiagnostics.steerResponse<.2)throw new Error('Steering response is still excessively damped: '+JSON.stringify(steerRightDiagnostics));
   await page.keyboard.up('d');
   if(!steerRightRegistered)throw new Error('D-key steering input did not reach the game controls.');
   await page.keyboard.down('a');await page.waitForTimeout(180);
