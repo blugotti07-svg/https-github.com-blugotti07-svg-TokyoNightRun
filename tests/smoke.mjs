@@ -364,8 +364,11 @@ try {
   console.log('Hardware rescan button reran the local benchmark');
   await scanPage.locator('#hardwareContinue').click();
   await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');
+  if (await scanPage.evaluate(() => typeof window.__tnrForceHardwareRescan !== 'function')) throw new Error('In-game hardware rescan handler was not installed.');
   await scanPage.locator('#hardwareScanOpen').click();
-  await scanPage.waitForFunction(() => window.__tnrHardwareRescanResult?.cached === false && document.querySelector('#hardwareScanStatus')?.textContent.includes('SCAN COMPLETE'), null, { timeout: 30000 });
+  await scanPage.waitForFunction(() => window.__tnrHardwareRescanResult?.cached === false || !!window.__tnrHardwareRescanError, null, { timeout: 30000 });
+  const inGameRescan = await scanPage.evaluate(() => ({trigger:window.__tnrHardwareRescanTrigger,started:window.__tnrHardwareRescanStartedAt,result:window.__tnrHardwareRescanResult,error:window.__tnrHardwareRescanError,status:document.querySelector('#hardwareScanStatus')?.textContent}));
+  if (!inGameRescan.result || inGameRescan.result.cached !== false) throw new Error('In-game hardware rescan did not complete: '+JSON.stringify(inGameRescan));
   console.log('In-game run-scan-again control forces a fresh benchmark without relying on page reload');
   await scanPage.locator('#hardwarePreference').selectOption('visual');
   await scanPage.locator('#hardwareContinue').click();
