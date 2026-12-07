@@ -174,6 +174,8 @@ try {
   await page.waitForFunction(() => window.__tnrDiagnostics().input.gamepadConnected && window.__tnrDiagnostics().input.gamepad.left && window.__tnrDiagnostics().input.gamepad.gas, null, {timeout:3000});
   await page.evaluate(() => Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]}));
   console.log('Standard-layout Xbox / PS4 / PS5 controller polling passed');
+  const overlayStack = await page.evaluate(() => ({hud:Number(getComputedStyle(document.querySelector('#hud')).zIndex),controls:Number(getComputedStyle(document.querySelector('#controlsModal')).zIndex),systems:Number(getComputedStyle(document.querySelector('#systemsModal')).zIndex),garage:Number(getComputedStyle(document.querySelector('#garageModal')).zIndex),meet:Number(getComputedStyle(document.querySelector('#meetModal')).zIndex),texture:Number(getComputedStyle(document.querySelector('#textureModal')).zIndex),hardware:Number(getComputedStyle(document.querySelector('#hardwareScanScreen')).zIndex)}));
+  if (Object.entries(overlayStack).some(([name,z]) => name!=='hud' && z<=overlayStack.hud)) throw new Error('A modal is hidden beneath the interactive HUD: '+JSON.stringify(overlayStack));
   await page.locator('#controlsBtn').click();
   await page.locator('[data-bind-action="accelerate"]').click();
   await page.keyboard.press('i');
@@ -183,6 +185,19 @@ try {
   await page.keyboard.up('i');
   if (!remappedThrottle) throw new Error('Remapped accelerator key did not drive the car.');
   await page.locator('#controlsClose').click();
+  await page.locator('#systemsBtn').click();await page.locator('#systemsClose').click();
+  await page.locator('#meetBtn').click();await page.locator('#meetClose').click();
+  await page.locator('#garageBtn').click();await page.locator('#garageClose').click();
+  await page.locator('#texturePackBtn').click();await page.locator('#textureCancel').click();
+  const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
+  if (!modalDismissed) throw new Error('One or more modal close buttons did not dismiss their overlay.');
+  const orbitButton=page.locator('#cameraOrbitHold');
+  const orbitBefore=await page.evaluate(()=>window.__tnrDiagnostics().input.cameraOrbitYaw);
+  await orbitButton.dispatchEvent('pointerdown',{pointerId:21,pointerType:'mouse',isPrimary:true,button:0,clientX:100,clientY:100});
+  await orbitButton.dispatchEvent('pointermove',{pointerId:21,pointerType:'mouse',isPrimary:true,button:0,clientX:190,clientY:120});
+  await orbitButton.dispatchEvent('pointerup',{pointerId:21,pointerType:'mouse',isPrimary:true,button:0,clientX:190,clientY:120});
+  const orbitAfter=await page.evaluate(()=>window.__tnrDiagnostics().input.cameraOrbitYaw);
+  if (Math.abs(orbitAfter-orbitBefore)<.3 || await orbitButton.evaluate(el=>el.classList.contains('active'))) throw new Error('360 hold-to-orbit button did not pan and release cleanly.');
   await page.locator('#cameraReset').click();
   await page.locator('#cameraFront').click();
   let frontCameraEnabled = await page.evaluate(() => window.__tnrDiagnostics().input.cameraFrontView);
