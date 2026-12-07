@@ -1,38 +1,16 @@
 import { registerPlugin } from '@capacitor/core';
+import { resolveDeviceProfile } from './device-profile.js';
 
 const NativePerformance = registerPlugin('TNRDevicePerformance');
-const BASE = Object.freeze({platform:'web',family:'unknown',tier:'mobile-balanced',maxPixelRatio:1.15,targetFps:60,headroomTarget:.15,shadows:false,maxParticles:180,maxTraffic:12,thermalState:'unknown',lowPowerMode:false,native:false});
-function browserPlatform(){const ua=navigator.userAgent||'';if(/iPhone|iPad|iPod/i.test(ua))return'ios';if(/Android/i.test(ua))return'android';return'web'}
-function profileFromNative(info,platform){
- const p={...BASE,platform,native:true};
- if(platform==='ios'){
-  const families=Array.isArray(info.metalFamilies)?info.metalFamilies:[];
-  const newest=Math.max(0,...families.map(Number));
-  if(newest>=9)Object.assign(p,{family:'apple-gpu-9+',tier:'mobile-ultra',maxPixelRatio:1.75,shadows:true,maxParticles:650,maxTraffic:32});
-  else if(newest>=8)Object.assign(p,{family:'apple-gpu-8',tier:'mobile-high',maxPixelRatio:1.45,shadows:true,maxParticles:480,maxTraffic:26});
-  else if(newest>=7)Object.assign(p,{family:'apple-gpu-7',tier:'mobile-balanced',maxPixelRatio:1.2,shadows:false,maxParticles:300,maxTraffic:18});
-  else Object.assign(p,{family:newest?'apple-gpu-legacy':'apple-gpu-unknown',tier:'mobile-efficient',maxPixelRatio:.9,shadows:false,maxParticles:130,maxTraffic:10});
-  p.machine=info.machine||'unknown';p.processorCount=Number(info.processorCount||0);p.memoryBytes=Number(info.physicalMemoryBytes||0);p.thermalState=info.thermalState||'unknown';p.lowPowerMode=!!info.lowPowerMode;
- }else if(platform==='android'){
-  const soc=String(info.socModel||info.hardware||'unknown'),renderer=String(info.gpuRenderer||'').toLowerCase(),hints=renderer+' '+soc+' '+String(info.hardware||'')+' '+String(info.manufacturer||'');
-  p.socModel=soc;p.hardware=info.hardware||'unknown';p.processorCount=Number(info.processorCount||0);p.manufacturer=info.manufacturer||'unknown';p.model=info.model||'unknown';p.abi=info.abi||'unknown';p.memoryBytes=Number(info.totalMemoryBytes||0);p.thermalState=info.thermalStatus||'unknown';p.lowPowerMode=!!info.powerSaveMode;
-  if(/adreno|snapdragon|qcom|qualcomm/i.test(hints))Object.assign(p,{family:'android-adreno-vulkan',tier:'mobile-high',maxPixelRatio:1.45,shadows:true,maxParticles:480,maxTraffic:26});
-  else if(/mali|immortalis|tensor|google|gs\d+/i.test(hints))Object.assign(p,{family:'android-modern-gpu',tier:'mobile-balanced',maxPixelRatio:1.1,shadows:false,maxParticles:260,maxTraffic:16});
-  else Object.assign(p,{family:'android-generic',tier:'mobile-efficient',maxPixelRatio:.9,shadows:false,maxParticles:140,maxTraffic:10});
- }
- if(p.lowPowerMode){p.maxPixelRatio=Math.min(p.maxPixelRatio,.85);p.maxParticles=Math.floor(p.maxParticles*.6);p.maxTraffic=Math.floor(p.maxTraffic*.7);p.shadows=false}
- if(/serious|critical|severe|shutdown|emergency/i.test(String(p.thermalState))){p.maxPixelRatio=Math.min(p.maxPixelRatio,.8);p.maxParticles=Math.floor(p.maxParticles*.5);p.maxTraffic=Math.floor(p.maxTraffic*.65);p.shadows=false}
- else if(/fair|light|moderate/i.test(String(p.thermalState))){p.maxPixelRatio=Math.min(p.maxPixelRatio,1);p.maxParticles=Math.floor(p.maxParticles*.8)}
- return Object.freeze(p);
-}
+function browserPlatform(){const ua=navigator.userAgent||'';if(/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&Number(navigator.maxTouchPoints||0)>1))return'ios';if(/Android/i.test(ua))return'android';return'web'}
 export function createDevicePerformanceManager(){
  const platform=browserPlatform();
- let profile=Object.freeze({...BASE,platform,maxPixelRatio:platform==='web'?1.15:1.0,shadows:false});
- let initialized=false,pollTimer=null,scanOverride=null,nativeInfo=null;
+ let profile=Object.freeze({platform,family:'unknown',tier:'mobile-balanced',maxPixelRatio:platform==='web'?1.15:1.0,targetFps:60,headroomTarget:.15,shadows:false,maxParticles:180,maxTraffic:12,thermalState:'unknown',lowPowerMode:false,native:false});
+ let initialized=false,pollTimer=null,scanOverride=null,nativeInfo=null,nativeUnavailable=false,refreshInFlight=null;
  const listeners=new Set();
  const notify=()=>listeners.forEach(fn=>{try{fn(profile)}catch(error){console.warn('TNR performance listener',error)}});
  const mergeNative=()=>{
-  const base=profileFromNative(nativeInfo||{},platform),scan=scanOverride||{};
+  const base=resolveDeviceProfile(nativeInfo||{},platform),scan=scanOverride||{};
   return Object.freeze({...base,...scan,family:base.family,benchmarkFamily:scan.family||'unknown',
    maxPixelRatio:Math.min(base.maxPixelRatio,scan.maxPixelRatio??base.maxPixelRatio),
    maxParticles:Math.min(base.maxParticles,scan.maxParticles??base.maxParticles),
@@ -42,10 +20,14 @@ export function createDevicePerformanceManager(){
   });
  };
  const refresh=async()=>{
-  if(platform==='web'||document.visibilityState==='hidden')return profile;
-  try{nativeInfo=await NativePerformance.getDeviceProfile()||{};profile=mergeNative();notify()}
-  catch(error){console.info('TNR native performance bridge not installed yet; using conservative mobile defaults.',error)}
-  return profile;
+  if(platform==='web'||nativeUnavailable||document.visibilityState==='hidden')return profile;
+  if(refreshInFlight)return refreshInFlight;
+  refreshInFlight=(async()=>{
+   try{nativeInfo=await NativePerformance.getDeviceProfile()||{};const next=mergeNative();const changed=JSON.stringify(next)!==JSON.stringify(profile);profile=next;if(changed)notify()}
+   catch(error){nativeUnavailable=true;console.info('TNR native performance bridge not installed yet; using conservative mobile defaults.',error)}
+   return profile;
+  })();
+  try{return await refreshInFlight}finally{refreshInFlight=null}
  };
  return {
   getProfile:()=>profile,

@@ -76,13 +76,13 @@ try {
   if (!diagnostics.seasonalClimate || !['spring','summer','autumn','winter'].includes(diagnostics.seasonalClimate.season) || diagnostics.seasonalClimate.timezone !== 'Asia/Tokyo' || diagnostics.seasonalClimate.particles < 100) {
     throw new Error('Japan-calendar seasonal climate system did not initialize: ' + JSON.stringify(diagnostics.seasonalClimate));
   }
-  if (!String(diagnostics.performanceSystems?.reflections || '').includes('global world cube probe') || diagnostics.performanceSystems?.reflectionCapture !== 'incremental six-face cubemap updates spread across frames' || (diagnostics.streetEffects?.flags || 0) < 7) {
+  if (!String(diagnostics.performanceSystems?.reflections || '').includes('cubemap reflections') || !String(diagnostics.performanceSystems?.reflections || '').includes('time-varying sky environment') || (diagnostics.streetEffects?.flags || 0) < 7) {
     throw new Error('Global environment reflections or wind-driven street flags did not initialize: ' + JSON.stringify({reflections:diagnostics.performanceSystems?.reflections,streetEffects:diagnostics.streetEffects}));
   }
   if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 34 || diagnostics.roadSurface.roadWidth < 25) {
     throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(diagnostics.roadSurface));
   }
-  if (!diagnostics.carAero || diagnostics.carAero.widebodyFlares !== 4 || diagnostics.carAero.vinylPanels < 3 || diagnostics.carAero.aerodynamicBodyStations < 9 || diagnostics.carAero.bodyLength < 5 || !diagnostics.carAero.largerJdmDriftCoupe) {
+  if (!diagnostics.carAero || diagnostics.carAero.widebodyFlares !== 4 || diagnostics.carAero.vinylPanels < 3 || diagnostics.carAero.aerodynamicBodyStations < 13 || diagnostics.carAero.trafficBodyStations < 10 || !diagnostics.carAero.trafficLoftedShell || diagnostics.carAero.bodyLength < 5 || !diagnostics.carAero.largerJdmDriftCoupe) {
     throw new Error('Aggressive Japanese race-car aero/vinyl package failed to initialize: ' + JSON.stringify(diagnostics.carAero));
   }
   if (!diagnostics.carAero.sculptedHood || !diagnostics.carAero.beveledRoof || !diagnostics.streetGrid?.beveledBuildingGeometry || diagnostics.streetGrid?.architectureStyle !== 'rounded-modern-glass-facades') {
@@ -121,11 +121,11 @@ try {
     throw new Error('Pigeon, windshield weather, expanded racing skins or exhaust systems failed to initialize: ' + JSON.stringify({wildlife: diagnostics.seasonalWildlife, skins: diagnostics.racingSkins}));
   }
   console.log('Street pigeons, windshield water beads, eight player liveries, twelve NPC paint variants and dual exhaust outlets initialized');
-  if (!diagnostics.streetEffects || diagnostics.streetEffects.bars < 12 || diagnostics.streetEffects.flags !== 7 || diagnostics.streetEffects.fireworks !== 3 || diagnostics.streetEffects.puddles !== 12 || diagnostics.streetEffects.waterDropletPool < 50 || diagnostics.streetEffects.truckWheels !== 18 || !diagnostics.streetEffects.truckVisible) {
+  if (!diagnostics.streetEffects || diagnostics.streetEffects.bars < 12 || diagnostics.streetEffects.flags !== 7 || diagnostics.streetEffects.fireworks !== 3 || diagnostics.streetEffects.puddles !== 12 || diagnostics.streetEffects.waterDropletPool < 50 || diagnostics.streetEffects.truckWheels !== 18 || diagnostics.streetEffects.barDrawCalls !== 6 || diagnostics.streetEffects.puddleDrawCalls !== 1 || diagnostics.streetEffects.truckWheelDrawCalls !== 2 || !diagnostics.streetEffects.truckVisible) {
     throw new Error('Neon atmosphere, fireworks, flags or 18-wheel gravel truck failed to initialize: ' + JSON.stringify(diagnostics.streetEffects));
   }
   console.log('Neon bars, fireworks, wind flags, water and gravel truck systems initialized');
-  if (!diagnostics.koiPonds || diagnostics.koiPonds.ponds !== 8 || diagnostics.koiPonds.fish < 12 || diagnostics.koiPonds.expresswayPonds !== 4 || diagnostics.koiPonds.estimatedPondDrawCalls > 110) {
+  if (!diagnostics.koiPonds || diagnostics.koiPonds.ponds !== 8 || diagnostics.koiPonds.fish < 12 || diagnostics.koiPonds.expresswayPonds !== 4 || diagnostics.koiPonds.estimatedPondDrawCalls > 9 || !diagnostics.koiPonds.instancedLandscaping || diagnostics.koiPonds.fishDrawCalls !== 2) {
     throw new Error('Koi pond decoration or animated fish failed to initialize: ' + JSON.stringify(diagnostics.koiPonds));
   }
   console.log('Traffic diagnostics', JSON.stringify({traffic:diagnostics.traffic,active:diagnostics.trafficActive,types:diagnostics.trafficTypes,underglow:diagnostics.underglowTraffic}));
@@ -364,8 +364,11 @@ try {
   console.log('Hardware rescan button reran the local benchmark');
   await scanPage.locator('#hardwareContinue').click();
   await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');
+  if (await scanPage.evaluate(() => typeof window.__tnrForceHardwareRescan !== 'function')) throw new Error('In-game hardware rescan handler was not installed.');
   await scanPage.locator('#hardwareScanOpen').click();
-  await scanPage.waitForFunction(() => window.__tnrHardwareRescanResult?.cached === false && document.querySelector('#hardwareScanStatus')?.textContent.includes('SCAN COMPLETE'), null, { timeout: 30000 });
+  await scanPage.waitForFunction(() => window.__tnrHardwareRescanResult?.cached === false || !!window.__tnrHardwareRescanError, null, { timeout: 30000 });
+  const inGameRescan = await scanPage.evaluate(() => ({trigger:window.__tnrHardwareRescanTrigger,started:window.__tnrHardwareRescanStartedAt,result:window.__tnrHardwareRescanResult,error:window.__tnrHardwareRescanError,status:document.querySelector('#hardwareScanStatus')?.textContent}));
+  if (!inGameRescan.result || inGameRescan.result.cached !== false) throw new Error('In-game hardware rescan did not complete: '+JSON.stringify(inGameRescan));
   console.log('In-game run-scan-again control forces a fresh benchmark without relying on page reload');
   await scanPage.locator('#hardwarePreference').selectOption('visual');
   await scanPage.locator('#hardwareContinue').click();
@@ -390,6 +393,53 @@ try {
   if (cachedScanState.quality !== selectedPreset || cachedScanState.preference !== 'visual' || cachedScanState.hudPreference !== 'visual') throw new Error('Player graphics selection did not persist in cached startup: ' + JSON.stringify(cachedScanState));
   await scanContext.close();
   console.log('First-launch hardware scan, graphics recommendation and cached second-launch behavior passed');
+
+  // Exercise the actual mobile code path with an iPhone user agent and coarse touch input.
+  const mobilePage=await browser.newPage({
+    viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,
+    userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+  });
+  await mobilePage.goto(base,{waitUntil:'networkidle',timeout:30000});
+  await mobilePage.locator('#driverName').fill('MobileTester');
+  await mobilePage.locator('#driverAge').fill('25');
+  await mobilePage.locator('#profileForm button[type="submit"]').click();
+  await mobilePage.waitForFunction(()=>window.__tnrGameReady===true,null,{timeout:60000});
+  const mobileDiagnostics=await mobilePage.evaluate(()=>window.__tnrDiagnostics?.()||null);
+  if(!mobileDiagnostics?.mobile||mobileDiagnostics.performanceSystems?.reflectionCapture!=='disabled on mobile'||
+     mobileDiagnostics.performanceSystems?.mobilePolicy?.dynamicCubemapCapture!==false||mobileDiagnostics.performanceSystems?.mobilePolicy?.mobileFrameCap!==60||mobileDiagnostics.performanceSystems?.mobilePolicy?.ambientSimulationHz!==30||
+     mobileDiagnostics.openWorld?.facadeResolution!=='512x1024'||
+     mobileDiagnostics.openWorld?.sidewalkTextureResolution!=='512x512'||
+     mobileDiagnostics.streetGrid?.pedestrianCount!==64||
+     mobileDiagnostics.koiPonds?.estimatedPondDrawCalls!==9||
+     mobileDiagnostics.streetEffects?.barDrawCalls!==6||
+     mobileDiagnostics.streetEffects?.puddleDrawCalls!==1||
+     mobileDiagnostics.streetEffects?.truckWheelDrawCalls!==2||
+     mobileDiagnostics.performanceSystems?.mobilePolicy?.maxActiveTraffic!==18){
+    throw new Error('iPhone-class mobile render budget failed: '+JSON.stringify({
+      mobile:mobileDiagnostics?.mobile,policy:mobileDiagnostics?.performanceSystems?.mobilePolicy,
+      reflection:mobileDiagnostics?.performanceSystems?.reflectionCapture,city:mobileDiagnostics?.openWorld,
+      streetGrid:mobileDiagnostics?.streetGrid,ponds:mobileDiagnostics?.koiPonds,effects:mobileDiagnostics?.streetEffects
+    }));
+  }
+  await mobilePage.close();
+  const ipadContext = await browser.newContext({
+    viewport:{width:1366,height:1024},deviceScaleFactor:2,isMobile:true,hasTouch:true,
+    userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
+  });
+  await ipadContext.addInitScript(()=>Object.defineProperty(navigator,'maxTouchPoints',{configurable:true,get:()=>5}));
+  const ipadPage=await ipadContext.newPage();
+  await ipadPage.goto(base,{waitUntil:'networkidle',timeout:30000});
+  await ipadPage.locator('#driverName').fill('TabletTester');
+  await ipadPage.locator('#driverAge').fill('25');
+  await ipadPage.locator('#profileForm button[type="submit"]').click();
+  await ipadPage.waitForFunction(()=>window.__tnrGameReady===true,null,{timeout:60000});
+  const ipadDiagnostics=await ipadPage.evaluate(()=>window.__tnrDiagnostics?.()||null);
+  if(!ipadDiagnostics?.mobile||ipadDiagnostics.performanceSystems?.mobilePolicy?.mobileFrameCap!==60||ipadDiagnostics.platformProfile?.platform!=='ios'){
+    throw new Error('Desktop-class iPadOS Safari was not routed through the iOS mobile performance profile: '+JSON.stringify({mobile:ipadDiagnostics?.mobile,profile:ipadDiagnostics?.platformProfile,policy:ipadDiagnostics?.performanceSystems?.mobilePolicy}));
+  }
+  await ipadContext.close();
+  console.log('iPadOS desktop-class Safari user-agent correctly selects the iOS mobile renderer budget');
+  console.log('iPhone-emulated rendering path, texture memory, traffic, shadow/reflection and instanced draw-call budgets passed');
 
   console.log('TOKYO NIGHT RUN PLAYABILITY SMOKE TEST PASSED');
   console.log(JSON.stringify({ ...diagnostics, throttleRegistered, taxiStarted }));

@@ -16,6 +16,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: "pages-${{ github.ref }}"
@@ -28,6 +29,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+      - name: Notify owner about an unexpected direct push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'blugotti07-svg'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Security alert: unexpected direct push to main" \
+            --body "A direct push to the public main branch was made by **$GITHUB_ACTOR**.\n\nCommit: $GITHUB_SHA\n\nReview the workflow run and commit before allowing deployment."
+      - name: Guard direct pushes to the public main branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'blugotti07-svg'
+        run: |
+          echo "::error::Unexpected main-branch push actor. Use a pull request for owner review; deployment is blocked."
+          exit 1
       - name: Set up Node
         uses: actions/setup-node@v5
         with:
@@ -39,13 +54,14 @@ jobs:
       - name: Install headless browser
         run: npx playwright install --with-deps chromium
       - name: Verify playable 3D startup in Chromium
-        run: npm run test:smoke
+        run: npm run test:all
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist
 
   deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     timeout-minutes: 5
     environment:
       name: github-pages

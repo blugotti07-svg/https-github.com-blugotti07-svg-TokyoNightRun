@@ -11,46 +11,50 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   root.name = 'TNR street atmosphere and roadside events';
   scene.add(root);
 
-  // Neon blue bar frontage: emissive sign panels plus restrained local light pools.
-  const bars = [];
-  const blueGlass = new THREE.MeshStandardMaterial({
-    color: 0x087cae, emissive: 0x087bce, emissiveIntensity: 3.2,
-    metalness: .28, roughness: .25
-  });
-  const tubeMat = new THREE.MeshBasicMaterial({ color: 0x36d9ff });
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0x111b2b, metalness: .72, roughness: .35 });
-  const signTexture = (() => {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-    const x = c.getContext('2d');
-    x.fillStyle = '#041323'; x.fillRect(0,0,512,128);
-    x.shadowColor = '#21cfff'; x.shadowBlur = 24;
-    x.fillStyle = '#67eaff'; x.font = '900 76px sans-serif'; x.textAlign = 'center';
-    x.fillText('NIGHT BAR',256,91);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  // Neon bar frontage is batched by component instead of creating seven meshes per shop.
+  const bars=[],barLights=[],barDummy=new THREE.Object3D();
+  const blueGlass=new THREE.MeshStandardMaterial({color:0x087cae,emissive:0x087bce,emissiveIntensity:3.2,metalness:.28,roughness:.25});
+  const tubeMat=new THREE.MeshBasicMaterial({color:0x36d9ff});
+  const frameMat=new THREE.MeshStandardMaterial({color:0x111b2b,metalness:.72,roughness:.35});
+  const signTexture=(()=>{
+    const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
+    x.fillStyle='#041323';x.fillRect(0,0,512,128);x.shadowColor='#21cfff';x.shadowBlur=24;
+    x.fillStyle='#67eaff';x.font='900 76px sans-serif';x.textAlign='center';x.fillText('NIGHT BAR',256,91);
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
   })();
-  const signMat = new THREE.MeshBasicMaterial({ map: signTexture, transparent: true });
-  for (let i=0;i<8;i++) for (const side of [-1,1]) {
-    const g = new THREE.Group(); g.position.set(side*14.1,0,-34-i*88+(side>0?22:0));
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.6,.22,2.3),frameMat); canopy.position.set(0,3.2,0); canopy.castShadow=true; g.add(canopy);
-    const fascia = new THREE.Mesh(new THREE.BoxGeometry(5.2,1.08,.2),blueGlass); fascia.position.set(0,2.55,-1.08); fascia.castShadow=true; g.add(fascia);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.8,.78),signMat); sign.position.set(0,2.57,-1.195); g.add(sign);
-    for (const x of [-2.5,2.5]) { const post=new THREE.Mesh(new THREE.BoxGeometry(.16,3.1,.18),frameMat);post.position.set(x,1.55,-.7);post.castShadow=true;g.add(post); }
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(5.1,.055,.07),tubeMat);strip.position.set(0,3.76,-1.06);g.add(strip);
-    if(i%2===0&&(!mobile||side<0)){const glow=new THREE.PointLight(0x168fff,mobile?1.35:4.2,mobile?10:23,2);glow.position.set(0,2.65,-1.4);g.add(glow)}
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(7,8),new THREE.MeshBasicMaterial({color:0x087dff,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide}));
-    pool.rotation.x=-Math.PI/2;pool.position.set(0,.018,1.5);g.add(pool);
-    root.add(g); bars.push(g);
+  const signMat=new THREE.MeshBasicMaterial({map:signTexture,transparent:true});
+  const poolMat=new THREE.MeshBasicMaterial({color:0x087dff,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide});
+  const canopyBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(5.6,.22,2.3),frameMat,16);
+  const fasciaBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(5.2,1.08,.2),blueGlass,16);
+  const signBatch=new THREE.InstancedMesh(new THREE.PlaneGeometry(4.8,.78),signMat,16);
+  const postBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,3.1,.18),frameMat,32);
+  const stripBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(5.1,.055,.07),tubeMat,16);
+  const poolBatch=new THREE.InstancedMesh(new THREE.PlaneGeometry(7,8),poolMat,16);
+  const barBatches=[canopyBatch,fasciaBatch,signBatch,postBatch,stripBatch,poolBatch];
+  for(const mesh of barBatches){mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;root.add(mesh)}
+  let barIndex=0;
+  for(let i=0;i<8;i++)for(const side of [-1,1]){
+    const x=side*14.1,z=-34-i*88+(side>0?22:0),index=barIndex++;
+    bars.push({x,z,index});
+    barDummy.position.set(x,3.2,z);barDummy.rotation.set(0,0,0);barDummy.scale.set(1,1,1);barDummy.updateMatrix();canopyBatch.setMatrixAt(index,barDummy.matrix);
+    barDummy.position.set(x,2.55,z-1.08);barDummy.updateMatrix();fasciaBatch.setMatrixAt(index,barDummy.matrix);
+    barDummy.position.set(x,2.57,z-1.195);barDummy.updateMatrix();signBatch.setMatrixAt(index,barDummy.matrix);
+    barDummy.position.set(x-2.5,1.55,z-.7);barDummy.updateMatrix();postBatch.setMatrixAt(index*2,barDummy.matrix);
+    barDummy.position.set(x+2.5,1.55,z-.7);barDummy.updateMatrix();postBatch.setMatrixAt(index*2+1,barDummy.matrix);
+    barDummy.position.set(x,3.76,z-1.06);barDummy.updateMatrix();stripBatch.setMatrixAt(index,barDummy.matrix);
+    barDummy.position.set(x,.018,z+1.5);barDummy.rotation.set(-Math.PI/2,0,0);barDummy.updateMatrix();poolBatch.setMatrixAt(index,barDummy.matrix);
+    if(i%2===0&&(!mobile||side<0)){const glow=new THREE.PointLight(0x168fff,mobile?1.35:4.2,mobile?10:23,2);glow.position.set(x,2.65,z-1.4);root.add(glow);barLights.push({light:glow,index})}
   }
-
+  for(const mesh of barBatches)mesh.instanceMatrix.needsUpdate=true;
   // Subdivided cloth flags. The pinned pole edge stays fixed; the free edge follows wind.
   const flags = [];
   const poleMat = new THREE.MeshStandardMaterial({color:0x8795a7,metalness:.8,roughness:.3});
   const flagMats = [0x16c9ff,0xff438f,0x9d70ff].map(color=>new THREE.MeshStandardMaterial({color,roughness:.78,side:THREE.DoubleSide}));
   for(let i=0;i<7;i++){
     const g=new THREE.Group();g.position.set(i%2?12.6:-12.6,0,-24-i*112);
-    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,7.2,8),poleMat);pole.position.y=3.6;pole.castShadow=true;g.add(pole);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,7.2,8),poleMat);pole.position.y=3.6;pole.castShadow=!mobile;g.add(pole);
     const geo=new THREE.PlaneGeometry(2.35,1.35,8,5);geo.translate(1.175,5.95,0);
-    const cloth=new THREE.Mesh(geo,flagMats[i%flagMats.length]);cloth.castShadow=true;cloth.receiveShadow=true;g.add(cloth);
+    const cloth=new THREE.Mesh(geo,flagMats[i%flagMats.length]);cloth.castShadow=!mobile;cloth.receiveShadow=!mobile;g.add(cloth);
     const base=geo.attributes.position.array.slice();
     const sim=base.slice(),previous=base.slice(),constraints=[];
     const cols=9,rows=6;
@@ -89,12 +93,14 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   // Puddles on the expressway and instanced droplets for spray/splash/burnout effects.
   const puddles=[];
   const puddleMat=new THREE.MeshPhysicalMaterial({color:0x244b68,metalness:.58,roughness:.075,clearcoat:1,clearcoatRoughness:.035,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide});
+  const puddleBatch=new THREE.InstancedMesh(new THREE.CircleGeometry(1.7,24),puddleMat,12),puddleDummy=new THREE.Object3D();
+  puddleBatch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);puddleBatch.frustumCulled=false;puddleBatch.castShadow=false;puddleBatch.receiveShadow=true;root.add(puddleBatch);
   for(let i=0;i<12;i++){
-    const x=[-6.5,-3.2,2.6,6.1][i%4],z=-18-Math.floor(i/4)*78;
-    const mesh=new THREE.Mesh(new THREE.CircleGeometry(1.7+(i%3)*.55,24),puddleMat);
-    mesh.rotation.x=-Math.PI/2;mesh.scale.set(1.4,.65,1);mesh.position.set(x,.026,z);mesh.receiveShadow=true;root.add(mesh);
-    puddles.push({mesh,x,z,cooldown:0});
+    const x=[-6.5,-3.2,2.6,6.1][i%4],z=-18-Math.floor(i/4)*78,scale=(1.7+(i%3)*.55)/1.7;
+    puddleDummy.position.set(x,.026,z);puddleDummy.rotation.set(-Math.PI/2,0,0);puddleDummy.scale.set(1.4*scale,.65*scale,1);puddleDummy.updateMatrix();puddleBatch.setMatrixAt(i,puddleDummy.matrix);
+    puddles.push({index:i,x,z,cooldown:0});
   }
+  puddleBatch.instanceMatrix.needsUpdate=true;
   const dropletGeo=new THREE.SphereGeometry(.045,6,5);
   const dropletMat=new THREE.MeshStandardMaterial({color:0x8ddfff,metalness:.2,roughness:.12,transparent:true,opacity:.78});
   const droplets=new THREE.InstancedMesh(dropletGeo,dropletMat,mobile?64:120);droplets.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(droplets);
@@ -120,28 +126,33 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   const tireMat=new THREE.MeshStandardMaterial({color:0x090b0e,roughness:.98});
   const metalMat=new THREE.MeshStandardMaterial({color:0x778493,metalness:.9,roughness:.27});
   const cab=new THREE.Group();cab.position.set(0,0,-3);truck.add(cab);
-  const cabBody=new THREE.Mesh(new THREE.BoxGeometry(2.55,2.25,2.55),truckPaint);cabBody.position.set(0,1.75,0);cabBody.castShadow=true;cabBody.receiveShadow=true;cab.add(cabBody);
+  const cabBody=new THREE.Mesh(new THREE.BoxGeometry(2.55,2.25,2.55),truckPaint);cabBody.position.set(0,1.75,0);cabBody.castShadow=!mobile;cabBody.receiveShadow=true;cab.add(cabBody);
   const windshield=new THREE.Mesh(new THREE.BoxGeometry(2.25,.92,.08),windowMat);windshield.position.set(0,2.2,-1.31);cab.add(windshield);
   const cabRoof=new THREE.Mesh(new THREE.BoxGeometry(2.4,.18,1.7),truckDark);cabRoof.position.set(0,2.92,.12);cab.add(cabRoof);
   const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.7,.28,.28),metalMat);bumper.position.set(0,.68,-1.42);cab.add(bumper);
   for(const x of [-1,1]){const mirror=new THREE.Mesh(new THREE.BoxGeometry(.18,.32,.18),metalMat);mirror.position.set(x*1.42,2.1,-1);cab.add(mirror);mirror.castShadow=true}
   const trailer=new THREE.Group();trailer.position.set(0,0,5.1);truck.add(trailer);
-  const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.48,.35,12.2),truckDark);chassis.position.set(0,.85,1.4);chassis.castShadow=true;trailer.add(chassis);
-  const bed=new THREE.Mesh(new THREE.BoxGeometry(2.55,1.55,11.7),truckPaint);bed.position.set(0,2.02,1.45);bed.castShadow=true;bed.receiveShadow=true;trailer.add(bed);
+  const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.48,.35,12.2),truckDark);chassis.position.set(0,.85,1.4);chassis.castShadow=!mobile;trailer.add(chassis);
+  const bed=new THREE.Mesh(new THREE.BoxGeometry(2.55,1.55,11.7),truckPaint);bed.position.set(0,2.02,1.45);bed.castShadow=!mobile;bed.receiveShadow=true;trailer.add(bed);
   const load=new THREE.Mesh(new THREE.BoxGeometry(2.35,.85,10.8),new THREE.MeshStandardMaterial({color:0x77736c,roughness:1}));load.position.set(0,3.17,1.4);trailer.add(load);
   const hatchPivot=new THREE.Group();hatchPivot.position.set(0,2.05,7.35);trailer.add(hatchPivot);
-  const hatch=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.62,.12),metalMat);hatch.position.set(0,-.05,.02);hatch.castShadow=true;hatchPivot.add(hatch);
+  const hatch=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.62,.12),metalMat);hatch.position.set(0,-.05,.02);hatch.castShadow=!mobile;hatchPivot.add(hatch);
   const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,2.55,10),truckDark);hinge.rotation.z=Math.PI/2;hinge.position.y=.82;hatchPivot.add(hinge);
+  const truckTires=new THREE.InstancedMesh(new THREE.TorusGeometry(.43,.13,mobile?8:10,mobile?16:24),tireMat,18);
+  const truckRims=new THREE.InstancedMesh(new THREE.CylinderGeometry(.25,.25,.22,mobile?12:16),metalMat,18);
+  truckTires.instanceMatrix.setUsage(THREE.DynamicDrawUsage);truckRims.instanceMatrix.setUsage(THREE.DynamicDrawUsage);truckTires.frustumCulled=false;truckRims.frustumCulled=false;truckTires.castShadow=!mobile;truckRims.castShadow=!mobile;truck.add(truckTires,truckRims);
+  let truckWheelIndex=0;
   function addTruckAxle(parent,z){
+    const parentZ=parent.position.z||0;
     for(const side of [-1,1]){
-      const wheel=new THREE.Group();wheel.position.set(side*1.34,.55,z);parent.add(wheel);
-      const tire=new THREE.Mesh(new THREE.TorusGeometry(.43,.13,10,24),tireMat);tire.rotation.y=Math.PI/2;tire.castShadow=true;wheel.add(tire);
-      const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.22,16),metalMat);rim.rotation.z=Math.PI/2;rim.castShadow=true;wheel.add(rim);
+      dummy.position.set(side*1.34,.55,z+parentZ);dummy.rotation.set(0,Math.PI/2,0);dummy.scale.set(1,1,1);dummy.updateMatrix();truckTires.setMatrixAt(truckWheelIndex,dummy.matrix);
+      dummy.rotation.set(0,0,Math.PI/2);dummy.updateMatrix();truckRims.setMatrixAt(truckWheelIndex,dummy.matrix);truckWheelIndex++;
     }
   }
-  // Three tractor axles plus six trailer axles = eighteen visible wheels.
+  // Three tractor axles plus six trailer axles = eighteen visible wheels in two draw calls.
   for(const z of [-4.25,-2.55,-.85])addTruckAxle(truck,z);
   for(const z of [.4,1.4,2.4,3.4,4.4,5.4])addTruckAxle(trailer,z);
+  truckTires.instanceMatrix.needsUpdate=true;truckRims.instanceMatrix.needsUpdate=true;
   // Tractor steering axle pair: 18 wheels total across nine axles.
   truck.position.set(3.7,0,-138);
   let hatchPhase=0,truckClock=0,pourClock=0,gravelCursor=0;
@@ -197,9 +208,21 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     const playerPos=player?.position||new THREE.Vector3();
     // Bars and flags recycle down the expressway with the city corridor.
     if(!freeRoam){
-      for(const b of bars){b.position.z+=travel;if(b.position.z>28)b.position.z-=720}
+      for(const b of bars){
+        b.z+=travel;if(b.z>28)b.z-=720;
+        const i=b.index,x=b.x,z=b.z;
+        barDummy.position.set(x,3.2,z);barDummy.rotation.set(0,0,0);barDummy.scale.set(1,1,1);barDummy.updateMatrix();canopyBatch.setMatrixAt(i,barDummy.matrix);
+        barDummy.position.set(x,2.55,z-1.08);barDummy.updateMatrix();fasciaBatch.setMatrixAt(i,barDummy.matrix);
+        barDummy.position.set(x,2.57,z-1.195);barDummy.updateMatrix();signBatch.setMatrixAt(i,barDummy.matrix);
+        barDummy.position.set(x-2.5,1.55,z-.7);barDummy.updateMatrix();postBatch.setMatrixAt(i*2,barDummy.matrix);
+        barDummy.position.set(x+2.5,1.55,z-.7);barDummy.updateMatrix();postBatch.setMatrixAt(i*2+1,barDummy.matrix);
+        barDummy.position.set(x,3.76,z-1.06);barDummy.updateMatrix();stripBatch.setMatrixAt(i,barDummy.matrix);
+        barDummy.position.set(x,.018,z+1.5);barDummy.rotation.set(-Math.PI/2,0,0);barDummy.updateMatrix();poolBatch.setMatrixAt(i,barDummy.matrix);
+      }
+      for(const light of barLights){const bar=bars[light.index];light.light.position.z=bar.z-1.4}
+      for(const mesh of barBatches)mesh.instanceMatrix.needsUpdate=true
       for(const f of flags){f.g.position.z+=travel;if(f.g.position.z>28)f.g.position.z-=784}
-      for(const p of puddles){p.mesh.position.z+=travel;if(p.mesh.position.z>22)p.mesh.position.z-=312;p.cooldown=Math.max(0,p.cooldown-dt)}
+      for(const p of puddles){p.z+=travel;if(p.z>22)p.z-=312;p.cooldown=Math.max(0,p.cooldown-dt);puddleDummy.position.set(p.x,.026,p.z);puddleDummy.rotation.set(-Math.PI/2,0,0);const scale=(1.7+(p.index%3)*.55)/1.7;puddleDummy.scale.set(1.4*scale,.65*scale,1);puddleDummy.updateMatrix();puddleBatch.setMatrixAt(p.index,puddleDummy.matrix)}puddleBatch.instanceMatrix.needsUpdate=true
     }
     // Verlet cloth simulation with pinned pole edge, wind force, gravity and
     // iterative structural/shear constraints. This is lightweight game cloth, not a full solver.
@@ -257,7 +280,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     splashCooldown=Math.max(0,splashCooldown-dt);
     let overWater=false;
     for(const p of puddles){
-      if(Math.abs(p.mesh.position.z-playerPos.z)<2.2&&Math.abs(p.mesh.position.x-playerPos.x)<2.4)overWater=true;
+      if(Math.abs(p.z-playerPos.z)<2.2&&Math.abs(p.x-playerPos.x)<2.4)overWater=true;
     }
     if(overWater&&speed>4&&splashCooldown<=0){spray(playerPos,mobile?12:24,Math.min(11,speed*.28),.9);splashCooldown=.22}
     if(burnout&&wetness>.18&&(overWater||rainOn)&&splashCooldown<=0){if(bike){const rear=player.localToWorld(new THREE.Vector3(0,.35,.12));spray(rear,mobile?14:28,4.4,1.15)}else{const leftRear=player.localToWorld(new THREE.Vector3(-.92,.32,1.18)),rightRear=player.localToWorld(new THREE.Vector3(.92,.32,1.18));spray(leftRear,mobile?7:14,4.4,1.15);spray(rightRear,mobile?7:14,4.4,1.15)}splashCooldown=.16}
@@ -302,5 +325,5 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     }
     gravel.instanceMatrix.needsUpdate=true;
   }
-  return {root,bars,flags,puddles,truck,fireworks,gravel,update,diagnostics:()=>({bars:bars.length,flags:flags.length,fireworks:fireworks.length,puddles:puddles.length,waterDropletPool:dropPool.length,gravelPool:gravelCapacity,gravelPieces:gravelBits.filter(x=>x.active).length,truckWheels:18,truckVisible:truck.visible})};
+  return {root,bars,flags,puddles,truck,fireworks,gravel,update,diagnostics:()=>({bars:bars.length,flags:flags.length,fireworks:fireworks.length,puddles:puddles.length,waterDropletPool:dropPool.length,gravelPool:gravelCapacity,gravelPieces:gravelBits.filter(x=>x.active).length,truckWheels:18,truckWheelDrawCalls:2,barDrawCalls:6,puddleDrawCalls:1,truckVisible:truck.visible})};
 }

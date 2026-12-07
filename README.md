@@ -4,7 +4,7 @@ A browser-playable 3D night-driving prototype, with a Windows/PC development pat
 
 ## Repository
 
-The active development line is committed directly to `main`. The repository is private, matching the private GitHub setup used for the earlier game-render project.
+The active development line is committed directly to `main`. The repository is public. `.github/CODEOWNERS` requests owner review for all proposed changes, and the Pages workflow blocks direct main-branch deployments from unexpected GitHub actors. GitHub branch protection must also be enabled in repository settings to require pull requests and enforce code-owner approval.
 
 ## First boot: driver creation
 
@@ -89,6 +89,10 @@ npx cap add ios
 npx cap sync ios
 npx cap open ios
 ```
+
+## Unreal Engine 5.7 migration target
+
+The planned native project is `TokyoNightRunUE`. The graphics and platform architecture is documented in [UE5.7 Graphics and Platform Architecture](docs/UE5_7_GRAPHICS_AND_PLATFORM_ARCHITECTURE.md). It separates the high-end PC renderer from Metal iOS and Vulkan Android profiles, and maps the current prototype systems to World Partition, PCG, Substrate, Nanite/Lumen desktop rendering and scalable mobile alternatives. This is a migration blueprint, not a claim that the Unreal project has already been generated.
 
 ## Performance and status
 

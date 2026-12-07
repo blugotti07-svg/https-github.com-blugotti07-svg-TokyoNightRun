@@ -233,7 +233,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const random = rng(20261206);
   const counts = [0, 0, 0];
   const buildingInstances = [[], [], []];
-  const solidBounds = [];
+  const solidBoundsByCell = new Map();
   for (let gx = 0; gx < 20; gx++) for (let gz = 0; gz < 20; gz++) {
     const blockX = -half + spacing * .5 + gx * spacing;
     const blockZ = -half + spacing * .5 + gz * spacing;
@@ -251,7 +251,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       dummy.updateMatrix();
       buildingInstances[group].push({ matrix: dummy.matrix.clone(), x, z });
       counts[group]++;
-      solidBounds.push({ minX: x - w * .5, maxX: x + w * .5, minZ: z - d * .5, maxZ: z + d * .5 });
+      const bounds={minX:x-w*.5,maxX:x+w*.5,minZ:z-d*.5,maxZ:z+d*.5};const minCellX=T.MathUtils.clamp(Math.floor((bounds.minX+half)/spacing),0,19),maxCellX=T.MathUtils.clamp(Math.floor((bounds.maxX+half)/spacing),0,19),minCellZ=T.MathUtils.clamp(Math.floor((bounds.minZ+half)/spacing),0,19),maxCellZ=T.MathUtils.clamp(Math.floor((bounds.maxZ+half)/spacing),0,19);for(let cx=minCellX;cx<=maxCellX;cx++)for(let cz=minCellZ;cz<=maxCellZ;cz++){const cellKey=cx+':'+cz;let cellBounds=solidBoundsByCell.get(cellKey);if(!cellBounds){cellBounds=[];solidBoundsByCell.set(cellKey,cellBounds)}cellBounds.push(bounds)}
     }
   }
   buildings.forEach((mesh, i) => {
@@ -365,7 +365,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const npcArmMesh = new T.InstancedMesh(new T.CapsuleGeometry(.075,.38,2,5),npcBodyMat,npcCount*2);
   const npcLegMaterial = new T.MeshStandardMaterial({color:0x202a38,roughness:.94});
   const npcLegMesh = new T.InstancedMesh(new T.CapsuleGeometry(.09,.42,2,5),npcLegMaterial,npcCount*2);
-  for(const mesh of [npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh])mesh.castShadow=false;
+  for(const mesh of [npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh]){mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.castShadow=false;}
   root.add(npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh);
   const crowd=[];
   const outfitColors=[0x4d6e91,0x873d54,0x477d69,0xb18a4e,0x655a91,0x53606d,0x9a6048];
@@ -409,7 +409,9 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const dx = Math.abs(x - nearestAxis(x));
     const dz = Math.abs(z - nearestAxis(z));
     const onRoad = dx <= roadWidth * .5 || dz <= roadWidth * .5;
-    const building = !onRoad && solidBounds.some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
+    const cellX=T.MathUtils.clamp(Math.floor((x+half)/spacing),0,19),cellZ=T.MathUtils.clamp(Math.floor((z+half)/spacing),0,19);
+    const localBounds=solidBoundsByCell.get(cellX+':'+cellZ)||[];
+    const building = !onRoad && localBounds.some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
     const pedestrian = crowd.some(p => Math.hypot(x - (p.vertical ? p.fixed : p.along), z - (p.vertical ? p.along : p.fixed)) < 2.6);
     const blocked = building || pedestrian;
     const streetX = nearestAxis(x), streetZ = nearestAxis(z);
