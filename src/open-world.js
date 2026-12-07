@@ -460,12 +460,38 @@ export function createOpenWorld(THREERef, scene) {
   });
 
   let distanceTravelled = 0;
-  function update(travel) {
+  let streamingEnabled = false;
+  let streamingPlayerZ = 0;
+  const STREAM_RADIUS = 520;
+
+  // Only keep the handful of districts near the expressway camera in the render
+  // list. All 16 chunks remain resident/recyclable, but distant districts stay
+  // hidden so a mode switch never submits the entire city to the GPU at once.
+  function updateChunkVisibility() {
+    let visibleChunks = 0;
+    for (const chunk of chunks) {
+      const chunkCenterZ = chunk.root.position.z - CHUNK_LENGTH * .5;
+      const visible = streamingEnabled && Math.abs(chunkCenterZ - streamingPlayerZ) <= STREAM_RADIUS;
+      chunk.root.visible = visible;
+      if (visible) visibleChunks++;
+    }
+    return visibleChunks;
+  }
+
+  function setActive(active, playerZ = 0) {
+    streamingEnabled = !!active;
+    streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : 0;
+    return updateChunkVisibility();
+  }
+
+  function update(travel, playerZ = streamingPlayerZ) {
     distanceTravelled += Math.max(0, travel || 0);
+    streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
     for (const chunk of chunks) {
       chunk.root.position.z += travel || 0;
       if (chunk.root.position.z > 90) chunk.root.position.z -= LOOP_LENGTH;
     }
+    updateChunkVisibility();
   }
   function getDistrictName(distance = distanceTravelled) {
     const index = Math.floor(Math.max(0, distance) / CHUNK_LENGTH) % districts.length;
@@ -475,7 +501,8 @@ export function createOpenWorld(THREERef, scene) {
     chunks,
     districts,
     update,
+    setActive,
     getDistrictName,
-    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length })
+    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length })
   };
 }
