@@ -33,7 +33,7 @@ assert.notDeepEqual(getWeeklyParts(monday),getWeeklyParts(new Date('2026-12-14T1
 assert.equal(getWeeklyReset(monday).toISOString(),'2026-12-14T00:00:00.000Z');
 const index=await readFile(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(index.includes('id="marketBtn"')&&index.includes('id="rankingsBtn"'));
-assert.ok(index.includes('HOOD CRATE ODDS')&&index.includes('DUPLICATE COMPENSATION'));
+assert.ok(index.includes('EXACT DROP PROBABILITIES')&&index.includes('Duplicates return 150 coins'));
 const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 assert.ok(main.includes('recordRegionalReputation'));
 assert.ok(main.includes('window.__tnrCultureDiagnostics'));
