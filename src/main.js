@@ -401,12 +401,13 @@ function makeMetallicFlakeTexture(seed=101){
 const paintFlake=makeMetallicFlakeTexture(101);
 const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0035,metalness:.9,roughness:.19,clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1});
 // Use the local scene probe on desktop; mobile uses the procedural sky map and skips probe rendering.
-paint.envMap=isMobileDevice?skyEnvironment:playerReflectionTarget.texture;paint.needsUpdate=true;
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughness:.075,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.25,reflectivity:1});
 // High-resolution local probe: the player car reflects nearby neon, buildings and sky.
 // Desktop uses a 512px cube map; mobile stays bounded to avoid thermal/memory spikes.
 const playerReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?16:512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
+// The desktop car probe is assigned after allocation; mobile uses the static sky environment.
+paint.envMap=isMobileDevice?skyEnvironment:playerReflectionTarget.texture;paint.needsUpdate=true;
 const playerReflectionCamera=new THREE.CubeCamera(.1,180,playerReflectionTarget);scene.add(playerReflectionCamera);
 // A second moving world probe feeds reflections to roads, glass, signs and building materials.
 // The procedural sky remains the capture background, avoiding recursive environment feedback.
