@@ -101,6 +101,7 @@ try {
   if (!diagnostics.koiPonds || diagnostics.koiPonds.ponds !== 8 || diagnostics.koiPonds.fish < 12 || diagnostics.koiPonds.expresswayPonds !== 4 || diagnostics.koiPonds.estimatedPondDrawCalls > 110) {
     throw new Error('Koi pond decoration or animated fish failed to initialize: ' + JSON.stringify(diagnostics.koiPonds));
   }
+  console.log('Traffic diagnostics', JSON.stringify({traffic:diagnostics.traffic,active:diagnostics.trafficActive,types:diagnostics.trafficTypes,underglow:diagnostics.underglowTraffic}));
   if (diagnostics.traffic !== 18 || diagnostics.trafficActive < 1 || !diagnostics.trafficTypes?.sedan || !diagnostics.trafficTypes?.suv || !diagnostics.trafficTypes?.['drift-coupe'] || !diagnostics.underglowTraffic) {
     throw new Error('Original sedan/SUV/drift traffic fleet failed to initialize: ' + JSON.stringify(diagnostics.trafficTypes));
   }
