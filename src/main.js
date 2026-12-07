@@ -160,17 +160,18 @@ renderer.domElement.style.touchAction='none';
 let postProcessingComposer=null,postBloomPass=null,postFxaaPass=null,postProcessingActive=false;
 function ensurePostProcessing(){
  if(postProcessingComposer||isMobileDevice||isSoftwareRenderer)return;
- postProcessingComposer=new EffectComposer(renderer);
- postProcessingComposer.addPass(new RenderPass(scene,camera));
- postBloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.32,.32,.84);
- postBloomPass.enabled=false;
- postProcessingComposer.addPass(postBloomPass);
- postFxaaPass=new ShaderPass(FXAAShader);
- postProcessingComposer.addPass(postFxaaPass);
- postProcessingComposer.addPass(new OutputPass());
- postProcessingComposer.setPixelRatio(adaptivePixelRatio);
- postProcessingComposer.setSize(innerWidth,innerHeight);
- postFxaaPass.material.uniforms.resolution.value.set(1/(innerWidth*adaptivePixelRatio),1/(innerHeight*adaptivePixelRatio));
+ let composer=null;
+ try{
+  composer=new EffectComposer(renderer);
+  const renderPass=new RenderPass(scene,camera);
+  const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.32,.32,.84);
+  bloom.enabled=false;
+  const fxaa=new ShaderPass(FXAAShader);
+  composer.addPass(renderPass);composer.addPass(bloom);composer.addPass(fxaa);composer.addPass(new OutputPass());
+  composer.setPixelRatio(adaptivePixelRatio);composer.setSize(innerWidth,innerHeight);
+  fxaa.material.uniforms.resolution.value.set(1/(innerWidth*adaptivePixelRatio),1/(innerHeight*adaptivePixelRatio));
+  postProcessingComposer=composer;postBloomPass=bloom;postFxaaPass=fxaa;
+ }catch(error){composer?.dispose();throw error}
 }
 
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0)return;cameraOrbit.dragging=true;cameraOrbit.lastX=e.clientX;cameraOrbit.lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)});
@@ -241,7 +242,10 @@ function applyQuality(level){
  renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
  camera.far=q.renderDistance;camera.updateProjectionMatrix();
  postProcessingActive=!isMobileDevice&&!isSoftwareRenderer&&(qualityLevel==='HIGH'||qualityLevel==='VERY HIGH'||qualityLevel==='ULTIMATE');
- if(postProcessingActive)ensurePostProcessing();
+ if(postProcessingActive){
+  try{ensurePostProcessing()}
+  catch(error){postProcessingActive=false;console.warn('TNR post-processing unavailable; using native renderer anti-aliasing.',error)}
+ }
  if(postProcessingComposer){
   postProcessingComposer.setPixelRatio(adaptivePixelRatio);postProcessingComposer.setSize(innerWidth,innerHeight);
   postFxaaPass.material.uniforms.resolution.value.set(1/(innerWidth*adaptivePixelRatio),1/(innerHeight*adaptivePixelRatio));
@@ -1702,8 +1706,10 @@ function animate(){
   }
  }
  frameSampleTime=frameNow;
- if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5)postProcessingComposer.render(dt);
- else renderer.render(scene,camera);
+ if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
+  try{postProcessingComposer.render(dt)}
+  catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
+ }else renderer.render(scene,camera);
  window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
  if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
  }catch(error){
