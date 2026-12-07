@@ -1828,7 +1828,7 @@ function animate(){
   input.normalLoad=(suspension?.normalLoad||1)*3500;
   input.surfaceGrip=(suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip;
   input.steerAngle=front?steer*.43:0;
-  input.brake=brake?1:(hand&&!front?.72:0);
+  input.brake=brake?1:(hand&&!front?0.72:0);
   input.driveTorque=gas?engineAcceleration*210:0;
  }
  const tireFrame=tireDynamics.step(tireFrameInputs);
