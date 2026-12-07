@@ -157,6 +157,92 @@ export function createOpenWorld(THREERef, scene) {
     parent.add(frame);
   }
 
+  // Reusable street-level assets: compact Japanese shopfronts, vending machines,
+  // utility poles, pedestrian signals and layered zebra crossings.
+  const shopConcrete = new T.MeshStandardMaterial({ color:0x777b80, roughness:.9 });
+  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.28, roughness:.22, metalness:.18, clearcoat:.8 });
+  const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
+  const vendingBody = new T.MeshStandardMaterial({ color:0xd9e0e5, metalness:.28, roughness:.42 });
+  const vendingGlow = new T.MeshStandardMaterial({ color:0x77dfff, emissive:0x36bce9, emissiveIntensity:1.25, roughness:.25 });
+  const signalRed = new T.MeshStandardMaterial({ color:0x4b2028, emissive:0xff253d, emissiveIntensity:1.5 });
+  const signalGreen = new T.MeshStandardMaterial({ color:0x174a38, emissive:0x35ff9a, emissiveIntensity:1.35 });
+  const crosswalkMat = new T.MeshStandardMaterial({ color:0xc8cbd0, roughness:.86 });
+  function makeStorefront(parent, x, z, side, random, district, slot) {
+    const group = new T.Group(); group.position.set(x,0,z); group.rotation.y = -side*Math.PI/2; parent.add(group);
+    const width=7.2+random()*2.4, height=5.2+random()*1.2, depth=5.8+random()*1.4;
+    const facade = new T.MeshStandardMaterial({ color:district.palette[slot%district.palette.length], roughness:.82, metalness:.12 });
+    box(group,width,height,depth,facade,0,height/2,0);
+    box(group,width*.88,.22,.18,shopTrim,0,height*.73,depth/2+.1,false);
+    const display = new T.Mesh(new T.BoxGeometry(width*.72,height*.42,.12),shopGlass);
+    display.position.set(0,height*.39,depth/2+.12);group.add(display);
+    box(group,.16,height*.46,.2,shopTrim,-width*.39,height*.39,depth/2+.2,false);
+    box(group,.16,height*.46,.2,shopTrim,width*.39,height*.39,depth/2+.2,false);
+    const signMat=neonMaterials[(slot+districts.indexOf(district))%neonMaterials.length];
+    box(group,width*.84,.72,.28,signMat,0,height*.82,depth/2+.2,false);
+    box(group,width*.9,.14,.38,shopTrim,0,height*.98,depth/2+.2,false);
+    for(let pane=-1;pane<=1;pane++) box(group,.045,height*.38,.05,shopTrim,pane*width*.22,height*.39,depth/2+.2,false);
+    box(group,width*.9,.22,.4,shopTrim,0,.12,depth/2+.16,false);
+    group.userData.worldAsset='japanese-storefront'; return group;
+  }
+  function makeVendingMachine(parent,x,z,side,accent) {
+    const g=new T.Group();g.position.set(x,0,z);g.rotation.y=-side*Math.PI/2;parent.add(g);
+    box(g,1.05,2.05,.82,vendingBody,0,1.025,0);
+    box(g,.78,1.05,.08,vendingGlow,0,1.35,.44,false);
+    for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+      const can=new T.Mesh(new T.CylinderGeometry(.075,.075,.2,8),neonMaterials[(row*3+col+accent)%neonMaterials.length]);
+      can.rotation.x=Math.PI/2;can.position.set(-.25+col*.25,1.62-row*.28,.5);g.add(can);
+    }
+    box(g,.8,.12,.06,shopTrim,0,.48,.46,false);
+    g.userData.worldAsset='vending-machine';return g;
+  }
+  function makeStreetLamp(parent,x,z,side,accent) {
+    const pole=new T.Mesh(new T.CylinderGeometry(.075,.12,6.4,8),steel);pole.position.set(x,3.2,z);parent.add(pole);
+    const arm=box(parent,1.15,.12,.14,steel,x-side*.48,6.25,z,false);
+    const lamp=box(parent,.65,.14,.42,neonMaterials[accent%neonMaterials.length],x-side*.95,6.18,z,false);
+    lamp.userData.worldAsset='street-lamp';arm.userData.worldAsset='lamp-arm';
+  }
+  function makePedestrianSignal(parent,x,z,side) {
+    const pole=new T.Mesh(new T.CylinderGeometry(.065,.09,3.6,7),steel);pole.position.set(x,1.8,z);parent.add(pole);
+    const caseBox=box(parent,.48,.92,.24,shopTrim,x-side*.18,3.12,z,false);
+    box(parent,.22,.22,.08,signalRed,x-side*.18,3.35,z+.14,false);
+    box(parent,.22,.22,.08,signalGreen,x-side*.18,2.92,z+.14,false);
+    caseBox.userData.worldAsset='pedestrian-signal';
+  }
+  function addCityStreetDetail(root, district, random, index) {
+    const urban = ['shinjuku','akihabara','asakusa','rail','roppongi','ikebukuro','ueno','osaka'].includes(district.id);
+    if (!urban) return { storefronts:0,vendingMachines:0,streetLamps:0,crosswalks:0 };
+    let storefronts=0,vendingMachines=0,streetLamps=0,crosswalks=0;
+    for(const side of [-1,1]) {
+      // A continuous human-scale commercial strip beside each local street.
+      for(let i=0;i<4;i++) {
+        const z=-24-i*43;
+        makeStorefront(root,side*(28.5+random()*2),z+random()*8,side,random,district,i+index);storefronts++;
+      }
+      for(let i=0;i<3;i++) {
+        const z=-34-i*58;
+        makeVendingMachine(root,side*43,z,side,index+i);vendingMachines++;
+        makeStreetLamp(root,side*48,z-12,side,index+i);streetLamps++;
+      }
+      for(const z of [-38,-98,-158]) {
+        // Zebra crossing stripes across each side street, with a clear curbside signal.
+        for(let stripe=0;stripe<7;stripe++) {
+          const mark=box(root,.72,.025,7.4,crosswalkMat,side*52-3.6+stripe*1.2,.012,z,false);
+          mark.userData.worldAsset='zebra-crossing';
+        }
+        makePedestrianSignal(root,side*44,z-5,side);crosswalks++;
+      }
+    }
+    // Overhead service wires and utility poles add a recognisable Japanese streetscape silhouette.
+    for(const side of [-1,1]) {
+      for(let i=0;i<3;i++) {
+        const z=-22-i*72,x=side*58;
+        const pole=new T.Mesh(new T.CylinderGeometry(.13,.19,8.5,7),steel);pole.position.set(x,4.25,z);root.add(pole);
+        box(root,1.7,.13,.13,steel,x,7.8,z,false);
+      }
+    }
+    return {storefronts,vendingMachines,streetLamps,crosswalks};
+  }
+
   districts.forEach((district, index) => {
     const random = rng(9301 + index * 1777);
     const root = new T.Group();
@@ -247,6 +333,8 @@ export function createOpenWorld(THREERef, scene) {
       box(root, 1.1, 13, 1.1, neonMaterials[index % neonMaterials.length], side * 18, 6.5, -8, false);
       box(root, 8, .5, .7, neonMaterials[index % neonMaterials.length], side * 18, 13, -8, false);
     }
+    const streetDetail = addCityStreetDetail(root, district, random, index);
+    root.userData.streetDetail = streetDetail;
     scene.add(root);
     chunks.push({ root, district });
   });
@@ -268,6 +356,6 @@ export function createOpenWorld(THREERef, scene) {
     districts,
     update,
     getDistrictName,
-    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true })
+    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length })
   };
 }
