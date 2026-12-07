@@ -1656,11 +1656,14 @@ function animate(){
    car.position.x-=Math.sin(heading)*forward;car.position.z-=Math.cos(heading)*forward;
    car.position.x+=Math.cos(heading)*driftVelocity*dt*.24;car.position.z-=Math.sin(heading)*driftVelocity*dt*.24;
    const candidateX=car.position.x,candidateZ=car.position.z;
-   const roadInfo=freeRoamNetwork.getRoadInfo(candidateX,candidateZ,previousX,previousZ,2.8);
+   // The base radius encloses the coupe's footprint. Add a small speed-scaled
+   // safety margin so fast movement and frame-time variation cannot skim a wall.
+   const sweepRadius=2.8+Math.min(.45,Math.abs(speed)*dt*.035);
+   const roadInfo=freeRoamNetwork.getRoadInfo(candidateX,candidateZ,previousX,previousZ,sweepRadius);
    if(roadInfo.blocked){
-    // Swept vehicle footprint prevents tunnelling; axis resolution permits wall sliding.
-    const slideX=freeRoamNetwork.getRoadInfo(candidateX,previousZ,previousX,previousZ,2.8);
-    const slideZ=freeRoamNetwork.getRoadInfo(previousX,candidateZ,previousX,previousZ,2.8);
+    // Continuous swept footprint prevents tunnelling; axis resolution permits wall sliding.
+    const slideX=freeRoamNetwork.getRoadInfo(candidateX,previousZ,previousX,previousZ,sweepRadius);
+    const slideZ=freeRoamNetwork.getRoadInfo(previousX,candidateZ,previousX,previousZ,sweepRadius);
     if(!slideX.blocked&&!slideZ.blocked){
      if(Math.abs(candidateX-previousX)>Math.abs(candidateZ-previousZ))car.position.set(candidateX,0,previousZ);
      else car.position.set(previousX,0,candidateZ);
@@ -1694,7 +1697,10 @@ function animate(){
   const target=THREE.MathUtils.clamp(roadRipple+loadTransfer,-.075,.075);
   s.velocity+=(target-s.offset)*92*dt-s.velocity*15*dt;
   s.offset=THREE.MathUtils.clamp(s.offset+s.velocity*dt,-.085,.085);
-  wheel.position.y=s.restY+activeRoadHeight+s.offset;
+  // Keep the tire's lowest point on or above the active road plane while
+  // allowing the spring to extend upward; this prevents suspension compression
+  // from visually sinking rubber through asphalt.
+  wheel.position.y=Math.max(activeRoadHeight+.457,s.restY+activeRoadHeight+s.offset);
   wheel.rotation.y=s.front?steer*.34:0;
   // The wheel knuckle steers around Y; the tire/rim/rotor assembly rolls around its local X axle.
   // Keep the angle wrapped to avoid long-session floating-point precision loss.
