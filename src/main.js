@@ -1688,8 +1688,17 @@ function applyHardwareBudget(){
  activeRainCount=Math.max(0,Math.floor(rainCount*particleScale));rainGeo.setDrawRange(0,activeRainCount);rain.visible=rainOn&&qualityPresets[qualityLevel].rain&&activeRainCount>0;
  activePedestrianCount=pedestrians.length;activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*particleScale));pedestrians.forEach(p=>{p.group.visible=!freeRoam});
  adaptiveSimulationHz=scale<.45?20:scale<.7?30:60;
- const trafficLimit=traffic.length;
- traffic.forEach(t=>{t.group.visible=true;t.group.userData.adaptiveActive=true});
+ // Distance-cull far traffic at the adaptive budget boundary. Hidden traffic is
+ // skipped by the simulation loop too, reducing CPU work and GPU submissions.
+ const trafficRange=scale<.45?180:scale<.7?260:scale<.9?420:620;
+ const trafficRangeSq=trafficRange*trafficRange;
+ let trafficLimit=0;
+ for(const t of traffic){
+  const dx=t.group.position.x-car.position.x,dz=t.group.position.z-car.position.z;
+  const active=dx*dx+dz*dz<=trafficRangeSq;
+  t.group.visible=active;t.group.userData.adaptiveActive=active;
+  if(active)trafficLimit++;
+ }
  camera.far=isSoftwareRenderer?Math.min(260,q.renderDistance):Math.max(700,q.renderDistance*Math.max(.62,Math.min(1.15,scale)));camera.updateProjectionMatrix();
  const detailDistance=Math.min(camera.far*.22,(scale<.45?32:scale<.7?56:100)*q.detail);
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
@@ -1713,7 +1722,8 @@ function refreshAdaptiveLod(){
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
   for(const parked of parkedCars){const distance=parked.group.position.distanceTo(car.position);parked.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
-  for(const wheel of carWheels){const distance=wheel.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
+  const wheelWorldPosition=refreshAdaptiveLod.wheelWorldPosition||(refreshAdaptiveLod.wheelWorldPosition=new THREE.Vector3());
+ for(const wheel of carWheels){const distance=wheel.getWorldPosition(wheelWorldPosition).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
  dirtbike.root.traverse(o=>{if(o.userData.lodDetail)o.visible=scale>=.45;if(o.isMesh&&o.material?.envMap===skyEnvironment)o.material.envMapIntensity=scale<.45?1.15:scale<.7?1.75:2.35});
 }
 let adaptiveLodTimer=0,miniMapClock=0,crowdUpdateClock=0,lastBumpMapMode=null,shadowUpdateFrames=0;
