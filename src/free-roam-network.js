@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Bounded, data-driven 13x13 Tokyo street grid for free-roam driving.
+ * Bounded, data-driven 15x15 Tokyo street grid for free-roam driving.
  * Geometry is instanced (buildings, road paint and street lights) to keep
  * draw calls predictable on mobile GPUs. Coordinates are world metres.
  */
@@ -12,7 +12,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   const spacing = 100;
   const half = 700;
   const roadWidth = 18;
-  const axes = Array.from({ length: 13 }, (_, i) => -half + i * spacing);
+  const axes = Array.from({ length: 15 }, (_, i) => -half + i * spacing);
   const cityGround = new T.Mesh(new T.PlaneGeometry(1520, 1520), new T.MeshStandardMaterial({ color: 0x101722, roughness: .98 }));
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = -.14;
