@@ -192,11 +192,13 @@ function setDiagnosticsOverlayVisible(visible){
 function updatePerformanceOverlay(){
  if(!diagnosticsOverlayVisible||!diagnosticsOverlay)return;
  const now=performance.now();if(now-diagnosticsOverlayUpdatedAt<500)return;diagnosticsOverlayUpdatedAt=now;
- const fps=1000/Math.max(1,smoothedFrameMs),memory=renderer.info.memory,render=renderer.info.render,heap=performance.memory?.usedJSHeapSize;
+ const fps=1000/Math.max(1,smoothedFrameMs),memory=renderer.info.memory,render=renderer.info.render,heap=performance.memory?.usedJSHeapSize,profile=runtimeProfiler.snapshot();
  diagnosticsOverlay.textContent=[
   'TOKYO NIGHT RUN · F10 TO HIDE',
   (isSoftwareRenderer?'CI FPS   ':'FPS       ')+fps.toFixed(1)+'  | FRAME '+smoothedFrameMs.toFixed(1)+' ms'+(isSoftwareRenderer?' | SOFTWARE RENDERER - NOT GPU BENCHMARK':''),
-  'FRAME MAX '+maxObservedFrameMs.toFixed(1)+' ms  | LONG '+longFrameCount,
+  'FRAME P95 '+profile.frames.p95Ms.toFixed(1)+' ms · P99 '+profile.frames.p99Ms.toFixed(1)+' ms · MAX '+maxObservedFrameMs.toFixed(1)+' ms',
+  'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(2)+' / '+profile.phases.collision.emaMs.toFixed(2)+' / '+profile.phases.streaming.emaMs.toFixed(2)+' / '+profile.phases.render.emaMs.toFixed(2),
+  'LONG '+longFrameCount+' · TRAFFIC TESTS '+(profile.counters.trafficCollisionTests||0)+' · HITS '+(profile.counters.trafficCollisionHits||0),
   'DRAW CALLS '+render.calls+'  | TRIANGLES '+render.triangles.toLocaleString(),
   'GEOMETRIES '+memory.geometries+'  | TEXTURES '+memory.textures,
   'JS HEAP   '+(heap?Math.round(heap/1048576)+' MB':'not exposed'),
