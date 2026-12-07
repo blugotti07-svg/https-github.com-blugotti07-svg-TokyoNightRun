@@ -1752,12 +1752,13 @@ function animate(){
   const oldEnvironment=scene.environment,wasCarVisible=car.visible,wasBikeVisible=dirtbike.root.visible;
   car.visible=false;dirtbike.root.visible=false;scene.environment=skyEnvironment;
   worldReflectionCamera.position.copy(car.position);worldReflectionCamera.position.y+=2.2;
+  let captureComplete=false;
   try{
    renderReflectionFace(worldReflectionCamera,worldReflectionTarget,worldReflectionFace);
-   worldReflectionFace=(worldReflectionFace+1)%6;
-   if(worldReflectionFace===0)scene.environment=worldReflectionTarget.texture;
+   worldReflectionFace=(worldReflectionFace+1)%6;captureComplete=true;
   }finally{
-   scene.environment=oldEnvironment;car.visible=wasCarVisible;dirtbike.root.visible=wasBikeVisible;
+   scene.environment=captureComplete&&worldReflectionFace===0?worldReflectionTarget.texture:oldEnvironment;
+   car.visible=wasCarVisible;dirtbike.root.visible=wasBikeVisible;
   }
  }else if(reflectionHeadroom&&!dirtbikeMode&&!isSoftwareRenderer&&++playerReflectionFrames>=playerReflectionFaceInterval){
   playerReflectionFrames=0;
