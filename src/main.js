@@ -850,14 +850,14 @@ function addPoints(amount,reason){wallet=Math.max(0,wallet+amount);try{localStor
 
 /* Garage progression/store. Virtual currency only; real app-store billing is not wired. */
 const garageCatalog=[
- {id:'starter',name:'MIDNIGHT SPRINT',makerId:'hoshikage',price:0,color:0x182b49,top:1,desc:'Deep midnight blue with cyan and magenta time-attack vinyls.'},
- {id:'violet',name:'NEON PHANTOM',makerId:'raiko',price:1200,color:0x713bcb,top:1.08,desc:'A violet street coupe with a modest 8% speed upgrade.'},
+ {id:'starter',name:'MIDNIGHT SPRINT',makerId:'hoshitsume',price:0,color:0x182b49,top:1,desc:'Deep midnight blue with cyan and magenta time-attack vinyls.'},
+ {id:'violet',name:'NEON PHANTOM',makerId:'raien',price:1200,color:0x713bcb,top:1.08,desc:'A violet street coupe with a modest 8% speed upgrade.'},
  {id:'silver',name:'SHINJUKU GT',makerId:'shiranami',price:2200,color:0xb8c5d5,top:1.14,desc:'A silver grand tourer with a 14% speed upgrade.'},
- {id:'crimson',name:'AKARI RS',makerId:'akatsuki',price:3500,color:0xe32948,top:1.2,desc:'The club’s premium track build with a 20% speed upgrade.'},
- {id:'sakura',name:'SAKURA S-08',makerId:'kazehaya',price:4200,color:0xf18bb7,top:1.22,desc:'Pearlescent blossom pink with a track-focused aero setup.'},
- {id:'volt',name:'VOLT SPEC',makerId:'mizuchi',price:4800,color:0xb7ed37,top:1.24,desc:'High-visibility electric lime racing livery.'},
- {id:'emerald',name:'MIDORI WORKS',makerId:'kurogane',price:5200,color:0x087d69,top:1.26,desc:'Deep emerald metallic with forged-racing character.'},
- {id:'ice',name:'ICE CIRCUIT',makerId:'yugen',price:6000,color:0x9be5f4,top:1.28,desc:'Ice-blue pearl finish for winter street circuits.'}
+ {id:'crimson',name:'AKARI RS',makerId:'akatsukaze',price:3500,color:0xe32948,top:1.2,desc:'The club’s premium track build with a 20% speed upgrade.'},
+ {id:'sakura',name:'SAKURA S-08',makerId:'kazetsume',price:4200,color:0xf18bb7,top:1.22,desc:'Pearlescent blossom pink with a track-focused aero setup.'},
+ {id:'volt',name:'VOLT SPEC',makerId:'mizuhane',price:4800,color:0xb7ed37,top:1.24,desc:'High-visibility electric lime racing livery.'},
+ {id:'emerald',name:'MIDORI WORKS',makerId:'tetsukaze',price:5200,color:0x087d69,top:1.26,desc:'Deep emerald metallic with forged-racing character.'},
+ {id:'ice',name:'ICE CIRCUIT',makerId:'yoruha',price:6000,color:0x9be5f4,top:1.28,desc:'Ice-blue pearl finish for winter street circuits.'}
 ];
 const garageState=(()=>{try{return JSON.parse(localStorage.getItem('tnr-garage')||'{}')}catch{return {}}})();
 let garageUnlocked=!!garageState.unlocked;
