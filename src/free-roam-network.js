@@ -158,9 +158,9 @@ export function createFreeRoamNetwork(T, scene, { mobile = false } = {}) {
   const counts = [0, 0, 0];
   const buildingInstances = [[], [], []];
   const solidBounds = [];
-  for (let gx = 0; gx < 14; gx++) for (let gz = 0; gz < 14; gz++) {
-    const blockX = -650 + gx * spacing;
-    const blockZ = -650 + gz * spacing;
+  for (let gx = 0; gx < 16; gx++) for (let gz = 0; gz < 16; gz++) {
+    const blockX = -half + spacing * .5 + gx * spacing;
+    const blockZ = -half + spacing * .5 + gz * spacing;
     for (let b = 0; b < 4; b++) {
       const x = blockX + (b % 2 ? 22 : -22) + (random() - .5) * 7;
       const z = blockZ + (b > 1 ? -22 : 22) + (random() - .5) * 7;
