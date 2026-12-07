@@ -170,3 +170,8 @@ Implementation notes: [city density and koi ponds](./CITY_DENSITY.md), [vehicle 
 ## First-run hardware scan and graphics choice
 
 The first launch performs a short local WebGL GPU benchmark and JavaScript CPU throughput test, reads available memory/core/display hints, and recommends a preset. Results are cached on-device and not uploaded. The player can choose smoothness, balance or higher visual quality. ULTIMATE is 4K-ready only when display resolution and device capability permit; the current procedural assets are not yet photorealistic authored content. See [HARDWARE_SCAN.md](./HARDWARE_SCAN.md).
+
+
+## Camera, regional map and vehicle pass
+
+The driving camera now includes a front-facing 360° orbit view (B or the FRONT / 360 CAM control), persistent free-look orbit, and recovery when the follow target teleports or drifts outside its safe radius. Key remapping now rejects duplicate bindings by unassigning the previous action, and the in-game scan-again action runs a fresh benchmark without depending on a cached first-launch panel. The free-roam street grid expands to a 1.4 km square with 225 intersections and 784 instanced buildings; the connected regional route chunks cover Tokyo, Yokohama, Hakone, Fuji, Kyoto, Osaka, Hokkaido and Okinawa. Traffic and car-meet vehicles now use tapered cabin profiles, richer alloy wheel assemblies and more aerodynamic silhouettes. These are procedural browser-game models, not photogrammetry or a complete real-scale Japan map.

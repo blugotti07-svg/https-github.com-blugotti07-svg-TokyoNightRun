@@ -96,7 +96,7 @@ try {
   if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16) {
     throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
   }
-  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 169 || diagnostics.streetGrid?.instancedBuildingCount < 240 || diagnostics.streetGrid?.mapWidth !== 1200 || diagnostics.streetGrid?.pedestrianCount < 24) {
+  if (!diagnostics.freeRoam || diagnostics.streetGrid?.intersections !== 225 || diagnostics.streetGrid?.instancedBuildingCount < 760 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 24) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
   if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
@@ -138,10 +138,16 @@ try {
   if (!remappedThrottle) throw new Error('Remapped accelerator key did not drive the car.');
   await page.locator('#controlsClose').click();
   await page.locator('#cameraReset').click();
+  await page.locator('#cameraFront').click();
+  const frontCameraEnabled = await page.evaluate(() => window.__tnrDiagnostics().cameraFrontView);
+  if (!frontCameraEnabled) throw new Error('Front-facing 360 camera mode did not activate.');
+  await page.locator('#cameraFront').click();
   await page.mouse.move(700,450);await page.mouse.down();await page.mouse.move(940,450,{steps:8});await page.mouse.up();
   const orbitYaw = await page.evaluate(() => window.__tnrDiagnostics().input.cameraOrbitYaw);
   if (Math.abs(orbitYaw) < .4) throw new Error('360 camera pointer orbit did not update.');
-  console.log('Remappable keyboard controls and 360-degree camera orbit passed');
+  const cameraFollowStable = await page.evaluate(() => window.__tnrDiagnostics().cameraFollowStable);
+  if (!cameraFollowStable) throw new Error('Camera follow target drifted away from the vehicle.');
+  console.log('Remappable keyboard controls, front camera and stable 360-degree camera orbit passed');
   await page.keyboard.press('m');
   const expresswayMode = await page.evaluate(() => !window.__tnrDiagnostics().freeRoam);
   if (!expresswayMode) throw new Error('M-key did not switch to expressway mode.');
@@ -198,6 +204,11 @@ try {
   await scanPage.locator('#hardwareRescan').click();
   await scanPage.waitForFunction(() => window.__tnrHardwareScanResult?.cached === false && document.querySelector('#hardwareScanStatus')?.textContent.includes('SCAN COMPLETE'), null, { timeout: 30000 });
   console.log('Hardware rescan button reran the local benchmark');
+  await scanPage.locator('#hardwareContinue').click();
+  await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');
+  await scanPage.locator('#hardwareScanOpen').click();
+  await scanPage.waitForFunction(() => window.__tnrHardwareRescanResult?.cached === false && document.querySelector('#hardwareScanStatus')?.textContent.includes('SCAN COMPLETE'), null, { timeout: 30000 });
+  console.log('In-game run-scan-again control forces a fresh benchmark without relying on page reload');
   await scanPage.locator('#hardwarePreference').selectOption('visual');
   await scanPage.locator('#hardwareContinue').click();
   await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');
