@@ -52,6 +52,11 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
         }
       }
     }
+    for (const [key, indices] of cellBuckets) {
+      const existing = worldCells.get(key) || [];
+      const replacedCount = existing.reduce((count, reference) => count + (reference.meshId === id ? 1 : 0), 0);
+      if (existing.length - replacedCount + indices.length > maxTrianglesPerCell) throw new RangeError('World terrain exceeds per-cell collision budget.');
+    }
     if (meshes.has(id)) removeTriangleMesh(id);
     const cellKeys = new Set(cellBuckets.keys());
     meshes.set(id, { id, triangles, cellKeys, surface, grip });
