@@ -12,6 +12,8 @@ Tokyo Night Run is moving toward a single Unreal Engine 5.7 game with platform-s
 
 The machine-readable starting budgets live in `Config/TNRConsoleProfiles.json`. They are project targets, not claims about measured performance or the consoles' full hardware resources. Tune every value with the appropriate development kit, profiling tools and platform technical requirements.
 
+> **Integration status:** `TNRConsoleProfiles.json` is currently a planning and validation contract, not a runtime-loaded Unreal Device Profile. The platform values must be translated into approved UE 5.7 Device Profile/Scalability configuration using the exact platform identifiers supplied by each SDK, then verified on development kits. The existing `DefaultEngine.ini` is a high-fidelity starting renderer baseline and must not be assumed safe for every console without those overrides.
+
 ## Performance strategy
 
 ### Nintendo Switch 2
