@@ -21,7 +21,7 @@ void ATNRVehiclePawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 
 void ATNRVehiclePawn::InputThrottle(float Value)
 {
-    if (auto* Movement = GetVehicleMovementComponent()) Movement->SetThrottleInput(FMath::Clamp(Value, -1.f, 1.f));
+    if (auto* Movement = GetVehicleMovementComponent()) Movement->SetThrottleInput(FMath::Clamp(Value, 0.f, 1.f));
 }
 
 void ATNRVehiclePawn::InputSteering(float Value)
