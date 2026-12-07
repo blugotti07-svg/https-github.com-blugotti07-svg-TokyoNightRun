@@ -71,6 +71,12 @@ try {
   await page.waitForTimeout(1000);
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
+  if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 20 || diagnostics.roadSurface.roadWidth < 20) {
+    throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(diagnostics.roadSurface));
+  }
+  if (!diagnostics.carAero || diagnostics.carAero.widebodyFlares !== 4 || diagnostics.carAero.vinylPanels < 3) {
+    throw new Error('Aggressive Japanese race-car aero/vinyl package failed to initialize: ' + JSON.stringify(diagnostics.carAero));
+  }
   if (!diagnostics.webgl || diagnostics.canvasWidth < 640 || diagnostics.canvasHeight < 360) {
     throw new Error('WebGL canvas is not initialized at a usable size: ' + JSON.stringify(diagnostics));
   }
@@ -141,6 +147,15 @@ try {
   await page.keyboard.up('w');
   if (!throttleRegistered) throw new Error('W-key throttle input did not reach the game controls.');
   console.log('Keyboard throttle input passed');
+  await page.keyboard.down('d');await page.waitForTimeout(180);
+  const steerRightRegistered=await page.evaluate(()=>window.__tnrDiagnostics().input.steerRight);
+  await page.keyboard.up('d');
+  if(!steerRightRegistered)throw new Error('D-key steering input did not reach the game controls.');
+  await page.keyboard.down('a');await page.waitForTimeout(180);
+  const steerLeftRegistered=await page.evaluate(()=>window.__tnrDiagnostics().input.steerLeft);
+  await page.keyboard.up('a');
+  if(!steerLeftRegistered)throw new Error('A-key steering input did not reach the game controls.');
+  console.log('WASD throttle and left/right steering inputs passed');
   await page.locator('#controlsBtn').click();
   await page.locator('[data-bind-action="accelerate"]').click();
   await page.keyboard.press('i');
