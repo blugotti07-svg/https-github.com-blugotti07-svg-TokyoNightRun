@@ -42,7 +42,16 @@ export function createOpenWorld(THREERef, scene) {
   }
   const districtAsphaltMap=makeDistrictAsphalt(1921),districtAsphaltBump=makeDistrictAsphalt(4219,true);
   const asphalt = new T.MeshStandardMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, roughness:.97, metalness:.015 });
-  const sidewalk = new T.MeshStandardMaterial({ color: 0x555563, roughness: .92 });
+  function makeConcreteTexture(seed, bump=false){
+    const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+    const base=bump?142:91;ctx.fillStyle='rgb('+base+','+base+','+base+')';ctx.fillRect(0,0,1024,1024);
+    for(let i=0;i<36000;i++){const v=bump?95+rand()*85:55+rand()*65;ctx.fillStyle='rgba('+v+','+v+','+v+','+(bump?.18:.13)+')';ctx.fillRect(rand()*1024,rand()*1024,.6+rand()*2,.6+rand()*2)}
+    for(let i=0;i<46;i++){const x=rand()*1024,y=rand()*1024;ctx.strokeStyle=bump?'rgba(35,35,35,.52)':'rgba(24,31,38,.28)';ctx.lineWidth=bump?2:1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*34,y+18+rand()*80);ctx.stroke()}
+    for(let y=128;y<1024;y+=128){ctx.fillStyle=bump?'rgba(45,45,45,.5)':'rgba(20,26,34,.2)';ctx.fillRect(0,y,1024,3)}
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;t.repeat.set(3,3);t.anisotropy=8;return t;
+  }
+  const sidewalkMap=makeConcreteTexture(7221),sidewalkBump=makeConcreteTexture(7222,true);
+  const sidewalk = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,roughness:.94 });
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, roughness: .8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, roughness: .85 });
   const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, metalness: .82, roughness: .3 });
@@ -69,7 +78,7 @@ export function createOpenWorld(THREERef, scene) {
   }
   function makeFacadeTexture(seed, warm) {
     const canvas = document.createElement('canvas');
-    canvas.width = 512; canvas.height = 1024;
+    canvas.width = 1024; canvas.height = 2048;
     const ctx = canvas.getContext('2d');
     const base = ctx.createLinearGradient(0, 0, 512, 0);
     base.addColorStop(0, '#182432'); base.addColorStop(.5, '#344351'); base.addColorStop(1, '#131f2d');
@@ -92,7 +101,10 @@ export function createOpenWorld(THREERef, scene) {
       }
     }
     for (let x = 3; x < 512; x += 63) { ctx.fillStyle = 'rgba(5,11,18,.6)'; ctx.fillRect(x, 0, 4, 1024); }
-    for (let y = 0; y < 1024; y += 224) { ctx.fillStyle = 'rgba(175,190,204,.2)'; ctx.fillRect(0, y, 512, 3); }
+    // High-resolution facade wear: concrete seams, rain streaks, dusty ledges and subtle glass grime.
+    for(let x=0;x<1024;x+=128){ctx.fillStyle='rgba(5,10,16,.32)';ctx.fillRect(x,0,3,2048);ctx.fillStyle='rgba(180,198,211,.10)';ctx.fillRect(x+4,0,2,2048)}
+    for(let i=0;i<520;i++){const x=random()*1024,y=random()*2048,len=18+random()*170;const streak=ctx.createLinearGradient(x,y,x+random()*3,y+len);streak.addColorStop(0,'rgba(3,8,14,0)');streak.addColorStop(.55,'rgba(3,8,14,.18)');streak.addColorStop(1,'rgba(3,8,14,0)');ctx.fillStyle=streak;ctx.fillRect(x,y,1+random()*3,len)}
+    for(let y=0;y<2048;y+=112){ctx.fillStyle='rgba(175,190,204,.16)';ctx.fillRect(0,y,1024,3);ctx.fillStyle='rgba(2,7,13,.35)';ctx.fillRect(0,y+3,1024,2)}
     const texture = new T.CanvasTexture(canvas);
     texture.colorSpace = T.SRGBColorSpace;
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
@@ -119,10 +131,10 @@ export function createOpenWorld(THREERef, scene) {
     const materialKey = textureKey + ':' + facadeColor;
     let mat = towerMaterials.get(materialKey);
     if (!mat) {
-      mat = new T.MeshStandardMaterial({
+      mat = new T.MeshPhysicalMaterial({
         color: facadeColor, map: facadeTextures.get(textureKey),
         emissive: district.palette[0], emissiveIntensity: .12,
-        roughness: .68, metalness: .24
+        roughness: .48, metalness: .34, clearcoat:.42, clearcoatRoughness:.28, envMapIntensity:1.45
       });
       towerMaterials.set(materialKey, mat);
     }
@@ -216,7 +228,7 @@ export function createOpenWorld(THREERef, scene) {
 
   // Reusable street-level assets: compact Japanese shopfronts, vending machines,
   // utility poles, pedestrian signals and layered zebra crossings.
-  const shopConcrete = new T.MeshStandardMaterial({ color:0x777b80, roughness:.9 });
+  const shopConcrete = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.045,roughness:.88 });
   const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.28, roughness:.22, metalness:.18, clearcoat:.8 });
   const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
   const vendingBody = new T.MeshStandardMaterial({ color:0xd9e0e5, metalness:.28, roughness:.42 });
@@ -235,7 +247,13 @@ export function createOpenWorld(THREERef, scene) {
     box(group,.16,height*.46,.2,shopTrim,-width*.39,height*.39,depth/2+.2,false);
     box(group,.16,height*.46,.2,shopTrim,width*.39,height*.39,depth/2+.2,false);
     const signMat=neonMaterials[(slot+districts.indexOf(district))%neonMaterials.length];
+    const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=192;const signCtx=signCanvas.getContext('2d');
+    signCtx.fillStyle='#111a28';signCtx.fillRect(0,0,1024,192);signCtx.fillStyle=['#ff477e','#39d9ff','#ffc36a','#e8e4d9'][slot%4];signCtx.fillRect(8,8,1008,176);
+    signCtx.fillStyle='#111522';signCtx.font='bold 112px sans-serif';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.shadowColor='rgba(255,255,255,.55)';signCtx.shadowBlur=12;signCtx.fillText(['ラーメン','居酒屋','東京','自動車','コンビニ','カフェ','焼肉','寿司'][slot%8],512,98);
+    const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;signTexture.anisotropy=8;
+    const signSurface=new T.MeshBasicMaterial({map:signTexture,toneMapped:false});
     box(group,width*.84,.72,.28,signMat,0,height*.82,depth/2+.2,false);
+    const signFace=new T.Mesh(new T.PlaneGeometry(width*.79,.62),signSurface);signFace.position.set(0,height*.82,depth/2+.355);group.add(signFace);
     box(group,width*.9,.14,.38,shopTrim,0,height*.98,depth/2+.2,false);
     for(let pane=-1;pane<=1;pane++) box(group,.045,height*.38,.05,shopTrim,pane*width*.22,height*.39,depth/2+.2,false);
     box(group,width*.9,.22,.4,shopTrim,0,.12,depth/2+.16,false);
