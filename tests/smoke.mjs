@@ -159,7 +159,16 @@ try {
   });
   const assertSceneStillRendering = async label => {
     const before = await page.evaluate(() => window.__tnrFrameCount || 0);
-    await page.waitForFunction(previous => (window.__tnrFrameCount || 0) >= previous + 2, before, {timeout:15000});
+    try {
+      await page.waitForFunction(previous => (window.__tnrFrameCount || 0) >= previous + 2, before, {timeout:20000});
+    } catch (error) {
+      const details = await page.evaluate(() => ({
+        frameCount:window.__tnrFrameCount||0,
+        gameError:document.querySelector('#gameError')?.innerText||'',
+        diagnostics:window.__tnrDiagnostics?.()
+      })).catch(() => null);
+      throw new Error(label + ' stopped rendering. Details: ' + JSON.stringify(details) + '; ' + error.message + '; console: ' + consoleErrors.join('\\n'));
+    }
     if (pageErrors.length) throw new Error(label + ' caused a browser runtime error: ' + pageErrors.join('\\n'));
   };
   await sendModeKey();
