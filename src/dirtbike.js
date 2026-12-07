@@ -66,7 +66,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     const wheel = new THREE.Group();
     // Grounded wheel radius includes the tread blocks: the bottom sits just above
     // the road plane instead of being buried by the old torus profile.
-    wheel.position.set(0, .525, z);
+    wheel.position.set(0, .5125, z);
     root.add(wheel);
     const tyreProfile=[
       new THREE.Vector2(.275,-.105),new THREE.Vector2(.345,-.132),
@@ -206,7 +206,9 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   // Rear wheel remains the pivot anchor; front wheel follows the fork assembly on wheelies.
   root.add(wheeliePivot);
   const state={wheelie:0,wheelieVelocity:0,emoteCooldown:0,emote:0,firstPerson:false,mph:0};
-  function update(dt,{wheelie=false,emote=false,mph=0,steer=0}={}) {
+  function update(dt,{wheelie=false,emote=false,mph=0,steer=0,roadHeight=0}={}) {
+    const groundedWheelY=.5125+roadHeight;
+    rearWheel.position.y=groundedWheelY;
     if(root.visible&&renderer&&++mirrorRefreshFrames>=(performanceProfile().platform==='web'?48:72)){mirrorRefreshFrames=0;const wasVisible=root.visible;root.visible=false;mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.88;mirrorCamera.update(renderer,scene);root.visible=wasVisible}
     const target=wheelie?THREE.MathUtils.clamp(.16+Math.max(0,mph-2)*.004,.16,.48):0;
     const torque=target-state.wheelie;
@@ -214,7 +216,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     state.wheelieVelocity+=THREE.MathUtils.clamp(steer,-1,1)*dt*.035;
     state.wheelie=THREE.MathUtils.clamp(state.wheelie+state.wheelieVelocity*dt,0,.58);
     wheeliePivot.rotation.x=state.wheelie;
-    frontWheel.position.y=.525+Math.sin(state.wheelie)*2.12;
+    frontWheel.position.y=groundedWheelY+Math.sin(state.wheelie)*2.12;
     frontWheel.position.z=-2.12*Math.cos(state.wheelie);
     frontWheel.rotation.x-=dt*mph*.7;
     rearWheel.rotation.x-=dt*mph*.7;
