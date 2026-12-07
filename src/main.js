@@ -1296,7 +1296,9 @@ let animationFrameId=0;
 let pageActive=!document.hidden;
 function animate(){
  if(!pageActive)return;
- animationFrameId=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.0333);updateDayNight(dt);
+ animationFrameId=requestAnimationFrame(animate);
+ try{
+ const dt=Math.min(clock.getDelta(),.0333);updateDayNight(dt);
  if(!dirtbikeMode&&qualityLevel!=='LOW'&&++playerReflectionFrames>=(isMobileDevice?180:90)){playerReflectionFrames=0;const wasVisible=car.visible;car.visible=false;playerReflectionCamera.position.copy(car.position);playerReflectionCamera.position.y+=1.05;playerReflectionCamera.update(renderer,scene);car.visible=wasVisible}
  if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
  pollGamepad(dt);
@@ -1454,6 +1456,11 @@ function animate(){
  frameSampleTime=frameNow;renderer.render(scene,camera);
  window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
  if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
+ }catch(error){
+  console.error('TOKYO NIGHT RUN frame recovered after runtime error',error);
+  const box=document.getElementById('gameError');
+  if(box&&!box.dataset.frameErrorReported){box.dataset.frameErrorReported='true';box.style.display='block';box.textContent='RECOVERED GAME FRAME ERROR\\n'+String(error?.stack||error?.message||error);}
+ }
 }
 document.addEventListener('visibilitychange',()=>{
  pageActive=!document.hidden;
