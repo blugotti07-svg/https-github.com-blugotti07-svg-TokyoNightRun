@@ -130,7 +130,14 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   towerFootprint.quadraticCurveTo(-.5,-.5,-.46,-.5);
   const towerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:4,bevelSize:.03,bevelThickness:.025,curveSegments:6});
   towerGeometry.translate(0,0,-.5); towerGeometry.computeVertexNormals();
+  // Shared medium and low geometry tiers retain the rounded Tokyo tower footprint
+  // while cutting bevel segments and silhouette vertices at distance.
+  const midTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:1,bevelSize:.018,bevelThickness:.015,curveSegments:3});
+  midTowerGeometry.translate(0,0,-.5); midTowerGeometry.computeVertexNormals();
+  const lowTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:false,curveSegments:2});
+  lowTowerGeometry.translate(0,0,-.5); lowTowerGeometry.computeVertexNormals();
   const facadeTextures = new Map();
+  const buildingLods = [];
   const towerMaterials = new Map();
   function makeTower(parent, random, district, x, z, warm = false) {
     const w = 9 + random() * 13;
@@ -154,6 +161,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     tower.castShadow = true; tower.receiveShadow = true;
     parent.add(tower);
     tower.userData.worldAsset = 'procedural-building';
+    buildingLods.push({mesh:tower,districtIndex:districts.indexOf(district),high:towerGeometry,medium:midTowerGeometry,low:lowTowerGeometry,tier:'high'});
     // Varied roof plant, parapets and facade fins break up the repeated tower silhouette.
     const roofMat = steel;
     if (h > 24 && random() > .28) {
@@ -382,9 +390,20 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     return {storefronts,vendingMachines,streetLamps,crosswalks};
   }
 
-  districts.forEach((district, index) => {
-    const random = rng(9301 + index * 1777);
+  // Create lightweight district shells immediately, then populate one district per
+  // idle slice. This prevents the initial scene build from monopolizing one frame.
+  districts.forEach(district => {
     const root = new T.Group();
+    root.visible = false;
+    root.userData.district = district.id;
+    scene.add(root);
+    chunks.push({root,district,streamingVisible:false,loaded:false});
+  });
+
+  function buildDistrict(district, index) {
+    const random = rng(9301 + index * 1777);
+    const root = chunks[index].root;
+    root.clear();
     root.position.z = -index * CHUNK_LENGTH;
     root.userData.district = district.id;
 
@@ -491,9 +510,36 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       });
       root.userData.softwareLod = true;
     }
-    scene.add(root);
-    chunks.push({ root, district, streamingVisible:false });
-  });
+    root.visible = chunks[index].streamingVisible;
+    chunks[index].loaded = true;
+  }
+
+  let districtLoadCursor = 0;
+  let districtLoadsCompleted = 0;
+  let districtLoadScheduled = false;
+  function scheduleDistrictLoad() {
+    if (districtLoadScheduled || districtLoadCursor >= districts.length) return;
+    districtLoadScheduled = true;
+    const run = () => {
+      districtLoadScheduled = false;
+      const index = districtLoadCursor++;
+      try {
+        buildDistrict(districts[index], index);
+        districtLoadsCompleted++;
+        updateChunkVisibility();
+      } catch (error) {
+        console.error('Tokyo district asset load failed:', districts[index]?.id, error);
+        districtLoadCursor--;
+        // Retry on a later idle slice rather than leaving the district permanently absent.
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(scheduleDistrictLoad,{timeout:500});
+        else setTimeout(scheduleDistrictLoad,80);
+        return;
+      }
+      scheduleDistrictLoad();
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run,{timeout:180});
+    else setTimeout(run,16);
+  }
 
   let distanceTravelled = 0;
   let streamingEnabled = false;
@@ -513,8 +559,20 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       const chunkCenterZ = chunk.root.position.z - CHUNK_LENGTH * .5;
       const distance=Math.abs(chunkCenterZ-streamingPlayerZ);
       const visible=streamingEnabled&&distance<=(chunk.streamingVisible?STREAM_RADIUS+STREAM_HYSTERESIS:STREAM_RADIUS);
-      chunk.streamingVisible=visible;chunk.root.visible=visible;
+      chunk.streamingVisible=visible;chunk.root.visible=visible&&chunk.loaded;
       if (visible) visibleChunks++;
+    }
+    // Swap geometry on existing meshes; only one tier is resident per building mesh.
+    for (const lod of buildingLods) {
+      const chunk = chunks[lod.districtIndex];
+      if (!chunk?.loaded) continue;
+      const worldZ = chunk.root.position.z + lod.mesh.position.z;
+      const distance = Math.abs(worldZ - streamingPlayerZ);
+      const tier = distance < 190 ? 'high' : distance < 340 ? 'medium' : 'low';
+      if (tier !== lod.tier) {
+        lod.mesh.geometry = tier === 'high' ? lod.high : tier === 'medium' ? lod.medium : lod.low;
+        lod.tier = tier;
+      }
     }
     return visibleChunks;
   }
@@ -543,6 +601,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     // not change until a chunk wraps, so avoid scanning all districts each frame.
     if (recycled) updateChunkVisibility();
   }
+  scheduleDistrictLoad();
   function getDistrictName(distance = distanceTravelled) {
     const index = Math.floor(Math.max(0, distance) / CHUNK_LENGTH) % districts.length;
     return districts[index].name;
@@ -553,6 +612,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     update,
     setActive,
     getDistrictName,
-    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
   };
 }
