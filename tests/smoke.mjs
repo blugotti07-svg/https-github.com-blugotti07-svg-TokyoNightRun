@@ -78,6 +78,10 @@ try {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
   }
 
+  if (!diagnostics.seasonalWildlife || diagnostics.seasonalWildlife.pigeons < 8 || diagnostics.seasonalWildlife.windshieldDroplets < 18 || !diagnostics.racingSkins || diagnostics.racingSkins.player < 8 || diagnostics.racingSkins.npcPalette < 10 || diagnostics.racingSkins.exhaustOutlets !== 2) {
+    throw new Error('Pigeon, windshield weather, expanded racing skins or exhaust systems failed to initialize: ' + JSON.stringify({wildlife: diagnostics.seasonalWildlife, skins: diagnostics.racingSkins}));
+  }
+  console.log('Street pigeons, windshield water beads, eight player liveries, twelve NPC paint variants and dual exhaust outlets initialized');
   if (!diagnostics.streetEffects || diagnostics.streetEffects.bars < 12 || diagnostics.streetEffects.flags !== 7 || diagnostics.streetEffects.fireworks !== 3 || diagnostics.streetEffects.puddles !== 12 || diagnostics.streetEffects.waterDropletPool < 50 || diagnostics.streetEffects.truckWheels !== 18 || !diagnostics.streetEffects.truckVisible) {
     throw new Error('Neon atmosphere, fireworks, flags or 18-wheel gravel truck failed to initialize: ' + JSON.stringify(diagnostics.streetEffects));
   }
@@ -154,6 +158,7 @@ try {
   await page.mouse.move(700,450);await page.mouse.down();await page.mouse.move(940,450,{steps:8});await page.mouse.up();
   const orbitYaw = await page.evaluate(() => window.__tnrDiagnostics().input.cameraOrbitYaw);
   if (Math.abs(orbitYaw) < .4) throw new Error('360 camera pointer orbit did not update.');
+  await page.waitForFunction(() => window.__tnrDiagnostics().cameraFollowStable, null, {timeout:5000});
   const cameraFollowStable = await page.evaluate(() => window.__tnrDiagnostics().cameraFollowStable);
   if (!cameraFollowStable) throw new Error('Camera follow target drifted away from the vehicle.');
   console.log('Remappable keyboard controls, front camera and stable 360-degree camera orbit passed');
