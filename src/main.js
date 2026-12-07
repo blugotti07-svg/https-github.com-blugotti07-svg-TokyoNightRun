@@ -19,6 +19,7 @@ import { createKoiPonds } from './koi-ponds.js';
 import { createSeasonalWildlife } from './seasonal-wildlife.js';
 import { createSeasonalClimate } from './climate-system.js';
 import { runFirstLaunchHardwareScan, getSavedHardwareScan, clearSavedHardwareScan } from './hardware-scan.js';
+import { VEHICLE_MAKERS, IMPORT_PARTS, JAPAN_REGIONS, CHAMPION_RANKS, HOOD_CRATE_COST, getWeeklyParts, getWeeklyReset, getHoodCrateOdds, rollHoodCrate, getChampionRank, getVehicleMaker } from './underground-culture.js';
 // Keep the taxi side-job control available to both module and legacy UI code.
 const taxi = document.getElementById('taxi');
 if (taxi) window.taxi = taxi;
@@ -849,14 +850,14 @@ function addPoints(amount,reason){wallet=Math.max(0,wallet+amount);try{localStor
 
 /* Garage progression/store. Virtual currency only; real app-store billing is not wired. */
 const garageCatalog=[
- {id:'starter',name:'MIDNIGHT SPRINT',price:0,color:0x182b49,top:1,desc:'Deep midnight blue with cyan and magenta time-attack vinyls.'},
- {id:'violet',name:'NEON PHANTOM',price:1200,color:0x713bcb,top:1.08,desc:'A violet street coupe with a modest 8% speed upgrade.'},
- {id:'silver',name:'SHINJUKU GT',price:2200,color:0xb8c5d5,top:1.14,desc:'A silver grand tourer with a 14% speed upgrade.'},
- {id:'crimson',name:'AKARI RS',price:3500,color:0xe32948,top:1.2,desc:'The club’s premium track build with a 20% speed upgrade.'},
- {id:'sakura',name:'SAKURA GT-R',price:4200,color:0xf18bb7,top:1.22,desc:'Pearlescent blossom pink with a track-focused aero setup.'},
- {id:'volt',name:'VOLT SPEC',price:4800,color:0xb7ed37,top:1.24,desc:'High-visibility electric lime racing livery.'},
- {id:'emerald',name:'MIDORI WORKS',price:5200,color:0x087d69,top:1.26,desc:'Deep emerald metallic with forged-racing character.'},
- {id:'ice',name:'ICE CIRCUIT',price:6000,color:0x9be5f4,top:1.28,desc:'Ice-blue pearl finish for winter street circuits.'}
+ {id:'starter',name:'MIDNIGHT SPRINT',makerId:'hoshikage',price:0,color:0x182b49,top:1,desc:'Deep midnight blue with cyan and magenta time-attack vinyls.'},
+ {id:'violet',name:'NEON PHANTOM',makerId:'raiko',price:1200,color:0x713bcb,top:1.08,desc:'A violet street coupe with a modest 8% speed upgrade.'},
+ {id:'silver',name:'SHINJUKU GT',makerId:'shiranami',price:2200,color:0xb8c5d5,top:1.14,desc:'A silver grand tourer with a 14% speed upgrade.'},
+ {id:'crimson',name:'AKARI RS',makerId:'akatsuki',price:3500,color:0xe32948,top:1.2,desc:'The club’s premium track build with a 20% speed upgrade.'},
+ {id:'sakura',name:'SAKURA S-08',makerId:'kazehaya',price:4200,color:0xf18bb7,top:1.22,desc:'Pearlescent blossom pink with a track-focused aero setup.'},
+ {id:'volt',name:'VOLT SPEC',makerId:'mizuchi',price:4800,color:0xb7ed37,top:1.24,desc:'High-visibility electric lime racing livery.'},
+ {id:'emerald',name:'MIDORI WORKS',makerId:'kurogane',price:5200,color:0x087d69,top:1.26,desc:'Deep emerald metallic with forged-racing character.'},
+ {id:'ice',name:'ICE CIRCUIT',makerId:'yugen',price:6000,color:0x9be5f4,top:1.28,desc:'Ice-blue pearl finish for winter street circuits.'}
 ];
 const garageState=(()=>{try{return JSON.parse(localStorage.getItem('tnr-garage')||'{}')}catch{return {}}})();
 let garageUnlocked=!!garageState.unlocked;
@@ -872,7 +873,7 @@ function refreshGarage(){
  const intro=document.querySelector('#garageIntro');if(intro)intro.textContent=garageUnlocked?'Welcome to your private motor club. Buy cars, nitro refills and performance boosts with coins earned by driving. Your selected car and collection are saved on this device.':'The garage is locked. Purchase a permanent garage key for 500 points to open your collection. The key is not consumed each time you visit.';
  const grid=document.querySelector('#garageItems');if(!grid)return;
  if(!garageUnlocked){grid.innerHTML='<article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(120deg,#24123a,#080a13)"></div><h3>PRIVATE GARAGE KEY</h3><p>Unlocks the garage permanently on this device. Earn coins through street races, car meets, and optional taxi side jobs using your selected street car.</p><button id="buyGarageKey" '+(wallet<500?'disabled':'')+'>UNLOCK · 500 COINS</button></article>';document.querySelector('#buyGarageKey').onclick=()=>{if(wallet<500)return;wallet-=500;document.querySelector('#bank').textContent=wallet.toLocaleString();garageUnlocked=true;saveGarage();refreshGarage();toast('GARAGE UNLOCKED · KEY ACCEPTED')};return}
- const cards=garageCatalog.map(v=>{const owned=garageOwned.has(v.id),selected=selectedCarId===v.id;return '<article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(135deg,#ffffff44,transparent),#'+v.color.toString(16).padStart(6,'0')+'"></div><h3>'+v.name+'</h3><p>'+v.desc+'</p><button data-car="'+v.id+'" '+(!owned&&wallet<v.price?'disabled':'')+'>'+(selected?'CURRENT CAR':owned?'SELECT CAR':'BUY · '+v.price.toLocaleString()+' PTS')+'</button></article>'}).join('');
+ const cards=garageCatalog.map(v=>{const owned=garageOwned.has(v.id),selected=selectedCarId===v.id,maker=getVehicleMaker(v.id);return '<article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(135deg,#ffffff44,transparent),#'+v.color.toString(16).padStart(6,'0')+'"></div><h3>'+v.name+'</h3><p>'+v.desc+'</p><div class="maker-stamp">'+maker.name+' · '+maker.japanese+' · “'+maker.meaning+'”</div><button data-car="'+v.id+'" '+(!owned&&wallet<v.price?'disabled':'')+'>'+(selected?'CURRENT CAR':owned?'SELECT CAR':'BUY · '+v.price.toLocaleString()+' COINS')+'</button></article>'}).join('');
  grid.innerHTML=cards+'<article class="garage-item"><div class="garage-swatch" style="background:radial-gradient(circle,#9ffaff,#07344c 65%,#07101d)"></div><h3>NITRO CANISTER</h3><p>Instantly refills your nitro tank. Stock up before a race or a police chase.</p><button id="buyNitro" '+(wallet<250?'disabled':'')+'>REFILL · 250 PTS</button></article><article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(110deg,#171b2c,#6b4aff,#1ae3ff)"></div><h3>NITRO BOOST PACK</h3><p>Stored refills: '+garageBoosts+'. Buy two refills, then use one here whenever your tank needs a top-up.</p><button id="buyNitroPack" '+(garageBoosts>0?'':'disabled')+'>'+(garageBoosts>0?'USE ONE REFILL':'BUY 2 REFILLS · 600 PTS')+'</button></article>';
  grid.querySelectorAll('[data-car]').forEach(button=>button.onclick=()=>{const v=garageCatalog.find(x=>x.id===button.dataset.car);if(!v)return;if(!garageOwned.has(v.id)){if(wallet<v.price)return;wallet-=v.price;garageOwned.add(v.id);document.querySelector('#bank').textContent=wallet.toLocaleString()}selectedCarId=v.id;paint.color.setHex(v.color);vehicleSpeedMultiplier=v.top;saveGarage();refreshGarage();toast(v.name+' SELECTED')});
  const nitroBtn=document.querySelector('#buyNitro');nitroBtn.onclick=()=>{if(wallet<250)return;wallet-=250;nitro=100;document.querySelector('#bank').textContent=wallet.toLocaleString();saveGarage();refreshGarage();toast('NITRO TANK REFILLED')};
