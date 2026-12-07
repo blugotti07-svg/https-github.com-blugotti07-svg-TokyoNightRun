@@ -2,7 +2,7 @@
 // All names/emblems are provisional creative candidates, NOT trademark-cleared.
 export const VEHICLE_MAKERS = Object.freeze([
  {id:'hoshikage',name:'Hoshikage Motor Works',japanese:'星影',meaning:'Star Shadow',emblem:'orbit',tagline:'Quiet speed beneath the city lights'},
- {id:'kurogane',name:'Kurogane Automotive',japanese:'鋼',meaning:'Forged Steel',emblem:'forge',tagline:'Strength shaped by precision'},
+ {id:'kurogane',name:'Kurogane Automotive',japanese:'鋼',meaning:'Steel',emblem:'forge',tagline:'Strength shaped by precision'},
  {id:'akatsuki',name:'Akatsuki Motor Atelier',japanese:'暁',meaning:'Daybreak',emblem:'horizon',tagline:'The first light belongs to the bold'},
  {id:'raiko',name:'Raikō Performance',japanese:'雷光',meaning:'Lightning Flash',emblem:'bolt',tagline:'A flash across the night'},
  {id:'shiranami',name:'Shiranami Coachworks',japanese:'白波',meaning:'White Wave',emblem:'wave',tagline:'Flow through every corner'},
