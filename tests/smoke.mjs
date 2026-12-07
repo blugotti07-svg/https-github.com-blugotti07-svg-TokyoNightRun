@@ -201,8 +201,8 @@ try {
   if (!diagnostics.trafficGeometryCache?.staticGeometrySharing || !diagnostics.trafficGeometryCache?.parkedDentIsolation || diagnostics.trafficGeometryCache.uniqueDentableBodyShells !== 34 || diagnostics.trafficGeometryCache.uniqueDentablePanelMeshes !== 130 || diagnostics.trafficGeometryCache.sharedStaticGeometries < 8) {
     throw new Error('Shared static vehicle geometry cache or independent parked-car damage meshes failed: ' + JSON.stringify(diagnostics.trafficGeometryCache));
   }
-  if (Object.values(diagnostics.trafficTypes||{}).reduce((sum,count)=>sum+count,0) !== 24 || diagnostics.trafficActive !== 24 || !diagnostics.trafficTypes?.sedan || !diagnostics.trafficTypes?.suv || !diagnostics.trafficTypes?.['drift-coupe'] || !diagnostics.underglowTraffic) {
-    throw new Error('Original sedan/SUV/drift traffic fleet failed to initialize: ' + JSON.stringify(diagnostics.trafficTypes));
+  if (Object.values(diagnostics.trafficTypes||{}).reduce((sum,count)=>sum+count,0) !== 24 || !(diagnostics.trafficActive>0&&diagnostics.trafficActive<=24) || !diagnostics.trafficTypes?.sedan || !diagnostics.trafficTypes?.suv || !diagnostics.trafficTypes?.['drift-coupe'] || !diagnostics.trafficTypes?.hatchback || !diagnostics.underglowTraffic) {
+    throw new Error('Original 24-vehicle sedan/SUV/drift/hatchback fleet or adaptive visible subset failed to initialize: ' + JSON.stringify(diagnostics.trafficTypes));
   }
   if (!diagnostics.damageSystem || diagnostics.damageSystem.playerGlassPanels !== 2 || diagnostics.damageSystem.trafficGlassPanels !== 48 || diagnostics.damageSystem.trafficDamagePanels < 72 || diagnostics.damageSystem.playerBodyVertices < 100) {
     throw new Error('Vehicle dent, glass or panel damage systems failed to initialize: ' + JSON.stringify(diagnostics.damageSystem));
