@@ -339,6 +339,18 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     // wall lantern, outdoor compressor, drainpipe and a handwritten menu board.
     const awning=new T.Mesh(new T.BoxGeometry(width*.94,.14,.82),slot%2?awningMat:shopTrim);
     awning.position.set(0,height*.58,depth/2+.46);awning.rotation.x=-.12;awning.castShadow=true;group.add(awning);
+    // Narrow alternating fabric panels make the awning read as cloth rather than a flat neon slab.
+    for(let stripe=0;stripe<7;stripe++){
+      const panel=new T.Mesh(new T.BoxGeometry(width*.135,.018,.78),stripe%2?awningMat:shopTrim);
+      panel.position.set(-width*.405+stripe*width*.135,height*.58+.078,depth/2+.46);panel.rotation.x=-.12;group.add(panel);
+    }
+    // Warm interior wall and counter silhouettes sit behind the reflective display glazing.
+    box(group,width*.62,height*.27,.08,lanternMat,0,height*.31,depth/2-.02,false);
+    box(group,width*.48,.16,.38,shopTrim,0,.72,depth/2-.28,false);
+    for(let displayItem=0;displayItem<3;displayItem++){
+      const product=new T.Mesh(new T.CylinderGeometry(.09,.1,.24,8),neonMaterials[(slot+displayItem)%neonMaterials.length]);
+      product.position.set(-width*.2+displayItem*width*.2,.94,depth/2-.12);group.add(product);
+    }
     for(let panel=0;panel<3;panel++){
       const noren=new T.Mesh(new T.PlaneGeometry(width*.22,.62),norenMat);
       noren.position.set((panel-1)*width*.235,height*.72,depth/2+.235);group.add(noren);
@@ -421,14 +433,24 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   }
   function makeAmbientPedestrian(parent,x,z,side,slot){
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=side<0?Math.PI:0;parent.add(g);
-    const coat=new T.MeshStandardMaterial({color:[0x315b83,0x9b435c,0x3b766d,0xb17a45,0x55466f,0xd1c6ad][slot%6],roughness:.88});
-    const skin=new T.MeshStandardMaterial({color:slot%3===0?0xd8a27d:0xb8795c,roughness:.9});
+    const outfit=[0x315b83,0x9b435c,0x3b766d,0xb17a45,0x55466f,0xd1c6ad,0x263b4c,0x9b7658][slot%8];
+    const coat=new T.MeshStandardMaterial({color:outfit,roughness:.88});
+    const skin=new T.MeshStandardMaterial({color:[0xd8a27d,0xb8795c,0xe0b18e,0x986b55][slot%4],roughness:.9});
+    const hair=new T.MeshStandardMaterial({color:[0x17191e,0x332820,0x5a4536,0x292d38][slot%4],roughness:.94});
+    const trousers=new T.MeshStandardMaterial({color:slot%2?0x202b38:0x45434a,roughness:.94});
+    const shoes=new T.MeshStandardMaterial({color:slot%3?0x171a20:0xddd7c9,roughness:.86});
     const torso=new T.Mesh(new T.CapsuleGeometry(.22,.62,3,6),coat);torso.position.y=1.18;g.add(torso);
-    const head=new T.Mesh(new T.SphereGeometry(.17,8,6),skin);head.position.y=1.72;g.add(head);
-    const legs=new T.Mesh(new T.BoxGeometry(.15,.68,.18),shopTrim);legs.position.set(-.12,.39,0);g.add(legs);
+    const head=new T.Mesh(new T.SphereGeometry(.17,10,8),skin);head.position.y=1.72;g.add(head);
+    const hairstyle=new T.Mesh(new T.SphereGeometry(.176,8,6),hair);hairstyle.scale.set(1,.56,1);hairstyle.position.set(0,1.81,-.025);g.add(hairstyle);
+    const legs=new T.Mesh(new T.BoxGeometry(.15,.68,.18),trousers);legs.position.set(-.12,.39,0);g.add(legs);
     const leg2=legs.clone();leg2.position.x=.12;g.add(leg2);
+    for(const armSide of [-1,1]){
+      const arm=new T.Mesh(new T.CapsuleGeometry(.075,.48,2,5),coat);arm.position.set(armSide*.27,1.15,.015);arm.rotation.z=armSide*.12;g.add(arm);
+      const shoe=new T.Mesh(new T.BoxGeometry(.19,.1,.31),shoes);shoe.position.set(armSide*.12,.08,.055);g.add(shoe);
+    }
     const bag=box(g,.25,.34,.12,parkedCarMaterials[slot%parkedCarMaterials.length],.28,1.08,.08,false);
-    g.userData.worldAsset='district-pedestrian';return g;
+    if(slot%4===0){const cap=new T.Mesh(new T.CylinderGeometry(.16,.17,.09,8),neonMaterials[slot%neonMaterials.length]);cap.position.y=1.9;g.add(cap);}
+    g.userData.worldAsset='district-pedestrian';g.userData.outfitVariant=slot%8;return g;
   }
   function addCityStreetDetail(root, district, random, index) {
     const urban = ['shinjuku','akihabara','asakusa','rail','roppongi','ikebukuro','ueno','osaka'].includes(district.id);
