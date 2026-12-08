@@ -898,10 +898,11 @@ const collisionScuffGeometry=new THREE.BoxGeometry(1,1,1);
 const collisionScuffMaterials=[new THREE.MeshBasicMaterial({color:0xb8c3ca,transparent:true,opacity:.78,depthWrite:false}),new THREE.MeshBasicMaterial({color:0x252b34,transparent:true,opacity:.68,depthWrite:false})];
 const burnoutSmokeGeometry=new THREE.SphereGeometry(1,7,6);
 let wallet=readStoredInteger(localStorage,'tnr-wallet'), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
+function saveWallet(){try{localStorage.setItem('tnr-wallet',String(wallet))}catch{}}
 const toastEl=document.querySelector('#toast');
 function toast(message){toastEl.textContent=message;toastEl.style.opacity=1;toastTimer=2.4}
 function setActivity(message){activeActivity=message;document.querySelector('#activity').textContent=message}
-function addPoints(amount,reason){const delta=safeInteger(amount);wallet=Math.max(0,wallet+delta);try{localStorage.setItem('tnr-wallet',String(wallet))}catch{}document.querySelector('#bank').textContent=wallet.toLocaleString();if(delta>0)recordRegionalReputation(delta,reason);const marketBalance=document.querySelector('#marketWallet');if(marketBalance)marketBalance.textContent=wallet.toLocaleString();toast((delta>=0?'+':'')+delta+' COINS · '+reason);if(typeof refreshGarage==='function')refreshGarage();if(undergroundModal?.style.display==='grid')renderMarket();if(riderStoreModal?.style.display==='grid')renderRiderStore()}
+function addPoints(amount,reason){const delta=safeInteger(amount);wallet=Math.max(0,wallet+delta);saveWallet();document.querySelector('#bank').textContent=wallet.toLocaleString();if(delta>0)recordRegionalReputation(delta,reason);const marketBalance=document.querySelector('#marketWallet');if(marketBalance)marketBalance.textContent=wallet.toLocaleString();toast((delta>=0?'+':'')+delta+' COINS · '+reason);if(typeof refreshGarage==='function')refreshGarage();if(undergroundModal?.style.display==='grid')renderMarket();if(riderStoreModal?.style.display==='grid')renderRiderStore()}
 
 /* Garage progression/store. Virtual currency only; real app-store billing is not wired. */
 const garageCatalog=[
@@ -920,7 +921,7 @@ let garageOwned=new Set(['starter',...(Array.isArray(garageState.owned)?garageSt
 let selectedCarId=garageState.selected||'starter';
 let garageKeys=nonNegativeInteger(garageState.keys);
 let garageBoosts=nonNegativeInteger(garageState.boosts);
-function saveGarage(){try{localStorage.setItem('tnr-garage',JSON.stringify({unlocked:garageUnlocked,owned:[...garageOwned],selected:selectedCarId,keys:garageKeys,boosts:garageBoosts}))}catch{}}
+function saveGarage(){saveWallet();try{localStorage.setItem('tnr-garage',JSON.stringify({unlocked:garageUnlocked,owned:[...garageOwned],selected:selectedCarId,keys:garageKeys,boosts:garageBoosts}))}catch{}}
 function refreshGarage(){
  const bank=document.querySelector('#garageBank'),keysEl=document.querySelector('#garageKeys');
  if(bank)bank.textContent=wallet.toLocaleString();if(keysEl)keysEl.textContent=garageKeys;
@@ -1082,7 +1083,7 @@ function renderRiderStore(){
  }).join('');
  document.querySelectorAll('[data-rider-outfit]').forEach(button=>button.addEventListener('click',()=>{
   const item=riderOutfitCatalog.find(entry=>entry.id===button.dataset.riderOutfit);if(!item)return;
-  if(!riderOutfitOwned.has(item.id)){if(wallet<item.price)return;wallet-=item.price;riderOutfitOwned.add(item.id);try{localStorage.setItem('tnr-wallet',String(wallet))}catch{}document.querySelector('#bank').textContent=wallet.toLocaleString()}
+  if(!riderOutfitOwned.has(item.id)){if(wallet<item.price)return;wallet-=item.price;riderOutfitOwned.add(item.id);saveWallet();document.querySelector('#bank').textContent=wallet.toLocaleString()}
   applyRiderOutfit(item.id);renderRiderStore();refreshGarage();toast(item.name+' EQUIPPED');
  }));
 }
@@ -1191,7 +1192,7 @@ const bar=new THREE.Group();policeCar.add(bar);bar.position.set(0,1.78,-.1);
 for(const [x,c] of [[-.35,0x268bff],[.35,0xff2448]]){const light=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.24),new THREE.MeshBasicMaterial({color:c}));light.position.x=x;bar.add(light)}
 const policeLamp=new THREE.PointLight(0x367dff,18,24);policeLamp.position.set(0,2,0);policeCar.add(policeLamp);
 function triggerPolice(){if(policeState!=='idle')return;policeState='pursuit';policeTimer=0;stoppedTimer=0;policeCar.visible=true;policeCar.position.set(car.position.x,0,car.position.z+24);setActivity('Police alert · evade or pull over');toast('POLICE ALERT · PURSUIT STARTED')}
-function pullOver(){if(arrested)return;arrested=true;policeState='idle';policeCar.visible=false;speed=0;wallet=Math.max(0,wallet-1000);document.querySelector('#bank').textContent=wallet.toLocaleString();document.querySelector('#arrest').style.display='grid';document.querySelector('#status').textContent='TRAFFIC STOP · CITATION';setActivity('Stopped · fine paid');arrestTimer=2.8}
+function pullOver(){if(arrested)return;arrested=true;policeState='idle';policeCar.visible=false;speed=0;wallet=Math.max(0,wallet-1000);saveWallet();document.querySelector('#bank').textContent=wallet.toLocaleString();document.querySelector('#arrest').style.display='grid';document.querySelector('#status').textContent='TRAFFIC STOP · CITATION';setActivity('Stopped · fine paid');arrestTimer=2.8}
 function nearestParked(){let best=null,dist=1e9;for(const p of parkedCars){const d=p.group.position.distanceTo(car.position);if(d<dist){dist=d;best=p}}return dist<12?{car:best,dist}:null}
 function doWheelTheft(){
  if(theftHold>0){toast('ALREADY WORKING ON THAT WHEEL');return}
