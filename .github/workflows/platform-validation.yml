@@ -41,6 +41,8 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Register and compile the native device-performance bridge
+        run: node scripts/integrate-native-performance.mjs android
       - name: Cache Gradle dependencies
         uses: actions/cache@v4
         with:
