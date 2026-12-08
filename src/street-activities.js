@@ -149,7 +149,7 @@ export function detectHudPlatform({
     return 'ios';
   }
   if (/Android/i.test(userAgent)) return 'android';
-  if (coarsePointer || maxTouchPoints > 0) return 'touch';
+  if (coarsePointer) return 'touch';
   return gamepadConnected ? 'console' : 'desktop';
 }
 
