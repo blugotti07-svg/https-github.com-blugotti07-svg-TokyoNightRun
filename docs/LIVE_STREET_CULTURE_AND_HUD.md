@@ -11,7 +11,7 @@
 ## Known scope boundaries
 
 - The current browser build is a local single-player simulation. It does not provide real online multiplayer, server-authoritative wagers, or a persistent cross-device leaderboard. Token balances and achievements are local storage only.
-- NPC meet staging is represented by roaming drift-crew traffic and the existing local meet activity. A fully autonomous multi-car gathering director, crew-specific dialogue, and persistent NPC schedules are follow-up work; do not describe those as complete.
+- NPC meet staging now includes four lightweight parked-car clones and a LIVE MEET sign at a nearby free-roam intersection, alongside roaming drift-crew traffic and the existing local meet activity. A fully autonomous multi-car gathering director, crew-specific dialogue, and persistent NPC schedules are follow-up work; do not describe those as complete.
 - The browser prototype's police patrol follows the wanted NPC, but does not yet implement full pursuit tactics, roadblocks, coordinated backup, or arrest animations.
 - Unreal Engine 5.7 source remains a separate scaffold. These browser behaviors have not yet been ported into UE C++/Blueprints, UMG, Chaos Vehicles or World Partition Data Layers.
 
