@@ -398,7 +398,19 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   // Create lightweight district shells immediately, then populate one district per
   // idle slice. This prevents the initial scene build from monopolizing one frame.
-  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
+  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{
+    maxConcurrent:options.assetLoadConcurrency||2,
+    maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,
+    terrainCollision:options.terrainCollision||null,
+    onAssetLoaded:options.onAssetLoaded||null,
+    // Streamed GLBs belong to the same moving/recycled district root as the procedural shell.
+    getParent:asset=>chunks.find(chunk=>chunk.district.id===asset.districtId)?.root||scene,
+    getLocalPosition:(asset,parent)=>({
+      x:(asset.position?.x||0)-(parent.position?.x||0),
+      y:(asset.position?.y||0)-(parent.position?.y||0),
+      z:(asset.position?.z||0)-(parent.position?.z||0)
+    })
+  });
   for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{}))districtAssetStreamer.registerDistrict(districtId,manifest);
 
   districts.forEach(district => {
