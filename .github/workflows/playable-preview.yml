@@ -16,11 +16,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
+    name: Build and verify playable demo
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout preview branch
         uses: actions/checkout@v5
@@ -28,16 +27,31 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 24
+          cache: npm
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Build playable web demo
         run: npm run build
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-      - name: Upload playable site
-        uses: actions/upload-pages-artifact@v4
+      - name: Install Chromium for browser verification
+        run: npx playwright install --with-deps chromium
+      - name: Run complete source and browser regression suite
+        run: npm run test:smoke
+      - name: Upload verified Pages artifact
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
-      - name: Deploy playable preview
+
+  deploy:
+    name: Publish verified demo
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Deploy verified demo
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
