@@ -94,7 +94,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const ctx = canvas.getContext('2d');
     ctx.scale(canvas.width / 512, canvas.height / 1024);
     const base = ctx.createLinearGradient(0, 0, 512, 0);
-    base.addColorStop(0, '#182432'); base.addColorStop(.5, '#344351'); base.addColorStop(1, '#131f2d');
+    base.addColorStop(0, warm ? '#352832' : '#172b40'); base.addColorStop(.5, warm ? '#63483f' : '#35566c'); base.addColorStop(1, warm ? '#241e2b' : '#17283a');
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 1024);
     const random = rng(seed);
     for (let floor = 0; floor < 18; floor++) {
@@ -177,7 +177,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       mat = new T.MeshPhysicalMaterial({
         color: facadeColor, map: facadeTextures.get(textureKey),
         emissive: district.palette[0], emissiveIntensity: .12,
-        roughness: .24, metalness: .32, clearcoat:1, clearcoatRoughness:.045, envMapIntensity:2.65, reflectivity:1, ior:1.48
+        roughness: .38, metalness: .24, clearcoat:.62, clearcoatRoughness:.12, envMapIntensity:1.95, reflectivity:1, ior:1.48,
+        normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.12,.12)
       });
       towerMaterials.set(materialKey, mat);
     }
