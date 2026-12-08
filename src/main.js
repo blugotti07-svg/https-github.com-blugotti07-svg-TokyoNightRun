@@ -1907,7 +1907,7 @@ const cameraOrbitOffset=new THREE.Vector3(),cameraTargetOffset=new THREE.Vector3
 let animationFrameId=0;
 let pageActive=!document.hidden,menuRenderTimestamp=0,menuRenderFrames=0;
 const menuOverlayElements=[...document.querySelectorAll('#undergroundModal,#garageModal,#meetModal,#textureModal,.utility-modal')];
-function isStorefrontOverlayOpen(){return menuOverlayElements.some(element=>element&&!element.hidden&&getComputedStyle(element).display!=='none')}
+function isStorefrontOverlayOpen(){return menuOverlayElements.some(element=>element&&!element.hidden&&(element.style.display==='grid'||element.style.display==='block'))}
 function animate(){
  if(!pageActive||webglContextLost)return;
  animationFrameId=requestAnimationFrame(animate);
