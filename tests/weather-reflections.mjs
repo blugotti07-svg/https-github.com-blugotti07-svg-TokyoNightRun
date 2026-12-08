@@ -59,8 +59,12 @@ assert.match(main,/zIndex:'1301'[\s\S]*?pointerEvents:'none',clipPath\}/,'shared
 assert.match(main,/zIndex:'1302'/,'preview label must remain above the clipped shared renderer canvas');
 assert.ok((await readFile(new URL('../index.html', import.meta.url), 'utf8')).includes('id="marketReflectionStage"'));
 assert.match(main, /clones=source\.map\(material=>\{const clone=material\.clone\(\);if\('envMapIntensity' in clone\)clone\.envMapIntensity=Math\.max\(clone\.envMapIntensity\|\|0,1\.8\);return clone\}\)/, 'showroom reflection materials must be independent and tuned for readable environment reflections');
-assert.match(main, /else lobbyScene\.environment=captured\?skyEnvironment:oldEnvironment/);
-assert.match(main, /else shopPreviewScene\.environment=captured\?skyEnvironment:oldEnvironment/);
+assert.match(main,/function renderReflectionFaceWithSkyEnvironment\([\s\S]*?const previousEnvironment=captureScene\.environment;[\s\S]*?captureScene\.environment=skyEnvironment;[\s\S]*?finally\{captureScene\.environment=previousEnvironment\}/,'each cubemap face must restore the previously completed environment immediately after capture');
+assert.match(main,/const floorVisible=lobbyFloor\.visible,shadowVisible=lobbyShadow\.visible,carVisible=lobbyCar\.visible;[\s\S]*?lobbyCar\.visible=false;[\s\S]*?lobbyCar\.visible=carVisible/,'lobby capture must exclude the reflective car and restore its visibility');
+assert.match(main,/renderReflectionFaceWithSkyEnvironment\(lobbyReflectionCamera/,'lobby probe must preserve its last completed reflection while the next cubemap is captured');
+assert.match(main,/renderReflectionFaceWithSkyEnvironment\(shopReflectionCamera/,'shop probe must preserve its last completed reflection while the next cubemap is captured');
+assert.doesNotMatch(main,/else lobbyScene\.environment=captured\?skyEnvironment/,'incomplete lobby probe cycles must not blank the live environment');
+assert.doesNotMatch(main,/else shopPreviewScene\.environment=captured\?skyEnvironment/,'incomplete shop probe cycles must not blank the live environment');
 assert.match(main, /shopWheel\.traverse\(object=>\{if\(!object\.isMesh\)return;const materials=Array\.isArray\(object\.material\)\?object\.material:\[object\.material\];for\(const material of materials\)if\(material&&material!==shopTireMaterial\)\{material\.envMap=shopReflectionTarget\.texture/);
 assert.match(main, /if\(lobbyScene\)\{lobbyReflectionFace=0;lobbyReflectionFrames=0;lobbyScene\.environment=skyEnvironment/);
 assert.match(main, /scene\.environment=skyEnvironment;setPlayerReflectionEnvironment\(null\)/,
