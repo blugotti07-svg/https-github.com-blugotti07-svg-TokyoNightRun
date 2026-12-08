@@ -10,7 +10,7 @@ try {
   await fs.mkdir(path.dirname(androidMain),{recursive:true});
   await fs.writeFile(androidMain,'package com.tokyonightrun.game\n\nimport com.getcapacitor.BridgeActivity\n\nclass MainActivity : BridgeActivity() {}\n');
   await fs.mkdir(path.join(root,'native/android'),{recursive:true});
-  await fs.writeFile(path.join(root,'native/android/TNRDevicePerformancePlugin.kt'),'package com.tokyonightrun.game.performance\nclass TNRDevicePerformancePlugin\n');
+  await fs.writeFile(path.join(root,'native/android/TNRDevicePerformancePlugin.java'),'package com.tokyonightrun.game.performance;\npublic class TNRDevicePerformancePlugin {}\n');
   const androidResult=await setupAndroid(root);
   const androidSource=await fs.readFile(androidMain,'utf8');
   assert.ok(androidSource.includes('registerPlugin(TNRDevicePerformancePlugin::class.java)'));
