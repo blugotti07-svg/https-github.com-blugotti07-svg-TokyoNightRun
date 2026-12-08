@@ -185,6 +185,7 @@ export function getHudProfile(platform = 'desktop') {
 }
 
 export function createStreetActivitySystem({ random = Math.random } = {}) {
+  if (typeof random !== 'function') random = Math.random;
   let wanted = null;
   let goodCitizen = false;
   let lastWantedAt = -Infinity;
