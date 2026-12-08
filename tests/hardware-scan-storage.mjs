@@ -13,6 +13,12 @@ raw=JSON.stringify({version:1,profile:{platform:'android',tier:'mobile-high'},me
 assert.equal(getSavedHardwareScan().recommendedPreset,'HIGH');
 raw=JSON.stringify({version:1,profile:{platform:'android',tier:'mobile-high'},metrics:{cpuOpsPerSecond:123},score:62,recommendedPreset:'UNSAFE'});
 assert.equal(getSavedHardwareScan().recommendedPreset,'VERY HIGH','invalid cached presets must be recomputed from the finite score');
+raw=JSON.stringify({version:1,profile:{platform:'android',tier:'mobile-high'},metrics:{gpuMs:'not-a-number',memoryGb:{},logicalCores:'many',screen:[]},score:62,recommendedPreset:'HIGH'});
+const sanitized=getSavedHardwareScan();
+assert.equal(sanitized.metrics.gpuMs,null);
+assert.equal(sanitized.metrics.memoryGb,null);
+assert.equal(sanitized.metrics.logicalCores,null);
+assert.equal(sanitized.metrics.screen,'unknown');
 globalThis.localStorage={getItem(){throw new Error('blocked')}};
 assert.equal(getSavedHardwareScan(),null);
 if(original===undefined)delete globalThis.localStorage;else globalThis.localStorage=original;
