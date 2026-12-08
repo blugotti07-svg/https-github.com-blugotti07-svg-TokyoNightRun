@@ -586,6 +586,15 @@ function renderReflectionFace(cubeCamera,target,face,captureScene=scene){
  try{renderer.xr.enabled=false;renderer.setRenderTarget(target,face,0);renderer.render(captureScene,cubeCamera.children[face]);}
  finally{try{renderer.setRenderTarget(previousTarget)}finally{renderer.xr.enabled=xrEnabled}}
 }
+// Temporarily use the procedural sky only for the cubemap render. Do not mutate
+// reflective materials or leave the visible scene on the fallback between faces:
+// the previous completed cubemap remains live until all six replacement faces land.
+function renderReflectionFaceWithSkyEnvironment(cubeCamera,target,face,captureScene){
+ const previousEnvironment=captureScene.environment;
+ captureScene.environment=skyEnvironment;
+ try{renderReflectionFace(cubeCamera,target,face,captureScene)}
+ finally{captureScene.environment=previousEnvironment}
+}
 // Original TNR fastback coupe design specification.
 // The body is developed from independent proportion studies and custom station data.
 // Do not use third-party production-car meshes, badges, signature lighting or copied bodywork.
@@ -830,18 +839,13 @@ function updateLobbyReflectionProbe(){
  if(++lobbyReflectionFrames<lobbyReflectionFaceInterval)return;
  if(!claimLobbyShopReflectionCapture()){lobbyReflectionFrames=lobbyReflectionFaceInterval-1;return}
  lobbyReflectionFrames=0;
- const floorVisible=lobbyFloor.visible,shadowVisible=lobbyShadow.visible,oldEnvironment=lobbyScene.environment;
- lobbyFloor.visible=false;lobbyShadow.visible=false;
- if(lobbyReflectionFace===0){
-  lobbyScene.environment=skyEnvironment;
-  lobbyScene.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material&&((material.metalness||0)>.2||(material.clearcoat||0)>.2||material.transparent)){material.envMap=skyEnvironment;material.needsUpdate=true}});
- }
+ const floorVisible=lobbyFloor.visible,shadowVisible=lobbyShadow.visible,carVisible=lobbyCar.visible;
+ lobbyFloor.visible=false;lobbyShadow.visible=false;lobbyCar.visible=false;
  let captured=false;
- const captureStart=performance.now();try{renderReflectionFace(lobbyReflectionCamera,lobbyReflectionTarget,lobbyReflectionFace,lobbyScene);lobbyReflectionLastCpuMs=performance.now()-captureStart;lobbyReflectionFaceCaptures++;lobbyReflectionFace=(lobbyReflectionFace+1)%6;captured=true}
+ const captureStart=performance.now();try{renderReflectionFaceWithSkyEnvironment(lobbyReflectionCamera,lobbyReflectionTarget,lobbyReflectionFace,lobbyScene);lobbyReflectionLastCpuMs=performance.now()-captureStart;lobbyReflectionFaceCaptures++;lobbyReflectionFace=(lobbyReflectionFace+1)%6;captured=true}
  finally{
   if(captured&&lobbyReflectionFace===0){lobbyScene.environment=lobbyReflectionTarget.texture;lobbyFloorMaterial.envMap=lobbyReflectionTarget.texture;lobbyFloorMaterial.envMapIntensity=qualityPresets[qualityLevel].reflections*1.45;lobbyFloorMaterial.needsUpdate=true;lobbyScene.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material&&((material.metalness||0)>.2||(material.clearcoat||0)>.2||material.transparent)){material.envMap=lobbyReflectionTarget.texture;material.needsUpdate=true}})}
-  else lobbyScene.environment=captured?skyEnvironment:oldEnvironment;
-  lobbyFloor.visible=floorVisible;lobbyShadow.visible=shadowVisible;
+  lobbyFloor.visible=floorVisible;lobbyShadow.visible=shadowVisible;lobbyCar.visible=carVisible;
  }
 }
 queueTextureWarmup(lobbyScene);
@@ -895,17 +899,12 @@ function updateShopReflectionProbe(){
  if(++shopReflectionFrames<shopReflectionFaceInterval)return;
  if(!claimLobbyShopReflectionCapture()){shopReflectionFrames=shopReflectionFaceInterval-1;return}
  shopReflectionFrames=0;
- const wheelVisible=shopWheel.visible,floorVisible=shopPreviewFloor.visible,oldEnvironment=shopPreviewScene.environment;
+ const wheelVisible=shopWheel.visible,floorVisible=shopPreviewFloor.visible;
  shopWheel.visible=false;shopPreviewFloor.visible=false;
- if(shopReflectionFace===0){
-  shopPreviewScene.environment=skyEnvironment;
-  shopWheel.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material&&material!==shopTireMaterial){material.envMap=skyEnvironment;material.needsUpdate=true}});
- }
  let captured=false;
- const captureStart=performance.now();try{renderReflectionFace(shopReflectionCamera,shopReflectionTarget,shopReflectionFace,shopPreviewScene);shopReflectionLastCpuMs=performance.now()-captureStart;shopReflectionFaceCaptures++;shopReflectionFace=(shopReflectionFace+1)%6;captured=true}
+ const captureStart=performance.now();try{renderReflectionFaceWithSkyEnvironment(shopReflectionCamera,shopReflectionTarget,shopReflectionFace,shopPreviewScene);shopReflectionLastCpuMs=performance.now()-captureStart;shopReflectionFaceCaptures++;shopReflectionFace=(shopReflectionFace+1)%6;captured=true}
  finally{
   if(captured&&shopReflectionFace===0){shopPreviewScene.environment=shopReflectionTarget.texture;shopFloorMaterial.envMap=shopReflectionTarget.texture;shopFloorMaterial.envMapIntensity=2.8;shopFloorMaterial.needsUpdate=true;shopWheel.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material&&material!==shopTireMaterial){material.envMap=shopReflectionTarget.texture;material.needsUpdate=true}})}
-  else shopPreviewScene.environment=captured?skyEnvironment:oldEnvironment;
   shopWheel.visible=wheelVisible;shopPreviewFloor.visible=floorVisible;
  }
 }
