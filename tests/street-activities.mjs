@@ -17,7 +17,10 @@ assert.deepEqual(getHudProfile('desktop'),{map:'bottom-left',speed:'bottom-right
 assert.equal(getHudProfile('ios').map,'top-left');assert.equal(getHudProfile('touch').map,'top-left');assert.equal(getHudProfile('android').speed,'bottom-right');assert.equal(getHudProfile('console').map,'bottom-left');
 const win=resolveDriftChallenge({playerScore:5000,opponentSkill:50,wager:200,random:()=>0});assert.equal(win.won,true);assert.equal(win.tokenDelta,200);assert.equal(win.bonusTokens,50);
 const loss=resolveDriftChallenge({playerScore:0,opponentSkill:99,wager:200,random:()=>.99});assert.equal(loss.won,false);assert.equal(loss.tokenDelta,-200);
-const system=createStreetActivitySystem({random:()=>0});assert.equal(system.startWanted('npc-1',0),true);assert.equal(system.startWanted('npc-2',1),false);assert.equal(system.interceptWanted('npc-2'),false);assert.equal(system.interceptWanted('npc-1'),true);assert.equal(system.getGoodCitizen(),true);
+assert.equal(resolveDriftChallenge({playerScore:NaN,opponentSkill:50,wager:9000,random:()=>0}).won,false,'invalid player scores must not win a challenge');
+assert.equal(resolveDriftChallenge({playerScore:100000,opponentSkill:50,wager:9000,random:()=>0}).tokenDelta,STREET_EVENT_RULES.maximumWager,'challenge settlement must cap direct wager inputs');
+const system=createStreetActivitySystem({random:()=>0});assert.equal(system.startWanted('npc-1',0),true);assert.equal(system.startWanted('npc-invalid',NaN),false);assert.equal(system.startWanted('npc-2',1),false);assert.equal(system.interceptWanted('npc-2'),false);assert.equal(system.interceptWanted('npc-1'),true);assert.equal(system.getGoodCitizen(),true);
+assert.equal(system.beginChallenge({crewId:'missing-crew',wager:300,wallet:1000}).ok,false);
 const challenge=system.beginChallenge({crewId:STREET_DRIFT_CREWS[0].id,wager:300,wallet:1000});assert.equal(challenge.ok,true);assert.equal(system.getChallenge().wager,300);assert.ok(system.finishChallenge(10000));assert.equal(system.getChallenge(),null);
 const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
