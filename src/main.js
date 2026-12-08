@@ -1527,7 +1527,7 @@ function damagePlayerCar(point,force){
  addCollisionScuff(car,point,threshold);
 }
 
-const seasonalWildlife=createSeasonalWildlife(THREE,scene,{mobile:isMobileDevice,paint,onWindshieldImpact:(point,impactSpeed)=>{const local=car.worldToLocal(point.clone());shatterVehicleWindow(car,'windshield',local.x*.42,Math.max(4.2,impactSpeed*.12));toast('PIGEON STRIKE · WINDSHIELD GLASS SHATTERED')}});
+const seasonalWildlife=createSeasonalWildlife(THREE,scene,{mobile:isMobileDevice,paint,onWindshieldImpact:(point,impactSpeed)=>{const local=car.worldToLocal(point.clone());shatterVehicleWindow(car,'windshield',local.x*.42,Math.max(4.2,Math.abs(impactSpeed)*.12));toast('PIGEON STRIKE · WINDSHIELD GLASS SHATTERED')}});
 function down(k){if(k==='ShiftLeft'||k==='ShiftRight')return actionDown('nitro');return !!keys[k]}
 if(taxi){taxi.addEventListener('click',startTaxi)}else{throw new Error('TOKYO NIGHT RUN: missing TAXI SIDE JOB button (#taxi)')}
 document.querySelector('#race').addEventListener('click',startRace);document.querySelector('#interact').addEventListener('click',doWheelTheft);
@@ -1696,7 +1696,7 @@ function updateWorldPhysics(dt,travel){
   if(!o.hit){if(travel>=0&&g.position.z>18)g.position.z-=650;else if(travel<0&&g.position.z< -632)g.position.z+=650;}
   if(!o.hit&&Math.abs(g.position.z-car.position.z)<2.2&&Math.abs(g.position.x-car.position.x)<1.45&&Math.abs(speed)>4){
    o.hit=true;o.velocity.set((g.position.x-car.position.x)*2,3.8,2+speed*.08);
-   const impact=new THREE.Vector3((car.position.x+g.position.x)*.5,.82,(car.position.z+g.position.z)*.5);damagePlayerCar(impact,Math.max(.8,speed*.085));
+   const impact=new THREE.Vector3((car.position.x+g.position.x)*.5,.82,(car.position.z+g.position.z)*.5);damagePlayerCar(impact,Math.max(.8,Math.abs(speed)*.085));
    speed*=.55;toast(o.kind==='lamp'?'STREET LAMP STRUCK':'FIRE HYDRANT HIT · WATER SPRAY');
   }
   if(o.hit){
