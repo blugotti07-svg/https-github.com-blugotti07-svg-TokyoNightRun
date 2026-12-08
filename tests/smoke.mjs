@@ -96,6 +96,9 @@ try {
   await fastClick('#lobbyMarket');
   await page.waitForFunction(() => document.querySelector('#undergroundModal')?.style.display === 'grid' && window.__tnrLobbyDiagnostics?.().active === true);
   await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop?.faceCaptures || 0) >= 6, null, {timeout:15000,polling:100});
+  const shopPreviewMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop || null);
+  console.log('Shop preview render diagnostics: ' + JSON.stringify(shopPreviewMetrics));
+  await page.locator('canvas').screenshot({ path: 'reflection-canvas.png' });
   await page.screenshot({ path: 'reflection-shop.png' });
   const marketLobbyBackdrop = await page.evaluate(() => ({lobby:getComputedStyle(document.querySelector('#lobbyScreen')).display,modal:getComputedStyle(document.querySelector('#undergroundModal')).backgroundColor}));
   if (marketLobbyBackdrop.lobby !== 'block' || !marketLobbyBackdrop.modal.includes('0.78')) throw new Error('Parts exchange must retain the neon showroom behind its translucent menu: '+JSON.stringify(marketLobbyBackdrop));
