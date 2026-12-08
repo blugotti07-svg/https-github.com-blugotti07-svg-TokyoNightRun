@@ -12,6 +12,15 @@ assert.match(html,/#garageModal\{background:rgba\(3,4,11,\.78\);backdrop-filter:
 assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{#lobbyScreen[\s\S]*?animation:none!important/,'lobby and shop transitions must respect reduced-motion preferences');
 assert.match(html,/tnr-show-lobby/,'first-frame flow must open the lobby after driver registration');
 assert.match(html,/tnr-show-lobby/,'returning drivers must also reach the lobby after startup');
+
+assert.match(main,/function beginRoadEntry\(\)\{if\(!lobbyActive\)return;if\(!setFreeRoamMode\(true,false\)\)/,
+  'ROAD ENTRY must explicitly switch to the open-world free-roam map before leaving the lobby');
+assert.match(main,/function setFreeRoamMode\(enabled,notify=true\)[\s\S]*?freeRoamNetwork\.root\.visible=freeRoam[\s\S]*?openWorld\.setActive\(showExpressway,car\.position\.z\)/,
+  'free-roam transition must activate the Tokyo street network and deactivate the expressway');
+for(const [id,event] of [['lobbyRoadEntry','click'],['lobbyGarage','click'],['lobbyMarket','click'],['lobbyQuality','change'],['lobbyPreference','change'],['lobbyReturn','click']]){
+  assert.ok(html.includes('id="'+id+'"'),'lobby control must exist: '+id);
+  assert.ok(main.includes("document.querySelector('#"+id+"')?.addEventListener('"+event+"'"),'lobby control must have a '+event+' handler: '+id);
+}
 for(const token of ['lobbyScene=new THREE.Scene()','lobbyScene.environment=skyEnvironment','new THREE.HemisphereLight','new THREE.PointLight','new THREE.MeshPhysicalMaterial','lobbyRoadReflection','lobbyAccentCar','queueTextureWarmup(lobbyScene)','renderer.compileAsync(lobbyScene,lobbyCamera)','function beginRoadEntry()'])assert.ok(main.includes(token),'showroom feature missing: '+token);
 assert.match(main,/if\(lobbyActive&&lobbyScene&&lobbyCamera\)[\s\S]*?renderer\.render\(lobbyScene,lobbyCamera\);[\s\S]*?return;/,'lobby must render independently while pausing the driving simulation');
 assert.match(main,/document\.querySelector\('#lobbyGarage'\)[\s\S]*?addEventListener\('click',openGarage\)/,'lobby garage must open the existing garage');
