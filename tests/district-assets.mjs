@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 const root=process.cwd(),manifest=JSON.parse(await readFile(join(root,'src/district-asset-manifest.json'),'utf8'));
 const openWorldSource=await readFile(join(root,'src/open-world.js'),'utf8');
 const mainSource=await readFile(join(root,'src/main.js'),'utf8');
@@ -17,6 +18,7 @@ assert.match(openWorldSource,/getLocalPosition:\(asset,parent\)=>\{[\s\S]*?const
 assert.match(openWorldSource,/const textureKey = 'facade-style-' \+ styleIndex \+ \(warm \? '-warm' : '-cool'\)/,'warm/cool facade variants must be shared by style rather than duplicated for every district');
 assert.match(openWorldSource,/facadeAtlasVariantBudget:8/,'runtime diagnostics must expose the eight-atlas budget');
 const expected=["shinjuku","akihabara","asakusa","rail","bay","roppongi","ikebukuro","odaiba","ueno","yokohama","hakone","fuji","kyoto","osaka","hokkaido","okinawa"];
+const uniqueBundleHashes=new Set();
 assert.deepEqual(Object.keys(manifest.districts),expected,'all streamed districts must have local assets');
 for(const [district,entry] of Object.entries(manifest.districts)){
  assert.equal(entry.assets.length,1);const asset=entry.assets[0];
@@ -26,7 +28,27 @@ for(const [district,entry] of Object.entries(manifest.districts)){
  assert.equal(bytes.readUInt32LE(4),2);assert.equal(bytes.readUInt32LE(8),bytes.length);
  assert.equal(bytes.readUInt32LE(16),0x4e4f534a);
  const length=bytes.readUInt32LE(12),doc=JSON.parse(bytes.toString('utf8',20,20+length).trim());
+ const binaryOffset=20+length,binaryLength=bytes.readUInt32LE(binaryOffset);
+ assert.equal(bytes.readUInt32LE(binaryOffset+4),0x004e4942,district+' must contain a binary GLB buffer chunk');
+ assert.equal(binaryOffset+8+binaryLength,bytes.length,district+' binary chunk must fit exactly inside the GLB');
+ assert.equal(doc.buffers?.[0]?.byteLength,binaryLength,district+' buffer declaration must match its embedded bytes');
  assert.ok(doc.meshes?.length&&doc.accessors?.length>=3&&doc.buffers?.[0]?.byteLength>0);
+ assert.ok((doc.buffers||[]).every(buffer=>!buffer.uri),'district bundles must not rely on external buffer URLs');
+ assert.ok((doc.images||[]).every(image=>!image.uri),'district bundles must not rely on external image URLs');
+ const componentBytes={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4},componentCount={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT2:4,MAT3:9,MAT4:16};
+ for(const view of doc.bufferViews||[])assert.ok((view.byteOffset||0)+view.byteLength<=binaryLength,district+' buffer view must stay within its embedded binary chunk');
+ for(const accessor of doc.accessors||[]){
+  const view=doc.bufferViews?.[accessor.bufferView],elementBytes=componentBytes[accessor.componentType]*componentCount[accessor.type],stride=view?.byteStride||elementBytes;
+  assert.ok(view&&elementBytes>0&&Number.isInteger(accessor.count)&&accessor.count>0,district+' accessor must reference a valid buffer view');
+  assert.ok((accessor.byteOffset||0)+(accessor.count-1)*stride+elementBytes<=view.byteLength,district+' accessor data must stay within its buffer view');
+ }
+ for(const mesh of doc.meshes||[])for(const primitive of mesh.primitives||[]){
+  const position=doc.accessors?.[primitive.attributes?.POSITION];
+  assert.equal(position?.type,'VEC3',district+' render primitive must have three-dimensional positions');
+  if(Number.isInteger(primitive.indices))assert.equal(doc.accessors[primitive.indices].count%3,0,district+' triangle index count must be divisible by three');
+ }
+ uniqueBundleHashes.add(createHash('sha256').update(bytes).digest('hex'));
  assert.ok(asset.estimatedBytes>=bytes.length);
 }
+assert.equal(uniqueBundleHashes.size,4,'the 16 districts should reuse four verified regional GLB mesh variants');
 console.log('DISTRICT GLB ASSET VALIDATION PASSED ('+expected.length+' districts)');
