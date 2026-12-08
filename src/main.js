@@ -454,7 +454,7 @@ function updateSakuraWorld(dt,travel){
   for(const tree of sakuraTrees)tree.blossoms.forEach((crown,index)=>{crown.material.color.setHex(palette[index%palette.length]);crown.material.roughness=activeSeason==='winter'?.98:.88});
   sakuraPetals.forEach((petal,index)=>{petal.mesh.visible=activeSeason==='spring'&&!freeRoam&&index<activeSakuraPetalCount});
  }
- parkGroup.position.z+=travel;if(parkGroup.position.z>25)parkGroup.position.z-=390;
+ parkGroup.position.z+=travel;if(parkGroup.position.z>25)parkGroup.position.z-=390;else if(parkGroup.position.z< -365)parkGroup.position.z+=390;
  for(const t of sakuraTrees){t.root.rotation.z=Math.sin(weatherClock*1.15+t.phase)*(.025+windStrength*.075);t.root.rotation.x=Math.cos(weatherClock*.82+t.phase)*(.018+windStrength*.045);for(let j=0;j<t.blossoms.length;j++)t.blossoms[j].rotation.y=Math.sin(weatherClock*1.4+t.phase+j)*.12}
   for(let petalIndex=0;treeSeason==='spring'&&petalIndex<activeSakuraPetalCount;petalIndex++){const p=sakuraPetals[petalIndex];
   const m=p.mesh;
@@ -467,9 +467,9 @@ function updateSakuraWorld(dt,travel){
    p.vx+=windStrength*.8*dt;p.vy-=2.6*dt;p.vz+=(-speed*.025)*dt;
    m.position.x+=p.vx*dt;m.position.y+=p.vy*dt;m.position.z+=p.vz*dt+travel;
    m.rotation.x+=dt*(3+p.spin);m.rotation.z+=dt*(p.spin+windStrength*2);
-   if(m.position.y<.025||m.position.z>18||Math.abs(m.position.x)>85){p.air=false;p.vx=0;p.vy=0;p.vz=0;m.position.set((m.position.x>17?20+Math.random()*45:-9+Math.random()*18),.012,-250-Math.random()*220);m.rotation.set(-Math.PI/2,0,Math.random()*6.28)}
+   if(m.position.y<.025||m.position.z>18||m.position.z< -374||Math.abs(m.position.x)>85){p.air=false;p.vx=0;p.vy=0;p.vz=0;m.position.set((m.position.x>17?20+Math.random()*45:-9+Math.random()*18),.012,-170-Math.random()*200);m.rotation.set(-Math.PI/2,0,Math.random()*6.28)}
   }
-  if(!p.air&&m.position.z>16)m.position.z-=390;
+  if(!p.air){if(m.position.z>16)m.position.z-=390;else if(m.position.z< -374)m.position.z+=390;}
  }
 }
 
@@ -1216,7 +1216,7 @@ function startDirtbikeRace(){if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast
 window.startDirtbikeRace=startDirtbikeRace;
 function tickStreetHustle(dt,travel){
  if(arrested){arrestTimer-=dt;if(arrestTimer<=0){arrested=false;document.querySelector('#arrest').style.display='none';document.querySelector('#status').textContent='NIGHT DRIVE · WET ASPHALT · FREE RUN'}return}
- for(const p of parkedCars){p.group.position.z+=travel;if(p.group.position.z>24){p.group.position.z-=620;p.stolen=[false,false,false,false];p.wheels.forEach(w=>w.visible=true);p.supports.forEach(b=>b.visible=false)}if(p.hitCooldown>0)p.hitCooldown-=dt;if(p.hitCooldown<=0&&Math.abs(p.group.position.z-car.position.z)<2.4&&Math.abs(p.group.position.x-car.position.x)<1.7&&speed>5){const impact=new THREE.Vector3(car.position.x,.72,car.position.z);applyDent(p.shell,p.shell.worldToLocal(impact.clone()),speed/55);applyDent(body,body.worldToLocal(impact.clone()),speed/55);damagePlayerCar(impact,Math.max(.8,speed*.075));speed*=.58;p.hitCooldown=1.5;toast('PARKED CAR IMPACT · BODYWORK ABRADED')}}
+ for(const p of parkedCars){p.group.position.z+=travel;if(p.group.position.z>24||p.group.position.z< -596){p.group.position.z+=p.group.position.z>24?-620:620;p.stolen=[false,false,false,false];p.wheels.forEach(w=>w.visible=true);p.supports.forEach(b=>b.visible=false)}if(p.hitCooldown>0)p.hitCooldown-=dt;if(p.hitCooldown<=0&&Math.abs(p.group.position.z-car.position.z)<2.4&&Math.abs(p.group.position.x-car.position.x)<1.7&&speed>5){const impact=new THREE.Vector3(car.position.x,.72,car.position.z);applyDent(p.shell,p.shell.worldToLocal(impact.clone()),speed/55);applyDent(body,body.worldToLocal(impact.clone()),speed/55);damagePlayerCar(impact,Math.max(.8,speed*.075));speed*=.58;p.hitCooldown=1.5;toast('PARKED CAR IMPACT · BODYWORK ABRADED')}}
  if(!dirtbikeMode&&keys.KeyE&&!pendingTheft){theftHold+=dt;if(theftHold>1.15){theftHold=0;doWheelTheft();keys.KeyE=false}}else if(!pendingTheft)theftHold=0;
  const near=nearestParked();document.querySelector('#interact').textContent=near?'STEAL WHEEL [E]':'ACTION [E]';
  if(taxiTrip>0){taxiTrip-=travel;if(taxiTrip<=0){taxiTrip=0;addPoints(400,'TAXI SIDE JOB');setActivity('Taxi side job complete · back to street racing')}}
@@ -1332,7 +1332,7 @@ function updateSnowParticles(dt,travel){
  if(!snowOn)return;
  snowAccumulation=Math.min(1,snowAccumulation+dt*.006);
  snowRoad.material.opacity=.28+snowAccumulation*.25;snowPark.material.opacity=.68+snowAccumulation*.24;
- for(const layer of snowFlakes){const a=layer.geo.attributes.position;for(let i=0;i<layer.activeCount;i++){let x=a.array[i*3],y=a.array[i*3+1]-dt*(layer.style===2?2.8:4.1),z=a.array[i*3+2]+travel*.08+dt*(windStrength*2+Math.sin(weatherClock+i*.07)*.18);x+=Math.sin(weatherClock*.8+i*.19)*dt*(.35+layer.style*.3);if(y<0){y=22+Math.random()*4;z=-Math.random()*110;x=(Math.random()-.5)*42}if(z>18)z=-100-Math.random()*20;a.array[i*3]=x;a.array[i*3+1]=y;a.array[i*3+2]=z}a.needsUpdate=true}
+ for(const layer of snowFlakes){const a=layer.geo.attributes.position;for(let i=0;i<layer.activeCount;i++){let x=a.array[i*3],y=a.array[i*3+1]-dt*(layer.style===2?2.8:4.1),z=a.array[i*3+2]+travel*.08+dt*(windStrength*2+Math.sin(weatherClock+i*.07)*.18);x+=Math.sin(weatherClock*.8+i*.19)*dt*(.35+layer.style*.3);if(y<0){y=22+Math.random()*4;z=-Math.random()*110;x=(Math.random()-.5)*42}if(z>18)z=-100-Math.random()*20;else if(z< -120)z=18+Math.random()*4;a.array[i*3]=x;a.array[i*3+1]=y;a.array[i*3+2]=z}a.needsUpdate=true}
 }
 function addSkidMark(x,z,intensity=1){
  const length=.7+Math.min(1.3,intensity*.035);
@@ -1957,7 +1957,7 @@ function animate(){
   s.spinAngle=Math.atan2(Math.sin((s.spinAngle||0)-speed*dt/.448),Math.cos((s.spinAngle||0)-speed*dt/.448));
   wheel.userData.spinPivot.rotation.x=s.spinAngle;
  }
- if(dirtbikeMode){dirtbike.root.position.set(car.position.x,0,car.position.z);dirtbike.root.rotation.y=car.rotation.y;const bikeResult=dirtbike.update(dt,{wheelie:down('KeyQ')||touch.wheelie,emote:down('KeyE')||touch.emote,mph:Math.round(speed*2.236936),steer:steerInput,roadHeight:activeRoadHeight});if(bikeResult.combo)addPoints(50,'WHEELIE EMOTE COMBO');if(dirtbikeRaceActive){dirtbikeRaceDistance+=speed*dt*.72;dirtbikeRaceTimer-=dt;if(dirtbikeRaceDistance>=1100){dirtbikeRaceActive=false;addPoints(1400,'DIRTBIKE RACE VICTORY');setActivity('Dirtbike race won · '+Math.round(dirtbikeRaceDistance)+' m');toast('DIRTBIKE CHAMPION · +1,400 POINTS')}else if(dirtbikeRaceTimer<=0){dirtbikeRaceActive=false;const reward=Math.floor(dirtbikeRaceDistance*.65);if(reward>0)addPoints(reward,'DIRTBIKE RACE FINISH');setActivity('Dirtbike race complete · '+Math.round(dirtbikeRaceDistance)+' m');toast('RACE FINISHED · '+reward+' POINTS')}}bikeDashTimer+=dt;if(bikeDashTimer>.12){const mph=Math.round(speed*2.236936),rpm=THREE.MathUtils.clamp((mph/Math.max(1,max*2.236936))*.92,0,1);dirtbike.drawDisplay(mph,rpm,speed<1?'N':String(Math.min(6,Math.floor(Math.abs(speed)/9)+1)));bikeDashTimer=0}}
+ if(dirtbikeMode){dirtbike.root.position.set(car.position.x,0,car.position.z);dirtbike.root.rotation.y=car.rotation.y;const bikeResult=dirtbike.update(dt,{wheelie:down('KeyQ')||touch.wheelie,emote:down('KeyE')||touch.emote,mph:Math.round(speed*2.236936),steer:steerInput,roadHeight:activeRoadHeight});if(bikeResult.combo)addPoints(50,'WHEELIE EMOTE COMBO');if(dirtbikeRaceActive){dirtbikeRaceDistance=Math.max(0,dirtbikeRaceDistance+speed*dt*.72);dirtbikeRaceTimer-=dt;if(dirtbikeRaceDistance>=1100){dirtbikeRaceActive=false;addPoints(1400,'DIRTBIKE RACE VICTORY');setActivity('Dirtbike race won · '+Math.round(dirtbikeRaceDistance)+' m');toast('DIRTBIKE CHAMPION · +1,400 POINTS')}else if(dirtbikeRaceTimer<=0){dirtbikeRaceActive=false;const reward=Math.floor(dirtbikeRaceDistance*.65);if(reward>0)addPoints(reward,'DIRTBIKE RACE FINISH');setActivity('Dirtbike race complete · '+Math.round(dirtbikeRaceDistance)+' m');toast('RACE FINISHED · '+reward+' POINTS')}}bikeDashTimer+=dt;if(bikeDashTimer>.12){const mph=Math.round(speed*2.236936),rpm=THREE.MathUtils.clamp((mph/Math.max(1,max*2.236936))*.92,0,1);dirtbike.drawDisplay(mph,rpm,speed<1?'N':String(Math.min(6,Math.floor(Math.abs(speed)/9)+1)));bikeDashTimer=0}}
  driftAngle=Math.abs(Math.atan2(driftVelocity,Math.max(1,speed))*180/Math.PI);
  // Normalized lateral slip is consumed by the tire-mark and wear system below.
  const slip=THREE.MathUtils.clamp(Math.abs(driftVelocity)/Math.max(5,speed),0,1);
@@ -1969,9 +1969,9 @@ function animate(){
  for(let wi=0;wi<carWheels.length;wi++){const spin=carWheels[wi].userData.spinPivot;if(spin)spin.rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:(freeRoam?speed*dt*.72:travel)*1.8;}
  updateBurnoutSmoke(dt);
  if(!freeRoam){
-  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
-  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
-  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
+  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240;else if(d.position.z< -1230)d.position.z+=1240}
+  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220;else if(b.group.position.z< -1190)b.group.position.z+=1220}
+  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220;else if(l.position.z< -1200)l.position.z+=1220}
   const streamProfileStart=performance.now();
   openWorld.update(travel,car.position.z);
   runtimeProfiler.recordPhase('streaming',performance.now()-streamProfileStart);
@@ -2010,7 +2010,7 @@ function animate(){
   }else{
    t.group.position.z+=trafficTravel*.88;
    if(t.group.userData.hypeTimer>0){t.group.userData.hypeTimer-=trafficDt;const target=t.group.userData.hypeTarget;if(target&&target.group.parent){const side=t.group.userData.hypeSide||1;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,target.group.position.x+side*2.35,2.2,trafficDt);target.group.position.x=THREE.MathUtils.damp(target.group.position.x,side>0?7.4:-7.4,1.25,trafficDt);if(Math.abs(t.group.position.z-target.group.position.z)<3){target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+side*1.3,-8,8);target.group.position.z-=1.8;t.group.userData.hypeTimer=0}}}
-   if(t.group.position.z>12){t.group.position.z=-520-Math.random()*180;t.group.position.x=[-7.2,-2.4,2.4,7.2][Math.floor(Math.random()*4)]}
+   if(t.group.position.z>12||t.group.position.z< -540){t.group.position.z=t.group.position.z>12?-520-Math.random()*180:520+Math.random()*180;t.group.position.x=[-7.2,-2.4,2.4,7.2][Math.floor(Math.random()*4)]}
   }
   let segmentX=t.group.position.x-previousTrafficX,segmentZ=t.group.position.z-previousTrafficZ;
   if(segmentX*segmentX+segmentZ*segmentZ>10000){previousTrafficX=t.group.position.x;previousTrafficZ=t.group.position.z;segmentX=0;segmentZ=0}
