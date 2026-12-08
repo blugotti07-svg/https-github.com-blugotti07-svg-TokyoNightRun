@@ -10,9 +10,15 @@ function makeHarness(maxResidentBytes, assetIds) {
       dispose() { disposed.geometries++; }
     };
     const material = { dispose() { disposed.materials++; } };
+    const lineGeometry = {
+      attributes: { position: { array: new Float32Array([0,0,0, 1,0,0, 0,1,0]) } },
+      dispose() { disposed.geometries++; }
+    };
+    const lineMaterial = { dispose() { disposed.materials++; } };
     const mesh = { isMesh: true, geometry, material };
+    const line = { isLine: true, geometry:lineGeometry, material:lineMaterial };
     return {
-      traverse(callback) { callback(mesh); },
+      traverse(callback) { callback(mesh); callback(line); },
       clone() { return makeScene(); }
     };
   };
@@ -48,8 +54,8 @@ function makeHarness(maxResidentBytes, assetIds) {
   assert.equal(d.failedCount,1);
   assert.equal(d.residentBytes,0);
   assert.equal(d.cacheEntries,0);
-  assert.equal(h.disposed.geometries,1,'over-budget GLB geometry must be disposed');
-  assert.equal(h.disposed.materials,1,'over-budget GLB material must be disposed');
+  assert.equal(h.disposed.geometries,2,'over-budget GLB mesh and line geometry must be disposed');
+  assert.equal(h.disposed.materials,2,'over-budget GLB mesh and line materials must be disposed');
   assert.match(h.errors[0].message,/resident-memory budget/);
   h.streamer.dispose();
 }
@@ -57,15 +63,15 @@ function makeHarness(maxResidentBytes, assetIds) {
 // A second asset that cannot fit beside a still-referenced first asset must
 // also be disposed; the streamer must not evict geometry still in use.
 {
-  const h=makeHarness(50, ['resident','rejected']);
+  const h=makeHarness(100, ['resident','rejected']);
   const d=h.streamer.diagnostics();
   assert.equal(h.requests(),2);
   assert.equal(d.loadedAssets,1);
   assert.equal(d.failedCount,1);
   assert.equal(d.cacheEntries,1);
-  assert.ok(d.residentBytes<=50);
-  assert.equal(h.disposed.geometries,1,'only the rejected second GLB should be disposed');
-  assert.equal(h.disposed.materials,1,'only the rejected second material should be disposed');
+  assert.ok(d.residentBytes<=100);
+  assert.equal(h.disposed.geometries,2,'only the rejected second GLB mesh and line geometries should be disposed');
+  assert.equal(h.disposed.materials,2,'only the rejected second GLB mesh and line materials should be disposed');
   h.streamer.dispose();
 }
 console.log('DISTRICT STREAMER OVERSIZE AND MEMORY-PRESSURE DISPOSAL TESTS PASSED');
