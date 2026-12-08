@@ -7,7 +7,8 @@ assert.match(openWorldSource,/const facadeStyleByDistrict = new Map\(districts\.
 assert.match(openWorldSource,/getParent:asset=>chunks\.find\(chunk=>chunk\.district\.id===asset\.districtId\)\?\.root\|\|scene/,'streamed GLBs must be children of their moving district chunk');
 assert.match(openWorldSource,/root\.position\.z = -districts\.indexOf\(district\) \* CHUNK_LENGTH/,'district roots must have correct world transforms before their procedural build completes');
 assert.match(openWorldSource,/for\(const chunk of chunks\)\{if\(!chunk\.loaded\)continue;if\(chunk\.streamingVisible\)visibleDistricts\.push/,'district GLBs must not attach to a chunk before its base scene is built');
-assert.match(openWorldSource,/getLocalPosition:\(asset,parent\)=>\(\{[\s\S]*?z:\(asset\.position\?\.z\|\|0\)-\(parent\.position\?\.z\|\|0\)/,'manifest world coordinates must be converted to chunk-local offsets');
+assert.match(openWorldSource,/root\.userData\.tnrInitialPosition = \{x:root\.position\.x,y:root\.position\.y,z:root\.position\.z\}/,'each chunk must retain its original transform for late-loading asset offsets');
+assert.match(openWorldSource,/getLocalPosition:\(asset,parent\)=>\{[\s\S]*?const initial=parent\.userData\.tnrInitialPosition[\s\S]*?z:\(asset\.position\?\.z\|\|0\)-initial\.z/,'manifest world coordinates must convert to stable chunk-local offsets even after recycling');
 assert.match(openWorldSource,/const textureKey = 'facade-style-' \+ styleIndex \+ \(warm \? '-warm' : '-cool'\)/,'warm/cool facade variants must be shared by style rather than duplicated for every district');
 assert.match(openWorldSource,/facadeAtlasVariantBudget:8/,'runtime diagnostics must expose the eight-atlas budget');
 const expected=["shinjuku","akihabara","asakusa","rail","bay","roppongi","ikebukuro","odaiba","ueno","yokohama","hakone","fuji","kyoto","osaka","hokkaido","okinawa"];
