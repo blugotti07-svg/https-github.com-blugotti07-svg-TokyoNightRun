@@ -28,6 +28,7 @@ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(main.includes('const wantedNpcIndex=Math.floor(Math.random()*6)')&&main.includes('wantedVehicleId'),'a random live crew NPC must be selected as the wanted driver');
 assert.ok(main.includes("i<6?'drift-coupe':null"),'crew traffic must use the drift-coupe vehicle profile');
 assert.ok(main.includes('const crewDriftCarSpecs=')&&main.includes('spec.wheelBase')&&main.includes('spec.roof[0]')&&main.includes('spec.wingWidth'),'each original Japanese drift car must have a distinct body, roof, wheelbase and aero silhouette');
+assert.ok(main.includes('makeTrafficAeroPanel(1.72,spec.hoodLength,.12,.18).clone()')&&main.includes('makeTrafficAeroPanel(1.72,spec.deckLength,.11,.16).clone()')&&main.includes('trafficBox(.075,.4,1.72,2,5,12).clone()'),'damageable panels must own geometry so dents do not propagate to other NPC cars');
 assert.ok(main.includes('new THREE.InstancedMesh(trafficBox(.035,.3,.045),rim.material,10)'),'wheel spokes must be instanced instead of spawning forty separate meshes per car');
 assert.ok(main.includes('driftVehicleName=crew.carName'),'NPCs must expose their original fictional drift-car names');
 assert.ok(main.includes("if(t.routeAxis==='z')t.group.position.x+=driftOffset;else t.group.position.z+=driftOffset"),'NPC drifts must move perpendicular to their road direction on both road axes');
