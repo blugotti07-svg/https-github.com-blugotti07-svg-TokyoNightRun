@@ -17,4 +17,16 @@ assert.match(update, /mistGeo\.attributes\.position\.needsUpdate=true\s*;?\s*\}/
   'mist buffers must be uploaded only after active mist integration');
 assert.match(update, /mist\.material\.opacity=T\.MathUtils\.damp\(mist\.material\.opacity,isFoggy\?0\.2:0,\.6,dt\)/,
   'mist opacity must continue fading smoothly even when its simulation is skipped');
+
+const mainSource = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+const rainStart = mainSource.indexOf('if(rainOn&&activeRainCount>0){const p=rainGeo.attributes.position;');
+assert.ok(rainStart >= 0, 'rain particle integration must be gated by active rain and nonzero particle budget');
+const rainEnd = mainSource.indexOf('const lookAroundHeld=', rainStart);
+assert.ok(rainEnd > rainStart, 'rain integration block must end before camera update');
+const rainUpdate = mainSource.slice(rainStart, rainEnd);
+assert.match(rainUpdate, /for\s*\(let i=0;i<activeRainCount;i\+\+\)/,
+  'rain particles should still integrate when rain is active');
+assert.match(rainUpdate, /p\.needsUpdate=true\s*\}/,
+  'rain buffer uploads should happen only inside the active-rain branch');
+
 console.log('CLIMATE HIDDEN-PARTICLE AND FOG HOT-PATH TESTS PASSED');
