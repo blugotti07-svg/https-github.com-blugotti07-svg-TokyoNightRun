@@ -417,7 +417,7 @@ const sakuraPetals=[];let activeSakuraPetalCount=230;
 for(let i=0;i<230;i++){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(.16+Math.random()*.12,.09+Math.random()*.08),petalGroundMat);
  m.rotation.x=-Math.PI/2;m.rotation.z=Math.random()*6.28;
- const inPark=i<145; m.position.set(inPark?20+Math.random()*45:-9+Math.random()*18,.012,-Math.random()*380);
+ const inPark=i<145; m.position.set(inPark?20+Math.random()*45:-9+Math.random()*18,.012,-Math.random()*370);
  scene.add(m);sakuraPetals.push({mesh:m,air:false,vx:0,vy:0,vz:0,spin:(Math.random()-.5)*5,phase:Math.random()*6.28});
 }
 const miniMapCanvas=document.querySelector('#miniMapCanvas'),miniMapCtx=miniMapCanvas.getContext('2d');
@@ -2010,7 +2010,7 @@ function animate(){
   }else{
    t.group.position.z+=trafficTravel*.88;
    if(t.group.userData.hypeTimer>0){t.group.userData.hypeTimer-=trafficDt;const target=t.group.userData.hypeTarget;if(target&&target.group.parent){const side=t.group.userData.hypeSide||1;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,target.group.position.x+side*2.35,2.2,trafficDt);target.group.position.x=THREE.MathUtils.damp(target.group.position.x,side>0?7.4:-7.4,1.25,trafficDt);if(Math.abs(t.group.position.z-target.group.position.z)<3){target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+side*1.3,-8,8);target.group.position.z-=1.8;t.group.userData.hypeTimer=0}}}
-   if(t.group.position.z>12||t.group.position.z< -540){t.group.position.z=t.group.position.z>12?-520-Math.random()*180:520+Math.random()*180;t.group.position.x=[-7.2,-2.4,2.4,7.2][Math.floor(Math.random()*4)]}
+   if(t.group.position.z>12||t.group.position.z< -700){t.group.position.z=t.group.position.z>12?-520-Math.random()*180:520+Math.random()*180;t.group.position.x=[-7.2,-2.4,2.4,7.2][Math.floor(Math.random()*4)]}
   }
   let segmentX=t.group.position.x-previousTrafficX,segmentZ=t.group.position.z-previousTrafficZ;
   if(segmentX*segmentX+segmentZ*segmentZ>10000){previousTrafficX=t.group.position.x;previousTrafficZ=t.group.position.z;segmentX=0;segmentZ=0}
