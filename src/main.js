@@ -192,13 +192,13 @@ function setDiagnosticsOverlayVisible(visible){
 function updatePerformanceOverlay(){
  if(!diagnosticsOverlayVisible||!diagnosticsOverlay)return;
  const now=performance.now();if(now-diagnosticsOverlayUpdatedAt<500)return;diagnosticsOverlayUpdatedAt=now;
- const fps=1000/Math.max(1,smoothedFrameMs),memory=renderer.info.memory,render=renderer.info.render,heap=performance.memory?.usedJSHeapSize,profile=runtimeProfiler.snapshot();
+ const fps=1000/Math.max(1,smoothedFrameMs),memory=renderer.info.memory,render=renderer.info.render,heap=performance.memory?.usedJSHeapSize,profile=runtimeProfiler.snapshot(),worldStats=openWorld.diagnostics(),assetStats=worldStats.districtAssets;
  diagnosticsOverlay.textContent=[
   'TOKYO NIGHT RUN · F10 TO HIDE',
   (isSoftwareRenderer?'CI FPS   ':'FPS       ')+fps.toFixed(1)+'  | FRAME '+smoothedFrameMs.toFixed(1)+' ms'+(isSoftwareRenderer?' | SOFTWARE RENDERER - NOT GPU BENCHMARK':''),
   'FRAME P95 '+profile.frames.p95Ms.toFixed(1)+' ms · P99 '+profile.frames.p99Ms.toFixed(1)+' ms · MAX '+maxObservedFrameMs.toFixed(1)+' ms',
   'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(2)+' / '+profile.phases.collision.emaMs.toFixed(2)+' / '+profile.phases.streaming.emaMs.toFixed(2)+' / '+profile.phases.render.emaMs.toFixed(2),
-  'LONG '+longFrameCount+' · TRAFFIC CANDIDATES '+(profile.counters.trafficCollisionCandidates||0)+' · NARROW '+(profile.counters.trafficCollisionTests||0)+' · HITS '+(profile.counters.trafficCollisionHits||0),
+  'LONG '+longFrameCount+' · TRAFFIC CANDIDATES '+(profile.counters.trafficCollisionCandidates||0)+' · NARROW '+(profile.counters.trafficCollisionTests||0)+' · HITS '+(profile.counters.trafficCollisionHits||0),\n  'P95 WEB/ANDROID/IOS '+profile.platforms.web.p95Ms.toFixed(1)+' / '+profile.platforms.android.p95Ms.toFixed(1)+' / '+profile.platforms.ios.p95Ms.toFixed(1)+' ms',\n  'DISTRICT TRANSITIONS '+worldStats.districtTransitionCount+' · LAST/MAX '+worldStats.lastTransitionMs.toFixed(1)+' / '+worldStats.maxTransitionMs.toFixed(1)+' ms',\n  'TEXTURE EST '+(assetStats.residentTextureBytes/1048576).toFixed(1)+' MB · GEOMETRY EST '+(assetStats.residentGeometryBytes/1048576).toFixed(1)+' MB · ASSET CACHE '+(assetStats.residentBytes/1048576).toFixed(1)+' MB',\n  'ASSET LOAD P95 '+assetStats.loadLatency.p95Ms.toFixed(1)+' ms · QUEUED '+assetStats.queuedAssets+' · ACTIVE '+assetStats.activeLoads,
   'DRAW CALLS '+render.calls+'  | TRIANGLES '+render.triangles.toLocaleString(),
   'GEOMETRIES '+memory.geometries+'  | TEXTURES '+memory.textures,
   'JS HEAP   '+(heap?Math.round(heap/1048576)+' MB':'not exposed'),
@@ -1689,7 +1689,7 @@ function updateWorldPhysics(dt,travel){
 // Registration is handled by the standalone script above, independent of the 3D module.
 const savedProfile=(()=>{try{return JSON.parse(localStorage.getItem('tnr-driver-profile')||'null')}catch{return null}})();
 if(savedProfile&&savedProfile.username){driverProfile={...driverProfile,...savedProfile,timeZone:savedProfile.timeZone||driverProfile.timeZone};document.querySelector('#profileBadge').textContent='DRIVER // '+savedProfile.username.toUpperCase();document.querySelector('#driverName').value=savedProfile.username;document.querySelector('#driverAge').value=savedProfile.age;document.querySelector('#skinTone').value=savedProfile.skin;document.querySelector('#hairColor').value=savedProfile.hair;document.querySelector('#outfitColor').value=savedProfile.outfit;document.querySelector('#hairStyle').value=savedProfile.style;const zone=document.querySelector('#driverTimeZone');if(zone&&[...zone.options].some(option=>option.value===driverProfile.timeZone))zone.value=driverProfile.timeZone;renderGameClock()}
-let adaptiveQualityStep=0,adaptiveSimulationHz=30,physicsAccumulator=0,physicsTravelAccumulator=0,trafficSimulationAccumulator=0,trafficTravelAccumulator=0,trafficFrameCounter=0,shouldUpdateTraffic=true,adaptiveBudgetTimer=0,slowFrameSeconds=0,fastFrameSeconds=0,activePedestrianCount=pedestrians.length;
+let adaptiveQualityStep=0,adaptiveSimulationHz=30,physicsAccumulator=0,physicsTravelAccumulator=0,trafficSimulationAccumulator=0,trafficTravelAccumulator=0,trafficCadenceClock=0,shouldUpdateTraffic=true,adaptiveBudgetTimer=0,slowFrameSeconds=0,fastFrameSeconds=0,activePedestrianCount=pedestrians.length;
 function applyHardwareBudget(){
  const profile=devicePerformance.getProfile();const tier=profile.tier||'mobile-balanced',q=qualityPresets[qualityLevel];
  const baseTierScale=isSoftwareRenderer?.28:profile.platform==='web'?1:/ultra/.test(tier)?1:/high/.test(tier)?.82:/efficient/.test(tier)?.34:.58;
@@ -2022,12 +2022,12 @@ function animate(){
  const seasonState=seasonalClimate.update(dt,{player:dirtbikeMode?dirtbike.root:car,windshield:!dirtbikeMode,weather:weatherMode,wind:windStrength,wetness,speed});
  if(seasonState.changed)setWeather(seasonState.defaultWeather);
  seasonalWildlife.update(dt,{player:car,speed,travel,freeRoam,rainOn,snowOn,wiperSweep:Math.sin(wiperPhase)*.72,wetness});
- if(freeRoam){crowdUpdateClock+=dt;while(crowdUpdateClock>=.05){freeRoamNetwork.updateCrowd(.05,car.position.x,car.position.z);crowdUpdateClock-=.05}}
+ if(freeRoam){crowdUpdateClock+=dt;const crowdInterval=1/Math.min(20,Math.max(10,adaptiveSimulationHz));if(crowdUpdateClock>=crowdInterval){const crowdDt=crowdUpdateClock;crowdUpdateClock=0;const crowdProfileStart=performance.now();freeRoamNetwork.updateCrowd(crowdDt,car.position.x,car.position.z);runtimeProfiler.recordPhase('pedestrian',performance.now()-crowdProfileStart);runtimeProfiler.increment('crowdSimulationUpdates')}}
  weatherClock+=dt;
  const seasonalWind=seasonState.season==='autumn'?.5:seasonState.season==='spring'?.38:.28;
  windStrength=THREE.MathUtils.damp(windStrength,seasonalWind+(rainOn?.22:0)+seasonState.windGust*.12,.22,dt);
  wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);
- streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});freeRoamNetwork.setWeather(wetness,rainOn);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
+ const effectsProfileStart=performance.now();streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});runtimeProfiler.recordPhase('effects',performance.now()-effectsProfileStart);freeRoamNetwork.setWeather(wetness,rainOn);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
  const lookAroundHeld=!!keys['KeyV']||gamepadState.look||!!touch.look;
  if(dirtbikeMode&&bikeFirstPerson&&!lookAroundHeld){bikeCameraEye.copy(dirtbike.rider.localToWorld(bikeCameraEye.set(0,2.43,-.43)));bikeCameraTarget.copy(dirtbike.rider.localToWorld(bikeCameraTarget.set(0,2.31,-15)));camera.position.copy(bikeCameraEye);camera.lookAt(bikeCameraTarget)}
  else{
@@ -2068,7 +2068,7 @@ function animate(){
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
  updateCollisionDebris(dt,travel);
  const frameNow=performance.now();
- if(frameSampleTime){const frameMs=frameNow-frameSampleTime;runtimeProfiler.recordFrame(frameMs);maxObservedFrameMs=Math.max(maxObservedFrameMs,frameMs);if(frameMs>50)longFrameCount++;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;updateAdaptiveQuality(smoothedFrameMs,dt);trafficFrameCounter++;shouldUpdateTraffic=adaptiveQualityStep>=0||trafficFrameCounter%2===0;
+ if(frameSampleTime){const frameMs=frameNow-frameSampleTime;runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web');maxObservedFrameMs=Math.max(maxObservedFrameMs,frameMs);if(frameMs>50)longFrameCount++;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;updateAdaptiveQuality(smoothedFrameMs,dt);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(10,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;
   if(adaptiveScaleTimer>2500&&frameSampleCount>45){
    // Keep software-rendered browsers under their hard 0.5 pixel-ratio ceiling.
    const targetRatio=Math.min(devicePixelRatio,getQualityPixelCap(),isSoftwareRenderer?.5:Infinity);
