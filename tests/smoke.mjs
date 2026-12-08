@@ -82,6 +82,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
   await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'block' && window.__tnrLobbyDiagnostics?.().active === true, null, { timeout: 15000 });
+  await page.screenshot({ path: 'reflection-lobby.png' });
   const lobbyDiagnostics = await page.evaluate(() => window.__tnrLobbyDiagnostics?.() || null);
   if (!lobbyDiagnostics || lobbyDiagnostics.sceneObjects < 20 || lobbyDiagnostics.showroomCars !== 2 || !lobbyDiagnostics.reflectiveFloor || !lobbyDiagnostics.environmentReflections || !lobbyDiagnostics.ambientLighting || !lobbyDiagnostics.neonLighting || !lobbyDiagnostics.roadEntry || !lobbyDiagnostics.adaptiveFramePacing || !lobbyDiagnostics.shaderWarmupReady || !Number.isFinite(lobbyDiagnostics.fps) || !lobbyDiagnostics.frameStats || lobbyDiagnostics.frameStats.samples < 1 || !Number.isFinite(lobbyDiagnostics.frameStats.p95Ms)) {
     throw new Error('Japanese neon 3D showroom lobby did not initialize correctly: ' + JSON.stringify(lobbyDiagnostics));
@@ -89,6 +90,8 @@ try {
   if (await page.locator('#hud').evaluate(el => getComputedStyle(el).display !== 'none')) throw new Error('Driving HUD must remain hidden while the player is in the lobby.');
   await fastClick('#lobbyMarket');
   await page.waitForFunction(() => document.querySelector('#undergroundModal')?.style.display === 'grid' && window.__tnrLobbyDiagnostics?.().active === true);
+  await page.waitForTimeout(1800);
+  await page.screenshot({ path: 'reflection-shop.png' });
   const marketLobbyBackdrop = await page.evaluate(() => ({lobby:getComputedStyle(document.querySelector('#lobbyScreen')).display,modal:getComputedStyle(document.querySelector('#undergroundModal')).backgroundColor}));
   if (marketLobbyBackdrop.lobby !== 'block' || !marketLobbyBackdrop.modal.includes('0.78')) throw new Error('Parts exchange must retain the neon showroom behind its translucent menu: '+JSON.stringify(marketLobbyBackdrop));
   await fastClick('#undergroundClose');
