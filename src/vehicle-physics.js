@@ -17,6 +17,10 @@ export function createVehiclePhysics(T, {
   springRate = 112,
   damperRate = 19
 }) {
+  if (![nominalSurfaceHeight, wheelRadius, contactClearance, travel, springRate, damperRate].every(Number.isFinite) ||
+      wheelRadius <= 0 || contactClearance < 0 || travel <= 0 || springRate < 0 || damperRate < 0) {
+    throw new RangeError('Suspension dimensions and coefficients must be finite and within stable ranges.');
+  }
   const worldPosition = new T.Vector3();
   const targetWorldPosition = new T.Vector3();
   const normal = new T.Vector3(0, 1, 0);
