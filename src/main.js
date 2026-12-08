@@ -257,7 +257,8 @@ renderer.domElement.addEventListener('wheel',e=>{cameraOrbit.distance=THREE.Math
 const hemisphereLight=new THREE.HemisphereLight(0x9ab8e6,0x100d18,1.25);scene.add(hemisphereLight);
 const sunLight=new THREE.DirectionalLight(0xffe3bd,1.8);sunLight.position.set(32,48,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-90;sunLight.shadow.camera.right=90;sunLight.shadow.camera.top=90;sunLight.shadow.camera.bottom=-90;sunLight.shadow.camera.near=.5;sunLight.shadow.camera.far=220;sunLight.shadow.camera.updateProjectionMatrix();sunLight.shadow.bias=-.00018;sunLight.shadow.normalBias=.025;scene.add(sunLight);scene.add(sunLight.target);
 const moon=new THREE.DirectionalLight(0x9abaff,.42);moon.position.set(-18,35,14);moon.castShadow=false;scene.add(moon);scene.add(moon.target);
-const warmFill=new THREE.DirectionalLight(0xffc69a,.28);warmFill.position.set(24,12,-35);scene.add(warmFill);\nconst coolUrbanFill=new THREE.DirectionalLight(0x83b8d8,.16);coolUrbanFill.position.set(-32,18,22);scene.add(coolUrbanFill);
+const warmFill=new THREE.DirectionalLight(0xffc69a,.28);warmFill.position.set(24,12,-35);scene.add(warmFill);
+const coolUrbanFill=new THREE.DirectionalLight(0x83b8d8,.16);coolUrbanFill.position.set(-32,18,22);scene.add(coolUrbanFill);
 function updateDayNight(dt){
  japanTimeRefresh+=dt;
  if(japanTimeRefresh>=1){
