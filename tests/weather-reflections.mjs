@@ -45,6 +45,9 @@ assert.match(main,/reflectionCaptureMetrics:\{automatedBrowser:isAutomatedBrowse
 assert.match(main,/lobbyReflectionFaceCaptures\+\+;[\s\S]*?shopReflectionFaceCaptures\+\+;/,'both reflection probes must expose actual completed face counts');
 assert.match(main,/function refreshShopPreviewLayout\(\)[\s\S]*?shopPreviewLayoutAt<100/,'shop stage geometry reads must be throttled to 10 Hz');
 assert.match(main, /shopWheel=new THREE\.Group\(\)/);
+assert.match(main,/shopPreviewCamera\.position\.set\(1\.8,1\.2,3\.35\)/,'shop preview camera must frame the forged wheel at a readable scale');
+assert.match(main,/shopFrontLight=new THREE\.PointLight\(0xeaf4ff,24,9,1\.7\)/,'wheel preview must have a front fill light for visible metal response');
+assert.match(main,/shopWheel\.scale\.setScalar\(1\.18\)/,'forged wheel preview must fill the wide shop stage without clipping');
 assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(\.075,\.73,\.055\),shopMetalMaterial,10\)/,'shop forged-wheel spokes must use one instanced draw instead of ten individual meshes');
 assert.match(main,/new THREE\.InstancedMesh\(new THREE\.CylinderGeometry\(\.025,\.025,\.035,10\),shopAccentMaterial,10\)/,'shop lug nuts must use one instanced draw instead of ten individual meshes');
 assert.match(main,/instancedSpokes:shopSpokeInstances\.count,instancedLugNuts:shopBoltInstances\.count/,'shop preview diagnostics must expose instanced wheel detail counts');
