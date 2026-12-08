@@ -1,6 +1,6 @@
 # Native mobile performance bridge
 
-The Capacitor iOS and Android projects are generated locally. The Android bridge is copied into the generated app and registered automatically by `npm run build:android` and the Android CI build. The iOS adapter remains a source file that must be added to the generated Xcode target and registered manually; it is not yet wired into the iOS build script.
+The Capacitor iOS and Android projects are generated locally. The Android and iOS bridges are copied into their generated app targets and registered by the platform integration script. `npm run build:android` and `npm run build:ios` run the matching integration after Capacitor sync; CI validates both native build paths.
 
 ## iOS — Apple A-series / Metal capability profile
 
