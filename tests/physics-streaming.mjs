@@ -47,6 +47,14 @@ const heightHit = terrain.sample(.5, .5);
 assert.ok(heightHit && Number.isFinite(heightHit.height), 'heightfield should return an interpolated contact');
 assert.ok(heightHit.normal.y > .5, 'heightfield should return a normalized upward normal');
 assert.equal(heightHit.source, 'heightfield');
+const zeroGripTerrain = createTerrainCollision({ cellSize: 4 });
+zeroGripTerrain.addHeightfield('ice-field', {
+  originX: 0, originZ: 0, spacing: 1, width: 2, height: 2,
+  heights: new Float32Array([0, 0, 0, 0]),
+  grips: new Float32Array([0, 0, 0, 0]), surface: 'black-ice'
+});
+assert.equal(zeroGripTerrain.sample(.5, .5).grip, 0,
+  'heightfield sampling must preserve explicit zero friction instead of converting ice into full grip');
 
 const staleMeshRemove=terrain.addTriangleMesh('replace-safe-mesh',{positions:new Float32Array([0,0,0,1,0,0,0,0,1])});
 terrain.addTriangleMesh('replace-safe-mesh',{positions:new Float32Array([10,0,10,11,0,10,10,0,11])});
