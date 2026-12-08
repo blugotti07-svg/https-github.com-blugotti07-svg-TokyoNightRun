@@ -103,14 +103,14 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
     }
 
     // Petals/leaves can cling to the paint in sakura streets; a puddle wash clears them.
-    if (leafClock > 6.5 && speed > 2) {
+    if (leafClock > 6.5 && Math.abs(speed) > 2) {
       leafClock = 0;
       const leaf = leaves.find(l => !l.visible);
       if (leaf && Math.random() < .56) { leaf.visible = true; leaf.userData.localOffset = new T.Vector3((Math.random() - .5) * 1.45, 1.01, (Math.random() - .5) * 2.7); leaf.rotation.z = Math.random() * 6.28; }
     }
     const zPuddle = Math.abs(((player.position.z + 18) % 72 + 72) % 72 - 36);
     const nearRoadPuddle = Math.abs(player.position.x) < 8.2 && zPuddle < 1.6;
-    if (nearRoadPuddle && speed > 7 && splashCooldown <= 0) {
+    if (nearRoadPuddle && Math.abs(speed) > 7 && splashCooldown <= 0) {
       splashCooldown = 8.5; cleanTimer = 2.8;
       for (const leaf of leaves) leaf.visible = false;
       for (const d of droplets) { d.active = false; d.mesh.visible = false; }
