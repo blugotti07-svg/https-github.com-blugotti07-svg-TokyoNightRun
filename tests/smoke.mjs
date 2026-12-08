@@ -492,8 +492,14 @@ try {
   // Headless CI intentionally disables the synthetic GPU benchmark. Do not
   // mistake that safe skip for a missing WebGL context or a physical-GPU result.
   if (firstRunScan.metrics.softwareRenderer &&
-      (firstRunScan.metrics.gpuMs !== null || !String(firstRunScan.metrics.gpuMeasurement || '').startsWith('skipped-'))) {
-    throw new Error('Software/automated browser reported a misleading GPU benchmark result: ' + JSON.stringify(firstRunScan.metrics));
+      (firstRunScan.metrics.gpuMs !== null || firstRunScan.profile.gpuScore !== null ||
+       String(firstRunScan.profile.family || '').includes('benchmarked') ||
+       !String(firstRunScan.metrics.gpuMeasurement || '').startsWith('skipped-'))) {
+    throw new Error('Software/automated browser reported a misleading GPU benchmark result: ' + JSON.stringify(firstRunScan));
+  }
+  if (!firstRunScan.metrics.softwareRenderer && firstRunScan.metrics.gpuMs === null &&
+      (firstRunScan.profile.gpuScore !== null || String(firstRunScan.profile.family || '').includes('benchmarked'))) {
+    throw new Error('Unavailable GPU benchmark was incorrectly represented as measured: ' + JSON.stringify(firstRunScan));
   }
   if (!firstRunScan.metrics.softwareRenderer && firstRunScan.metrics.webgl && firstRunScan.metrics.gpuMs === null &&
       !String(firstRunScan.metrics.benchmarkNote || '').includes('unavailable')) {
