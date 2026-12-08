@@ -34,7 +34,7 @@ The plugin probes Metal GPU families through `MTLDevice.supportsFamily`, process
 
 The Android plugin is Java so the generated Capacitor project does not need an additional Kotlin Gradle plugin.
 
-4. Run `npx cap sync android`, build in Android Studio and test on physical Tensor and Snapdragon devices.
+4. Open the generated `android` project in Android Studio, build it, and test on physical Samsung, Redmi and Xiaomi devices.
 
 The adapter reports manufacturer, model, SoC, ABI, available memory, power-save mode and thermal status. Android Performance Hint / ADPF integration is a future native step: it must target the actual render workload thread, not assume the Capacitor bridge/UI thread is the renderer. Use Thermal API and Game Mode where available; do not force CPU/GPU clocks or pin threads to cores.
 
