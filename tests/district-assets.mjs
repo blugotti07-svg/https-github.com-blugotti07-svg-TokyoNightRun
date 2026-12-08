@@ -16,3 +16,11 @@ for(const [district,entry] of Object.entries(manifest.districts)){
  assert.ok(asset.estimatedBytes>=bytes.length);
 }
 console.log('DISTRICT GLB ASSET VALIDATION PASSED ('+expected.length+' districts)');
+
+const openWorld=await readFile(join(root,'src/open-world.js'),'utf8');
+assert.match(openWorld,/function makeParkedCar\(/,'urban districts must include parked vehicle dressing');
+assert.match(openWorld,/function makeAmbientPedestrian\(/,'urban districts must include pedestrians beyond the central road');
+assert.match(openWorld,/for\(let i=0;i<6;i\+\+\)\s*\{\s*const z=-18-i\*31/,'storefronts must form a denser continuous commercial strip');
+assert.match(openWorld,/for\(let i=0;i<3;i\+\+\)\{makeParkedCar/,'parked cars must be distributed along each urban district');
+assert.match(openWorld,/for\(let i=0;i<5;i\+\+\)\{makeAmbientPedestrian/,'ambient pedestrians must be distributed along each urban district');
+assert.match(openWorld,/ambientPedestrians,parkedCars/,'city density diagnostics must expose pedestrian and parked-car counts');
