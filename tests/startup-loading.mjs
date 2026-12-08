@@ -6,7 +6,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const smoke=readFileSync(new URL('./smoke.mjs',import.meta.url),'utf8');
 
 for(const id of ['loadingScreen','loadingTip','loadPercent','loadingFill','profileScreen','profileForm','profileError']){
- assert.match(html,new RegExp('id=["\\']'+id+'["\\']'),`Missing startup UI element: ${id}`);
+ assert.match(html,new RegExp(`id=["']${id}["']`),`Missing startup UI element: ${id}`);
 }
 assert.match(html,/window\.addEventListener\(["']tnr-game-ready["']/,'Loading flow must observe the game-ready event');
 assert.match(html,/window\.__tnrStartupProgress\?\.\(\)/,'Loading progress must read texture warmup state safely');
