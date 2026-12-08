@@ -253,13 +253,29 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       }
     }
     if(h>18&&random()>.36){
+      // Compact rooftop plant: paired condenser housings, dark fan wells,
+      // service rails and a shared water tank keep the roofline functional.
       for(let unit=0;unit<2;unit++){
         const ux=x+(unit?1:-1)*w*.28,uz=z-d*.18;
         box(parent,w*.18,.82,d*.16,shopConcrete,ux,h+.42,uz,false);
         box(parent,w*.12,.42,.045,steel,ux,h+.43,uz+d*.09,false);
+        const fan=new T.Mesh(new T.CylinderGeometry(.24,.24,.035,12),manholeMat);
+        fan.position.set(ux,h+.86,uz);parent.add(fan);
+        for(let fin=0;fin<4;fin++){
+          const blade=box(parent,.045,.018,.29,steel,ux,h+.89,uz,false);
+          blade.rotation.y=fin*Math.PI/2;
+        }
       }
       const tank=new T.Mesh(new T.CylinderGeometry(.62,.62,1.35,12),shopConcrete);
       tank.position.set(x+w*.24,h+.68,z-d*.2);parent.add(tank);
+      box(parent,.12,.18,d*.34,steel,x-w*.34,h+.12,z+d*.16,false);
+      if(random()>.5){
+        for(let panel=0;panel<2;panel++){
+          const solar=box(parent,w*.22,.07,d*.2,glass,x+(panel?1:-1)*w*.24,h+.17,z+d*.2,false);
+          solar.rotation.x=-.08;
+          box(parent,w*.23,.08,.08,steel,x+(panel?1:-1)*w*.24,h+.08,z+d*.2,false);
+        }
+      }
     }
   }
   function makeTorii(parent, x, z, scale = 1) {
@@ -452,6 +468,22 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     for(let mullion=-2;mullion<=2;mullion++){const x=mullion*width*.137;box(group,.045,height*.36,.07,shopTrim,x,height*.39,depth/2+.245,false)}
     box(group,width*.74,.09,.12,shopTrim,0,height*.19,depth/2+.245,false);
     const glassGlint=new T.Mesh(new T.PlaneGeometry(width*.055,height*.31),new T.MeshBasicMaterial({color:0xb9e6ed,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}));glassGlint.position.set(-width*.29,height*.4,depth/2+.255);group.add(glassGlint);
+    // Old-town timber lattice and tiled lower courses contrast with the
+    // cleaner metal/glass fronts used in newer commercial districts.
+    if(district.id==='asakusa'||district.id==='kyoto'){
+      for(let lattice=-3;lattice<=3;lattice++){
+        box(group,.055,height*.34,.055,shopTrim,lattice*width*.105,height*.39,depth/2+.275,false);
+      }
+      for(let rail=0;rail<3;rail++)box(group,width*.68,.045,.055,shopTrim,0,height*(.25+rail*.11),depth/2+.28,false);
+      box(group,width*.94,.16,.92,shopConcrete,0,height*.93,depth/2+.34,false);
+    }else if(district.id==='bay'||district.id==='odaiba'||district.id==='yokohama'){
+      box(group,width*.92,.12,.9,steel,0,height*.94,depth/2+.34,false);
+      for(let fin=-2;fin<=2;fin++)box(group,.055,height*.3,.08,steel,fin*width*.17,height*.43,depth/2+.28,false);
+    }else{
+      // A shallow projecting canopy with a weathered metal fascia.
+      box(group,width*.96,.12,.94,slot%2?awningMat:shopTrim,0,height*.93,depth/2+.34,false);
+      box(group,width*.9,.08,.12,steel,0,height*.86,depth/2+.78,false);
+    }
     // Small-scale Japanese streetscape: retractable awning, split noren curtain,
     // wall lantern, outdoor compressor, drainpipe and a handwritten menu board.
     const awning=new T.Mesh(new T.BoxGeometry(width*.94,.14,.82),slot%2?awningMat:shopTrim);
@@ -585,6 +617,15 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       }
       for(let dash=-92;dash<=92;dash+=24){
         box(root,.13,.014,10,roadLineMat,x,-.006,dash,false).userData.worldAsset='street-lane-dash';
+      }
+      // Direction arrows are deliberately sparse: one per approach, with a
+      // straight stem and two angled shoulders, matching low-speed local roads.
+      for(const arrowZ of [-52,-148]){
+        box(root,.12,.016,2.2,roadLineMat,x,-.004,arrowZ,false).userData.worldAsset='direction-arrow-stem';
+        const left=box(root,.12,.016,1.05,roadLineMat,x-.34,-.004,arrowZ+.55,false);
+        const right=box(root,.12,.016,1.05,roadLineMat,x+.34,-.004,arrowZ+.55,false);
+        left.rotation.y=-.58;right.rotation.y=.58;
+        left.userData.worldAsset=right.userData.worldAsset='direction-arrow-head';
       }
     }
     // Recessed manhole covers and concentric cast rings add recognizable
