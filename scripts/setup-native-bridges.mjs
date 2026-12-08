@@ -52,10 +52,10 @@ export async function setupAndroid(root = process.cwd()) {
   const mainActivity = (await walk(javaRoot)).find(file => /MainActivity\.(kt|java)$/.test(file));
   if (!mainActivity) throw new Error('Android MainActivity.kt or MainActivity.java was not found. Run npx cap add android first.');
 
-  const pluginSource = path.join(root, 'native', 'android', 'TNRDevicePerformancePlugin.kt');
+  const pluginSource = path.join(root, 'native', 'android', 'TNRDevicePerformancePlugin.java');
   const pluginDir = path.join(javaRoot, 'com', 'tokyonightrun', 'game', 'performance');
   await fs.mkdir(pluginDir, { recursive: true });
-  await fs.copyFile(pluginSource, path.join(pluginDir, 'TNRDevicePerformancePlugin.kt'));
+  await fs.copyFile(pluginSource, path.join(pluginDir, 'TNRDevicePerformancePlugin.java'));
 
   let source = await fs.readFile(mainActivity, 'utf8');
   const kotlin = mainActivity.endsWith('.kt');
@@ -105,7 +105,7 @@ export async function setupAndroid(root = process.cwd()) {
     }
     await fs.writeFile(mainActivity, source);
   }
-  return { mainActivity: path.relative(root, mainActivity), plugin: path.relative(root, path.join(pluginDir, 'TNRDevicePerformancePlugin.kt')) };
+  return { mainActivity: path.relative(root, mainActivity), plugin: path.relative(root, path.join(pluginDir, 'TNRDevicePerformancePlugin.java')) };
 }
 
 export async function setupIOS(root = process.cwd()) {
