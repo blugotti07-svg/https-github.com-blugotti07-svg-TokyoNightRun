@@ -197,6 +197,15 @@ const mockLoader = {
     }, 0);
   }
 };
+const invalidBudgetStreamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
+ loader:mockLoader,maxConcurrent:NaN,maxResidentBytes:NaN
+});
+assert.equal(invalidBudgetStreamer.diagnostics().boundedConcurrency,2,
+ 'non-finite configured concurrency must fall back to a safe bounded worker count');
+assert.equal(invalidBudgetStreamer.diagnostics().boundedMemory,true,
+ 'non-finite configured memory budgets must fall back to a finite resident cache limit');
+invalidBudgetStreamer.dispose();
+
 const streamer = createDistrictAssetStreamer(THREE, scene, {
   loader: mockLoader, maxConcurrent: 1, maxResidentBytes: 1024 * 1024
 });
