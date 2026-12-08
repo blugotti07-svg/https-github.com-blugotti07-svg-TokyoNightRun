@@ -150,7 +150,7 @@ const rubberMap=surfaceTextures.rubberColor.clone();rubberMap.repeat.set(2,2);
 const asphaltBump=surfaceTextures.asphaltNormal.clone();asphaltBump.repeat.copy(asphaltMap.repeat);asphaltBump.colorSpace=THREE.NoColorSpace;
 const facadeBump=surfaceTextures.concreteNormal.clone();facadeBump.repeat.set(1,1);facadeBump.colorSpace=THREE.NoColorSpace;
 
-scene.fog=new THREE.FogExp2(0x081020,0.0032);
+scene.fog=new THREE.FogExp2(0x081020,0.00165);
 const camera=new THREE.PerspectiveCamera(isMobileDevice?74:78,innerWidth/innerHeight,.1,1200);
 const savedCameraView=(()=>{try{return JSON.parse(localStorage.getItem('tnr-camera-view-v1')||'null')||{}}catch{return {}}})();
 const cameraFovLimits={min:60,max:92,default:isMobileDevice?74:78};
@@ -344,19 +344,19 @@ function updateDayNight(dt){
  warmFill.intensity=(.12+twilight*.38)*qualityPresets[qualityLevel].lights;
  scene.environmentIntensity=qualityPresets[qualityLevel].reflections*(1.05+daylight*.9+twilight*.12);
  scene.backgroundIntensity=.52+daylight*.58;
- scene.fog.color.setRGB(.012+daylight*.19,.018+daylight*.27,.04+daylight*.38);
- scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18)*(1-daylight*.13);
+ scene.fog.color.setRGB(.008+daylight*.105,.012+daylight*.145,.026+daylight*.22);
+ scene.fog.density=qualityPresets[qualityLevel].fog*.58*(.9+wetness*.1)*(1-daylight*.08);
  renderer.toneMappingExposure=qualityPresets[qualityLevel].lights*(.94+daylight*.2);
  dayNightRefresh+=dt;
  if(dayNightRefresh>20){dayNightRefresh=0;updateSkyEnvironment(gameDayCycle,daylight)}
 }
 
 const qualityPresets={
- LOW:{pixel:.82,shadow:512,fog:.0048,renderDistance:1000,rain:false,lights:.72,anisotropy:1,particles:.45,worldScale:.62,reflections:.78,detail:.62},
- MEDIUM:{pixel:1,shadow:1024,fog:.0035,renderDistance:1250,rain:true,lights:.88,anisotropy:2,particles:.65,worldScale:.82,reflections:1.08,detail:.82},
- HIGH:{pixel:1.2,shadow:1536,fog:.0025,renderDistance:1550,rain:true,lights:1.04,anisotropy:4,particles:.85,worldScale:1,reflections:1.68,detail:1},
- 'VERY HIGH':{pixel:1.45,shadow:2048,fog:.00195,renderDistance:1850,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.18,detail:1.18},
- ULTIMATE:{pixel:2.1,shadow:3072,fog:.00155,renderDistance:2200,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.8,detail:1.38}
+ LOW:{pixel:.82,shadow:512,fog:.0032,renderDistance:1000,rain:false,lights:.72,anisotropy:1,particles:.45,worldScale:.62,reflections:.78,detail:.62},
+ MEDIUM:{pixel:1,shadow:1024,fog:.00235,renderDistance:1250,rain:true,lights:.88,anisotropy:2,particles:.65,worldScale:.82,reflections:1.08,detail:.82},
+ HIGH:{pixel:1.2,shadow:1536,fog:.00175,renderDistance:1550,rain:true,lights:1.04,anisotropy:4,particles:.85,worldScale:1,reflections:1.68,detail:1},
+ 'VERY HIGH':{pixel:1.45,shadow:2048,fog:.00135,renderDistance:1850,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.18,detail:1.18},
+ ULTIMATE:{pixel:2.1,shadow:3072,fog:.00105,renderDistance:2200,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.8,detail:1.38}
 };
 let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedGraphicsSettings?.quality||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
 let graphicsPreference=['balanced','smooth','visual'].includes(savedGraphicsSettings?.preference)?savedGraphicsSettings.preference:'balanced';
@@ -1245,17 +1245,22 @@ document.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
 document.querySelector('#meetClose').addEventListener('click',closeMeets);
 meetModal.addEventListener('click',e=>{if(e.target===meetModal)closeMeets()});
 document.querySelectorAll('[data-meet]').forEach(btn=>btn.addEventListener('click',()=>{
+ const requestedMode=btn.dataset.meet;
+ if(!['street','drift','donut'].includes(requestedMode)){document.querySelector('#meetStatus').textContent='That meet is unavailable. Choose another event.';return}
  if(meetMode){document.querySelector('#meetStatus').textContent='Finish your current meet before entering another.';return}
- if(taxiTrip>0||raceRun>0||policeState==='pursuit'){document.querySelector('#meetStatus').textContent='Finish your current activity and clear the police first.';return}
- meetMode=btn.dataset.meet;meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;meetLot.visible=true;meetLot.position.set(car.position.x,0,car.position.z);resetCameraOrbit();
- document.querySelector('#meetStatus').textContent='MEET LIVE · 45 seconds · Start linking drifts and donuts!';
- setActivity('Local car meet · '+meetMode.toUpperCase());closeMeets();toast('LOCAL CAR MEET STARTED · SHOW THEM YOUR STYLE');
+ if(taxiTrip>0||raceRun>0||dirtbikeRaceActive||policeState==='pursuit'){document.querySelector('#meetStatus').textContent='Finish your current activity and clear the police first.';return}
+ meetMode=requestedMode;meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;
+ meetLot.position.set(car.position.x,0,car.position.z);meetLot.visible=true;
+ document.querySelector('#meetStatus').textContent='MEET LIVE · 45 seconds · Use throttle + steering, then SPACE for a handbrake slide.';
+ document.querySelector('#status').textContent='LOCAL MEET · 45s · STYLE 0';
+ setActivity('Local car meet · '+meetMode.toUpperCase());closeMeets();resetCameraOrbit();
+ toast('LOCAL CAR MEET STARTED · '+meetMode.toUpperCase()+' · 45 SECONDS');
 }));
 function updateMeet(dt){
  if(!meetMode)return;
  meetTimer=Math.max(0,meetTimer-dt);
  meetLot.position.set(car.position.x,0,car.position.z);
- const valid=speed>7&&driftAngle>10&&(Math.abs(steer)>.18||Math.abs(yawRate)>.35);
+ const valid=speed>4.5&&(driftAngle>7||Math.abs(yawRate)>.42)&&(Math.abs(steer)>.12||keys.Space||Math.abs(yawRate)>.55);
  if(valid){
   meetCombo=Math.min(12,meetCombo+dt*.8);meetBestCombo=Math.max(meetBestCombo,meetCombo);
   const angleFactor=THREE.MathUtils.clamp((driftAngle-8)/42,.15,1.6);
