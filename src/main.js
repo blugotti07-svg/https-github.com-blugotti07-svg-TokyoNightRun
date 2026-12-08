@@ -1707,9 +1707,9 @@ function applyHardwareBudget(){
  adaptiveSimulationHz=scale<.45?20:scale<.7?30:60;
  // Distance-cull far traffic at the adaptive budget boundary. Hidden traffic is
  // skipped by the simulation loop too, reducing CPU work and GPU submissions.
- const trafficRange=scale<.45?180:scale<.7?260:scale<.9?420:620;
+ const trafficRange=Math.max(620,Math.min(900,camera.far));
  const trafficRangeSq=trafficRange*trafficRange;
- const maxTraffic=profile.platform==='web'?traffic.length:Math.max(6,Number(profile.maxTraffic)||12);
+ const maxTraffic=traffic.length;
  const trafficDistanceSq=applyHardwareBudget.trafficDistanceSq||(applyHardwareBudget.trafficDistanceSq=new Float32Array(traffic.length));
  let trafficLimit=0;
  for(let i=0;i<traffic.length;i++){
@@ -1719,8 +1719,8 @@ function applyHardwareBudget(){
   t.group.visible=active;t.group.userData.adaptiveActive=active;
   if(active)trafficLimit++;
  }
- // Native mobile budgets cap active traffic to the device profile. Keep the
- // nearest vehicles and retain all authored traffic objects for later re-entry.
+ // Keep the full authored traffic population active on every platform.
+ // CPU budget is controlled by adaptive simulation cadence, not by hiding vehicles.
  while(trafficLimit>maxTraffic){
   let farthestIndex=-1,farthestDistance=-1;
   for(let i=0;i<traffic.length;i++){
@@ -1771,7 +1771,7 @@ function animate(){
  if(!pageActive||webglContextLost)return;
  animationFrameId=requestAnimationFrame(animate);
  try{
- const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(10,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;updateDayNight(dt);
+ const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(30,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;updateDayNight(dt);
  if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  // Reflection probes add extra scene renders. Drop them automatically when the main
  // frame budget is already missed, rather than making a slow frame even slower.
