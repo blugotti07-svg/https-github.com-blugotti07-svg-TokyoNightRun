@@ -39,9 +39,9 @@ The profile is session-local. Reloading the page resets its rolling samples and 
 
 GitHub Actions browser smoke tests use Chromium with SwiftShader software rendering. The recorded frame intervals from that environment are useful for startup/regression coverage only; they are **not** a GPU performance benchmark and must not be compared with the desktop RTX 5080 target. CI also does not provide an accurate GPU timestamp query for Three.js render completion.
 
-## Latest CI-only sample
+## Historical CI-only sample (commit a37da7a)
 
-The successful browser smoke profile on commit `a37da7a` collected 54 frame samples in Chromium Headless Shell using SwiftShader:
+A prior browser smoke profile on commit `a37da7a` collected 54 frame samples in Chromium Headless Shell using SwiftShader. This is a historical diagnostic, not the current audit baseline:
 
 | Metric | CI sample |
 |---|---:|
