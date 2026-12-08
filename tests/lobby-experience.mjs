@@ -18,5 +18,6 @@ assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(1,1,1\),lob
 assert.match(main,/lobbyWindowInstances=lobbyWindowMats\.map\(material=>new THREE\.InstancedMesh/,'repeated neon windows must use instanced rendering rather than one draw call per window');
 assert.match(main,/lobbyRoadReflection\.visible=!isMobileDevice&&!isSoftwareRenderer&&qualityLevel!=='LOW'/,'expensive planar car reflection must be capped on low-end and mobile devices while the environment map remains active');
 assert.match(main,/lobbyFrameSampleTime[\s\S]*?runtimeProfiler\.recordFrame\(frameMs[\s\S]*?getQualityPixelCap\(\)[\s\S]*?renderer\.setPixelRatio\(adaptivePixelRatio\)/,'lobby frame times must be profiled and resolution must adapt independently to protect frame pacing');
+assert.match(main,/runtimeProfiler\.recordPhase\('render',performance\.now\(\)-lobbyRenderStart\)/,'showroom rendering cost must be included in the runtime phase profiler');
 assert.match(main,/if\(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20\.5\)[\s\S]*?renderPass\.scene=lobbyScene[\s\S]*?postProcessingComposer\.render\(\)/,'the showroom must use the same adaptive bloom and FXAA pipeline when the hardware budget permits');
 console.log('Japanese neon lobby, live PBR showroom, store navigation and paused simulation contracts passed');
