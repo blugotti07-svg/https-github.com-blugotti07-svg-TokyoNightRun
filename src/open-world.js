@@ -46,7 +46,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // texture only as a fallback for callers that do not supply the shared library.
   const districtAsphaltMap=surfaceTextures?.asphaltColor||makeDistrictAsphalt(1921);
   const districtAsphaltBump=surfaceTextures?.asphaltNormal?null:makeDistrictAsphalt(4219,true);
-  const asphalt = new T.MeshPhysicalMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.97, metalness:.015, clearcoat:.025, clearcoatRoughness:.42, envMapIntensity:.45 });
+  const asphalt = new T.MeshPhysicalMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.97, metalness:.025, clearcoat:.045, clearcoatRoughness:.38, envMapIntensity:.8 });
   function makeConcreteTexture(seed, bump=false){
     const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
     const base=bump?142:91;ctx.fillStyle='rgb('+base+','+base+','+base+')';ctx.fillRect(0,0,1024,1024);
@@ -58,12 +58,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // Reuse the same concrete PBR maps across district sidewalks and street-grid assets.
   const sidewalkMap=surfaceTextures?.concreteColor||makeConcreteTexture(7221);
   const sidewalkBump=surfaceTextures?.concreteNormal?null:makeConcreteTexture(7222,true);
-  const sidewalk = new T.MeshPhysicalMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94,metalness:.015,clearcoat:.02,clearcoatRoughness:.4,envMapIntensity:.45 });
+  const sidewalk = new T.MeshPhysicalMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94,metalness:.02,clearcoat:.035,clearcoatRoughness:.38,envMapIntensity:.62 });
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.16,.16), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.2,.2), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.85 });
   const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, metalness: .82, roughness: .3 });
   const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .2, roughness: .055, clearcoat: 1, clearcoatRoughness:.025, envMapIntensity:2.8, reflectivity:1, ior:1.48 });
-  const districtPuddleMaterial=new T.MeshPhysicalMaterial({color:0x718b9d,metalness:.34,roughness:.055,clearcoat:1,clearcoatRoughness:.018,envMapIntensity:2.2,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+  const districtPuddleMaterial=new T.MeshPhysicalMaterial({color:0x718b9d,metalness:.34,roughness:.055,clearcoat:1,clearcoatRoughness:.018,envMapIntensity:2.6,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   const districtPuddleMeshes=[];
   const neonMaterials = [0xff397d, 0x24c9ff, 0xa46cff, 0xffb84d, 0x70e0c1].map(color =>
     new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.8, roughness: .28 })
@@ -156,7 +156,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       mat = new T.MeshPhysicalMaterial({
         color: facadeColor, map: facadeTextures.get(textureKey),
         emissive: district.palette[0], emissiveIntensity: .12,
-        roughness: .3, metalness: .28, clearcoat:.9, clearcoatRoughness:.06, envMapIntensity:2.15, reflectivity:1, ior:1.48
+        roughness: .24, metalness: .32, clearcoat:1, clearcoatRoughness:.045, envMapIntensity:2.65, reflectivity:1, ior:1.48
       });
       towerMaterials.set(materialKey, mat);
     }
@@ -628,11 +628,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   function setWeather(wetness=0,raining=false){
     const wet=T.MathUtils.clamp(Number(wetness)||0,0,1);
-    asphalt.roughness=T.MathUtils.lerp(.97,.34,wet);asphalt.metalness=.015+wet*.075;asphalt.clearcoat=T.MathUtils.lerp(.025,.88,wet);asphalt.clearcoatRoughness=T.MathUtils.lerp(.42,.055,wet);asphalt.envMapIntensity=.45+wet*1.35;
+    asphalt.roughness=T.MathUtils.lerp(.97,.34,wet);asphalt.metalness=.015+wet*.075;asphalt.clearcoat=T.MathUtils.lerp(.025,.88,wet);asphalt.clearcoatRoughness=T.MathUtils.lerp(.42,.055,wet);asphalt.envMapIntensity=.8+wet*1.75;
     sidewalk.roughness=T.MathUtils.lerp(.94,.42,wet);sidewalk.clearcoat=T.MathUtils.lerp(.02,.48,wet);
-    sidewalk.clearcoatRoughness=T.MathUtils.lerp(.4,.11,wet);sidewalk.envMapIntensity=.45+wet*1.15;
-    glass.envMapIntensity=2.8+wet*.75;shopGlass.envMapIntensity=3.1+wet*.9;
-    districtPuddleMaterial.opacity=wet*(raining?.3:.19);districtPuddleMaterial.envMapIntensity=1.2+wet*2.5;
+    sidewalk.clearcoatRoughness=T.MathUtils.lerp(.4,.11,wet);sidewalk.envMapIntensity=.62+wet*1.35;
+    glass.envMapIntensity=3.1+wet*.85;shopGlass.envMapIntensity=3.5+wet*1.05;
+    districtPuddleMaterial.opacity=wet*(raining?.3:.19);districtPuddleMaterial.envMapIntensity=1.5+wet*3.0;
     for(const mesh of districtPuddleMeshes)mesh.visible=wet>.035;
   }
   function setActive(active, playerZ = 0) {
