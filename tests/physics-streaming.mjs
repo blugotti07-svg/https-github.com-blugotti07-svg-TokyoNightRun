@@ -107,6 +107,24 @@ assert.equal(physicsWheels[0].userData.suspension.surfaceNormal, suspensionNorma
   'surface normal record should be mutated in place rather than reallocated');
 assert.equal(secondSuspensionFrame.groundedWheels, 0);
 
+const malformedPhysics = createVehiclePhysics(THREE, {
+  chassis: physicsChassis, wheels: physicsWheels,
+  sampleSurface: () => ({height:NaN,normal:{x:NaN,y:Infinity,z:-Infinity},grip:NaN,surface:'malformed'})
+});
+const malformedFrame = malformedPhysics.step(1/60,{longitudinalAcceleration:NaN,lateralAcceleration:Infinity,steer:NaN});
+assert.equal(malformedFrame.groundedWheels,4);
+assert.ok(physicsWheels.every(w => Number.isFinite(w.rotation.y) && Number.isFinite(w.rotation.z) &&
+  Number.isFinite(w.userData.suspension.normalLoad) && Number.isFinite(w.userData.suspension.surfaceGrip) &&
+  [w.userData.suspension.surfaceNormal.x,w.userData.suspension.surfaceNormal.y,w.userData.suspension.surfaceNormal.z].every(Number.isFinite)),
+  'non-finite terrain normals and vehicle accelerations must not poison suspension state');
+const zeroGripPhysics = createVehiclePhysics(THREE, {
+  chassis: physicsChassis, wheels: physicsWheels,
+  sampleSurface: () => ({height:0,normal:{x:0,y:1,z:0},grip:0,surface:'ice'})
+});
+zeroGripPhysics.step(1/60);
+assert.ok(physicsWheels.every(w => w.userData.suspension.surfaceGrip === 0),
+  'explicit zero-grip surfaces must remain zero instead of receiving a minimum grip floor');
+
 
 const tires = createTireDynamics();
 const tire = tires.solveWheel('front-left', {
