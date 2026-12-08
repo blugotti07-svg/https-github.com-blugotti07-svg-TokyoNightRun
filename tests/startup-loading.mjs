@@ -19,7 +19,7 @@ assert.match(main,/window\.__tnrStartupProgress=\(\)=>/,'Game must expose textur
 assert.match(main,/tnr-game-ready/,'Game must announce readiness after successful initialization');
 assert.match(main,/ambientFill/,'Global illumination must include ambient fill');
 assert.match(main,/hemisphereLight\.intensity=\(\.16\+daylight\*1\.48\)/,'Sky/ground bounce must preserve strong day/night contrast');
-assert.match(main,/scene\.fog=new THREE\.FogExp2\(0x101b2c,0\.00032\)/,'World fog must not wash out visibility');
+assert.match(main,/scene\.fog=new THREE\.FogExp2\(0x101b2c,0\.000055\)/,'World fog must not wash out visibility');
 assert.match(main,/fog:\.00048/,'Lowest graphics tier must retain clear visibility');
 assert.match(main,/snowOn\?1\.04:1/,'Snowfall must remain enabled without restoring dense white fog');
 assert.match(main,/night\*\.86/,'Night sky must be visibly darker than daytime');
