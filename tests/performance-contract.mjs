@@ -86,7 +86,7 @@ assert.ok(html.includes('paintProgress(Math.min(92,progress+1))'),'startup indic
 assert.ok(html.includes('window.addEventListener("tnr-game-ready",()=>{') && html.includes('if(loading){finishLoading();window.dispatchEvent(new Event("tnr-show-lobby"));}'),'first-frame event must finish loading and enter the lobby');
 assert.ok(html.includes('},60000);'),'startup watchdog must prevent an infinite loading lock');
 assert.ok(html.includes('aria-valuenow'),'startup progress must expose accessible progress state');
-assert.ok(html.includes('% STARTUP'),'startup indicator must not claim a measured asset-load percentage');
+assert.ok(html.includes('aria-label="Startup indicator; completion waits for the first rendered frame"') && html.includes('id="loadPercent">0</span>% <span id="loadStage">STARTUP</span>'),'startup indicator must remain generic until the first rendered frame rather than claim an asset-load percentage');
 // Runtime profiler keeps a bounded frame window and exposes real subsystem samples.
 assert.ok(main.includes("import { createRuntimeProfiler } from './runtime-profiler.js'"));
 assert.ok(main.includes("runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web')"));
