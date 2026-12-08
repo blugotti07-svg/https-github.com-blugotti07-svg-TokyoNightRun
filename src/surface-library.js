@@ -3,7 +3,7 @@
  * All maps are generated locally, tileable, deterministic and resolution-bounded.
  */
 export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}){
- const size=mobile?256:512;
+ const size=mobile?512:1024;
  const makeRng=(seed)=>{let n=seed>>>0;return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296}};
  const texture=(canvas,color=true,repeat=1)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=Math.max(1,anisotropy);t.repeat.set(repeat,repeat);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;return t};
  function colorAtlas(kind,seed){

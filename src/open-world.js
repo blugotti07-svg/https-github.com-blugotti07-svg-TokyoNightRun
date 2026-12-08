@@ -121,6 +121,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     texture.colorSpace = T.SRGBColorSpace;
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
     texture.repeat.set(1, 1);
+    options.onTextureCreated?.(texture);
     return texture;
   }
   const towerFootprint = new T.Shape();
@@ -129,11 +130,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   towerFootprint.quadraticCurveTo(.5,.5,.44,.5); towerFootprint.lineTo(-.44,.5);
   towerFootprint.quadraticCurveTo(-.5,.5,-.5,.44); towerFootprint.lineTo(-.5,-.44);
   towerFootprint.quadraticCurveTo(-.5,-.5,-.46,-.5);
-  const towerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:4,bevelSize:.03,bevelThickness:.025,curveSegments:6});
+  const towerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:6,bevelSize:.035,bevelThickness:.03,curveSegments:12});
   towerGeometry.translate(0,0,-.5); towerGeometry.computeVertexNormals();
   // Shared medium and low geometry tiers retain the rounded Tokyo tower footprint
   // while cutting bevel segments and silhouette vertices at distance.
-  const midTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:1,bevelSize:.018,bevelThickness:.015,curveSegments:3});
+  const midTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:.02,bevelThickness:.018,curveSegments:5});
   midTowerGeometry.translate(0,0,-.5); midTowerGeometry.computeVertexNormals();
   const lowTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:false,curveSegments:2});
   lowTowerGeometry.translate(0,0,-.5); lowTowerGeometry.computeVertexNormals();
@@ -393,7 +394,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   // Create lightweight district shells immediately, then populate one district per
   // idle slice. This prevents the initial scene build from monopolizing one frame.
-  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null});
+  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
   for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{}))districtAssetStreamer.registerDistrict(districtId,manifest);
 
   districts.forEach(district => {
@@ -575,13 +576,13 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       if (!chunk?.loaded) continue;
       const worldZ = chunk.root.position.z + lod.mesh.position.z;
       const distance = Math.abs(worldZ - streamingPlayerZ);
-      const tier = distance < 190 ? 'high' : distance < 340 ? 'medium' : 'low';
+      const tier = distance < 230 ? 'high' : distance < 390 ? 'medium' : 'low';
       if (tier !== lod.tier) {
         lod.mesh.geometry = tier === 'high' ? lod.high : tier === 'medium' ? lod.medium : lod.low;
         lod.tier = tier;
       }
     }
-    districtAssetStreamer.update({x:0,z:streamingPlayerZ},chunks.filter(chunk=>chunk.streamingVisible).map(chunk=>chunk.district.id));
+    const visibleDistricts=[],preloadDistricts=[];for(const chunk of chunks){if(chunk.streamingVisible)visibleDistricts.push(chunk.district.id);const center=chunk.root.position.z-CHUNK_LENGTH*.5;if(streamingEnabled&&Math.abs(center-streamingPlayerZ)<=STREAM_RADIUS+CHUNK_LENGTH*1.5)preloadDistricts.push(chunk.district.id)}districtAssetStreamer.update({x:0,z:streamingPlayerZ},visibleDistricts,preloadDistricts);
     lastVisibilityRefreshMs = performance.now() - visibilityStart;
     maxVisibilityRefreshMs = Math.max(maxVisibilityRefreshMs, lastVisibilityRefreshMs);
     if (isTransition) { lastTransitionMs = lastVisibilityRefreshMs; maxTransitionMs = Math.max(maxTransitionMs, lastTransitionMs); }
@@ -623,6 +624,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     update,
     setActive,
     getDistrictName,
+    setAssetLoadConcurrency:value=>districtAssetStreamer.setConcurrency(value),
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,

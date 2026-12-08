@@ -10,8 +10,10 @@ export function createDistrictAssetStreamer(T, scene, {
   maxResidentBytes = 384 * 1024 * 1024,
   loader = new GLTFLoader(),
   onError = (error, asset) => console.warn('District asset failed:', asset?.id, error),
-  terrainCollision = null
+  terrainCollision = null,
+  onAssetLoaded = null
 } = {}) {
+  let concurrency = Math.max(1,Math.floor(maxConcurrent));
   const assets = new Map();
   const queue = [];
   const cache = new Map();
@@ -85,6 +87,7 @@ export function createDistrictAssetStreamer(T, scene, {
     if (asset.cancelled || disposed) return;
     if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; asset.root.position.set(asset.position?.x||0,asset.position?.y||0,asset.position?.z||0); scene.add(asset.root); }
     const instance=entry.scene.clone(true);
+    asset.root.visible=!!asset.visibleWanted;
     asset.root.add(instance);
     asset.root.updateMatrixWorld(true);
     if(asset.collision===true&&terrainCollision?.addTriangleMesh){
@@ -106,7 +109,7 @@ export function createDistrictAssetStreamer(T, scene, {
   function pump() {
     if (disposed) return;
     queue.sort((a, b) => a.priority - b.priority);
-    while (active < maxConcurrent && queue.length) {
+    while (active < concurrency && queue.length) {
       const asset = queue.shift();
       asset.queued = false;
       if (asset.cancelled || asset.loaded || asset.loading) continue;
@@ -125,6 +128,7 @@ export function createDistrictAssetStreamer(T, scene, {
           pump();
           return;
         }
+        try{onAssetLoaded?.(gltf?.scene,asset)}catch(error){console.warn('District asset preparation callback failed:',asset.id,error)}
         const memory = estimateSceneMemory(gltf?.scene);
         const bytes = Math.max(1, asset.estimatedBytes || 0, memory.geometryBytes + memory.textureBytes);
         evictUntilBudget(bytes);
@@ -163,11 +167,15 @@ export function createDistrictAssetStreamer(T, scene, {
     }
     return registered;
   }
-  function update(position = player, visibleDistricts = null) {
+  function update(position = player, visibleDistricts = null, preloadDistricts = null) {
     player = { x: position.x || 0, z: position.z || 0 };
     const visible = visibleDistricts ? new Set(visibleDistricts) : null;
+    const preload = preloadDistricts ? new Set(preloadDistricts) : null;
     for (const asset of assets.values()) {
-      const wanted = !visible || visible.has(asset.districtId);
+      const visibleWanted = !visible || visible.has(asset.districtId);
+      const wanted = visibleWanted || !!preload?.has(asset.districtId);
+      asset.visibleWanted=visibleWanted;
+      if(asset.root)asset.root.visible=visibleWanted;
       asset.priority = wanted ? distanceTo(asset) : Infinity;
       if(wanted&&asset.cancelled&&!asset.loading)asset.cancelled=false;
       if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued) {asset.queued=true;queue.push(asset);}
@@ -196,6 +204,7 @@ export function createDistrictAssetStreamer(T, scene, {
     for (const asset of assets.values()) if (asset.districtId === id) { asset.cancelled = false; asset.priority = distanceTo(asset); if (!asset.loaded && !asset.loading && !asset.queued) {asset.queued=true;queue.push(asset);} }
     pump();
   }
+  function setConcurrency(value){concurrency=Math.max(1,Math.min(6,Math.floor(Number(value)||1)));pump();return concurrency;}
   function dispose() {
     disposed = true;
     queue.length = 0;
@@ -204,7 +213,7 @@ export function createDistrictAssetStreamer(T, scene, {
     cache.clear(); assets.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
   }
   return {
-    registerDistrict, update, loadDistrict, unloadDistrict, dispose,
-    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: queue.length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadLatency:loadLatencyStats(), boundedConcurrency: maxConcurrent, boundedMemory: residentBytes <= maxResidentBytes })
+    registerDistrict, update, loadDistrict, unloadDistrict, dispose, setConcurrency,
+    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: queue.length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadLatency:loadLatencyStats(), boundedConcurrency: concurrency, boundedMemory: residentBytes <= maxResidentBytes })
   };
 }
