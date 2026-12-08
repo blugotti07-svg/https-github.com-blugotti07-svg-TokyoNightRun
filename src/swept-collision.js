@@ -19,6 +19,24 @@ function pointSegmentDistanceSquared(x, z, x0, z0, dx, dz) {
   return ox * ox + oz * oz;
 }
 
+function segmentSegmentDistanceSquared(ax, az, bx, bz, cx, cz, dx, dz) {
+  const abx = bx - ax, abz = bz - az;
+  const cdx = dx - cx, cdz = dz - cz;
+  const denominator = abx * cdz - abz * cdx;
+  const qpx = cx - ax, qpz = cz - az;
+  if (Math.abs(denominator) > 1e-12) {
+    const t = (qpx * cdz - qpz * cdx) / denominator;
+    const u = (qpx * abz - qpz * abx) / denominator;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return 0;
+  }
+  return Math.min(
+    pointSegmentDistanceSquared(ax, az, cx, cz, cdx, cdz),
+    pointSegmentDistanceSquared(bx, bz, cx, cz, cdx, cdz),
+    pointSegmentDistanceSquared(cx, cz, ax, az, abx, abz),
+    pointSegmentDistanceSquared(dx, dz, ax, az, abx, abz)
+  );
+}
+
 export function sweptCircleIntersectsAabb(x0, z0, x1, z1, minX, minZ, maxX, maxZ, radius = 0) {
   if (!Number.isFinite(x0) || !Number.isFinite(z0) ||
       !Number.isFinite(x1) || !Number.isFinite(z1) ||
@@ -54,7 +72,11 @@ export function sweptCircleIntersectsAabb(x0, z0, x1, z1, minX, minZ, maxX, maxZ
     pointSegmentDistanceSquared(left, top, x0, z0, dx, dz),
     pointSegmentDistanceSquared(right, top, x0, z0, dx, dz),
     pointSegmentDistanceSquared(left, bottom, x0, z0, dx, dz),
-    pointSegmentDistanceSquared(right, bottom, x0, z0, dx, dz)
+    pointSegmentDistanceSquared(right, bottom, x0, z0, dx, dz),
+    segmentSegmentDistanceSquared(x0, z0, x1, z1, left, top, right, top),
+    segmentSegmentDistanceSquared(x0, z0, x1, z1, right, top, right, bottom),
+    segmentSegmentDistanceSquared(x0, z0, x1, z1, right, bottom, left, bottom),
+    segmentSegmentDistanceSquared(x0, z0, x1, z1, left, bottom, left, top)
   );
   return nearest <= r * r + 1e-9;
 }
