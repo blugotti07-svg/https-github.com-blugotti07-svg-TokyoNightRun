@@ -526,11 +526,12 @@ try {
   const qualityAudit=[];
   for(const preset of ['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE']){
     await page.locator('#qualitySelect').selectOption(preset);
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(1800);
     const sample=await page.evaluate(()=>{const d=window.__tnrDiagnostics?.();return {quality:d?.quality,frameP95Ms:d?.runtimeProfile?.frames?.p95Ms,frameP99Ms:d?.runtimeProfile?.frames?.p99Ms,renderCpuEmaMs:d?.runtimeProfile?.phases?.render?.emaMs,gpuTiming:d?.gpuTiming,drawCalls:d?.gpuResources?.drawCalls,triangles:d?.gpuResources?.triangles,geometries:d?.gpuResources?.geometries,textures:d?.gpuResources?.textures,pixelRatio:d?.pixelRatio,canvasWidth:d?.canvasWidth,canvasHeight:d?.canvasHeight,buildings:d?.openWorld?.buildingMeshes,buildingDensityPerChunk:d?.openWorld?.buildingDensityPerChunk,pedestrians:d?.streetGrid?.pedestrianCount,softwareRenderer:d?.performanceSystems?.softwareRenderer}});
     if(sample.quality!==preset||!Number.isFinite(sample.drawCalls)||sample.drawCalls<1||!Number.isFinite(sample.triangles)||sample.triangles<1)throw new Error('Quality-tier browser audit returned incomplete render telemetry: '+JSON.stringify(sample));
     qualityAudit.push(sample);
-    await page.screenshot({path:'artifacts/tnr-'+preset.toLowerCase().replace(/[^a-z]+/g,'-')+'.png'});
+    // Capture the actual rendered 3D scene, not transient HUD/toast/tutorial overlays.
+    await page.locator('canvas').first().screenshot({path:'artifacts/tnr-'+preset.toLowerCase().replace(/[^a-z]+/g,'-')+'.png'});
   }
   await writeFile('./artifacts/quality-tier-benchmark.json',JSON.stringify({createdAt:new Date().toISOString(),browser:'Chromium Playwright',hardwareBenchmarkEligible:qualityAudit.every(x=>!x.softwareRenderer),note:'SwiftShader metrics are not representative of physical GPU performance; GPU elapsed time is reported only when EXT_disjoint_timer_query_webgl2 is supported.',targetFrameMs:16.67,qualityAudit},null,2));
   console.log('QUALITY TIER BROWSER AUDIT '+JSON.stringify(qualityAudit));
