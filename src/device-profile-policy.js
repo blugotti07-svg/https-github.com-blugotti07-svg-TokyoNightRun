@@ -12,7 +12,7 @@ function androidGpuTier(info){
  let tier='mobile-efficient',family='android-unknown-gpu';
  let match;
  if(/immortalis|xclipse\s*9|adreno\s*8[0-9]{2}|adreno\s*7[0-9]{2}/i.test(gpu)){
-  tier=/adreno\s*8|immortalis|xclipse\s*9/i.test(gpu)?'mobile-ultra':'mobile-high';
+  tier=/adreno\s*8|xclipse\s*9/i.test(gpu)?'mobile-ultra':'mobile-high';
   family=/adreno/i.test(gpu)?'android-adreno':'android-mali-premium';
  }else if((match=gpu.match(/adreno\s*\(?tm\)?\s*(\d{3})/i))||(match=gpu.match(/adreno\s*(\d{3})/i))){
   const model=Number(match[1]);
@@ -24,7 +24,7 @@ function androidGpuTier(info){
   family='android-mali';
  }else if(/xclipse\s*5/i.test(gpu)){
   tier='mobile-balanced';family='android-xclipse';
- }else if(/snapdragon\s*(?:8\s*(?:gen\s*[2-9]|elite)|8\s*gen\s*1)|dimensity\s*(?:9[0-9]{3}|8[3-9]00)/i.test(soc)){
+ }else if(/snapdragon\s*(?:8\s*(?:gen\s*[2-9]|elite))|dimensity\s*(?:9[0-9]{3}|8[3-9]00)/i.test(soc)){
   tier='mobile-high';family='android-soc-inferred';
  }else if(/snapdragon\s*(?:7\s*\+|8\s*(?:gen\s*1|[0-9]{3}))|dimensity\s*(?:8[0-2]00|7[0-9]00)/i.test(soc)){
   tier='mobile-balanced';family='android-soc-inferred';
