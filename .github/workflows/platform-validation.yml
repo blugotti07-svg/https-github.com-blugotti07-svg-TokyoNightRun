@@ -37,6 +37,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build web game
         run: npm run build
+      - name: Run gameplay and browser regression suite
+        run: npm run test:smoke
       - name: Generate and sync Capacitor Android project
         run: |
           npx cap add android
