@@ -73,6 +73,10 @@ assert.ok(profiler.includes('p95Ms: Number(percentile(ordered, .95).toFixed(2))'
 assert.ok(profilingDocs.includes('SwiftShader software rendering')&&profilingDocs.includes('GPU completion time is not measured'));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionCandidates')"));
 assert.ok(main.includes('distanceSq<6.5025'));
+assert.ok(main.includes("profile.platform==='web'?traffic.length:Math.max(6,Number(profile.maxTraffic)||12)"));
+assert.ok(main.includes('new Float32Array(traffic.length)'));
+assert.ok(main.includes('while(trafficLimit>maxTraffic)'));
+assert.ok(main.includes('trafficBudget:maxTraffic'));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionTests')"));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionHits')"));
 
