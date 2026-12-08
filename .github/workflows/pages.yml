@@ -40,7 +40,7 @@ jobs:
         run: |
           # npm can omit platform optional dependencies in clean Node 24 installs.
           # Install the exact Rollup-matched Linux binary explicitly before Vite builds.
-          rollup_version="$(node -p \"require('rollup/package.json').version\")"
+          rollup_version="$(node -e 'const fs=require("node:fs"),path=require("node:path");let dir=path.dirname(require.resolve("rollup"));while(true){const file=path.join(dir,"package.json");if(fs.existsSync(file)){const pkg=JSON.parse(fs.readFileSync(file,"utf8"));if(pkg.name==="rollup"){console.log(pkg.version);break;}}const parent=path.dirname(dir);if(parent===dir)process.exit(1);dir=parent;} ')"
           npm install --no-save --package-lock=false --include=optional --no-audit --no-fund "@rollup/rollup-linux-x64-gnu@${rollup_version}"
       - name: Build game
         run: npm run build
