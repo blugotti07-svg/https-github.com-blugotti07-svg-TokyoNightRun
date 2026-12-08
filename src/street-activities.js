@@ -118,7 +118,7 @@ export function resolveDriftChallenge({
   random = Math.random
 } = {}) {
   const validWager = Number.isFinite(Number(wager))
-    ? Math.max(0, Math.floor(Number(wager)))
+    ? Math.max(0, Math.min(STREET_EVENT_RULES.maximumWager, Math.floor(Number(wager))))
     : 0;
   const randomValue = Number(random());
   const roll = Number.isFinite(randomValue)
@@ -128,7 +128,8 @@ export function resolveDriftChallenge({
     ? Math.max(0, Math.min(100, Number(opponentSkill)))
     : 75;
   const opponentScore = skill * 10 * (0.72 + roll * 0.56);
-  const won = Number(playerScore) >= opponentScore;
+  const score = Number.isFinite(Number(playerScore)) ? Math.max(0, Number(playerScore)) : 0;
+  const won = score >= opponentScore;
 
   return {
     won,
@@ -196,13 +197,14 @@ export function createStreetActivitySystem({ random = Math.random } = {}) {
     },
 
     startWanted(vehicleId, now = 0) {
-      if (!vehicleId || wanted || now - lastWantedAt < STREET_EVENT_RULES.wantedCooldown) {
+      const timestamp = Number(now);
+      if (typeof vehicleId !== 'string' || !vehicleId.trim() || !Number.isFinite(timestamp) || wanted || timestamp < lastWantedAt || timestamp - lastWantedAt < STREET_EVENT_RULES.wantedCooldown) {
         return false;
       }
 
-      wanted = { vehicleId, startedAt: now, escaped: false };
+      wanted = { vehicleId, startedAt: timestamp, escaped: false };
       goodCitizen = false;
-      lastWantedAt = now;
+      lastWantedAt = timestamp;
       return true;
     },
 
@@ -229,11 +231,13 @@ export function createStreetActivitySystem({ random = Math.random } = {}) {
         return { ok: false, reason: 'Finish the current challenge first.' };
       }
 
+      const crew = STREET_DRIFT_CREWS.find(candidate => candidate.id === crewId);
+      if (!crew) return { ok: false, reason: 'Choose a valid drift crew.' };
       const validation = getDriftWager(wager, wallet);
       if (!validation.ok) return validation;
 
       challenge = {
-        crewId: getCrewById(crewId).id,
+        crewId: crew.id,
         wager: validation.amount
       };
 
