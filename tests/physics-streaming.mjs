@@ -119,6 +119,10 @@ const nullSamplePhysics = createVehiclePhysics(THREE, {
 const nullSampleFrame = nullSamplePhysics.step(1 / 60);
 assert.equal(nullSampleFrame.groundedWheels, 0,
   'a terrain sampler returning null must mean no contact, not a fallback ground plane');
+const emptyPhysics = createVehiclePhysics(THREE, { chassis: new THREE.Group(), wheels: [] });
+const emptyPhysicsFrame = emptyPhysics.step(1 / 60);
+assert.equal(emptyPhysicsFrame.wheelCount, 0);
+assert.equal(emptyPhysics.diagnostics().allWheelsGrounded, false, 'a zero-wheel setup must never report all wheels grounded');
 assert.ok(nullSampleWheels.every(w => w.userData.suspension.normalLoad === 0),
   'null terrain samples must not generate phantom tire load');
 
