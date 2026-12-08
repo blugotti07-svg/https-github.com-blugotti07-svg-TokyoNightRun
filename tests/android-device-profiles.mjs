@@ -7,6 +7,14 @@ assert.equal(p.family,'android-adreno');assert.equal(p.tier,'mobile-balanced');a
 // Samsung Galaxy S20 Exynos variant: Mali-G77 should land in the balanced tier.
 p=make({socModel:'Exynos 990',gpuRenderer:'Mali-G77'});
 assert.equal(p.tier,'mobile-balanced');
+// Galaxy S21/S22-class Adreno 660/730 hardware should qualify for a high tier.
+p=make({model:'Galaxy S21',socModel:'Snapdragon 888',gpuRenderer:'Adreno (TM) 660'});
+assert.equal(p.tier,'mobile-high');
+p=make({model:'Galaxy S22',socModel:'Snapdragon 8 Gen 1',gpuRenderer:'Adreno (TM) 730'});
+assert.equal(p.tier,'mobile-high');
+// Redmi midrange Adreno 710 is not treated like the 730/740 flagship GPU.
+p=make({manufacturer:'Xiaomi',model:'Redmi Note 12 Turbo',socModel:'Snapdragon 7+ Gen 2',gpuRenderer:'Adreno (TM) 710'});
+assert.equal(p.tier,'mobile-balanced');
 // Older Redmi hardware must not be classified as high solely because it is Qualcomm.
 p=make({manufacturer:'Xiaomi',model:'Redmi Note 10',socModel:'Snapdragon 678',gpuRenderer:'Adreno (TM) 612'});
 assert.equal(p.tier,'mobile-efficient');assert.equal(p.maxTraffic,10);
