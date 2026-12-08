@@ -270,7 +270,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // Reusable street-level assets: compact Japanese shopfronts, vending machines,
   // utility poles, pedestrian signals and layered zebra crossings.
   const shopConcrete = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.045,roughness:.88 });
-  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.28, roughness:.12, metalness:.32, clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1 });
+  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.18, roughness:.055, metalness:.18, clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.8,reflectivity:1,ior:1.48 });
   const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
   const norenMat = new T.MeshStandardMaterial({color:0x172a3c,roughness:.96,side:T.DoubleSide});
   const awningMat = new T.MeshStandardMaterial({color:0x9c273e,roughness:.78,side:T.DoubleSide});
