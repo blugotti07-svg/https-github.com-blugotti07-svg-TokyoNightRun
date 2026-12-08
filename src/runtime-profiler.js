@@ -2,7 +2,8 @@ const PHASES = Object.freeze(['traffic', 'collision', 'streaming', 'pedestrian',
 const PLATFORM_NAMES = Object.freeze(['web', 'android', 'ios']);
 
 export function createRuntimeProfiler(capacity = 300) {
-  const size = Math.max(30, Math.floor(capacity));
+  const requestedCapacity=Number(capacity);
+  const size=Math.max(30,Math.min(3600,Math.floor(Number.isFinite(requestedCapacity)&&requestedCapacity>0?requestedCapacity:300)));
   const frameSamples = new Float32Array(size);
   const platformSamples = Object.fromEntries(PLATFORM_NAMES.map(name => [name, new Float32Array(size)]));
   const platformCounts = Object.fromEntries(PLATFORM_NAMES.map(name => [name, 0]));
