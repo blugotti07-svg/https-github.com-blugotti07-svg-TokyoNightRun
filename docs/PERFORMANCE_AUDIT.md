@@ -25,7 +25,7 @@ Use frame time as the primary measure, not just FPS:
 | 60 FPS | 16.67 ms |
 | 30 FPS | 33.33 ms |
 
-The browser prototype's F10 overlay reports smoothed FPS, P95/P99 frame intervals, worst frame, long-frame count, EMA CPU time for traffic/collision/streaming/render, traffic collision test/hit counts, draw calls, triangles, geometry count, texture count and quality tier. The profiler's full 300-frame snapshot is also available from `window.__tnrDiagnostics().runtimeProfile`.
+The browser prototype's F10 overlay reports smoothed FPS, P95/P99 frame intervals, worst frame, long-frame count, EMA CPU time for traffic/collision/streaming/pedestrian/effects/render, broad-phase candidate/narrow-phase test/hit counts, per-platform P95 windows, district transition timing, estimated district texture/geometry residency, asset load latency, draw calls, triangles, geometry count, texture count and quality tier. The profiler's full 300-frame snapshot is also available from `window.__tnrDiagnostics().runtimeProfile`.
 
 ## Repeatable profiling route
 
@@ -47,7 +47,7 @@ The existing iOS/Android device profile's `maxTraffic` value is now enforced whe
 
 ## Traffic collision broad phase
 
-Traffic collision handling now rejects candidates outside a 2.55 m axis-aligned envelope before running the squared-distance narrow-phase check. It also avoids the radial square-root work when a vehicle is on cooldown or player speed is below the collision threshold. The F10 overlay and runtime snapshot distinguish broad-phase candidates, narrow-phase checks and actual impacts so profiling can show whether the filter is effective in a dense traffic scene.
+Traffic collision handling now rejects candidates outside a 2.55 m axis-aligned envelope before running the squared-distance narrow-phase check. It also avoids the radial square-root work when a vehicle is on cooldown or player speed is below the collision threshold. The F10 overlay and runtime snapshot distinguish broad-phase candidates, narrow-phase checks and actual impacts so profiling can show whether the filter is effective in a dense traffic scene. The browser smoke test uses a deterministic single-impact probe to verify the counter path; that sanity check is not a representative dense-traffic performance benchmark.
 
 ## Cross-platform physics allocation reduction
 
@@ -57,9 +57,9 @@ Because browser, Capacitor Android and Capacitor iOS load the same Vite-built Ja
 
 ## Runtime instrumentation
 
-The browser runtime now exposes `window.__tnrDiagnostics().runtimeProfile` with a bounded 300-frame sample window, P50/P95/P99/mean/worst frame intervals, traffic/collision/streaming/render phase timings, and traffic/collision counters. The browser smoke test asserts that all four phase samplers are exercised and prints a profile snapshot to the Actions log.
+The browser runtime now exposes `window.__tnrDiagnostics().runtimeProfile` with a bounded 300-frame sample window, P50/P95/P99/mean/worst frame intervals, separate web/Android/iOS frame windows, traffic/collision/streaming/pedestrian/effects/render phase timings, and traffic/collision counters. Traffic and pedestrian cadence follows the adaptive simulation rate using elapsed-time accumulators; the pedestrian population is not culled by this cadence change. Collision scuffs reuse a fixed 180-mesh pool, while glass crack overlays and shard debris reuse shared geometry, materials and pooled shard records. The browser smoke test asserts that the phase samplers and platform attribution are present and prints a profile snapshot to the Actions log.
 
-Use [docs/RUNTIME_PROFILING.md](RUNTIME_PROFILING.md) for the exact capture procedure and interpretation limits. The CI profile uses SwiftShader and must not be used as a desktop GPU benchmark. The render phase is CPU submission time, not GPU completion time. The streaming phase measures the expressway district-chunk updater; free-roam uses a bounded static city grid with LOD and is reported separately.
+The district asset streamer reports estimated GLTF texture and geometry residency, peak estimates, cache bytes and recent load-latency P50/P95/max. District visibility refreshes record transition count and last/max refresh duration. Texture estimates are based on decoded image dimensions and buffer sizes, not driver-reported GPU allocation. Use [docs/RUNTIME_PROFILING.md](RUNTIME_PROFILING.md) for the exact capture procedure and interpretation limits. The CI profile uses SwiftShader and must not be used as a desktop GPU benchmark. The render phase is CPU submission time, not GPU completion time. The streaming phase measures the expressway district-chunk updater; free-roam uses a bounded static city grid with LOD and is reported separately.
 
 ## Unreal Engine 5.7 profiling
 
