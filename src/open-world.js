@@ -100,28 +100,37 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       ctx.fillStyle = 'rgba(5,12,20,.62)'; ctx.fillRect(0, y + 47, 512, 7);
       for (let bay = 0; bay < 8; bay++) {
         const x = 10 + bay * 63;
-        const lit = random() > .38;
-        const pane = ctx.createLinearGradient(x, y, x + 49, y + 42);
-        pane.addColorStop(0, lit ? (warm ? '#b59a78' : '#8da9bb') : '#0a1725');
-        pane.addColorStop(.5, lit ? '#40576a' : '#101f2e');
-        pane.addColorStop(1, '#0b1724');
-        ctx.fillStyle = pane; ctx.fillRect(x, y, 49, 42);
-        ctx.fillStyle = 'rgba(218,235,245,.28)'; ctx.fillRect(x + 3, y + 3, 2, 34);
-        ctx.fillStyle = 'rgba(3,8,15,.65)'; ctx.fillRect(x + 47, y, 2, 42);
-        // Window depth cues: recessed dark reveals, occasional curtains and interior silhouettes.
-        ctx.fillStyle='rgba(1,5,10,.72)';ctx.fillRect(x,y,49,3);ctx.fillRect(x,y,3,42);ctx.fillRect(x+46,y,3,42);
-        ctx.fillStyle='rgba(205,220,228,.18)';ctx.fillRect(x+4,y+4,41,2);
-        if(random()>.68){
-          ctx.fillStyle=warm?'rgba(224,196,158,.16)':'rgba(177,204,220,.13)';
-          ctx.fillRect(x+5,y+7,random()*8+4,27);
-          ctx.fillRect(x+34,y+8,random()*7+3,25);
+        // Recessed shadow well, raised frame bevel and inset glazing.
+        const lit = random() > (warm ? .48 : .57);
+        ctx.fillStyle='rgba(0,3,9,.96)';ctx.fillRect(x-2,y-2,53,46);
+        ctx.fillStyle='rgba(83,101,116,.72)';ctx.fillRect(x-1,y-1,51,44);
+        ctx.fillStyle='rgba(3,9,17,.96)';ctx.fillRect(x+2,y+2,45,38);
+        const pane=ctx.createLinearGradient(x+3,y+3,x+45,y+39);
+        pane.addColorStop(0,lit?(warm?'#d0a878':'#9db8c9'):'#071321');
+        pane.addColorStop(.34,lit?(warm?'#665342':'#344d61'):'#101d2a');
+        pane.addColorStop(1,lit?'#172431':'#050d17');
+        ctx.fillStyle=pane;ctx.fillRect(x+4,y+4,41,34);
+        ctx.fillStyle='rgba(211,229,239,.34)';ctx.fillRect(x+1,y+1,48,2);ctx.fillRect(x+1,y+1,2,41);
+        ctx.fillStyle='rgba(0,2,8,.88)';ctx.fillRect(x+47,y+2,2,40);ctx.fillRect(x+2,y+41,47,2);
+        ctx.fillStyle='rgba(220,239,247,.22)';ctx.fillRect(x+5,y+5,39,1);
+        if(random()>(lit?.42:.78)){
+          const curtainW=5+random()*11;
+          ctx.fillStyle=warm?'rgba(191,145,105,.68)':'rgba(119,151,174,.68)';
+          ctx.fillRect(x+5,y+6,curtainW,30);ctx.fillRect(x+45-curtainW,y+6,curtainW,30);
+          ctx.fillStyle='rgba(238,226,205,.18)';
+          for(let fold=0;fold<3;fold++){ctx.fillRect(x+6+fold*4,y+7,1,28);ctx.fillRect(x+44-fold*4,y+7,1,28)}
+          ctx.fillStyle='rgba(2,6,12,.55)';ctx.fillRect(x+5,y+5,40,2);
         }
-        if(lit&&random()>.74){
-          ctx.fillStyle='rgba(8,13,20,.34)';ctx.fillRect(x+15,y+13,18,22);
-          ctx.fillStyle=warm?'rgba(244,202,151,.20)':'rgba(177,211,232,.16)';
-          ctx.fillRect(x+19,y+17,2,14);ctx.fillRect(x+26,y+16,2,15);
+        if(lit&&random()>.58){
+          const sx=x+12+random()*18,sw=5+random()*8;
+          ctx.fillStyle='rgba(5,10,17,.62)';ctx.beginPath();ctx.ellipse(sx+sw/2,y+25,sw/2,11,0,0,Math.PI*2);ctx.fill();
+          ctx.beginPath();ctx.arc(sx+sw/2,y+12,4,0,Math.PI*2);ctx.fill();
+        } else if(lit&&random()>.55){
+          ctx.fillStyle='rgba(16,24,29,.58)';ctx.fillRect(x+10,y+24,27,8);
+          ctx.fillStyle='rgba(231,194,144,.22)';ctx.fillRect(x+13,y+20,21,2);
         }
-        if (lit && bay % 4 === 1) { ctx.fillStyle = warm ? 'rgba(255,190,125,.16)' : 'rgba(130,210,255,.12)'; ctx.fillRect(x + 5, y + 5, 39, 30); }
+        if(lit&&random()>.45){ctx.fillStyle=warm?'rgba(255,197,132,.13)':'rgba(143,207,241,.12)';ctx.fillRect(x+7,y+7,35,27)}
+        if(random()>.62){ctx.fillStyle='rgba(220,241,250,.20)';ctx.fillRect(x+8+random()*19,y+6,1,25+random()*7)}
       }
     }
     for (let x = 3; x < 512; x += 63) { ctx.fillStyle = 'rgba(5,11,18,.6)'; ctx.fillRect(x, 0, 4, 1024); }
@@ -158,8 +167,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const w = 9 + random() * 13;
     const d = 10 + random() * 13;
     const h = (12 + random() * 35) * district.height;
-    const textureKey = district.id + (warm ? '-warm' : '-cool');
-    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97, warm, parent));
+    // Three shared deterministic facade atlases vary room lighting and curtains
+    // without creating a unique high-resolution texture for every building.
+    const facadeVariant=Math.floor(random()*3);
+    const textureKey = district.id + (warm ? '-warm-' : '-cool-') + facadeVariant;
+    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97 + facadeVariant * 7919, warm, parent));
     const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
     const materialKey = textureKey + ':' + facadeColor;
     let mat = towerMaterials.get(materialKey);
