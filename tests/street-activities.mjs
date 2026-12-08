@@ -38,7 +38,7 @@ assert.ok(html.includes('body[data-device="desktop"] #miniMap{left:26px;bottom:1
 assert.ok(html.includes('body[data-device="touch"] #miniMap'),'large touch tablets must receive mobile HUD placement even above the narrow-screen breakpoint');
 assert.ok(main.includes('GOOD CITIZEN REWARD')&&main.includes('intercepted=true'),'successful wanted-driver intercept must award tokens and stop the NPC vehicle');
 assert.ok(main.includes('wantedPoliceUnit'),'wanted driver needs an independent patrol vehicle');
-assert.ok(main.includes('nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.meetRadius')&&main.includes('atLiveMeet')&&main.includes("querySelector('#challengeWager')"),'crew challenge must be proximity-gated and use the selected token wager');
+assert.ok(main.includes('nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.challengeRadius')&&main.includes('atLiveMeet')&&main.includes("querySelector('#challengeWager')"),'crew challenge must be proximity-gated and use the selected token wager');
 assert.ok(html.includes('id="challengeWager"'),'player must be able to select a token wager');
 assert.ok(html.includes('body[data-device="console"]')&&html.includes('body[data-device="ios"]')&&html.includes('body[data-device="android"]'),'HUD must have device-specific placement');
 console.log('STREET CREWS, WAGERS, POLICE INTERCEPTS AND PLATFORM HUD CONTRACTS PASSED');
