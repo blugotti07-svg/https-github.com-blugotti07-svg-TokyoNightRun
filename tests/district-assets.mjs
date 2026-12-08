@@ -24,3 +24,11 @@ assert.match(openWorld,/for\(let i=0;i<6;i\+\+\)\s*\{\s*const z=-18-i\*31/,'stor
 assert.match(openWorld,/for\(let i=0;i<3;i\+\+\)\{makeParkedCar/,'parked cars must be distributed along each urban district');
 assert.match(openWorld,/for\(let i=0;i<5;i\+\+\)\{makeAmbientPedestrian/,'ambient pedestrians must be distributed along each urban district');
 assert.match(openWorld,/ambientPedestrians,parkedCars/,'city density diagnostics must expose pedestrian and parked-car counts');
+
+assert.match(openWorld,/vehicleVariant=\['kei-hatchback','compact-sedan','city-wagon'\]/,'parked traffic dressing must include varied city vehicle silhouettes');
+assert.match(openWorld,/parkedPlate/,'parked vehicles must have registration plates and front/rear trim');
+assert.match(openWorld,/parkedRubber/,'parked vehicles must use distinct rubber and wheel materials');
+assert.match(openWorld,/outfitVariant=slot%8/,'district pedestrians must expose varied clothing silhouettes');
+assert.match(openWorld,/const hairstyle=/,'pedestrians must have distinct hair silhouettes');
+assert.match(openWorld,/Warm interior wall and counter silhouettes/,'storefront glazing must reveal interior dressing');
+assert.match(openWorld,/alternating fabric panels/,'storefront awnings must have fabric-like striping');
