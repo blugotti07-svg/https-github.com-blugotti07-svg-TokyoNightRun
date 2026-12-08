@@ -58,6 +58,17 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
   h.streamer.dispose();
 }
 
+// Shader uniform and skinned-mesh bone textures must be included in the
+// decoded-memory estimate, not only ordinary material map properties.
+{
+  const h=makeHarness(80, ['uniform-and-bone-textures']);
+  const d=h.streamer.diagnostics();
+  assert.equal(d.failedCount,1,'map + uniform + bone textures must exceed the 80-byte fixture budget');
+  assert.equal(d.residentBytes,0);
+  assert.equal(h.disposed.textures,3,'rejected map, shader-uniform and skeleton textures must all be released');
+  h.streamer.dispose();
+}
+
 // A second asset that cannot fit beside a still-referenced first asset must
 // also be disposed; the streamer must not evict geometry still in use.
 {
