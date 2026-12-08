@@ -1841,15 +1841,20 @@ const clock=new THREE.Clock();
 const cameraOrbitOffset=new THREE.Vector3(),cameraTargetOffset=new THREE.Vector3(),cameraDesiredPosition=new THREE.Vector3(),cameraLookTarget=new THREE.Vector3(),cameraSmoothedLookTarget=new THREE.Vector3(),cameraWorldUp=new THREE.Vector3(0,1,0),bikeCameraEye=new THREE.Vector3(),bikeCameraTarget=new THREE.Vector3();
 let animationFrameId=0;
 let pageActive=!document.hidden;
+let runtimeScreenCache='gameplay',runtimeScreenRefreshAt=0;
 function getRuntimeScreenName(){
+ const now=performance.now();
+ if(now<runtimeScreenRefreshAt)return runtimeScreenCache;
+ runtimeScreenRefreshAt=now+100;
  const shown=id=>{const element=document.getElementById(id);return !!element&&element.style.display!==''&&element.style.display!=='none'};
- if(shown('loading')||shown('loadingScreen'))return 'loading';
- if(shown('hardwareScanScreen'))return 'hardware-scan';
- if(shown('garageModal'))return 'garage';
- if(shown('undergroundModal'))return 'shop';
- if(shown('riderStoreModal'))return 'rider-store';
- if(shown('meetModal'))return 'car-meet';
- return lobbyActive?'lobby':'gameplay';
+ if(shown('loading')||shown('loadingScreen'))runtimeScreenCache='loading';
+ else if(shown('hardwareScanScreen'))runtimeScreenCache='hardware-scan';
+ else if(shown('garageModal'))runtimeScreenCache='garage';
+ else if(shown('undergroundModal'))runtimeScreenCache='shop';
+ else if(shown('riderStoreModal'))runtimeScreenCache='rider-store';
+ else if(shown('meetModal'))runtimeScreenCache='car-meet';
+ else runtimeScreenCache=lobbyActive?'lobby':'gameplay';
+ return runtimeScreenCache;
 }
 function animate(){
  if(!pageActive||webglContextLost)return;
