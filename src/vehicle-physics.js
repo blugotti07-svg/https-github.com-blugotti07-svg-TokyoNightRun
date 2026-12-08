@@ -59,6 +59,9 @@ export function createVehiclePhysics(T, {
     speed = 0
   } = {}) {
     const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, .0333);
+    const safeLongitudinalAcceleration = Number.isFinite(longitudinalAcceleration) ? clamp(longitudinalAcceleration, -100, 100) : 0;
+    const safeLateralAcceleration = Number.isFinite(lateralAcceleration) ? clamp(lateralAcceleration, -100, 100) : 0;
+    const safeSteer = Number.isFinite(steer) ? clamp(steer, -1, 1) : 0;
     if (safeDt <= 0 || !chassis || !contacts.length) return diagnostics();
 
     chassis.updateMatrixWorld(true);
@@ -75,7 +78,7 @@ export function createVehiclePhysics(T, {
       const state = contact.state;
       wheel.getWorldPosition(worldPosition);
       const sample = sampleSurface?.(worldPosition.x, worldPosition.z) || fallbackSample;
-      normal.set(sample.normal?.x || 0, sample.normal?.y ?? 1, sample.normal?.z || 0).normalize();
+      normal.set(Number.isFinite(sample.normal?.x) ? sample.normal.x : 0, Number.isFinite(sample.normal?.y) ? sample.normal.y : 1, Number.isFinite(sample.normal?.z) ? sample.normal.z : 0);\n      if (normal.lengthSq() < 1e-8) normal.set(0, 1, 0); else normal.normalize();
       if (normal.y < .25) normal.set(0, 1, 0);
 
       const frontTransfer = state.front ? -longitudinalAcceleration : longitudinalAcceleration;
@@ -99,14 +102,14 @@ export function createVehiclePhysics(T, {
         2
       ) : 0;
       state.surface = sample.surface || 'unknown';
-      state.surfaceGrip = clamp(Number.isFinite(sample.grip) ? sample.grip : 1, .1, 1.25);
+      state.surfaceGrip = clamp(Number.isFinite(sample.grip) ? sample.grip : 1, 0, 1.25);
       const surfaceNormal = state.surfaceNormal || (state.surfaceNormal = { x: 0, y: 1, z: 0 });
       surfaceNormal.x = normal.x;
       surfaceNormal.y = normal.y;
       surfaceNormal.z = normal.z;
       state.contact = hasContact;
       state.contactHeight = Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight;
-      state.steerAngle = state.front ? steer * .34 : 0;
+      state.steerAngle = state.front ? safeSteer * .34 : 0;
       wheel.rotation.y = state.steerAngle;
       wheel.rotation.z = Math.atan2(-normal.x, Math.max(.25, normal.y));
 
