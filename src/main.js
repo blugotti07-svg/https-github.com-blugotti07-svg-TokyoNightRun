@@ -1110,7 +1110,8 @@ for(let i=0;i<6;i++){
 }
 function openMeets(){meetModal.style.display='grid'}
 function closeMeets(){meetModal.style.display='none'}
-document.querySelector('#meetBtn').addEventListener('click',openMeets);\ndocument.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
+document.querySelector('#meetBtn').addEventListener('click',openMeets);
+document.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
  if(meetMode||taxiTrip>0||raceRun>0||policeState==='pursuit'){toast('FINISH YOUR CURRENT ACTIVITY FIRST');return}
  const nearbyCrewCars=traffic.filter(t=>t.group.userData.driftProfile).map(t=>({car:t,distance:t.group.position.distanceTo(car.position)})).sort((a,b)=>a.distance-b.distance);
  if(!nearbyCrewCars.length||nearbyCrewCars[0].distance>92){toast('NO DRIFT CREW NEARBY · FIND A LIVE STREET MEET');return}
