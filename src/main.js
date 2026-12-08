@@ -364,7 +364,7 @@ function applyQuality(level){
  scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});sunLight.intensity=2.25*daylightFactor*q.lights;moon.intensity=.58*(1-daylightFactor)*q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=1.18*q.lights;
  document.querySelector('#qualitySelect').value=qualityLevel;const prioritySelect=document.querySelector('#graphicsPreferenceSelect');if(prioritySelect)prioritySelect.value=graphicsPreference;
  paint.envMapIntensity=q.reflections;glass.envMapIntensity=q.reflections*1.15;scene.environmentIntensity=q.reflections;
-  if(lobbyScene){lobbyScene.environmentIntensity=q.reflections;lobbyFloorMaterial?.envMapIntensity=q.reflections*(qualityLevel==='LOW'?.72:1.25);lobbyFloorMaterial?.roughness=qualityLevel==='LOW'?.28:qualityLevel==='MEDIUM'?.22:qualityLevel==='HIGH'?.17:qualityLevel==='VERY HIGH'?.13:.1;}
+  if(lobbyScene){lobbyScene.environmentIntensity=q.reflections;if(lobbyFloorMaterial){lobbyFloorMaterial.envMapIntensity=q.reflections*(qualityLevel==='LOW'?.72:1.25);lobbyFloorMaterial.roughness=qualityLevel==='LOW'?.28:qualityLevel==='MEDIUM'?.22:qualityLevel==='HIGH'?.17:qualityLevel==='VERY HIGH'?.13:.1;}}
   const lobbyQuality=document.querySelector('#lobbyQuality'),lobbyPreference=document.querySelector('#lobbyPreference');if(lobbyQuality)lobbyQuality.value=qualityLevel;if(lobbyPreference)lobbyPreference.value=graphicsPreference;
  applyHardwareBudget();
 }
