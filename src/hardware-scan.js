@@ -59,8 +59,8 @@ async function cpuBenchmark(){
 function classify(score){if(score<30)return 'LOW';if(score<43)return 'MEDIUM';if(score<59)return 'HIGH';if(score<76)return 'VERY HIGH';return 'ULTIMATE'}
 
 async function performHardwareScan({devicePerformance,force=false}={}){
-  let previous=null;try{previous=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')}catch{}
-  if(previous?.version===1&&!force)return {...previous,cached:true};
+  const previous=getSavedHardwareScan();
+  if(previous&&!force)return {...previous,cached:true};
   const started=performance.now();let nativeProfile={};
   try{await Promise.race([devicePerformance?.initialize?.()??Promise.resolve(),new Promise(resolve=>setTimeout(resolve,1800))]);nativeProfile=devicePerformance?.getProfile?.()||{}}catch{}
   const gl=await gpuBenchmark(),cpu=await cpuBenchmark();
@@ -111,5 +111,5 @@ export function runFirstLaunchHardwareScan(options={}){
   return activeHardwareScan;
 }
 
-export function getSavedHardwareScan(){try{const result=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');return result?.version===1?result:null}catch{return null}}
+export function getSavedHardwareScan(){try{const result=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(!result||typeof result!=='object'||Array.isArray(result)||result.version!==1||!result.profile||typeof result.profile!=='object'||Array.isArray(result.profile)||!result.metrics||typeof result.metrics!=='object'||Array.isArray(result.metrics))return null;const allowed=['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'];return {...result,recommendedPreset:allowed.includes(result.recommendedPreset)?result.recommendedPreset:null}}catch{return null}}
 export function clearSavedHardwareScan(){try{localStorage.removeItem(STORAGE_KEY)}catch{}}
