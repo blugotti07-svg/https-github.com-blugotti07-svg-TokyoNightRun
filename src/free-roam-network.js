@@ -26,7 +26,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   }
   terrainGeometry.computeVertexNormals();
   terrainGeometry.computeBoundingSphere();
-  terrainCollision?.addHeightfield?.('tokyo-city-ground',{originX:-760,originZ:-760,spacing:terrainSpacing,width:terrainWidth,height:terrainWidth,heights:terrainHeights,surface:'city-ground',grips:null});
+  const terrainGrips=new Float32Array(terrainWidth*terrainWidth);terrainGrips.fill(.72);
+  terrainCollision?.addHeightfield?.('tokyo-city-ground',{originX:-760,originZ:-760,spacing:terrainSpacing,width:terrainWidth,height:terrainWidth,heights:terrainHeights,surface:'city-ground',grips:terrainGrips});
   const cityGround = new T.Mesh(terrainGeometry, cityGroundMaterial);
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = 0;
