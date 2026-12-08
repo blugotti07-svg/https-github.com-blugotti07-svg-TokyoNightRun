@@ -14,11 +14,11 @@ assert.ok(android.includes('availableProcessors()') && android.includes('memory.
 assert.ok(integration.includes("findFile(javaRoot, 'MainActivity.java')") && integration.includes("findFile(javaRoot, 'MainActivity.kt')"));
 assert.ok(integration.includes('registerPlugin(TNRDevicePerformancePlugin.class)'));
 assert.ok(integration.includes('BridgeActivity') && integration.includes('TNRDevicePerformancePlugin::class.java'), 'Kotlin MainActivity registration path must be supported');
-assert.ok(integration.includes('configuredPluginSource') && integration.includes('package ' + pluginPackage + ';'), 'Android plugin package must follow the generated application namespace');
+assert.ok(integration.includes('configuredPluginSource') && integration.includes("'package ' + pluginPackage + ';'"), 'Android plugin package must follow the generated application namespace');
 assert.ok(ios.includes('CAPBridgedPlugin') && ios.includes('MTLCreateSystemDefaultDevice()') && ios.includes('supportsFamily'), 'iOS bridge must report Metal GPU families');
 assert.ok(integration.includes('async function integrateIos()') && integration.includes('registerPluginInstance(TNRDevicePerformancePlugin())'), 'iOS plugin must be registered in a generated Capacitor bridge controller');
 assert.ok(integration.includes('PBXSourcesBuildPhase') && integration.includes('customClass="BridgeViewController"'), 'iOS integration must add Swift sources to the Xcode target and storyboard');
 assert.ok(packageJson.scripts['build:ios'].includes('integrate-native-performance.mjs ios'), 'local iOS builds must run native bridge integration after Capacitor sync');
 assert.ok(iosWorkflow.includes('node scripts/integrate-native-performance.mjs ios'), 'CI must integrate the iOS bridge before compiling the simulator app');
 assert.ok(integration.includes("source.replace(superCall, registration + '\\n' + superCall)"), 'Existing onCreate methods must be patched rather than duplicated');
-console.log('NATIVE ANDROID PERFORMANCE BRIDGE INTEGRATION CONTRACT PASSED');
+console.log('NATIVE ANDROID + IOS PERFORMANCE BRIDGE INTEGRATION CONTRACT PASSED');
