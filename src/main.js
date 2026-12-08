@@ -554,7 +554,7 @@ function makeMetallicFlakeTexture(seed=101){
 const paintFlake=makeMetallicFlakeTexture(101);
 const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0035,metalness:.9,roughness:.19,clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1});
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
-const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughness:.075,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.25,reflectivity:1});
+const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.16,roughness:.045,transparent:true,opacity:.84,clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.8,reflectivity:1,ior:1.48,side:THREE.DoubleSide});
 let windowTintLevel=0; // 0 = clear factory glass, 1 = deep street tint.
 const smokeColorPalette=[0xc7d0d7,0x36d9ff,0xff42b8,0x9b65ff,0x53e28b,0xff9b35];
 let smokeColorIndex=0,highBeamActive=false;
@@ -1478,9 +1478,31 @@ function detachPart(vehicle,part,impact,impulse){
  const velocity=away.multiplyScalar(impulse*.45).add(new THREE.Vector3((Math.random()-.5)*impulse*.32,impulse*.28,(Math.random()-.5)*impulse*.4));
  addDebrisPiece({mesh:part,velocity,spin:new THREE.Vector3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),life:0,maxLife:13,bounces:0});
 }
-const glassShardMaterial=new THREE.MeshPhysicalMaterial({color:0xaed8eb,metalness:.06,roughness:.08,transparent:true,opacity:.76,transmission:.12,thickness:.025,side:THREE.DoubleSide});
-const glassShardGeometry=new THREE.BufferGeometry();glassShardGeometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));glassShardGeometry.setIndex([0,1,2]);glassShardGeometry.computeVertexNormals();
-const glassCrackGeometry=new THREE.BufferGeometry();{const points=[];for(let i=0;i<10;i++){const a=i*Math.PI*2/10,ex=Math.cos(a)*.55,ey=Math.sin(a)*.58,bx=Math.cos(a+.42)*.32,by=Math.sin(a+.42)*.32;points.push(0,0,0,ex,ey,0,ex,ey,0,bx,by,0)}glassCrackGeometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));}
+const glassShardMaterial=new THREE.MeshPhysicalMaterial({color:0xc4e7f5,metalness:.12,roughness:.035,transparent:true,opacity:.86,transmission:.08,thickness:.045,ior:1.5,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.4,side:THREE.DoubleSide});
+const glassShardGeometry=new THREE.BufferGeometry();
+// One shared, thin triangular prism: front, back and three edge facets catch neon highlights.
+glassShardGeometry.setAttribute('position',new THREE.Float32BufferAttribute([
+  0,0,.045, 1,0,.018, .22,1,.035,
+  0,0,-.045, .22,1,-.035, 1,0,-.018,
+  0,0,.045, .22,1,.035, .22,1,-.035,
+  0,0,.045, .22,1,-.035, 0,0,-.045,
+  1,0,.018, 0,0,.045, 0,0,-.045,
+  1,0,.018, 0,0,-.045, 1,0,-.018,
+  .22,1,.035, 1,0,.018, 1,0,-.018,
+  .22,1,.035, 1,0,-.018, .22,1,-.035
+],3));
+glassShardGeometry.computeVertexNormals();glassShardGeometry.computeBoundingSphere();
+const glassCrackGeometry=new THREE.BufferGeometry();{
+ const points=[];
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI*2/12,ex=Math.cos(a),ey=Math.sin(a),r1=.18+(i%3)*.025,r2=.38+(i%4)*.025,r3=.55+(i%2)*.035;
+  const p1=[ex*r1,ey*r1,0],p2=[ex*r2,ey*r2,0],p3=[ex*r3,ey*r3,0];
+  points.push(0,0,0,...p1,...p1,...p2,...p2,...p3);
+  const branch=a+(i%2?.42:-.42),bx=ex*r1+Math.cos(branch)*.16,by=ey*r1+Math.sin(branch)*.16;
+  points.push(...p1,bx,by,0);
+ }
+ glassCrackGeometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+}
 const glassCrackMaterial=new THREE.LineBasicMaterial({color:0xc6edff,transparent:true,opacity:.9});
 const MAX_DEBRIS_PIECES=220;
 function addDebrisPiece(record){
@@ -1510,19 +1532,20 @@ function updateGlassBreaks(dt){
   const g=glassBreaks[i];g.timer-=dt;
   if(g.timer>0)continue;
   g.cracks.visible=false;g.cracks.userData.tnrActive=false;
-  const count=Math.min(28,Math.max(16,Math.ceil(g.force*3)));
+  const shardLimit=isMobileDevice?14:28;
+  const count=Math.min(shardLimit,Math.max(isMobileDevice?8:16,Math.ceil(g.force*3)));
   for(let n=0;n<count;n++){
    const cx=THREE.MathUtils.clamp(g.center.x+(Math.random()-.5)*g.width*.72,-g.width*.48,g.width*.48);
    const cy=THREE.MathUtils.clamp(g.center.y+(Math.random()-.5)*g.height*.78,-g.height*.48,g.height*.48);
-   const a=Math.random()*Math.PI*2,r=.08+Math.random()*.2;
+   const a=Math.random()*Math.PI*2,r=.055+Math.random()*.24;
    let record=glassShardPool.find(item=>!item.active);
    if(!record&&glassShardPool.length<MAX_DEBRIS_PIECES){const mesh=new THREE.Mesh(glassShardGeometry,glassShardMaterial);record={mesh,velocity:new THREE.Vector3(),spin:new THREE.Vector3(),life:0,maxLife:7,bounces:0,pooled:true,active:false};glassShardPool.push(record)}
    if(!record)continue;
    const shard=record.mesh,localCenter=new THREE.Vector3(cx,cy,0).multiply(g.worldScale).applyQuaternion(g.worldQuaternion);
-   shard.position.copy(g.worldPosition).add(localCenter);shard.quaternion.copy(g.worldQuaternion);shard.scale.set(g.worldScale.x*r,g.worldScale.y*r,g.worldScale.z);shard.visible=true;scene.add(shard);
+   shard.position.copy(g.worldPosition).add(localCenter);shard.quaternion.copy(g.worldQuaternion);shard.scale.set(g.worldScale.x*r,g.worldScale.y*r,g.worldScale.z);shard.rotation.z=a;shard.visible=true;scene.add(shard);
    const direction=new THREE.Vector3(cx-g.center.x,cy-g.center.y,.08).applyQuaternion(g.worldQuaternion).normalize();
-   record.velocity.copy(direction).multiplyScalar(.55+g.force*.2).add(new THREE.Vector3((Math.random()-.5)*.8,.45+g.force*.12,(Math.random()-.5)*.8));
-   record.spin.set((Math.random()-.5)*18,(Math.random()-.5)*18,(Math.random()-.5)*18);record.life=0;record.maxLife=7;record.bounces=0;record.active=true;
+   record.velocity.copy(direction).multiplyScalar(.75+g.force*.24).add(new THREE.Vector3((Math.random()-.5)*.65,.35+g.force*.1,(Math.random()-.5)*.65));
+   record.spin.set((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*20);record.life=0;record.maxLife=isMobileDevice?4.2:6.5;record.bounces=0;record.active=true;
    addDebrisPiece(record);
   }
   glassBreaks.splice(i,1);
@@ -1534,7 +1557,7 @@ function updateCollisionDebris(dt,travel){
   const d=debrisPieces[i],m=d.mesh;d.life+=dt;d.velocity.y-=9.81*dt;
   d.velocity.multiplyScalar(Math.max(.0,1-dt*(d.life<1?.18:.42)));
   m.position.addScaledVector(d.velocity,dt);m.rotation.x+=d.spin.x*dt;m.rotation.y+=d.spin.y*dt;m.rotation.z+=d.spin.z*dt;
-  if(m.position.y<.055){m.position.y=.055;if(d.velocity.y<-.8&&d.bounces<3){d.velocity.y=-d.velocity.y*.32;d.velocity.x*=.72;d.velocity.z*=.72;d.spin.multiplyScalar(.65);d.bounces++}else{d.velocity.y=0;d.velocity.x*=Math.max(0,1-dt*2.8);d.velocity.z*=Math.max(0,1-dt*2.8);d.spin.multiplyScalar(Math.max(0,1-dt*2.4))}}
+  if(m.position.y<.055){m.position.y=.055;if(d.velocity.y<-.8&&d.bounces<(d.pooled?2:3)){d.velocity.y=-d.velocity.y*(d.pooled?.2:.32);d.velocity.x*=d.pooled?.58:.72;d.velocity.z*=d.pooled?.58:.72;d.spin.multiplyScalar(d.pooled?.48:.65);d.bounces++}else{d.velocity.y=0;d.velocity.x*=Math.max(0,1-dt*2.8);d.velocity.z*=Math.max(0,1-dt*2.8);d.spin.multiplyScalar(Math.max(0,1-dt*2.4))}}
   m.position.z+=travel*.72;
   if(d.life>d.maxLife){
    scene.remove(m);
