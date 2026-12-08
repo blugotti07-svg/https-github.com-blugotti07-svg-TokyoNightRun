@@ -36,6 +36,7 @@ assert.ok(main.includes('renderer.shadowMap.enabled=allowShadows;sunLight.castSh
 assert.ok(main.includes("const hudSpeedEl=document.querySelector('#speed')"));
 assert.ok(main.includes('hudRefreshAccumulator>=.05'),'HUD updates should be throttled to 20 Hz');
 assert.ok(main.includes('const hudDistrictEl=document.querySelector(\'#districtName\')'));
+assert.ok(main.includes('typeof savedGraphicsSettings?.quality===\'string\'')&&main.includes('typeof scannedQuality===\'string\''),'saved quality values must be validated before normalization');
 assert.ok(main.includes('typeof code===\'string\'&&code.length<=32')&&main.includes('const savedControlBindings=readStoredObject'),'malformed saved key bindings must be ignored rather than breaking input labels');
 assert.ok(main.includes('typeof savedProfile.username===\'string\'')&&main.includes('new Intl.DateTimeFormat(\'en-US\',{timeZone:savedProfile.timeZone})'),'saved driver profile fields and time zones must be validated before use');
 assert.ok(main.includes('districtHudRefreshAccumulator>=.15'),'district labels should update at a lower cadence');
