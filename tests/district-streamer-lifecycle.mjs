@@ -10,12 +10,13 @@ function makeHarness(maxResidentBytes, assetIds) {
       attributes: { position: { array: new Float32Array([0,0,0, 1,0,0, 0,1,0]) } },
       dispose() { disposed.geometries++; }
     };
-    const material = { dispose() { disposed.materials++; } };
+    const sharedTexture = { isTexture:true, dispose() { disposed.textures++; } };
+    const material = { map:sharedTexture, dispose() { disposed.materials++; } };
     const lineGeometry = {
       attributes: { position: { array: new Float32Array([0,0,0, 1,0,0, 0,1,0]) } },
       dispose() { disposed.geometries++; }
     };
-    const lineMaterial = { dispose() { disposed.materials++; } };
+    const lineMaterial = { map:sharedTexture, dispose() { disposed.materials++; } };
     const mesh = { isMesh: true, geometry, material };
     const line = { isLine: true, geometry:lineGeometry, material:lineMaterial };
     return {
