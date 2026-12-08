@@ -153,6 +153,11 @@ const firstTireSummary=tires.step([{id:'reuse-check',longitudinalVelocity:12,ang
 const secondTireSummary=tires.step([{id:'reuse-check',longitudinalVelocity:13,angularVelocity:30,normalLoad:3200}]);
 assert.equal(firstTireSummary,secondTireSummary,'tire step summary should be reused rather than reallocated');
 assert.equal(secondTireSummary.wheels,1);
+const malformedTire=createTireDynamics({peakFriction:Infinity,longitudinalStiffness:NaN,corneringStiffness:-5,rollingResistance:Infinity});
+const malformedState=malformedTire.solveWheel('malformed',{longitudinalVelocity:12,lateralVelocity:NaN,angularVelocity:Infinity,radius:Infinity,normalLoad:Infinity,surfaceGrip:NaN,steerAngle:Infinity,brake:NaN,driveTorque:Infinity});
+assert.ok([malformedState.slipRatio,malformedState.slipAngle,malformedState.frictionCoefficient,malformedState.longitudinalForce,malformedState.lateralForce,malformedState.normalLoad].every(Number.isFinite),
+  'malformed tire inputs and configuration must never propagate NaN or Infinity into forces');
+assert.equal(malformedTire.diagnostics().saturatedWheels,0);
 
 
 const scene = new THREE.Scene();
