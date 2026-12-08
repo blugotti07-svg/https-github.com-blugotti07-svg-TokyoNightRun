@@ -186,7 +186,7 @@ renderer.domElement.addEventListener('webglcontextlost',event=>{
  console.error('TOKYO NIGHT RUN: WebGL context lost; render loop paused.');
 });
 renderer.domElement.addEventListener('webglcontextrestored',()=>{
- webglContextLost=false;frameSampleTime=0;clock.getDelta();renderer.setRenderTarget(null);renderer.resetState();playerReflectionReady=false;playerReflectionFace=0;worldReflectionFace=0;playerReflectionFrames=0;worldReflectionFrames=0;scene.environment=skyEnvironment;setPlayerReflectionEnvironment(null);if(postProcessingComposer){postProcessingComposer.setPixelRatio(adaptivePixelRatio);postProcessingComposer.setSize(innerWidth,innerHeight)}
+ webglContextLost=false;frameSampleTime=0;clock.getDelta();renderer.setRenderTarget(null);renderer.resetState();playerReflectionReady=false;playerReflectionFace=0;worldReflectionFace=0;playerReflectionFrames=0;worldReflectionFrames=0;scene.environment=skyEnvironment;setPlayerReflectionEnvironment(null);dirtbike.resetReflection?.();if(postProcessingComposer){postProcessingComposer.setPixelRatio(adaptivePixelRatio);postProcessingComposer.setSize(innerWidth,innerHeight)}
  const box=document.getElementById('gameError');
  if(box?.dataset.webglContextMessage){box.style.display='none';delete box.dataset.webglContextMessage}
  pageActive=!document.hidden;
