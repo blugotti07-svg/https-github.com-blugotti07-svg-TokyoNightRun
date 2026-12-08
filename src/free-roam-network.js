@@ -75,9 +75,9 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const lampMat = new T.MeshStandardMaterial({ color: 0x3b4654, metalness: .75, roughness: .34 });
   const lampGlow = new T.MeshBasicMaterial({ color: 0xffd9a0 });
   const buildingMats = [
-    new T.MeshPhysicalMaterial({ color: 0x596477, roughness: .24, metalness: .32, clearcoat:.9, clearcoatRoughness:.055, envMapIntensity:2.0, reflectivity:1, ior:1.48 }),
-    new T.MeshStandardMaterial({ color: 0x454b5b, roughness: .74, metalness: .2 }),
-    new T.MeshStandardMaterial({ color: 0x66534f, roughness: .78, metalness: .12 })
+    new T.MeshPhysicalMaterial({ color: 0x7895b2, roughness: .34, metalness: .38, clearcoat:.72, clearcoatRoughness:.09, envMapIntensity:1.75, reflectivity:1, ior:1.48 }),
+    new T.MeshStandardMaterial({ color: 0x9a8874, roughness: .88, metalness: .08 }),
+    new T.MeshStandardMaterial({ color: 0x956052, roughness: .9, metalness: .08 })
   ];
 
   // Asphalt ribbons are instanced by orientation: 42 street meshes become two draw calls.
@@ -199,7 +199,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   canvas.width = mobile?512:1024; canvas.height = mobile?512:1024;
   const ctx = canvas.getContext('2d');ctx.scale(canvas.width/1024,canvas.height/1024);
   const wall = ctx.createLinearGradient(0, 0, 1024, 0);
-  wall.addColorStop(0, '#202b39'); wall.addColorStop(.48, '#46515c'); wall.addColorStop(1, '#1a2532');
+  wall.addColorStop(0, '#192c40'); wall.addColorStop(.48, '#3b596d'); wall.addColorStop(1, '#18283a');
   ctx.fillStyle = wall; ctx.fillRect(0, 0, 1024, 1024);
   for (let floor = 0; floor < 16; floor++) {
     const y = 18 + floor * 62;
@@ -227,6 +227,27 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   for(let i=0;i<900;i++){const x=facadeRand()*1024,y=facadeRand()*1024,r=.35+facadeRand()*1.4;ctx.fillStyle=facadeRand()>.5?'rgba(220,230,236,.08)':'rgba(0,4,10,.11)';ctx.fillRect(x,y,r,r)}
   for(let x=0;x<1024;x+=144){ctx.fillStyle='rgba(4,10,17,.24)';ctx.fillRect(x,0,2,1024);ctx.fillStyle='rgba(198,215,225,.09)';ctx.fillRect(x+3,0,1,1024)}
   ctx.fillStyle='rgba(5,11,19,.38)';ctx.fillRect(0,1004,1024,20);
+  // Repeating but individually varied Japanese street signage is baked into the
+  // shared atlas, adding district identity without introducing extra draw calls.
+  const signColors=['#e34f70','#19b6c7','#e5ad55','#9271d8','#e8e0cf'];
+  const signGlyphs=['東京','渋谷','新宿','夜','食','酒','電','車','和','店'];
+  for(let bay=0;bay<7;bay++){
+    if(bay%2===0){
+      const sx=28+bay*144,sy=820-(bay%3)*18,color=signColors[bay%signColors.length];
+      ctx.fillStyle='rgba(4,9,16,.9)';ctx.fillRect(sx-4,sy-8,52,150);
+      ctx.fillStyle=color;ctx.fillRect(sx,sy,44,134);
+      ctx.fillStyle='rgba(255,247,225,.94)';ctx.font='bold 27px sans-serif';ctx.textAlign='center';
+      ctx.fillText(signGlyphs[(bay+2)%signGlyphs.length],sx+22,sy+43);
+      ctx.font='bold 17px sans-serif';ctx.fillText(signGlyphs[(bay+5)%signGlyphs.length],sx+22,sy+83);
+      ctx.fillStyle='rgba(255,255,255,.24)';ctx.fillRect(sx+4,sy+4,3,124);
+    }
+  }
+  // Subtle warm slab bands and recessed balcony shadows break up flat curtain walls.
+  for(let floor=0;floor<16;floor++){
+    const y=18+floor*62;
+    ctx.fillStyle=floor%4===0?'rgba(226,174,116,.2)':'rgba(6,12,20,.16)';
+    ctx.fillRect(0,y+57,1024,4);
+  }
   const facade = new T.CanvasTexture(canvas);
   facade.colorSpace = T.SRGBColorSpace;
   facade.magFilter = T.LinearFilter;
