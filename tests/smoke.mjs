@@ -416,6 +416,8 @@ try {
   if(!meetStartState.status?.includes('LOCAL MEET')||!meetStartState.meetStatus?.includes('MEET LIVE')||meetStartState.lotVisible!==true||meetStartState.meetLotCars!==6) throw new Error('Selecting a car-meet event did not stage all six display cars and enter active gameplay: '+JSON.stringify(meetStartState));
   const vehicleConstruction=await page.evaluate(()=>window.__tnrDiagnostics?.().vehicleConstruction);
   if(!vehicleConstruction||vehicleConstruction.playerDetailMeshes!==8||vehicleConstruction.trafficWithDetail!==24||vehicleConstruction.parkedWithDetail!==10||vehicleConstruction.parkedWheelAssemblies!==40) throw new Error('Player, traffic and parked vehicles are missing complete detail assemblies: '+JSON.stringify(vehicleConstruction));
+  const trafficBody=await page.evaluate(()=>window.__tnrDiagnostics?.().trafficGeometryCache);
+  if(!trafficBody?.trafficBodyRoundedCrossSection||trafficBody.trafficBodyLongitudinalStations<10||trafficBody.trafficBodyVertices<2000||trafficBody.trafficBodyBounds?.minZ> -1.8||trafficBody.trafficBodyBounds?.maxZ<1.8) throw new Error('Traffic body shell is missing its rounded longitudinal aero geometry: '+JSON.stringify(trafficBody));
   await page.waitForTimeout(700);
   if(!(await page.locator('#status').textContent()).includes('LOCAL MEET')) throw new Error('Car-meet timer/HUD did not remain active after closing the meet menu.');
   console.log('Street meet button starts a live timed event and keeps its HUD active');
