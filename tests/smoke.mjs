@@ -160,7 +160,7 @@ try {
   await page.keyboard.press('F10');
   await page.waitForFunction(() => document.querySelector('#tnrPerformanceOverlay')?.style.display === 'block');
   const performanceOverlayText = await page.locator('#tnrPerformanceOverlay').innerText();
-  if (!performanceOverlayText.includes('TOKYO NIGHT RUN') || !performanceOverlayText.includes('DRAW CALLS') || !performanceOverlayText.includes('GEOMETRIES')) {
+  if (!performanceOverlayText.includes('TOKYO NIGHT RUN') || !performanceOverlayText.includes('DRAW CALLS') || !performanceOverlayText.includes('GEOMETRIES') || !performanceOverlayText.includes('TRAFFIC CANDIDATES') || !performanceOverlayText.includes('P95 WEB/ANDROID/IOS') || !performanceOverlayText.includes('TEXTURE EST')) {
     throw new Error('F10 performance overlay is missing frame/GPU resource metrics: ' + performanceOverlayText);
   }
   await page.keyboard.press('F10');
@@ -429,7 +429,11 @@ try {
   if (!taxiStarted) throw new Error('Taxi side-job button did not activate its gameplay event.');
   console.log('Taxi mission control passed');
   if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\n'));
-  const trafficHitsBefore = await page.evaluate(() => window.__tnrDiagnostics().runtimeProfile.counters.trafficCollisionHits);
+  const broadPhaseBefore = await page.evaluate(() => {
+    const c = window.__tnrDiagnostics().runtimeProfile.counters;
+    return { candidates:c.trafficCollisionCandidates, narrow:c.trafficCollisionTests, hits:c.trafficCollisionHits };
+  });
+  const trafficHitsBefore = broadPhaseBefore.hits;
   const collisionProbeArmed = await page.evaluate(() => window.__tnrTestArmTrafficImpact?.() === true);
   if (!collisionProbeArmed) throw new Error('Deterministic browser-only traffic collision probe could not arm.');
   try {
@@ -439,13 +443,27 @@ try {
   }
   const trafficHitsAfter = await page.evaluate(() => window.__tnrDiagnostics().runtimeProfile.counters.trafficCollisionHits);
   if (trafficHitsAfter <= trafficHitsBefore) throw new Error('Traffic impact did not exercise the collision damage profiler.');
-  console.log('Deterministic traffic impact exercised the collision damage path');
+  const broadPhaseAfter = await page.evaluate(() => {
+    const c = window.__tnrDiagnostics().runtimeProfile.counters;
+    return { candidates:c.trafficCollisionCandidates, narrow:c.trafficCollisionTests, hits:c.trafficCollisionHits };
+  });
+  if (broadPhaseAfter.candidates <= broadPhaseBefore.candidates ||
+      broadPhaseAfter.narrow <= broadPhaseBefore.narrow ||
+      broadPhaseAfter.hits <= broadPhaseBefore.hits ||
+      broadPhaseAfter.narrow > broadPhaseAfter.candidates) {
+    throw new Error('Traffic broad-phase candidate/narrow-phase counters are inconsistent: ' + JSON.stringify({before:broadPhaseBefore,after:broadPhaseAfter}));
+  }
+  console.log('Dense-traffic broad-phase counters passed: ' + JSON.stringify(broadPhaseAfter));
+
   const runtimeProfile = await page.evaluate(() => window.__tnrDiagnostics().runtimeProfile);
   if (!runtimeProfile || runtimeProfile.frames.samples < 10 ||
       runtimeProfile.phases.traffic.samples < 1 ||
       runtimeProfile.phases.collision.samples < 1 ||
       runtimeProfile.phases.streaming.samples < 1 ||
-      runtimeProfile.phases.render.samples < 10) {
+      runtimeProfile.phases.pedestrian.samples < 1 ||
+      runtimeProfile.phases.effects.samples < 1 ||
+      runtimeProfile.phases.render.samples < 10 ||
+      runtimeProfile.platforms.web.samples < 10) {
     throw new Error('Runtime profiling did not collect frame, traffic, collision, streaming and render samples: ' + JSON.stringify(runtimeProfile));
   }
   console.log('RUNTIME PROFILE SNAPSHOT ' + JSON.stringify(runtimeProfile));
