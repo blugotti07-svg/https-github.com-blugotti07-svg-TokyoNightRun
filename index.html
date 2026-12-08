@@ -216,6 +216,16 @@ body[data-device="ios"] #streetChallengeControls,body[data-device="android"] #st
 body[data-device="ios"] #wantedNotice,body[data-device="android"] #wantedNotice{left:12px;top:258px;font-size:7px}
 body[data-device="ios"] #goodCitizenNotice,body[data-device="android"] #goodCitizenNotice{left:12px;top:286px;font-size:7px}
 @media(max-width:700px){#miniMap{left:12px;top:112px;bottom:auto;width:116px;height:136px}#miniMap canvas{width:116px;height:116px}#speedbox{right:12px;bottom:168px;top:auto}#actions{left:12px;right:auto;bottom:165px;max-width:48vw;justify-content:flex-start}#streetChallengeControls{right:12px;top:74px;grid-template-columns:auto 90px}#streetChallengeBtn{font-size:8px;padding:7px}#wantedNotice{left:12px;top:258px;font-size:7px}#goodCitizenNotice{left:12px;top:286px;font-size:7px}}
+/* Large touch tablets need thumb-safe placement even when their viewport exceeds 700px. */
+body[data-device="touch"] #miniMap{left:12px;top:112px;bottom:auto;width:116px;height:136px}
+body[data-device="touch"] #miniMap canvas{width:116px;height:116px}
+body[data-device="touch"] #miniMapLabel{font-size:7px}
+body[data-device="touch"] #speedbox{right:12px;bottom:168px;top:auto;padding:7px 9px}
+body[data-device="touch"] #actions{left:12px;right:auto;bottom:165px;max-width:48vw;justify-content:flex-start}
+body[data-device="touch"] #streetChallengeControls{right:12px;top:74px;grid-template-columns:auto 90px}
+body[data-device="touch"] #streetChallengeBtn{font-size:8px;padding:7px}
+body[data-device="touch"] #wantedNotice{left:12px;top:258px;font-size:7px}
+body[data-device="touch"] #goodCitizenNotice{left:12px;top:286px;font-size:7px}
 </style>
 
 <style>
