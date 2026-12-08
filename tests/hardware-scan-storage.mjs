@@ -9,9 +9,9 @@ for(const value of [null,[],{version:1},{version:1,profile:null,metrics:{}},{ver
  raw=JSON.stringify(value);
  assert.equal(getSavedHardwareScan(),null);
 }
-raw=JSON.stringify({version:1,profile:{platform:'android'},metrics:{cpuOpsPerSecond:123},recommendedPreset:'HIGH'});
+raw=JSON.stringify({version:1,profile:{platform:'android',tier:'mobile-high'},metrics:{cpuOpsPerSecond:123},score:62,recommendedPreset:'HIGH'});
 assert.equal(getSavedHardwareScan().recommendedPreset,'HIGH');
-raw=JSON.stringify({version:1,profile:{platform:'android'},metrics:{cpuOpsPerSecond:123},recommendedPreset:'UNSAFE'});
+raw=JSON.stringify({version:1,profile:{platform:'android',tier:'mobile-high'},metrics:{cpuOpsPerSecond:123},score:62,recommendedPreset:'UNSAFE'});
 assert.equal(getSavedHardwareScan().recommendedPreset,null);
 globalThis.localStorage={getItem(){throw new Error('blocked')}};
 assert.equal(getSavedHardwareScan(),null);
