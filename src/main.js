@@ -2187,7 +2187,7 @@ function animate(){
     else if(!slideZ.blocked)car.position.set(previousX,car.position.y,candidateZ);
     else car.position.set(previousX,car.position.y,previousZ);
     driftVelocity*=.2;
-    if(brake){if(!reverseEngaged)toast(roadInfo.pedestrian?'PEDESTRIAN CONTACT · REVERSING':'OBSTACLE CONTACT · REVERSING');reverseEngaged=true;speed=-Math.max(4,Math.min(12,Math.abs(speed)*.45+3))}
+    if(brake){if(!reverseEngaged)toast(roadInfo.pedestrian?'CONTACT · BRAKING BEFORE REVERSE':'OBSTACLE CONTACT · BRAKING')}
     else{speed=Math.max(0,speed*.35);reverseEngaged=false}
    }
    else if(!roadInfo.onRoad){speed=Math.min(speed,7.5);speed=Math.max(0,speed-2.2*dt)}
