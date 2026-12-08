@@ -1152,8 +1152,9 @@ document.querySelector('#meetBtn').addEventListener('click',openMeets);
 document.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
  if(meetMode||taxiTrip>0||raceRun>0||policeState==='pursuit'){toast('FINISH YOUR CURRENT ACTIVITY FIRST');return}
  const nearbyCrewCars=traffic.filter(t=>t.group.userData.driftProfile).map(t=>({car:t,distance:t.group.position.distanceTo(car.position)})).sort((a,b)=>a.distance-b.distance);
- const atLiveMeet=npcMeetGroup.visible&&npcMeetGroup.position.distanceTo(car.position)<=STREET_EVENT_RULES.meetRadius;
- const crew=atLiveMeet?npcMeetGroup.userData.meetCrew:(nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.meetRadius?nearbyCrewCars[0].car.group.userData.driftProfile:null);
+ const liveMeetDistance=npcMeetGroup.visible?npcMeetGroup.position.distanceTo(car.position):Infinity;
+ const atLiveMeet=liveMeetDistance<=STREET_EVENT_RULES.meetRadius;
+ const crew=atLiveMeet&&liveMeetDistance<=STREET_EVENT_RULES.challengeRadius?npcMeetGroup.userData.meetCrew:(nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.challengeRadius?nearbyCrewCars[0].car.group.userData.driftProfile:null);
  if(!crew){toast('NO DRIFT CREW NEARBY · FIND A LIVE STREET MEET');return}
  const wager=Number(document.querySelector('#challengeWager')?.value||250);
  const started=streetActivities.beginChallenge({crewId:crew.id,wager,wallet});
