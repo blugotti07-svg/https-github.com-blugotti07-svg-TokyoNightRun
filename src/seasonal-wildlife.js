@@ -3,10 +3,11 @@ import * as THREE from 'three';
 export function applyWetPaintState(paint, base, wetness) {
   if (!paint || !base) return false;
   const amount = Number.isFinite(Number(wetness)) ? Math.max(0, Math.min(1, Number(wetness))) : 0;
-  paint.roughness = base.roughness + (.105 - base.roughness) * amount;
-  paint.clearcoat = base.clearcoat + (1 - base.clearcoat) * amount;
-  paint.clearcoatRoughness = base.clearcoatRoughness + (.025 - base.clearcoatRoughness) * amount;
-  paint.envMapIntensity = base.envMapIntensity + (2.8 - base.envMapIntensity) * amount;
+  const lerp = (from, to) => amount === 0 ? from : amount === 1 ? to : from + (to - from) * amount;
+  paint.roughness = lerp(base.roughness, .105);
+  paint.clearcoat = lerp(base.clearcoat, 1);
+  paint.clearcoatRoughness = lerp(base.clearcoatRoughness, .025);
+  paint.envMapIntensity = lerp(base.envMapIntensity, 2.8);
   return true;
 }
 
