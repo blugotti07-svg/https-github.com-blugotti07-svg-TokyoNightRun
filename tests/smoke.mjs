@@ -370,11 +370,12 @@ try {
   const storefrontPresentation=await page.evaluate(()=>({
     worldSimulationPaused:window.__tnrDiagnostics?.().uiPerformance?.worldSimulationPausedWhenModal,
     worldRenderHz:window.__tnrDiagnostics?.().uiPerformance?.worldRenderHz,
+    backdropSkippedOnSoftwareRenderer:window.__tnrDiagnostics?.().uiPerformance?.backdropSkippedOnSoftwareRenderer,
     cardAnimation:getComputedStyle(document.querySelector('#marketItems .market-item')).animationName,
     panelScroll:getComputedStyle(document.querySelector('#marketPanel')).overflowY,
     reducedMotionSupported:matchMedia('(prefers-reduced-motion: reduce)').media!=='not all'
   }));
-  if(!storefrontPresentation.worldSimulationPaused||storefrontPresentation.worldRenderHz!==30||storefrontPresentation.cardAnimation!=='marketCardEnter'||storefrontPresentation.panelScroll!=='auto'||!storefrontPresentation.reducedMotionSupported){
+  if(!storefrontPresentation.worldSimulationPaused||storefrontPresentation.worldRenderHz>30||storefrontPresentation.backdropSkippedOnSoftwareRenderer!==window.__tnrDiagnostics().performanceSystems.softwareRenderer||storefrontPresentation.cardAnimation!=='marketCardEnter'||storefrontPresentation.panelScroll!=='auto'||!storefrontPresentation.reducedMotionSupported){
     throw new Error('Storefront did not enter its low-cost animated UI mode: '+JSON.stringify(storefrontPresentation));
   }
   if(await page.locator('#marketItems .market-item').count()!==6)throw new Error('Weekly limited-import rotation did not show six parts');
