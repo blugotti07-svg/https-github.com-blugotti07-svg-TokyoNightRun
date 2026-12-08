@@ -32,9 +32,12 @@ assert.match(main, /function setPlayerReflectionEnvironment\(texture\)[\s\S]*?pa
 assert.match(main, /worldReflectionFaceInterval=isSoftwareRenderer\?Infinity:isMobileDevice\?120:90/);
 assert.match(main, /playerReflectionFaceInterval=isSoftwareRenderer\?Infinity:isMobileDevice\?30:24/);
 assert.match(main, /lobbyReflectionTarget\.texture\.mapping=THREE\.CubeReflectionMapping/);
-assert.match(main, /lobbyReflectionFaceInterval=isMobileDevice\?24:16/);
+assert.match(main, /lobbyReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?24:16/);
 assert.match(main, /lobbyFloorMaterial\.envMap=lobbyReflectionTarget\.texture/);
-assert.match(main, /shopReflectionFaceInterval=isMobileDevice\?18:12/);
+assert.match(main, /shopReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?18:12/);
+assert.match(main,/reflectionCaptureMetrics:\{gpuFrameScope:'all-screen-frames-including-reflection-probe-faces-and-shop-preview'/);
+assert.match(main,/lobbyReflectionFaceCaptures\+\+;[\s\S]*?shopReflectionFaceCaptures\+\+;/,'both reflection probes must expose actual completed face counts');
+assert.match(main,/function refreshShopPreviewLayout\(\)[\s\S]*?shopPreviewLayoutAt<100/,'shop stage geometry reads must be throttled to 10 Hz');
 assert.match(main, /shopWheel=new THREE\.Group\(\)/);
 assert.match(main, /shopMetalMaterial=new THREE\.MeshPhysicalMaterial\(\{color:0x9aa9ba,metalness:.96,roughness:.14/);
 assert.match(main, /renderer\.setScissorTest\(true\);renderer\.setViewport\(x,y,w,h\);renderer\.setScissor\(x,y,w,h\)/);
