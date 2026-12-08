@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+const world=readFileSync(new URL('../src/open-world.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 assert.match(source,/new THREE\.PerspectiveCamera\(isMobileDevice\?72:76/,'desktop and mobile camera FOV defaults are configured');
 assert.match(source,/cameraFovLimits=\{min:60,max:92/,'FOV has safe user-adjustable bounds');
@@ -20,3 +21,11 @@ assert.match(source,/fog:\.00155/,'ultimate preset preserves distant atmospheric
 assert.match(source,/renderDistance:1550/,'high preset extends camera draw distance');
 assert.match(source,/worldProbeFacesCaptured:worldReflectionFace/,'diagnostics expose world reflection probe progress');
 console.log('Camera depth/FOV/reflection source contract passed');
+
+assert.match(source,/openWorld\.setWeather\(wetness,rainOn\)/,'district materials receive live weather wetness');
+assert.match(source,/worldProbeFeedsSceneEnvironment:scene\.environment===worldReflectionTarget\.texture/,'world probe feeds the scene environment');
+assert.match(world,/DistrictWetRoadAndSidewalkPuddles/,'streamed districts add instanced reflective puddles');
+assert.match(world,/districtPuddleMaterial\.opacity=wet\*\(raining\?\.3:\.19\)/,'district puddles respond to wetness and rain');
+assert.match(world,/sidewalk\.clearcoat=T\.MathUtils\.lerp\(\.02,\.48,wet\)/,'wet sidewalks gain a clear reflective film');
+assert.match(world,/shopGlass\.envMapIntensity=3\.1\+wet\*\.9/,'shop windows strengthen environment reflections when wet');
+assert.match(world,/districtPuddleInstances:districtPuddleMeshes\.length\*26/,'district puddle batches are reported in diagnostics');
