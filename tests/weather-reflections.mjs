@@ -41,7 +41,7 @@ assert.match(main,/if\(shopPreviewIsVisible\(\)\)\{shopPreviewClock\+=dt/,'gamep
 assert.match(main,/canvasStyle\.clipPath!==clipPath/,'shop canvas clipping styles must update only when the stage bounds change');
 assert.match(main,/if\(!claimLobbyShopReflectionCapture\(\)\)\{shopReflectionFrames=shopReflectionFaceInterval-1;return\}/,'a deferred shop face must retry without losing its capture cadence');
 assert.match(main,/updateShopReflectionProbe\(\);updateLobbyReflectionProbe\(\)/,'the visible shop preview must receive capture priority over the lobby probe');
-assert.match(main,/reflectionCaptureMetrics:\{memoryEstimateModel:'RGBA8 cubemap color storage with six faces and full mip chain'[\s\S]*?gpuFrameScope:'all-screen-frames-including-reflection-probe-faces-and-shop-preview'/,'reflection diagnostics must include estimated cubemap memory and full-frame GPU timing scope');
+assert.match(main,/reflectionCaptureMetrics:\{memoryEstimateModel:'RGBA8 cubemap color storage with six faces and full mip chain; excludes depth buffers and driver overhead'[\s\S]*?gpuFrameScope:'all-screen-frames-including-reflection-probe-faces-and-shop-preview'/,'reflection diagnostics must include estimated cubemap memory and full-frame GPU timing scope');
 assert.match(main,/lobbyReflectionFaceCaptures\+\+;[\s\S]*?shopReflectionFaceCaptures\+\+;/,'both reflection probes must expose actual completed face counts');
 assert.match(main,/function refreshShopPreviewLayout\(\)[\s\S]*?shopPreviewLayoutAt<100/,'shop stage geometry reads must be throttled to 10 Hz');
 assert.match(main, /shopWheel=new THREE\.Group\(\)/);
