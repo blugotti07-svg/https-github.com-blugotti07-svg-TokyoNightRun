@@ -24,5 +24,11 @@ assert.match(main,/fog:\.00048/,'Lowest graphics tier must retain clear visibili
 assert.match(main,/snowOn\?1\.04:1/,'Snowfall must remain enabled without restoring dense white fog');
 assert.match(main,/night\*\.86/,'Night sky must be visibly darker than daytime');
 assert.match(main,/scene\.environmentIntensity=qualityPresets\[qualityLevel\]\.reflections\*\(1\.05\+daylight\*\.9\+twilight\*\.12\)/,'Image-based global illumination must track daylight and twilight');
+assert.match(main,/if\(brake\)\{if\(speed>\.12\)speed=Math\.max\(0,speed-8\.5\*dt\);else speed=Math\.max\(-5\.5,speed-3\.4\*dt\)\}/,'S must brake first and then engage a capped reverse speed');
+assert.match(main,/reverseEngaged=speed<-.18/,'Reverse gear state must follow signed vehicle speed');
+assert.match(main,/realisticBurnoutMode&&hand&&gas&&Math\.abs\(speed\)<2\.2/,'Realistic burnout must require throttle and handbrake near standstill');
+assert.match(main,/input\.driveTorque=gas&&\(!burnoutActive\|\|!front\)/,'Burnout must spin the driven rear wheels rather than all four wheels');
+assert.match(html,/id="realisticBurnoutMode"/,'Driving settings must expose the realistic burnout toggle');
+assert.match(main,/tnr-realistic-burnout-v1/,'Realistic burnout setting must persist on the device');
 assert.match(smoke,/timeout:0/,'Browser screenshot capture must not fail solely on Playwright screenshot timeout');
 console.log('Startup/loading lifecycle and global-illumination contracts passed');
