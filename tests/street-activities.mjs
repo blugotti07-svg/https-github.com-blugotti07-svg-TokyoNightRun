@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {STREET_DRIFT_CREWS,STREET_EVENT_RULES,getCrewById,getDriftWager,resolveDriftChallenge,getHudProfile,createStreetActivitySystem} from '../src/street-activities.js';
+import {STREET_DRIFT_CREWS,STREET_EVENT_RULES,detectHudPlatform,getCrewById,getDriftWager,resolveDriftChallenge,getHudProfile,createStreetActivitySystem} from '../src/street-activities.js';
 assert.equal(STREET_DRIFT_CREWS.length,6);
 assert.equal(STREET_EVENT_RULES.minimumWager,50);assert.equal(STREET_EVENT_RULES.maximumWager,5000);
 assert.equal(new Set(STREET_DRIFT_CREWS.map(x=>x.id)).size,6);
@@ -8,8 +8,12 @@ assert.ok(STREET_DRIFT_CREWS.every(x=>x.carName&&x.style&&x.district&&x.skill>=0
 assert.equal(getCrewById('unknown').id,STREET_DRIFT_CREWS[0].id);
 assert.deepEqual(getDriftWager(500,1000),{ok:true,amount:500});
 assert.equal(getDriftWager(49,1000).ok,false);assert.equal(getDriftWager(NaN,1000).ok,false);assert.equal(getDriftWager(250,NaN).ok,false);assert.equal(getDriftWager(500,100).ok,false);assert.equal(getDriftWager(5001,10000).ok,false);
+assert.equal(detectHudPlatform({userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X)',platform:'MacIntel',maxTouchPoints:5}), 'ios', 'desktop-mode iPad Safari must retain its touch HUD');
+assert.equal(detectHudPlatform({userAgent:'Mozilla/5.0 (Linux; Android 15)',maxTouchPoints:5}), 'android');
+assert.equal(detectHudPlatform({userAgent:'Desktop browser',coarsePointer:true}), 'touch', 'coarse-pointer tablets must receive the touch HUD');
+assert.equal(detectHudPlatform({userAgent:'Desktop browser',gamepadConnected:true}), 'console');
 assert.deepEqual(getHudProfile('desktop'),{map:'bottom-left',speed:'bottom-right',actions:'bottom-right-stack',missions:'top-left-stack',compact:false});
-assert.equal(getHudProfile('ios').map,'top-left');assert.equal(getHudProfile('android').speed,'bottom-right');assert.equal(getHudProfile('console').map,'bottom-left');
+assert.equal(getHudProfile('ios').map,'top-left');assert.equal(getHudProfile('touch').map,'top-left');assert.equal(getHudProfile('android').speed,'bottom-right');assert.equal(getHudProfile('console').map,'bottom-left');
 const win=resolveDriftChallenge({playerScore:5000,opponentSkill:50,wager:200,random:()=>0});assert.equal(win.won,true);assert.equal(win.tokenDelta,200);assert.equal(win.bonusTokens,50);
 const loss=resolveDriftChallenge({playerScore:0,opponentSkill:99,wager:200,random:()=>.99});assert.equal(loss.won,false);assert.equal(loss.tokenDelta,-200);
 const system=createStreetActivitySystem({random:()=>0});assert.equal(system.startWanted('npc-1',0),true);assert.equal(system.startWanted('npc-2',1),false);assert.equal(system.interceptWanted('npc-2'),false);assert.equal(system.interceptWanted('npc-1'),true);assert.equal(system.getGoodCitizen(),true);
