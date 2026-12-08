@@ -43,7 +43,8 @@ assert.ok(index.includes('EXACT DROP PROBABILITIES')&&index.includes('Duplicates
 const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 assert.ok(main.includes('recordRegionalReputation'));
 assert.ok(main.includes('window.__tnrCultureDiagnostics'));
-assert.ok(main.includes('const radial=40'),'player body shell should use upgraded radial geometry');
+assert.ok(main.includes('const radial=64'),'player body shell should use higher-resolution radial geometry');
+assert.ok(main.includes('segments=5')&&main.includes('catmull='),'player body should use smooth Catmull-Rom station interpolation');
 assert.ok(main.includes('const smoothStations=[]')&&main.includes('smoothStations.length-1'),'body station interpolation must use a fully populated geometry buffer');
 assert.ok(main.includes('new THREE.LatheGeometry(carTireProfile,160)'),'player tire should use higher circumferential detail');
 assert.ok(main.includes('treadBlockCount=80'),'player tire tread should use instanced high-detail blocks');
