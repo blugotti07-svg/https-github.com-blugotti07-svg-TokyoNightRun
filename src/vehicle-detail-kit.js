@@ -1,8 +1,9 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
 /**
- * Shared low-cost vehicle completion kit.
- * Adds the structural underside and a visible cabin to procedural vehicles so
- * every traffic, parked and player vehicle reads as a complete manufactured car.
- * Geometry and materials are cached per Three.js runtime; all added meshes are LOD-tagged.
+ * Shared, clone-safe vehicle completion kit.
+ * Merges detail parts by material into eight meshes per vehicle so realistic
+ * interiors and underbodies do not create dozens of draw calls on mobile.
  */
 const geometryCaches = new WeakMap();
 const materialCaches = new WeakMap();
@@ -40,10 +41,12 @@ export function addVehicleDetailKit(THREE, vehicle, {
 } = {}) {
   if (!THREE || !vehicle?.add) return null;
   if (vehicle.userData.vehicleDetailKit) return vehicle.children.find(child => child.userData.vehicleDetailKit) || null;
+
   const { geometries, materials } = getCaches(THREE);
   const kit = new THREE.Group();
   kit.name = 'TNR structural underbody and cabin';
   kit.userData.vehicleDetailKit = true;
+  const parts = [];
   const geometry = (kind, dimensions, create) => {
     const key = kind + ':' + dimensions.join(',');
     if (!geometries.has(key)) geometries.set(key, create());
@@ -52,34 +55,29 @@ export function addVehicleDetailKit(THREE, vehicle, {
   const box = (w, h, d) => geometry('box', [w, h, d], () => new THREE.BoxGeometry(w, h, d));
   const cylinder = (r1, r2, h, radial) => geometry('cylinder', [r1, r2, h, radial], () => new THREE.CylinderGeometry(r1, r2, h, radial));
   const torus = (r, tube, radial, tubular) => geometry('torus', [r, tube, radial, tubular], () => new THREE.TorusGeometry(r, tube, radial, tubular));
+  const transform = new THREE.Object3D();
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, scale = null) => {
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(x, y, z);
-    mesh.rotation.set(rx, ry, rz);
-    if (scale) mesh.scale.set(scale[0], scale[1], scale[2]);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.userData.lodDetail = true;
-    mesh.userData.vehicleDetail = true;
-    kit.add(mesh);
-    return mesh;
+    transform.position.set(x, y, z);
+    transform.rotation.set(rx, ry, rz);
+    transform.scale.set(scale?.[0] ?? 1, scale?.[1] ?? 1, scale?.[2] ?? 1);
+    transform.updateMatrix();
+    parts.push({ geometry: geo, material: mat, matrix: transform.matrix.clone() });
   };
 
-  // Structural underside: flat floor, front/rear crossmembers, tunnel, sump and exhaust.
+  // Structural underside: floor pan, crossmembers, transmission tunnel, sump and exhaust.
   add(box(width * 0.78, 0.105, length * 0.82), materials.undertray, 0, 0.285, 0);
   add(box(width * 0.84, 0.095, 0.16), materials.alloy, 0, 0.235, -length * 0.31);
   add(box(width * 0.84, 0.095, 0.16), materials.alloy, 0, 0.235, length * 0.31);
   add(box(0.24, 0.12, length * 0.55), materials.undertray, 0, 0.345, 0.02);
   add(box(0.62, 0.12, 0.48), materials.alloy, 0, 0.205, -length * 0.34);
-  const exhaustLength = length * 0.62;
-  add(cylinder(0.052, 0.052, exhaustLength, 12), materials.exhaust, width * 0.2, 0.245, 0.05, Math.PI / 2);
+  add(cylinder(0.052, 0.052, length * 0.62, 12), materials.exhaust, width * 0.2, 0.245, 0.05, Math.PI / 2);
   add(cylinder(0.105, 0.105, 0.38, 16), materials.exhaust, width * 0.2, 0.25, length * 0.34, Math.PI / 2);
   for (const side of [-1, 1]) {
     add(box(0.12, 0.16, length * 0.68), materials.undertray, side * width * 0.37, 0.31, 0);
     add(box(0.16, 0.09, 0.34), materials.alloy, side * width * 0.31, 0.23, -length * 0.34);
   }
 
-  // Cabin floor and two complete bucket seats with cushions, backs and headrests.
+  // Cabin floor and two bucket seats with cushions, backs, headrests and stitching.
   add(box(width * 0.72, 0.065, length * 0.52), materials.interior, 0, floorY, 0.18);
   for (const side of [-1, 1]) {
     const x = side * width * 0.205;
@@ -91,7 +89,7 @@ export function addVehicleDetailKit(THREE, vehicle, {
     add(box(0.035, 0.34, 0.045), materials.stitch, x + 0.16, cabinY + 0.11, seatZ - 0.07);
   }
 
-  // Dashboard, instrument binnacle, center stack, console, pedals and steering wheel.
+  // Dashboard, instrument binnacle, center display/console, shifter, pedals and wheel.
   add(box(width * 0.78, 0.16, 0.22), materials.interior, 0, cabinY + 0.18, -length * 0.245);
   add(box(0.58, 0.13, 0.12), materials.glass, 0, cabinY + 0.265, -length * 0.25);
   add(box(0.34, 0.16, 0.035), materials.screen, 0, cabinY + 0.19, -length * 0.205);
@@ -107,9 +105,35 @@ export function addVehicleDetailKit(THREE, vehicle, {
     add(box(0.13, 0.045, 0.12), materials.glass, side * width * 0.39, cabinY - 0.055, seatZ + 0.32);
   }
 
+  // Merge all components by material: eight draw calls instead of one per part.
+  const profileKey = [width, length, floorY, cabinY, seatZ].map(value => Number(value).toFixed(4)).join(',');
+  for (const [materialName, material] of Object.entries(materials)) {
+    const mergedKey = 'vehicle-detail-kit:' + profileKey + ':' + materialName;
+    let merged = geometries.get(mergedKey);
+    if (!merged) {
+      const pieces = parts.filter(part => part.material === material).map(part => part.geometry.clone().applyMatrix4(part.matrix));
+      if (!pieces.length) continue;
+      merged = mergeGeometries(pieces, false);
+      pieces.forEach(piece => piece.dispose());
+      if (!merged) throw new Error('TOKYO NIGHT RUN: failed to merge vehicle detail geometry for ' + materialName);
+      merged.computeBoundingBox();
+      merged.computeBoundingSphere();
+      geometries.set(mergedKey, merged);
+    }
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.lodDetail = true;
+    mesh.userData.vehicleDetail = true;
+    kit.add(mesh);
+  }
+
   vehicle.add(kit);
   vehicle.userData.vehicleDetailKit = true;
-  vehicle.userData.vehicleDetailKitVersion = 1;
+  vehicle.userData.vehicleDetailKitVersion = 2;
+  vehicle.userData.vehicleDetailMeshCount = kit.children.length;
+  kit.userData.vehicleDetailKit = true;
+  kit.userData.drawCallBudget = kit.children.length;
   vehicle.userData.vehicleDetailLevel = detailLevel;
   return kit;
 }
