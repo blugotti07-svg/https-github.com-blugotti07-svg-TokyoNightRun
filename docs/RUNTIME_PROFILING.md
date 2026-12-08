@@ -8,7 +8,7 @@ This profiler measures browser-side frame pacing, selected CPU phases, and (when
 - **Traffic:** time spent in the traffic simulation update when its adaptive update step runs. It includes vehicle movement and traffic collision broad-phase/narrow-phase work.
 - **Collision:** player swept-footprint road/building queries and the damage-processing path when a traffic collision actually occurs. A low sample count means few collision events were exercised; do not treat it as a representative collision benchmark.
 - **Streaming:** time spent in `openWorld.update()`, which updates the 16-chunk expressway/district world. District visibility refreshes record transition count, last/max refresh duration, and asset queue/load state. The GLB streamer reports estimated resident texture and geometry bytes, peak estimates, cache bytes, and recent load-latency P50/P95/max. The 15x15 free-roam street grid is a bounded static grid with LOD/crowd updates, not the same district-streaming path.
-- **Render CPU:** CPU time spent submitting the Three.js renderer or post-processing composer call.
+- **Render CPU:** CPU time spent submitting the Three.js renderer or post-processing composer call. The Japanese neon lobby uses the same render phase profiler, a dedicated showroom scene, its own frame-time sampler and adaptive pixel-ratio governor. World simulation is paused while the lobby is active; showroom texture/shader warmup is included in the initial loading gate.
 - **GPU frame workload:** asynchronous `EXT_disjoint_timer_query_webgl2` time spanning the frame's GPU commands, including shadow refreshes, reflection-probe faces, texture uploads, the scene render and post-processing composer. Samples are discarded when the driver reports a disjoint event. Unsupported drivers and software-rendered CI report `supported: false`; they are never replaced with a CPU-time estimate.
 
 The snapshot also includes traffic vehicles updated, traffic collision tests/hits, player sweep queries, district stream updates and free-roam grid frames. GPU data is exposed separately as `window.__tnrDiagnostics().gpuTiming`, including support status, pending queries and P50/P95/P99/mean/worst GPU milliseconds. Frame windows are split by runtime platform (`web`, `android`, `ios`) so samples from one target do not contaminate another. Pedestrian/crowd and street-effect update phases are timed separately.
@@ -17,7 +17,7 @@ The snapshot also includes traffic vehicles updated, traffic collision tests/hit
 
 1. Run `npm install` and `npm run dev`, then open the game in a desktop Chromium browser.
 2. Open DevTools Console and enter `window.__tnrDiagnostics().runtimeProfile`.
-3. Warm the game for at least 60 seconds before collecting a baseline.
+3. Capture a lobby baseline first, including the showroom idle state and garage/parts-exchange overlays. Then warm the driving world for at least 60 seconds before collecting a gameplay baseline.
 4. Capture a free-roam baseline, then drive in dense traffic with rain/snow, collisions, and a car meet active. Record the broad-phase candidate count, narrow-phase test count and actual hit count; a low hit count is not a failure, but it means damage/debris was not exercised.
 5. Press **M** to switch to the expressway/district-chunk world. Drive through several district transitions and capture another snapshot. Compare transition refresh max/P95 behavior, asset load latency, estimated resident texture bytes, geometry bytes, and cache budget.
 6. Repeat each scenario three times. On Android and iOS, collect snapshots from the actual native app separately; include device model, OS version, GPU, resolution, quality preset, battery/low-power state and thermal state. Do not infer mobile performance from desktop emulation or CI.
@@ -28,7 +28,7 @@ The profile is session-local. Reloading the page resets its rolling samples and 
 
 - 60 FPS requires a frame interval of 16.67 ms; 30 FPS requires 33.33 ms.
 - Use P95 and P99 as well as the mean. A good average can hide severe hitches.
-- Compare traffic, collision, streaming, pedestrian, effects and render phase EMA/max values across the same device and settings.
+- Compare traffic, collision, streaming, pedestrian, effects and render phase EMA/max values across the same device and settings. Record the lobby's own P50/P95/P99 frame intervals and adaptive pixel ratio separately from driving-world samples; the showroom has fewer simulation workloads and should not be treated as a road-scene benchmark.
 - Platform windows are separate rolling 300-frame samples. A zero-sample platform means that platform has not been run in this page session; web samples do not stand in for Android or iOS.
 - Texture residency is an estimate from unique GLTF geometry buffers and image dimensions (RGBA bytes with a mip overhead approximation). It is not a driver-reported GPU allocation measurement; browser tooling or platform GPU profilers are required for exact residency.
 - If render CPU time is low but GPU query time is high, investigate fill rate, shader cost, shadows, reflections, overdraw and resolution. If GPU queries are unavailable, use browser GPU tooling or Unreal Insights; do not infer GPU time from CPU submission.
