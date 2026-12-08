@@ -425,7 +425,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const random = rng(9301 + index * 1777);
     const root = chunks[index].root;
     root.clear();
-    root.position.z = -index * CHUNK_LENGTH;
     root.userData.district = district.id;
 
     // A local street grid extends away from the expressway into side streets.
