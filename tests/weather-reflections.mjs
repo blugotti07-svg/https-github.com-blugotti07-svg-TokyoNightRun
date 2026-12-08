@@ -54,7 +54,7 @@ assert.match(main,/instancedSpokes:shopSpokeInstances\.count,instancedLugNuts:sh
 assert.match(main, /shopMetalMaterial=new THREE\.MeshPhysicalMaterial\(\{color:0xd2e0ee,metalness:.92,roughness:.18/);
 assert.match(main, /renderer\.setScissorTest\(true\);renderer\.setViewport\(x,y,w,h\);renderer\.setScissor\(x,y,w,h\)/);
 assert.match(main,/const x=rect\.left-canvasRect\.left,y=canvasRect\.bottom-rect\.bottom,w=rect\.width,h=rect\.height/,'shop preview viewport must use logical CSS coordinates because Three.js applies device pixel ratio internally');
-assert.match(main,/zIndex:'1301'[\s\S]*?clipPath:`inset\(/,'shared renderer canvas must be clipped to the preview and layered above modal backdrops');
+assert.match(main,/zIndex:'1301'[\s\S]*?pointerEvents:'none',clipPath\}/,'shared renderer canvas must be clipped to the preview and layered above modal backdrops');
 assert.match(main,/zIndex:'1302'/,'preview label must remain above the clipped shared renderer canvas');
 assert.ok((await readFile(new URL('../index.html', import.meta.url), 'utf8')).includes('id="marketReflectionStage"'));
 assert.match(main, /lobbyCar\.traverse\(object=>\{if\(!object\.isMesh\)return;const source=Array\.isArray\(object\.material\)\?object\.material:\[object\.material\],clones=source\.map\(material=>material\.clone\(\)\)/, 'showroom reflection materials must be independent from the player car materials');
