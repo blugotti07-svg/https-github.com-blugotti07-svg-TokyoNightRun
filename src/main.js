@@ -20,7 +20,7 @@ import { createKoiPonds } from './koi-ponds.js';
 import { createSeasonalWildlife } from './seasonal-wildlife.js';
 import { createSeasonalClimate } from './climate-system.js';
 import { runFirstLaunchHardwareScan, getSavedHardwareScan, clearSavedHardwareScan } from './hardware-scan.js';
-import { createStreetActivitySystem, getHudProfile } from './street-activities.js';
+import { createStreetActivitySystem, getHudProfile, STREET_EVENT_RULES } from './street-activities.js';
 import { VEHICLE_MAKERS, IMPORT_PARTS, HOOD_CRATE_DROPS, JAPAN_REGIONS, CHAMPION_RANKS, HOOD_CRATE_COST, VEHICLE_MAKER_BY_CAR, getWeeklyParts, getWeeklyReset, getHoodCrateOdds, rollHoodCrate, getChampionRank, getVehicleMaker } from './underground-culture.js';
 // Keep the taxi side-job control available to both module and legacy UI code.
 const taxi = document.getElementById('taxi');
@@ -1124,8 +1124,8 @@ document.querySelector('#meetBtn').addEventListener('click',openMeets);
 document.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
  if(meetMode||taxiTrip>0||raceRun>0||policeState==='pursuit'){toast('FINISH YOUR CURRENT ACTIVITY FIRST');return}
  const nearbyCrewCars=traffic.filter(t=>t.group.userData.driftProfile).map(t=>({car:t,distance:t.group.position.distanceTo(car.position)})).sort((a,b)=>a.distance-b.distance);
- const atLiveMeet=npcMeetGroup.visible&&npcMeetGroup.position.distanceTo(car.position)<=92;
- const crew=atLiveMeet?npcMeetGroup.userData.meetCrew:(nearbyCrewCars[0]?.distance<=92?nearbyCrewCars[0].car.group.userData.driftProfile:null);
+ const atLiveMeet=npcMeetGroup.visible&&npcMeetGroup.position.distanceTo(car.position)<=STREET_EVENT_RULES.meetRadius;
+ const crew=atLiveMeet?npcMeetGroup.userData.meetCrew:(nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.meetRadius?nearbyCrewCars[0].car.group.userData.driftProfile:null);
  if(!crew){toast('NO DRIFT CREW NEARBY · FIND A LIVE STREET MEET');return}
  const wager=Number(document.querySelector('#challengeWager')?.value||250);
  const started=streetActivities.beginChallenge({crewId:crew.id,wager,wallet});
@@ -2054,7 +2054,7 @@ function animate(){
     const collisionDamageStart=performance.now();
     const impact=new THREE.Vector3((car.position.x+closestTrafficX)*.5,.86,(car.position.z+closestTrafficZ)*.5);
     const force=Math.max(.8,Math.abs(speed)*.085+Math.sqrt(distanceSq)*.12);
-    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(t.group.userData.wanted&&streetActivities.interceptWanted('street-npc-2')){t.group.userData.wanted=false;wantedArrow.visible=false;addPoints(500,'GOOD CITIZEN REWARD');try{localStorage.setItem('tnr-achievement-good-citizen','1')}catch{}toast('GOOD CITIZEN · WANTED DRIVER STOPPED · +500 TOKENS');document.querySelector('#goodCitizenNotice')?.classList.add('earned')}if(!freeRoam)hypeRetaliation(t);
+    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(t.group.userData.wanted&&streetActivities.interceptWanted('street-npc-2')){t.group.userData.wanted=false;wantedArrow.visible=false;addPoints(STREET_EVENT_RULES.goodCitizenTokens,'GOOD CITIZEN REWARD');try{localStorage.setItem('tnr-achievement-good-citizen','1')}catch{}toast('GOOD CITIZEN · WANTED DRIVER STOPPED · +500 TOKENS');document.querySelector('#goodCitizenNotice')?.classList.add('earned')}if(!freeRoam)hypeRetaliation(t);
     runtimeProfiler.recordPhase('collision',performance.now()-collisionDamageStart);
     speed*=.58;
     if(freeRoam){t.group.position.x+=t.routeAxis==='z'?(dx<0?-4:4):0;t.group.position.z+=t.routeAxis==='x'?(dz<0?-4:4):0}
