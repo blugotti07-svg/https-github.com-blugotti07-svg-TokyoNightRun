@@ -51,7 +51,7 @@ assert.match(main,/shopWheel\.scale\.setScalar\(1\.18\)/,'forged wheel preview m
 assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(\.075,\.73,\.055\),shopMetalMaterial,10\)/,'shop forged-wheel spokes must use one instanced draw instead of ten individual meshes');
 assert.match(main,/new THREE\.InstancedMesh\(new THREE\.CylinderGeometry\(\.025,\.025,\.035,10\),shopAccentMaterial,10\)/,'shop lug nuts must use one instanced draw instead of ten individual meshes');
 assert.match(main,/instancedSpokes:shopSpokeInstances\.count,instancedLugNuts:shopBoltInstances\.count/,'shop preview diagnostics must expose instanced wheel detail counts');
-assert.match(main, /shopMetalMaterial=new THREE\.MeshPhysicalMaterial\(\{color:0x9aa9ba,metalness:.96,roughness:.14/);
+assert.match(main, /shopMetalMaterial=new THREE\.MeshPhysicalMaterial\(\{color:0xd2e0ee,metalness:.92,roughness:.18/);
 assert.match(main, /renderer\.setScissorTest\(true\);renderer\.setViewport\(x,y,w,h\);renderer\.setScissor\(x,y,w,h\)/);
 assert.match(main,/const x=rect\.left-canvasRect\.left,y=canvasRect\.bottom-rect\.bottom,w=rect\.width,h=rect\.height/,'shop preview viewport must use logical CSS coordinates because Three.js applies device pixel ratio internally');
 assert.match(main,/zIndex:'1301'[\s\S]*?clipPath:`inset\(/,'shared renderer canvas must be clipped to the preview and layered above modal backdrops');
