@@ -314,7 +314,7 @@ renderer.domElement.addEventListener('wheel',e=>{cameraOrbit.distance=THREE.Math
 const ambientFill=new THREE.AmbientLight(0x8da8ca,.16);scene.add(ambientFill);
 const hemisphereLight=new THREE.HemisphereLight(0x9ab8e6,0x100d18,1.25);scene.add(hemisphereLight);
 const sunLight=new THREE.DirectionalLight(0xffe3bd,1.8);sunLight.position.set(32,48,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-90;sunLight.shadow.camera.right=90;sunLight.shadow.camera.top=90;sunLight.shadow.camera.bottom=-90;sunLight.shadow.camera.near=.5;sunLight.shadow.camera.far=220;sunLight.shadow.camera.updateProjectionMatrix();sunLight.shadow.bias=-.00018;sunLight.shadow.normalBias=.025;scene.add(sunLight);scene.add(sunLight.target);
-const moon=new THREE.DirectionalLight(0x9abaff,.42);moon.position.set(-18,35,14);moon.castShadow=false;scene.add(moon);scene.add(moon.target);
+const moon=new THREE.DirectionalLight(0x9abaff,.52);moon.position.set(-18,35,14);moon.castShadow=false;scene.add(moon);scene.add(moon.target);
 const warmFill=new THREE.DirectionalLight(0xffb58a,.42);warmFill.position.set(24,12,-35);scene.add(warmFill);
 function updateDayNight(dt){
  japanTimeRefresh+=dt;
@@ -335,12 +335,12 @@ function updateDayNight(dt){
  moon.target.position.copy(focus);
  sunLight.intensity=daylight*2.25*qualityPresets[qualityLevel].lights;
  sunLight.color.setRGB(1,.78+daylight*.1,.62+daylight*.28);
- moon.intensity=(1-daylight)*.58*qualityPresets[qualityLevel].lights;
+ moon.intensity=(1-daylight)*.72*qualityPresets[qualityLevel].lights;
  moon.color.setRGB(.34,.48,.82);
- hemisphereLight.intensity=(.34+daylight*1.3)*qualityPresets[qualityLevel].lights;
+ hemisphereLight.intensity=(.5+daylight*1.3)*qualityPresets[qualityLevel].lights;
  hemisphereLight.color.setRGB(.035+daylight*.48,.055+daylight*.58,.12+daylight*.72);
- hemisphereLight.groundColor.setRGB(.012+daylight*.075,.014+daylight*.085,.025+daylight*.11);
- ambientFill.intensity=(.12+daylight*.12+twilight*.08)*qualityPresets[qualityLevel].lights;
+ hemisphereLight.groundColor.setRGB(.022+daylight*.075,.028+daylight*.085,.045+daylight*.11);
+ ambientFill.intensity=(.2+daylight*.12+twilight*.08)*qualityPresets[qualityLevel].lights;
  ambientFill.color.setRGB(.32+daylight*.42,.4+daylight*.38,.62+daylight*.24);
  warmFill.intensity=(.12+twilight*.38)*qualityPresets[qualityLevel].lights;
  scene.environmentIntensity=qualityPresets[qualityLevel].reflections*(1.05+daylight*.9+twilight*.12);
