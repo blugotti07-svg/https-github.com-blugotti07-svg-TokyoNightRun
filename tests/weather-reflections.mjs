@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+const climate = await readFile(new URL('../src/climate-system.js', import.meta.url), 'utf8');
+const effects = await readFile(new URL('../src/street-effects.js', import.meta.url), 'utf8');
+
+// Weather selection must keep precipitation, snow layers and the active road
+// mode synchronized, including accumulated snow after snowfall stops.
+assert.match(main, /function setWeather\(mode\)[\s\S]*?rainOn=mode==='rain';snowOn=mode==='snow'/);
+assert.match(main, /rain\.visible=rainOn&&qualityPresets\[qualityLevel\]\.rain/);
+assert.match(main, /snowFlakes\.forEach\(layer=>layer\.points\.visible=snowOn\)/);
+assert.match(main, /snowRoad\.visible=!freeRoam&&\(snowOn\|\|snowAccumulation>\.05\)/);
+assert.match(main, /wetness=THREE\.MathUtils\.clamp\(wetness\+\(rainOn\?\.055:-\.018\)\*dt,0,1\)/);
+assert.match(main, /roadMat\.roughness=THREE\.MathUtils\.lerp\(\.72,\.12,wetness\)/);
+assert.match(main, /roadMat\.clearcoat=THREE\.MathUtils\.lerp\(\.08,\.96,wetness\)/);
+assert.match(main, /roadMat\.envMapIntensity=1\.15\+wetness\*1\.75/);
+assert.match(main, /if\(rainOn&&activeRainCount>0\)[\s\S]*?p\.needsUpdate=true/);
+assert.match(climate, /seasonParticles\.visible=calendar\.season==='winter'\?weather==='snow':weather!=='snow'/);
+assert.match(climate, /fogMaterial\.opacity=windshield\?fogAmount:0;frostMaterial\.opacity=windshield\?frostAmount:0/);
+assert.match(climate, /if\(isFoggy\|\|mist\.material\.opacity>\.01\)/);
+assert.match(effects, /flagNormalUpdateInterval=mobile\?3:2/);
+
+// Reflection pipeline contracts: procedural sky is the fallback environment,
+// cube-map captures are face-budgeted, and render state is restored even on error.
+assert.match(main, /tex\.mapping=THREE\.EquirectangularReflectionMapping/);
+assert.match(main, /scene\.background=skyEnvironment;scene\.environment=skyEnvironment/);
+assert.match(main, /new THREE\.CubeCamera\(\.1,180,playerReflectionTarget\)/);
+assert.match(main, /new THREE\.CubeCamera\(\.1,520,worldReflectionTarget\)/);
+assert.match(main, /function renderReflectionFace\([\s\S]*?try\{renderer\.xr\.enabled=false;renderer\.setRenderTarget\(target,face,0\);renderer\.render\(scene,cubeCamera\.children\[face\]\);\}[\s\S]*?finally\{try\{renderer\.setRenderTarget\(previousTarget\)\}finally\{renderer\.xr\.enabled=xrEnabled\}\}/);
+assert.match(main, /function setPlayerReflectionEnvironment\(texture\)[\s\S]*?paint\.envMap=texture;paint\.needsUpdate=true;[\s\S]*?pane\.material\.envMap=texture/);
+assert.match(main, /worldReflectionFaceInterval=isSoftwareRenderer\?Infinity:isMobileDevice\?120:90/);
+assert.match(main, /playerReflectionFaceInterval=isSoftwareRenderer\?Infinity:isMobileDevice\?30:24/);
+assert.match(main, /lobbyRoadReflection=lobbyCar\.clone\(true\)/);
+assert.match(main, /lobbyRoadReflection\.visible=!isMobileDevice&&!isSoftwareRenderer&&qualityLevel!=='LOW'/);
+assert.match(main, /scene\.environment=skyEnvironment;setPlayerReflectionEnvironment\(null\)/,
+  'WebGL context restoration must reset the reflection environment and rebuild the player probe');
+
+console.log('WEATHER, WET-ROAD AND REFLECTION SOURCE-CONTRACT TESTS PASSED');
