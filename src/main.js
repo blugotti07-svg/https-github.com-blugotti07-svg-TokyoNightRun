@@ -1066,15 +1066,17 @@ function selectCultureTab(tab){
  for(const [key,[button,panel]] of Object.entries(tabs)){document.getElementById(button).setAttribute('aria-selected',String(key===tab));document.getElementById(panel).hidden=key!==tab}
  if(tab==='market')renderMarket();if(tab==='crate')renderCrateOdds();if(tab==='maker')renderMakers();if(tab==='leader')renderRegionalBoard();
 }
-let undergroundCloseTimer=0;
+let undergroundCloseTimer=0,undergroundOpenFrame=0;
 function openUnderground(tab='market'){
  if(undergroundCloseTimer){clearTimeout(undergroundCloseTimer);undergroundCloseTimer=0}
  undergroundModal.style.display='grid';undergroundModal.classList.remove('is-open');
  selectCultureTab(tab);if(marketWalletEl)marketWalletEl.textContent=wallet.toLocaleString();
- requestAnimationFrame(()=>undergroundModal.classList.add('is-open'));
+ if(undergroundOpenFrame)cancelAnimationFrame(undergroundOpenFrame);
+ undergroundOpenFrame=requestAnimationFrame(()=>{undergroundOpenFrame=0;if(undergroundModal.style.display==='grid')undergroundModal.classList.add('is-open')});
 }
 function closeUnderground(){
  if(undergroundModal.style.display!=='grid')return;
+ if(undergroundOpenFrame){cancelAnimationFrame(undergroundOpenFrame);undergroundOpenFrame=0}
  undergroundModal.classList.remove('is-open');
  if(undergroundCloseTimer)clearTimeout(undergroundCloseTimer);
  undergroundCloseTimer=setTimeout(()=>{if(!undergroundModal.classList.contains('is-open'))undergroundModal.style.display='none';undergroundCloseTimer=0},240);
