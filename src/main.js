@@ -39,12 +39,13 @@ const scene=new THREE.Scene();
 const coarsePointer=matchMedia('(pointer:coarse)').matches;
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||coarsePointer;
 const baseHudPlatform=detectHudPlatform({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints||0,coarsePointer});
-let connectedGamepads=0;
-function refreshHudDevice(){document.body.dataset.device=connectedGamepads>0&&baseHudPlatform==='desktop'?'console':baseHudPlatform}
+const connectedGamepadIds=new Set();
+try{for(const pad of navigator.getGamepads?.()||[])if(pad?.connected)connectedGamepadIds.add(pad.index)}catch{}
+function refreshHudDevice(){document.body.dataset.device=connectedGamepadIds.size>0&&baseHudPlatform==='desktop'?'console':baseHudPlatform}
 refreshHudDevice();
 try{if(localStorage.getItem('tnr-achievement-good-citizen')==='1')document.querySelector('#goodCitizenNotice')?.classList.add('earned')}catch{}
-window.addEventListener('gamepadconnected',()=>{connectedGamepads++;refreshHudDevice()});
-window.addEventListener('gamepaddisconnected',()=>{connectedGamepads=Math.max(0,connectedGamepads-1);refreshHudDevice()});
+window.addEventListener('gamepadconnected',event=>{if(event.gamepad)connectedGamepadIds.add(event.gamepad.index);refreshHudDevice()});
+window.addEventListener('gamepaddisconnected',event=>{if(event.gamepad)connectedGamepadIds.delete(event.gamepad.index);refreshHudDevice()});
 const streetActivities=createStreetActivitySystem();
 window.__tnrHudProfile=()=>getHudProfile(document.body.dataset.device||'desktop',innerWidth>innerHeight?'landscape':'portrait');
 const devicePerformance=createDevicePerformanceManager();
