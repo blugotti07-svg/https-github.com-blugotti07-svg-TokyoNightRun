@@ -41,6 +41,10 @@ Capture the same route and conditions after each change:
 
 Record median, 95th percentile and worst frame time; CPU and GPU frame time where available; draw calls; triangles; texture and geometry counts; JS heap where exposed; district resident bytes; and hitch count. Do not compare a software-rendered CI run as if it were a real GPU benchmark.
 
+## Native mobile traffic budgets
+
+The existing iOS/Android device profile's `maxTraffic` value is now enforced when selecting active traffic: the closest vehicles stay active and distant vehicles are hidden and skipped by simulation. A preallocated distance buffer avoids allocating candidate objects during a budget refresh. Desktop browser keeps its full authored traffic population. This is a simulation/render budget, not a reduction of the total authored traffic assets, and it is shared with both Capacitor mobile builds.
+
 ## Traffic collision broad phase
 
 Traffic collision handling now rejects candidates outside a 2.55 m axis-aligned envelope before running the squared-distance narrow-phase check. It also avoids the radial square-root work when a vehicle is on cooldown or player speed is below the collision threshold. The F10 overlay and runtime snapshot distinguish broad-phase candidates, narrow-phase checks and actual impacts so profiling can show whether the filter is effective in a dense traffic scene.
