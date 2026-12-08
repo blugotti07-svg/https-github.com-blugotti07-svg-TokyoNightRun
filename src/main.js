@@ -827,7 +827,10 @@ function updateLobbyReflectionProbe(){
  lobbyReflectionFrames=0;
  const floorVisible=lobbyFloor.visible,shadowVisible=lobbyShadow.visible,oldEnvironment=lobbyScene.environment;
  lobbyFloor.visible=false;lobbyShadow.visible=false;
- if(lobbyReflectionFace===0)lobbyScene.environment=skyEnvironment;
+ if(lobbyReflectionFace===0){
+  lobbyScene.environment=skyEnvironment;
+  lobbyScene.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material&&((material.metalness||0)>.2||(material.clearcoat||0)>.2||material.transparent)){material.envMap=skyEnvironment;material.needsUpdate=true}});
+ }
  let captured=false;
  try{renderReflectionFace(lobbyReflectionCamera,lobbyReflectionTarget,lobbyReflectionFace,lobbyScene);lobbyReflectionFace=(lobbyReflectionFace+1)%6;captured=true}
  finally{
@@ -877,7 +880,10 @@ function updateShopReflectionProbe(){
  shopReflectionFrames=0;
  const wheelVisible=shopWheel.visible,floorVisible=shopPreviewFloor.visible,oldEnvironment=shopPreviewScene.environment;
  shopWheel.visible=false;shopPreviewFloor.visible=false;
- if(shopReflectionFace===0)shopPreviewScene.environment=skyEnvironment;
+ if(shopReflectionFace===0){
+  shopPreviewScene.environment=skyEnvironment;
+  shopWheel.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material&&material!==shopTireMaterial){material.envMap=skyEnvironment;material.needsUpdate=true}});
+ }
  let captured=false;
  try{renderReflectionFace(shopReflectionCamera,shopReflectionTarget,shopReflectionFace,shopPreviewScene);shopReflectionFace=(shopReflectionFace+1)%6;captured=true}
  finally{
