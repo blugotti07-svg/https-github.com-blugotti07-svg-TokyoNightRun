@@ -1,5 +1,4 @@
 const BASE=Object.freeze({platform:'web',family:'unknown',tier:'mobile-balanced',maxPixelRatio:1.15,targetFps:60,headroomTarget:.15,shadows:false,maxParticles:180,maxTraffic:12,thermalState:'unknown',lowPowerMode:false,native:false});
-const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const tierRank={ 'mobile-efficient':0,'mobile-balanced':1,'mobile-high':2,'mobile-ultra':3 };
 const tierSettings={
  'mobile-efficient':{maxPixelRatio:.9,maxParticles:140,maxTraffic:10,shadows:false},
