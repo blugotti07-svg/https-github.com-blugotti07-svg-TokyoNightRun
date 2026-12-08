@@ -355,7 +355,13 @@ function applyQuality(level){
  applyHardwareBudget();
 }
 
-devicePerformance.onChange(()=>applyQuality(qualityLevel));
+let lastAppliedDeviceProfileKey='';
+devicePerformance.onChange(profile=>{
+ const key=JSON.stringify(profile);
+ if(key===lastAppliedDeviceProfileKey)return;
+ lastAppliedDeviceProfileKey=key;
+ applyQuality(qualityLevel);
+});
 
 const roadMat=new THREE.MeshPhysicalMaterial({color:0x292f3a,map:asphaltMap,bumpMap:asphaltBump,bumpScale:.075,normalMap:surfaceTextures.asphaltNormal,normalScale:new THREE.Vector2(.34,.34),roughnessMap:surfaceTextures.asphaltRoughness,roughness:.88,metalness:.12,clearcoat:.12,clearcoatRoughness:.42});
 // Broad, unmistakable asphalt ribbon centred on the playable start area.
