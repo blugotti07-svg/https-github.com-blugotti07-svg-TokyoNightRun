@@ -906,7 +906,7 @@ const collisionScuffGeometry=new THREE.BoxGeometry(1,1,1);
 const collisionScuffMaterials=[new THREE.MeshBasicMaterial({color:0xb8c3ca,transparent:true,opacity:.78,depthWrite:false}),new THREE.MeshBasicMaterial({color:0x252b34,transparent:true,opacity:.68,depthWrite:false})];
 const burnoutSmokeGeometry=new THREE.SphereGeometry(1,7,6);
 let wallet=(()=>{try{const value=Number(localStorage.getItem('tnr-wallet')||0);return Number.isFinite(value)?Math.max(0,Math.floor(value)):0}catch{return 0}})();
-try{const staleEscrow=Number(localStorage.getItem('tnr-street-wager-escrow')||0);if(Number.isFinite(staleEscrow)&&staleEscrow>0){wallet+=Math.min(5000,Math.floor(staleEscrow));localStorage.setItem('tnr-wallet',String(wallet))}localStorage.removeItem('tnr-street-wager-escrow')}catch{}
+try{const staleEscrow=Number(localStorage.getItem('tnr-street-wager-escrow')||0);if(Number.isFinite(staleEscrow)&&staleEscrow>0){wallet=wallet+Math.min(5000,Math.floor(staleEscrow));localStorage.setItem('tnr-wallet',String(wallet))}localStorage.removeItem('tnr-street-wager-escrow')}catch{}
 let activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
 const toastEl=document.querySelector('#toast');
 function toast(message){toastEl.textContent=message;toastEl.style.opacity=1;toastTimer=2.4}
