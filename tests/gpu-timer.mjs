@@ -13,6 +13,8 @@ function fakeContext(){
  return{gl,deleted};
 }
 const {gl,deleted}=fakeContext(),timer=createGpuTimer(gl);
+const invalidCapacityTimer=createGpuTimer(gl,{capacity:Infinity});
+assert.doesNotThrow(()=>invalidCapacityTimer.snapshot(),'non-finite timer capacity must not allocate an invalid typed array');
 assert.equal(timer.snapshot().supported,true);
 assert.equal(timer.beginFrame(),true);assert.equal(timer.endFrame(),true);
 let result=timer.snapshot();
@@ -28,5 +30,5 @@ assert.equal(unavailable.snapshot().supported,false);assert.equal(unavailable.be
 const disjoint=createGpuTimer({...fakeContext().gl,getParameter:()=>true});
 disjoint.beginFrame();disjoint.endFrame();
 assert.equal(disjoint.snapshot().samples,0);assert.equal(disjoint.snapshot().reason,'gpu-disjoint-sample-discarded');
-timer.dispose();disabled.dispose();automated.dispose();unavailable.dispose();disjoint.dispose();
+timer.dispose();disabled.dispose();automated.dispose();unavailable.dispose();disjoint.dispose();invalidCapacityTimer.dispose();
 console.log('GPU TIMER QUERY AVAILABILITY, CONVERSION, DISJOINT AND FALLBACK TESTS PASSED');
