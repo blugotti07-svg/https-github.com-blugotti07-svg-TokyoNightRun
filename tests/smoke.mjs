@@ -183,8 +183,13 @@ try {
   }
   console.log('Eight fictional makers, 20 imported cosmetics, 100% disclosed crate odds and eight local regional crowns initialized');
 
-  if (diagnostics.frameCount < 10 || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
+  const softwareOrAutomated = diagnostics.performanceSystems?.softwareRenderer || diagnostics.performanceSystems?.automatedBrowser;
+  const minimumFrames = softwareOrAutomated ? 3 : 10;
+  if (diagnostics.frameCount < minimumFrames || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
+  }
+  if (softwareOrAutomated && diagnostics.performanceSystems?.fpsBenchmarkEligible !== false) {
+    throw new Error('Software/automated renderer must never be marked eligible for a hardware FPS benchmark');
   }
 
   if (!diagnostics.seasonalWildlife || diagnostics.seasonalWildlife.pigeons < 8 || diagnostics.seasonalWildlife.windshieldDroplets < 18 || !diagnostics.racingSkins || diagnostics.racingSkins.player < 8 || diagnostics.racingSkins.npcPalette < 10 || diagnostics.racingSkins.exhaustOutlets !== 2) {
