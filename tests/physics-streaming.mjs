@@ -202,6 +202,25 @@ assert.equal(synchronousFailureStreamer.diagnostics().activeLoads,0,'synchronous
 assert.equal(synchronousFailureStreamer.diagnostics().failedCount,1);
 synchronousFailureStreamer.dispose();
 
+// Two assets sharing a URL must share one in-flight network request and one cache entry.
+const sharedCallbacks=[];
+const sharedStreamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
+ loader:{load(url,onLoad){sharedCallbacks.push(onLoad)}},
+ maxConcurrent:2,maxResidentBytes:1024*1024
+});
+sharedStreamer.registerDistrict('shared-url',{assets:[
+ {id:'one',url:'/shared/one.glb'},
+ {id:'two',url:'/shared/one.glb'}
+]});
+sharedStreamer.update({x:0,z:0},['shared-url']);
+assert.equal(sharedCallbacks.length,1,'duplicate GLB URLs must not start parallel downloads');
+assert.equal(sharedStreamer.diagnostics().activeLoads,1);
+sharedCallbacks[0]({scene:new THREE.Group()});
+assert.equal(sharedStreamer.diagnostics().loadedAssets,2,'both assets should attach from the same cached GLB');
+assert.equal(sharedStreamer.diagnostics().requestCount,1,'shared URL should count exactly one request');
+sharedStreamer.unloadDistrict('shared-url');
+sharedStreamer.dispose();
+
 // A collision-registration failure while reattaching a cached GLB must not abort later district loads.
 const cachedCollisionRoot=new THREE.Group();
 cachedCollisionRoot.add(new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([
