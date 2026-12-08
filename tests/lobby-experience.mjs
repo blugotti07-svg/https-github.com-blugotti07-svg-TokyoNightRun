@@ -21,5 +21,6 @@ assert.match(main,/lobbyWindowInstances=lobbyWindowMats\.map\(material=>new THRE
 assert.match(main,/lobbyRoadReflection\.visible=!isMobileDevice&&!isSoftwareRenderer&&qualityLevel!=='LOW'/,'expensive planar car reflection must be capped on low-end and mobile devices while the environment map remains active');
 assert.match(main,/lobbyFrameSampleTime[\s\S]*?runtimeProfiler\.recordFrame\(frameMs[\s\S]*?getQualityPixelCap\(\)[\s\S]*?renderer\.setPixelRatio\(adaptivePixelRatio\)/,'lobby frame times must be profiled and resolution must adapt independently to protect frame pacing');
 assert.match(main,/runtimeProfiler\.recordPhase\('render',performance\.now\(\)-lobbyRenderStart\)/,'showroom rendering cost must be included in the runtime phase profiler');
+assert.match(main,/function getLobbyFrameStats\(\)[\s\S]*?p50Ms:[\s\S]*?p95Ms:[\s\S]*?p99Ms:/,'lobby must expose independent P50/P95/P99 frame-time statistics');
 assert.match(main,/if\(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20\.5\)[\s\S]*?renderPass\.scene=lobbyScene[\s\S]*?postProcessingComposer\.render\(\)/,'the showroom must use the same adaptive bloom and FXAA pipeline when the hardware budget permits');
 console.log('Japanese neon lobby, live PBR showroom, store navigation and paused simulation contracts passed');
