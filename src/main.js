@@ -185,7 +185,7 @@ renderer.domElement.addEventListener('webglcontextlost',event=>{
  console.error('TOKYO NIGHT RUN: WebGL context lost; render loop paused.');
 });
 renderer.domElement.addEventListener('webglcontextrestored',()=>{
- webglContextLost=false;frameSampleTime=0;clock.getDelta();renderer.setRenderTarget(null);renderer.resetState();playerReflectionReady=false;playerReflectionFace=0;worldReflectionFace=0;playerReflectionFrames=0;worldReflectionFrames=0;scene.environment=skyEnvironment;paint.envMap=null;glass.envMap=null;paint.needsUpdate=true;glass.needsUpdate=true;if(postProcessingComposer){postProcessingComposer.setPixelRatio(adaptivePixelRatio);postProcessingComposer.setSize(innerWidth,innerHeight)}
+ webglContextLost=false;frameSampleTime=0;clock.getDelta();renderer.setRenderTarget(null);renderer.resetState();playerReflectionReady=false;playerReflectionFace=0;worldReflectionFace=0;playerReflectionFrames=0;worldReflectionFrames=0;scene.environment=skyEnvironment;setPlayerReflectionEnvironment(null);if(postProcessingComposer){postProcessingComposer.setPixelRatio(adaptivePixelRatio);postProcessingComposer.setSize(innerWidth,innerHeight)}
  const box=document.getElementById('gameError');
  if(box?.dataset.webglContextMessage){box.style.display='none';delete box.dataset.webglContextMessage}
  pageActive=!document.hidden;
@@ -611,7 +611,7 @@ const hood=new THREE.Mesh(hoodGeometry,paint);hood.position.set(0,1.105,-1.25);h
 // Sculpted hood creases, louvred side vents and front canards give the coupe a lower GT silhouette.
 const hoodCreaseMat=new THREE.MeshPhysicalMaterial({color:0x8e1834,metalness:.86,roughness:.2,clearcoat:1});
 for(const side of [-1,1]){const ridge=new THREE.Mesh(new THREE.BoxGeometry(.035,.025,1.05,2,1,12),hoodCreaseMat);ridge.position.set(side*.58,1.135,-1.28);ridge.rotation.x=-.025;car.add(ridge);const vent=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,.42,4,1,8),dark);vent.position.set(side*.78,.91,-.42);vent.rotation.y=side*.12;car.add(vent);const canard=new THREE.Mesh(new THREE.BoxGeometry(.48,.045,.22,5,1,3),dark);canard.position.set(side*.91,.39,-1.98);canard.rotation.y=side*.22;canard.rotation.z=side*.08;car.add(canard)}
-const cabinShape=new THREE.Shape();cabinShape.moveTo(-.77,0);cabinShape.lineTo(-.61,.53);cabinShape.quadraticCurveTo(-.55,.64,-.42,.66);cabinShape.lineTo(.42,.66);cabinShape.quadraticCurveTo(.55,.64,.61,.53);cabinShape.lineTo(.77,0);cabinShape.closePath();const cabinGeometry=new THREE.ExtrudeGeometry(cabinShape,{depth:1.72,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025,curveSegments:12});cabinGeometry.translate(0,1.02,-.61);const cabin=new THREE.Mesh(cabinGeometry,glass);cabin.castShadow=true;cabin.receiveShadow=true;car.add(cabin);
+const cabinShape=new THREE.Shape();cabinShape.moveTo(-.77,0);cabinShape.lineTo(-.61,.53);cabinShape.quadraticCurveTo(-.55,.64,-.42,.66);cabinShape.lineTo(.42,.66);cabinShape.quadraticCurveTo(.55,.64,.61,.53);cabinShape.lineTo(.77,0);cabinShape.closePath();const cabinGeometry=new THREE.ExtrudeGeometry(cabinShape,{depth:1.72,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025,curveSegments:12});cabinGeometry.translate(0,1.02,-.61);const cabin=new THREE.Mesh(cabinGeometry,glass.clone());cabin.castShadow=true;cabin.receiveShadow=true;car.add(cabin);
 const roofPlan=new THREE.Shape();roofPlan.moveTo(-.68,-.72);roofPlan.quadraticCurveTo(-.76,-.72,-.76,-.64);roofPlan.lineTo(-.72,.64);roofPlan.quadraticCurveTo(-.72,.72,-.64,.72);roofPlan.lineTo(.64,.72);roofPlan.quadraticCurveTo(.72,.72,.72,.64);roofPlan.lineTo(.68,-.64);roofPlan.quadraticCurveTo(.68,-.72,.6,-.72);roofPlan.closePath();
 const roofGeometry=new THREE.ExtrudeGeometry(roofPlan,{depth:.095,steps:1,bevelEnabled:true,bevelSegments:5,bevelSize:.055,bevelThickness:.03,curveSegments:10});roofGeometry.translate(0,0,-.0475);roofGeometry.rotateX(Math.PI/2);roofGeometry.computeVertexNormals();
 const roof=new THREE.Mesh(roofGeometry,dark);roof.position.set(0,1.755,.25);roof.castShadow=true;car.add(roof);
@@ -622,8 +622,11 @@ for(const side of [-1,1]){const panel=new THREE.Mesh(new THREE.BoxGeometry(.07,.
 const playerTrunk=new THREE.Mesh(new THREE.BoxGeometry(1.82,.13,.72,10,2,5),paint);playerTrunk.position.set(0,1.01,1.48);playerTrunk.userData.paintSurface=true;car.add(playerTrunk);
 const aeroMat=new THREE.MeshPhysicalMaterial({color:0x101722,metalness:.72,roughness:.26,clearcoat:.8});const splitter=new THREE.Mesh(new THREE.BoxGeometry(2.18,.075,.48,8,1,3),aeroMat);splitter.position.set(0,.29,-2.17);car.add(splitter);for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.12,.16,2.72,2,2,12),aeroMat);skirt.position.set(side*1.01,.37,.08);car.add(skirt);const mirror=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.28),paint);mirror.position.set(side*.88,1.24,-.48);mirror.rotation.y=side*.16;car.add(mirror)}const diffuser=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,.42,6,2,4),aeroMat);diffuser.position.set(0,.28,2.03);car.add(diffuser);for(let fin=0;fin<5;fin++){const vane=new THREE.Mesh(new THREE.BoxGeometry(.045,.13,.36),aeroMat);vane.position.set(-.68+fin*.34,.35,2.04);car.add(vane)}for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.055,.36,.08),aeroMat);post.position.set(side*.58,1.28,1.63);car.add(post)}const rearWing=new THREE.Mesh(new THREE.BoxGeometry(1.9,.07,.34,10,1,4),paint);rearWing.position.set(0,1.48,1.68);rearWing.rotation.x=-.06;car.add(rearWing);
 car.userData.glassPanels={windshield:playerWindshield,rearWindow:playerRearWindow};
-car.userData.tintableGlass=[playerWindshield,playerRearWindow];
-for(const pane of car.userData.tintableGlass)pane.material=pane.material.clone();
+car.userData.tintableGlass=[cabin,playerWindshield,playerRearWindow];
+function setPlayerReflectionEnvironment(texture){
+ paint.envMap=texture;paint.needsUpdate=true;
+ for(const pane of car.userData.tintableGlass){pane.material.envMap=texture;pane.material.needsUpdate=true;}
+}
 car.userData.damagePanels={body,hood,trunk:playerTrunk,sides:playerSidePanels};
 // Fine body-panel breaks, door hardware, grille mesh and rear light blade give the
 // player coupe readable manufactured parts instead of a single smooth shell.
@@ -1321,7 +1324,7 @@ function updateSnowTracks(dt,travel){
   for(const side of [-1,1])addSnowTrack(car.position.x+side*.76,car.position.z+1.35);
   snowTrackClock=.12;
  }
- for(let i=snowTracks.length-1;i>=0;i--){const t=snowTracks[i];t.life+=dt;t.mesh.position.z+=travel;if(t.life>t.maxLife||!snowOn&&t.life>12){scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();snowTracks.splice(i,1)}else t.mesh.material.opacity=(1-t.life/t.maxLife)*.42}
+ for(let i=snowTracks.length-1;i>=0;i--){const t=snowTracks[i];t.life+=dt;t.mesh.position.z+=travel;if(t.life>t.maxLife||!snowOn&&t.life>12){scene.remove(t.mesh);t.mesh.material.dispose();snowTracks.splice(i,1)}else t.mesh.material.opacity=(1-t.life/t.maxLife)*.42}
 }
 function updateSnowParticles(dt,travel){
  if(!snowOn)return;
@@ -1810,8 +1813,7 @@ function animate(){
    playerReflectionFace=(playerReflectionFace+1)%6;
    if(playerReflectionFace===0&&!playerReflectionReady){
     playerReflectionReady=true;
-    paint.envMap=playerReflectionTarget.texture;glass.envMap=playerReflectionTarget.texture;
-    paint.needsUpdate=true;glass.needsUpdate=true;
+    setPlayerReflectionEnvironment(playerReflectionTarget.texture);
    }
   }finally{car.visible=wasVisible}
  }
