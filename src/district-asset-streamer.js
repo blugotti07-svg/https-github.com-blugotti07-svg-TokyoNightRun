@@ -13,7 +13,7 @@ export function createDistrictAssetStreamer(T, scene, {
   terrainCollision = null,
   onAssetLoaded = null
 } = {}) {
-  let concurrency = Math.max(1,Math.floor(maxConcurrent));
+  const requestedConcurrency=Number(maxConcurrent),requestedBudget=Number(maxResidentBytes);\n  let concurrency=Math.max(1,Math.min(6,Math.floor(Number.isFinite(requestedConcurrency)&&requestedConcurrency>0?requestedConcurrency:2)));\n  maxResidentBytes=Number.isFinite(requestedBudget)&&requestedBudget>0?Math.floor(requestedBudget):384*1024*1024;
   const assets = new Map();
   const queue = [];
   const cache = new Map();
