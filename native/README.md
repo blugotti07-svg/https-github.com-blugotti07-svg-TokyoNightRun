@@ -5,18 +5,7 @@ The Capacitor iOS and Android projects are generated locally. These source adapt
 ## iOS — Apple A-series / Metal capability profile
 
 1. On macOS, run `npm install`, `npm run build`, then `npx cap add ios`.
-2. Run `npm run setup:native:ios`. This copies the plugin into the Xcode target, creates the bridge view controller, registers the plugin and updates the storyboard. The setup is idempotent:
-
-```swift
-import Capacitor
-import UIKit
-
-class BridgeViewController: CAPBridgeViewController {
-    override func capacitorDidLoad() {
-        bridge?.registerPluginInstance(TNRDevicePerformancePlugin())
-    }
-}
-```
+2. Run `npm run setup:native:ios`. This copies the plugin into the Xcode target, creates the bridge view controller, registers the plugin and updates the storyboard. The setup is idempotent and automatically adds the plugin source to the Xcode target, creates the custom bridge controller, and updates the storyboard class.
 
 3. Run `npx cap sync ios` again if you change native plugin dependencies, then build in Xcode and test on physical iPhones across the intended support range.
 
