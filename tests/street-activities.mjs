@@ -28,6 +28,7 @@ assert.ok(main.includes('const wantedNpcIndex=Math.floor(Math.random()*6)')&&mai
 assert.ok(main.includes("i<6?'drift-coupe':null"),'crew traffic must use the drift-coupe vehicle profile');
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
 assert.ok(main.includes('navigator.getGamepads?.()')&&main.includes('connectedGamepadIds'),'controller HUD detection must include controllers connected before page load');
+assert.ok(main.includes('streetActivities.getChallenge()&&!!enabled!==dirtbikeMode')&&main.includes('function startTaxi(){if(streetActivities.getChallenge())')&&main.includes('function startRace(){if(streetActivities.getChallenge())')&&main.includes('function startDirtbikeRace(){if(streetActivities.getChallenge())'),'active wager challenges must prevent unrelated mode and event transitions');
 assert.ok(main.includes('function setWallet(value)')&&main.includes('setWallet(wallet-v.price)')&&main.includes('setWallet(wallet-1000)'),'all purchases and police fines must pass through the persistent wallet setter');
 assert.ok(!main.includes('wallet-=')&&!main.includes('wallet+='),'wallet must not be mutated through unpersisted compound assignments');
 assert.ok(main.includes('window.__tnrTestSetWallet=value=>setWallet(value)'),'browser smoke test must be able to verify wallet persistence');
