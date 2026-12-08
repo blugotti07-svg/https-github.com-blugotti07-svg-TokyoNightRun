@@ -525,7 +525,7 @@ function setFreeRoamMode(enabled,notify=true){
  document.querySelector('#driveMode').textContent=freeRoam?'EXPRESSWAY MODE [M]':'FREE ROAM MODE [M]';
  document.querySelector('#status').textContent=freeRoam?'TOKYO STREET GRID · FREE ROAM':'NIGHT DRIVE · EXPRESSWAY';
  document.querySelector('#districtName').textContent=freeRoam?'TOKYO · CONNECTED STREET GRID':'SHINJUKU · NEON CORE';
- if(notify)toast(freeRoam?'FREE ROAM ENABLED · 81 CONNECTED INTERSECTIONS':'EXPRESSWAY MODE ENABLED');
+ if(notify)toast(freeRoam?'FREE ROAM ENABLED · LIVE STREET MEET ACTIVE':'EXPRESSWAY MODE ENABLED');
  return freeRoam;
 }
 // Roadside lamps with emissive heads.
@@ -2054,7 +2054,7 @@ function animate(){
     const collisionDamageStart=performance.now();
     const impact=new THREE.Vector3((car.position.x+closestTrafficX)*.5,.86,(car.position.z+closestTrafficZ)*.5);
     const force=Math.max(.8,Math.abs(speed)*.085+Math.sqrt(distanceSq)*.12);
-    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(t.group.userData.wanted&&streetActivities.interceptWanted('street-npc-2')){t.group.userData.wanted=false;wantedArrow.visible=false;addPoints(STREET_EVENT_RULES.goodCitizenTokens,'GOOD CITIZEN REWARD');try{localStorage.setItem('tnr-achievement-good-citizen','1')}catch{}toast('GOOD CITIZEN · WANTED DRIVER STOPPED · +500 TOKENS');document.querySelector('#goodCitizenNotice')?.classList.add('earned')}if(!freeRoam)hypeRetaliation(t);
+    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(t.group.userData.wanted&&streetActivities.interceptWanted('street-npc-2')){t.group.userData.wanted=false;wantedArrow.visible=false;document.querySelector('#wantedNotice')?.style.setProperty('display','none');addPoints(STREET_EVENT_RULES.goodCitizenTokens,'GOOD CITIZEN REWARD');try{localStorage.setItem('tnr-achievement-good-citizen','1')}catch{}toast('GOOD CITIZEN · WANTED DRIVER STOPPED · +500 TOKENS');document.querySelector('#goodCitizenNotice')?.classList.add('earned')}if(!freeRoam)hypeRetaliation(t);
     runtimeProfiler.recordPhase('collision',performance.now()-collisionDamageStart);
     speed*=.58;
     if(freeRoam){t.group.position.x+=t.routeAxis==='z'?(dx<0?-4:4):0;t.group.position.z+=t.routeAxis==='x'?(dz<0?-4:4):0}
