@@ -95,7 +95,7 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
     const inv = 1 / Math.hypot(dx, 1, dz);
     const gripIndex = z0 * field.width + x0;
     heightfieldSamples++;
-    return { height, normal: { x: -dx * inv, y: inv, z: -dz * inv }, grip: field.grips ? Number(field.grips[gripIndex]) || 1 : 1, surface: field.surface, contact: true, source: 'heightfield' };
+    return { height, normal: { x: -dx * inv, y: inv, z: -dz * inv }, grip: field.grips ? (Number.isFinite(Number(field.grips[gripIndex])) ? Number(field.grips[gripIndex]) : 1) : 1, surface: field.surface, contact: true, source: 'heightfield' };
   }
 
   function sampleTriangle(triangle, x, z) {
