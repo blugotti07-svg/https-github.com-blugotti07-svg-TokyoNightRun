@@ -8,6 +8,7 @@ const gpuTimer=await readFile(new URL('../src/gpu-timer.js',import.meta.url),'ut
 const vehiclePhysics=await readFile(new URL('../src/vehicle-physics.js',import.meta.url),'utf8');
 const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js',import.meta.url),'utf8');
 const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
+const freeRoamNetwork=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
 const streetEffects=await readFile(new URL('../src/street-effects.js',import.meta.url),'utf8');
 const climateSystem=await readFile(new URL('../src/climate-system.js',import.meta.url),'utf8');
 const seasonalWildlife=await readFile(new URL('../src/seasonal-wildlife.js',import.meta.url),'utf8');
@@ -117,6 +118,7 @@ assert.ok(districtStreamer.includes('function reportError(error, asset)'),'throw
 const terrainCollision=await readFile(new URL('../src/terrain-collision.js',import.meta.url),'utf8');
 assert.ok(terrainCollision.includes('maxCellsPerTriangle = 4096')&&terrainCollision.includes('Triangle mesh vertices and transformed coordinates must be finite'),'terrain spatial indexing must reject unbounded or non-finite triangle data');
 assert.ok(openWorld.includes('districtTransitionCount')&&openWorld.includes('maxTransitionMs'),'district transition refresh spikes must be measured');
+assert.ok(freeRoamNetwork.includes('hiddenCrowdMatrix=new T.Matrix4().makeScale(0,0,0)')&&freeRoamNetwork.includes('npcHeadMesh.setMatrixAt(i,hiddenCrowdMatrix)'),'inactive instanced pedestrians must be hidden before the first crowd activation pass');
 assert.ok(streetEffects.includes('flagNormalUpdateInterval=mobile?3:2')&&streetEffects.includes('if(refreshFlagNormals)geo.computeVertexNormals()'),'cloth normal recomputation must be throttled below the full render cadence');
 assert.ok(climateSystem.includes('Math.sin(nowMs*.0006+i)'),'mist particles must reuse a single frame timestamp instead of querying the clock per particle');
 assert.ok(seasonalWildlife.includes('const nowMs = performance.now()')&&seasonalWildlife.includes('forwardScratch'),'wildlife simulation must cache one frame timestamp and reuse camera-relative vectors');
