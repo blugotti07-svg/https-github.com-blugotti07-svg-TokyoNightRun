@@ -44,4 +44,8 @@ assert.equal(snapshot.frames.meanMs, 16, 'rolling mean must only include the ret
 assert.equal(snapshot.frames.p95Ms, 16);
 assert.equal(snapshot.frames.worstMs, 40, 'worst frame is retained as a lifetime maximum');
 
+const invalidCapacityProfiler=createRuntimeProfiler(Infinity);
+assert.equal(invalidCapacityProfiler.snapshot().windowCapacity,300,'non-finite capacity must fall back to a safe bounded default');
+const oversizedCapacityProfiler=createRuntimeProfiler(1e9);
+assert.equal(oversizedCapacityProfiler.snapshot().windowCapacity,3600,'profiling buffers must have a hard upper bound');
 console.log('RUNTIME PROFILER RING BUFFER, PHASE TIMING AND PERCENTILE TESTS PASSED');
