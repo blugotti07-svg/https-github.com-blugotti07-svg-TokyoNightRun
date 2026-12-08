@@ -124,6 +124,8 @@ const zeroGripPhysics = createVehiclePhysics(THREE, {
 zeroGripPhysics.step(1/60);
 assert.ok(physicsWheels.every(w => w.userData.suspension.surfaceGrip === 0),
   'explicit zero-grip surfaces must remain zero instead of receiving a minimum grip floor');
+assert.ok(zeroGripPhysics.diagnostics().perWheelSurfaceGrip.every(grip => grip === 0),
+  'diagnostics must preserve zero grip instead of displaying it as full grip');
 
 
 const tires = createTireDynamics();
