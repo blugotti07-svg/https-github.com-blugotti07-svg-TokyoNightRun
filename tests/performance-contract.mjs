@@ -48,6 +48,7 @@ assert.ok(!vehiclePhysics.includes('normal.clone()'));
 const tireDynamics=await readFile(new URL('../src/tire-dynamics.js',import.meta.url),'utf8');
 assert.ok(tireDynamics.includes('state.saturated=load>0&&finalMagnitude>=limit*.995'),'zero-load wheels must not be treated as tire-force saturation');
 assert.ok(tireDynamics.includes('finite(input.normalLoad, 0)'),'non-finite tire inputs must be sanitized before force calculations');
+assert.ok(tireDynamics.includes('const grip = clamp(finite(input.surfaceGrip, 1), 0, 1.5)'),'zero-friction surfaces must not be clamped to an invented minimum grip');
 assert.ok(!vehiclePhysics.includes('contacts.map(c => c.state.surface).sort()'));
 
 // Keep the inventory presentation out of the render loop and preserve purchase guards.
