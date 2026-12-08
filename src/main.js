@@ -871,7 +871,7 @@ let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0,vehicleSpeedM
 let driftVelocity=0,yawRate=0,driftAngle=0,hype=0,meetMode='',meetTimer=0,meetScore=0,meetCombo=0,meetBestCombo=0;
 let burnoutActive=false,burnoutClock=0,wheelSpin=0;
 const burnoutSmoke=[];
-const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const glassBreaks=[];const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
+const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const glassBreaks=[];const glassCrackPool=[];const glassShardPool=[];let collisionScuffPoolCursor=0;const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
 const snowTracks=[],snowTrackMaterial=new THREE.MeshBasicMaterial({color:0x35414d,transparent:true,opacity:.62,depthWrite:false});
 const snowballs=[];let pendingTheft=null;
 const skidGeometry=new THREE.PlaneGeometry(1,1);
@@ -1359,14 +1359,16 @@ function detachPart(vehicle,part,impact,impulse){
  addDebrisPiece({mesh:part,velocity,spin:new THREE.Vector3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),life:0,maxLife:13,bounces:0});
 }
 const glassShardMaterial=new THREE.MeshPhysicalMaterial({color:0xaed8eb,metalness:.06,roughness:.08,transparent:true,opacity:.76,transmission:.12,thickness:.025,side:THREE.DoubleSide});
+const glassShardGeometry=new THREE.BufferGeometry();glassShardGeometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));glassShardGeometry.setIndex([0,1,2]);glassShardGeometry.computeVertexNormals();
+const glassCrackGeometry=new THREE.BufferGeometry();{const points=[];for(let i=0;i<10;i++){const a=i*Math.PI*2/10,ex=Math.cos(a)*.55,ey=Math.sin(a)*.58,bx=Math.cos(a+.42)*.32,by=Math.sin(a+.42)*.32;points.push(0,0,0,ex,ey,0,ex,ey,0,bx,by,0)}glassCrackGeometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));}
+const glassCrackMaterial=new THREE.LineBasicMaterial({color:0xc6edff,transparent:true,opacity:.9});
 const MAX_DEBRIS_PIECES=220;
 function addDebrisPiece(record){
  while(debrisPieces.length>=MAX_DEBRIS_PIECES){
   const oldest=debrisPieces.shift(),mesh=oldest?.mesh;
   if(!mesh)continue;
   scene.remove(mesh);
-  if(mesh.userData.tnrOwnedDebrisGeometry)mesh.geometry?.dispose();
-  if(mesh.userData.tnrOwnedDebrisMaterial){if(Array.isArray(mesh.material))mesh.material.forEach(m=>m.dispose());else mesh.material?.dispose()}
+  if(oldest.pooled){oldest.active=false;mesh.visible=false;mesh.position.set(0,-10000,0)}
  }
  debrisPieces.push(record);
 }
@@ -1375,16 +1377,11 @@ function queueGlassBreak(panel,worldImpact,force){
  panel.userData.broken=true;panel.updateWorldMatrix(true,false);
  const worldPosition=panel.getWorldPosition(new THREE.Vector3()),worldQuaternion=panel.getWorldQuaternion(new THREE.Quaternion()),worldScale=panel.getWorldScale(new THREE.Vector3());
  const center=panel.worldToLocal(worldImpact.clone()),width=panel.geometry.parameters.width||1.3,height=panel.geometry.parameters.height||.5;
- const positions=[];
- for(let i=0;i<10;i++){
-  const a=i*Math.PI*2/10,ex=Math.cos(a)*width*.55,ey=Math.sin(a)*height*.58;
-  positions.push(center.x,center.y,0,ex,ey,0);
-  const bx=center.x+Math.cos(a+.42)*width*.32,by=center.y+Math.sin(a+.42)*height*.32;
-  positions.push(ex,ey,0,bx,by,0);
- }
- const crackGeo=new THREE.BufferGeometry();crackGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- const cracks=new THREE.LineSegments(crackGeo,new THREE.LineBasicMaterial({color:0xc6edff,transparent:true,opacity:.9}));
- cracks.position.copy(worldPosition);cracks.quaternion.copy(worldQuaternion);cracks.scale.copy(worldScale);scene.add(cracks);
+ let cracks=glassCrackPool.find(item=>!item.userData.tnrActive);
+ if(!cracks){cracks=new THREE.LineSegments(glassCrackGeometry,glassCrackMaterial);glassCrackPool.push(cracks);scene.add(cracks)}
+ cracks.userData.tnrActive=true;cracks.visible=true;
+ const crackOffset=center.clone().multiply(worldScale).applyQuaternion(worldQuaternion);
+ cracks.position.copy(worldPosition).add(crackOffset);cracks.quaternion.copy(worldQuaternion);cracks.scale.set(worldScale.x*width,worldScale.y*height,worldScale.z);
  panel.visible=false;
  glassBreaks.push({panel,cracks,timer:.12,worldPosition,worldQuaternion,worldScale,center,width,height,force});
 }
@@ -1392,19 +1389,21 @@ function updateGlassBreaks(dt){
  for(let i=glassBreaks.length-1;i>=0;i--){
   const g=glassBreaks[i];g.timer-=dt;
   if(g.timer>0)continue;
-  scene.remove(g.cracks);g.cracks.geometry.dispose();g.cracks.material.dispose();
+  g.cracks.visible=false;g.cracks.userData.tnrActive=false;
   const count=Math.min(28,Math.max(16,Math.ceil(g.force*3)));
   for(let n=0;n<count;n++){
    const cx=THREE.MathUtils.clamp(g.center.x+(Math.random()-.5)*g.width*.72,-g.width*.48,g.width*.48);
    const cy=THREE.MathUtils.clamp(g.center.y+(Math.random()-.5)*g.height*.78,-g.height*.48,g.height*.48);
    const a=Math.random()*Math.PI*2,r=.08+Math.random()*.2;
-   const p1=[(Math.random()-.5)*.22,(Math.random()-.5)*.16,0],p2=[Math.cos(a)*r,Math.sin(a)*r,0],p3=[Math.cos(a+1.5)*r,Math.sin(a+1.5)*r,0];
-   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([p1[0],p1[1],0,p2[0],p2[1],0,p3[0],p3[1],0],3));geo.setIndex([0,1,2]);geo.computeVertexNormals();
-   const shard=new THREE.Mesh(geo,glassShardMaterial);const localCenter=new THREE.Vector3(cx,cy,0).multiply(g.worldScale).applyQuaternion(g.worldQuaternion);
-   shard.position.copy(g.worldPosition).add(localCenter);shard.quaternion.copy(g.worldQuaternion);shard.scale.copy(g.worldScale);scene.add(shard);
+   let record=glassShardPool.find(item=>!item.active);
+   if(!record&&glassShardPool.length<MAX_DEBRIS_PIECES){const mesh=new THREE.Mesh(glassShardGeometry,glassShardMaterial);record={mesh,velocity:new THREE.Vector3(),spin:new THREE.Vector3(),life:0,maxLife:7,bounces:0,pooled:true,active:false};glassShardPool.push(record)}
+   if(!record)continue;
+   const shard=record.mesh,localCenter=new THREE.Vector3(cx,cy,0).multiply(g.worldScale).applyQuaternion(g.worldQuaternion);
+   shard.position.copy(g.worldPosition).add(localCenter);shard.quaternion.copy(g.worldQuaternion);shard.scale.set(g.worldScale.x*r,g.worldScale.y*r,g.worldScale.z);shard.visible=true;scene.add(shard);
    const direction=new THREE.Vector3(cx-g.center.x,cy-g.center.y,.08).applyQuaternion(g.worldQuaternion).normalize();
-   const velocity=direction.multiplyScalar(.55+g.force*.2).add(new THREE.Vector3((Math.random()-.5)*.8,.45+g.force*.12,(Math.random()-.5)*.8));
-   shard.userData.tnrOwnedDebrisGeometry=true;addDebrisPiece({mesh:shard,velocity,spin:new THREE.Vector3((Math.random()-.5)*18,(Math.random()-.5)*18,(Math.random()-.5)*18),life:0,maxLife:7,bounces:0});
+   record.velocity.copy(direction).multiplyScalar(.55+g.force*.2).add(new THREE.Vector3((Math.random()-.5)*.8,.45+g.force*.12,(Math.random()-.5)*.8));
+   record.spin.set((Math.random()-.5)*18,(Math.random()-.5)*18,(Math.random()-.5)*18);record.life=0;record.maxLife=7;record.bounces=0;record.active=true;
+   addDebrisPiece(record);
   }
   glassBreaks.splice(i,1);
  }
@@ -1419,11 +1418,8 @@ function updateCollisionDebris(dt,travel){
   m.position.z+=travel*.72;
   if(d.life>d.maxLife){
    scene.remove(m);
-   // Detached car parts still share source geometries/materials with other cars.
-   // Disposing those shared GPU resources here can make unrelated vehicles vanish
-   // or trigger expensive resource recreation. Only dispose explicitly owned shards.
-   if(m.userData.tnrOwnedDebrisGeometry)m.geometry?.dispose();
-   if(m.userData.tnrOwnedDebrisMaterial){if(Array.isArray(m.material))m.material.forEach(x=>x.dispose());else m.material?.dispose()}
+   // Recycle pooled glass shards; detached vehicle parts retain shared source resources.
+   if(d.pooled){d.active=false;m.visible=false;m.position.set(0,-10000,0)}
    debrisPieces.splice(i,1);
   }
  }
@@ -1438,12 +1434,14 @@ function addCollisionScuff(vehicle,worldPoint,force){
  for(let i=0;i<count;i++){
   const length=.12+Math.random()*(.24+Math.min(.42,force*.035)),width=.009+Math.random()*.025;
   const chipped= Math.random()<THREE.MathUtils.clamp(.18+force*.045,.18,.72);
-  const scratch=new THREE.Mesh(collisionScuffGeometry,collisionScuffMaterials[chipped?0:1]);
+  let scratch=collisionScuffs[collisionScuffPoolCursor];
+  if(!scratch){scratch=new THREE.Mesh(collisionScuffGeometry,collisionScuffMaterials[chipped?0:1]);collisionScuffs[collisionScuffPoolCursor]=scratch}
+  collisionScuffPoolCursor=(collisionScuffPoolCursor+1)%180;
+  scratch.parent?.remove(scratch);scratch.material=collisionScuffMaterials[chipped?0:1];
   scratch.scale.set(width,.009+Math.random()*.008,length);
   scratch.position.set(local.x+(Math.random()-.5)*.58,Math.max(.15,local.y+(Math.random()-.5)*.2),local.z+(Math.random()-.5)*.62);
-  scratch.rotation.y=(Math.random()-.5)*1.6;scratch.rotation.z=(Math.random()-.5)*.42;vehicle.add(scratch);collisionScuffs.push(scratch);
+  scratch.rotation.y=(Math.random()-.5)*1.6;scratch.rotation.z=(Math.random()-.5)*.42;vehicle.add(scratch);
  }
- while(collisionScuffs.length>180){const old=collisionScuffs.shift();old.parent?.remove(old)}
 }
 function dentVehiclePanel(panel,worldPoint,force){
  if(!panel?.parent||panel.userData.detached)return;
