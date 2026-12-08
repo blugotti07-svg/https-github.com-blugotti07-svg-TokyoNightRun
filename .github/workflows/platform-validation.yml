@@ -109,7 +109,8 @@ jobs:
           npx cap sync ios
       - name: Compile unsigned iOS Simulator app
         run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+          test -d ios/App/App.xcworkspace
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
       - name: Install and launch app in an iOS Simulator
         shell: bash
         run: |
