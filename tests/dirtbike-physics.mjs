@@ -47,6 +47,8 @@ try {
   assert.equal(renderCalls.find(call=>call.kind==='render').rootVisible,false,'bike must be hidden while capturing its own reflection');
   assert.equal(renderCalls.find(call=>call.kind==='render').xr,false,'XR must be disabled during cubemap capture');
   assert.equal(bike2.root.visible,true);assert.equal(fakeRenderer.xr.enabled,true);
+  for(let i=0;i<24;i++)bike2.update(1/60,{reflectionHeadroom:false});
+  assert.equal(renderCalls.filter(call=>call.kind==='render').length,1,'dirtbike mirror capture must pause when frame headroom is exhausted');
   const throwingRenderer={xr:{enabled:true},getRenderTarget(){return null},setRenderTarget(){},render(){throw new Error('simulated context loss')}};
   const bike3=createDirtbike(new THREE.Scene(),null,throwingRenderer,()=>({platform:'android'}));
   bike3.root.visible=true;
