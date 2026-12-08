@@ -107,6 +107,10 @@ const androidProfileTests=await readFile(new URL('../tests/android-device-profil
 const androidMatrixDocs=await readFile(new URL('../docs/ANDROID_DEVICE_COMPATIBILITY.md',import.meta.url),'utf8');
 assert.ok(devicePerformance.includes('setGpuRenderer(value)'),'native profile must incorporate the active GL renderer');
 assert.ok(main.includes('devicePerformance.setGpuRenderer(rendererName)'),'renderer identification must reach adaptive device policy');
+assert.ok(main.includes('enabled:!isSoftwareRenderer&&!isAutomatedBrowser'),'GPU timer queries must be disabled for automated/headless browser runs');
+assert.ok(main.includes('fpsBenchmarkEligible:!isSoftwareRenderer&&!isAutomatedBrowser'),'headless frame rates must never be presented as physical GPU benchmark eligibility');
+const hardwareScan=await readFile(new URL('../src/hardware-scan.js',import.meta.url),'utf8');
+assert.ok(hardwareScan.includes('navigator.webdriver===true')&&hardwareScan.includes('measurement:\'gl.finish-wall-time-including-driver-overhead\''),'hardware scan must skip automated GPU benchmarks and identify completion-wall-time measurements');
 assert.ok(devicePolicy.includes('androidGpuTier(info)')&&devicePolicy.includes('Adreno')&&devicePolicy.includes('Mali'),'Android policy must classify GPU generations, not just vendor names');
 assert.ok(devicePolicy.includes('applySafetyCaps(p,info)'),'thermal and low-power caps must apply to all mobile platforms');
 assert.ok(androidProfileTests.includes('Redmi Note 10')&&androidProfileTests.includes('Galaxy S20')&&androidProfileTests.includes('Xiaomi 14'),'device regression matrix must cover Samsung, Redmi and Xiaomi hardware');
