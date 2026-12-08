@@ -144,10 +144,10 @@ function toggleFrontCamera(){cameraFrontToggleCount++;cameraFrontView=!cameraFro
 camera.position.set(0,5.5,12);camera.lookAt(0,1,-7);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobileDevice,powerPreference:'high-performance'});
 const glContext=renderer.getContext();
-const gpuTimer=createGpuTimer(glContext,{enabled:!isSoftwareRenderer});
 const debugRendererInfo=glContext.getExtension('WEBGL_debug_renderer_info');
 const rendererName=debugRendererInfo?String(glContext.getParameter(debugRendererInfo.UNMASKED_RENDERER_WEBGL)||''):'';
 const isSoftwareRenderer=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(rendererName);
+const gpuTimer=createGpuTimer(glContext,{enabled:!isSoftwareRenderer});
 const isAutomatedBrowser=navigator.webdriver===true;
 // Avoid a high-DPI framebuffer spike during startup; adaptive quality can raise this
 // only after the frame-time monitor confirms sustained headroom.
