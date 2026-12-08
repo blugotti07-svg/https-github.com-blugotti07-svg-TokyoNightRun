@@ -7,12 +7,14 @@ assert.match(html,/<div id="lobbyScreen"/,'a dedicated lobby must exist');
 for(const id of ['lobbyRoadEntry','lobbyGarage','lobbyMarket','lobbyQuality','lobbyPreference','lobbyReturn'])assert.ok(html.includes('id="'+id+'"'),'lobby control missing: '+id);
 assert.match(html,/東京/,'lobby must carry Japanese-language identity');
 assert.match(html,/THE CITY<br>IS YOURS/,'lobby must present a distinct game identity');
-assert.match(html,/#undergroundModal\{background:rgba\(2,4,11,\.78\);backdrop-filter:blur\(14px\)\}/,'parts exchange must retain the showroom behind a translucent modal');
+assert.match(html,/#undergroundModal\{background:rgba\(2,4,11,\.38\);backdrop-filter:blur\(2px\)\}/,'parts exchange must reveal the live showroom preview through its translucent modal');
 assert.match(html,/#garageModal\{background:rgba\(3,4,11,\.78\);backdrop-filter:blur\(13px\)\}/,'garage must retain showroom ambience behind a translucent modal');
 assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{#lobbyScreen[\s\S]*?animation:none!important/,'lobby and shop transitions must respect reduced-motion preferences');
 assert.match(html,/tnr-show-lobby/,'first-frame flow must open the lobby after driver registration');
 assert.match(html,/tnr-show-lobby/,'returning drivers must also reach the lobby after startup');
 
+const roadEntrySource=main.slice(main.indexOf('function beginRoadEntry()'),main.indexOf("document.querySelector('#lobbyRoadEntry')"));
+assert.ok(roadEntrySource.indexOf("const tip=lobbyLoadingScreen?.querySelector('#loadingTip')") < roadEntrySource.indexOf('if(lobbyLoadingScreen){'),'ROAD ENTRY loading tip must be declared in the callback enclosing scope');
 assert.match(main,/function beginRoadEntry\(\)\{if\(!lobbyActive\)return;if\(!setFreeRoamMode\(true,false\)\)/,
   'ROAD ENTRY must explicitly switch to the open-world free-roam map before leaving the lobby');
 assert.match(main,/function setFreeRoamMode\(enabled,notify=true\)[\s\S]*?freeRoamNetwork\.root\.visible=freeRoam[\s\S]*?openWorld\.setActive\(showExpressway,car\.position\.z\)/,
