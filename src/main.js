@@ -40,7 +40,7 @@ const scene=new THREE.Scene();
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const devicePerformance=createDevicePerformanceManager();
 const savedHardwareScan=getSavedHardwareScan();
-const savedGraphicsSettings=readStoredObject(localStorage,'tnr-graphics-settings-v1');
+let savedGraphicsSettings=readStoredObject(localStorage,'tnr-graphics-settings-v1');
 if(savedHardwareScan?.profile)devicePerformance.setScanResults(savedHardwareScan.profile);
 
 /* Procedural sky + cloud + sun environment map. This is image-based reflection lighting,
