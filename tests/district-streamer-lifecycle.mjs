@@ -6,44 +6,32 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
   const disposed = { geometries: 0, materials: 0, textures: 0 };
   const errors = [];
   const makeScene = () => {
-    const geometry = {
-      attributes: { position: { array: new Float32Array([0,0,0, 1,0,0, 0,1,0]) } },
-      dispose() { disposed.geometries++; }
-    };
-    const sharedTexture = { isTexture:true, image:textureImage, dispose() { disposed.textures++; } };
-    const material = { map:sharedTexture, dispose() { disposed.materials++; } };
-    const lineGeometry = {
-      attributes: { position: { array: new Float32Array([0,0,0, 1,0,0, 0,1,0]) } },
-      dispose() { disposed.geometries++; }
-    };
-    const lineMaterial = { map:sharedTexture, dispose() { disposed.materials++; } };
-    const mesh = { isMesh: true, geometry, material };
-    const line = { isLine: true, geometry:lineGeometry, material:lineMaterial };
-    return {
-      traverse(callback) { callback(mesh); callback(line); },
-      clone() { return makeScene(); }
-    };
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([0,0,0, 1,0,0, 0,1,0], 3));
+    geometry.addEventListener('dispose', () => disposed.geometries++);
+    const lineGeometry = new THREE.BufferGeometry();
+    lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute([0,0,0, 1,0,0, 0,1,0], 3));
+    lineGeometry.addEventListener('dispose', () => disposed.geometries++);
+    const sharedTexture = new THREE.Texture(textureImage);
+    sharedTexture.addEventListener('dispose', () => disposed.textures++);
+    const material = new THREE.MeshBasicMaterial({ map: sharedTexture });
+    material.addEventListener('dispose', () => disposed.materials++);
+    const lineMaterial = new THREE.LineBasicMaterial({ map: sharedTexture });
+    lineMaterial.addEventListener('dispose', () => disposed.materials++);
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(geometry, material));
+    root.add(new THREE.Line(lineGeometry, lineMaterial));
+    return root;
   };
-  class Group {
-    constructor() {
-      this.position = { set(x,y,z) { this.x=x; this.y=y; this.z=z; } };
-      this.userData = {};
-      this.children = [];
-      this.visible = true;
-    }
-    add(child) { this.children.push(child); child.parent=this; }
-    updateMatrixWorld() {}
-    clear() { this.children.length=0; }
-  }
-  const scene = { add() {}, remove() {} };
   let requestIndex = 0;
   const loader = { load(_url, onLoad) { requestIndex++; onLoad({ scene: makeScene() }); } };
-  const streamer = createDistrictAssetStreamer({ Group }, scene, {
+  const streamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
     maxResidentBytes, loader, onError: (error, asset) => errors.push({ message:error.message, id:asset.id })
   });
-  streamer.registerDistrict('district', assetIds.map(id => ({
-    id, url:'/'+id+'.glb', estimatedBytes:1, position:{x:0,z:0}
-  })));
+  const registered = streamer.registerDistrict('district', { assets: assetIds.map(id => ({
+    id, url:'/'+id+'.glb', estimatedBytes:1, position:{x:0,y:0,z:0}
+  })) });
+  assert.equal(registered.length, assetIds.length, 'all harness assets must be registered before streaming');
   streamer.update({x:0,z:0}, ['district'], ['district']);
   return { streamer, disposed, errors, requests:() => requestIndex };
 }
