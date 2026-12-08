@@ -14,7 +14,5 @@ assert.ok(Math.abs(expressway[0].position.z-initial)<1e-9,'forward travel must p
 ponds.update(NaN,{freeRoam:false,travel:Infinity});
 assert.ok(expressway.every(pond=>Number.isFinite(pond.position.z)));
 ponds.update(1/60,{freeRoam:false,travel:0});
-const fishMeshes=[];
-ponds.root.traverse(object=>{if(object.isMesh&&object.geometry===ponds.root.children[0]?.children?.[0]?.geometry)fishMeshes.push(object)});
 assert.ok(ponds.diagnostics().fish>=8);
 console.log('KOI POND STREAMING AND INVALID-TIME SAFETY TESTS PASSED');
