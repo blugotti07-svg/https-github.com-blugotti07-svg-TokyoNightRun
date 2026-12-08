@@ -117,12 +117,14 @@ export function createDistrictAssetStreamer(T, scene, {
   function pump() {
     if (disposed) return;
     queue.sort((a, b) => a.priority - b.priority);
-    while (active < concurrency && queue.length) {
+    let deferredInFlight = 0;
+    while (active < concurrency && queue.length && deferredInFlight < queue.length) {
       const asset = queue.shift();
       asset.queued = false;
       if (asset.cancelled || asset.loaded || asset.loading) continue;
       const cached = cache.get(asset.url);
       if (cached) {
+        deferredInFlight = 0;
         try { attach(asset, cached); }
         catch (error) {
           if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
@@ -133,9 +135,10 @@ export function createDistrictAssetStreamer(T, scene, {
         continue;
       }
       if (inFlightUrls.has(asset.url)) {
-        asset.queued = true; queue.push(asset);
-        break;
+        asset.queued = true; queue.push(asset); deferredInFlight++;
+        continue;
       }
+      deferredInFlight = 0;
       inFlightUrls.add(asset.url);
       active++; requestCount++; asset.loading = true;
       const requestGeneration = asset.generation, requestStartedAt = performance.now();
