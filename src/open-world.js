@@ -280,7 +280,19 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const signalRed = new T.MeshStandardMaterial({ color:0x4b2028, emissive:0xff253d, emissiveIntensity:1.5 });
   const signalGreen = new T.MeshStandardMaterial({ color:0x174a38, emissive:0x35ff9a, emissiveIntensity:1.35 });
   const crosswalkMat = new T.MeshStandardMaterial({ color:0xc8cbd0, roughness:.86 });
-  const storefrontSignMaterials=new Map(),storefrontFacadeMaterials=new Map();
+  const storefrontSignMaterials=new Map(),storefrontFacadeMaterials=new Map(),storefrontWindowMaterials=new Map();
+  function getStorefrontWindowMaterial(slot){
+    const key=slot%8;if(storefrontWindowMaterials.has(key))return storefrontWindowMaterials.get(key);
+    const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d');
+    const glow=ctx.createLinearGradient(0,0,0,256);glow.addColorStop(0,'#f4c987');glow.addColorStop(.42,'#a96e43');glow.addColorStop(1,'#241c20');ctx.fillStyle=glow;ctx.fillRect(0,0,512,256);
+    ctx.fillStyle='rgba(22,18,20,.78)';ctx.fillRect(0,0,512,28);ctx.fillRect(0,218,512,38);
+    for(let i=0;i<7;i++){ctx.fillStyle='rgba(255,225,169,.42)';ctx.fillRect(24+i*72,12,34,5)}
+    for(let row=0;row<3;row++){const y=70+row*49;ctx.fillStyle='#49332b';ctx.fillRect(18,y,476,8);for(let col=0;col<12;col++){const x=27+col*39;ctx.fillStyle=['#d6a45e','#9b4c37','#e0c58b','#477a78','#b9c4c2'][(col+row+key)%5];ctx.fillRect(x,y-30-(col%3)*3,22,27+(col%3)*3);ctx.fillStyle='rgba(255,238,194,.38)';ctx.fillRect(x+3,y-26,3,18)}}
+    ctx.fillStyle='#30252a';ctx.fillRect(0,190,512,28);ctx.fillStyle='#d5a56e';ctx.fillRect(12,188,488,4);
+    ctx.fillStyle='rgba(255,247,221,.82)';ctx.font='bold 19px sans-serif';ctx.textAlign='center';ctx.fillText(['RAMEN · OPEN','IZAKAYA · 酒場','COFFEE · 喫茶','SUSHI · 寿司'][key%4],256,246);
+    const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
+    const material=new T.MeshBasicMaterial({map:texture,toneMapped:false,side:T.DoubleSide});storefrontWindowMaterials.set(key,material);return material;
+  }
   function getStorefrontSignMaterial(slot){
     const key=slot%8;if(storefrontSignMaterials.has(key))return storefrontSignMaterials.get(key);
     const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=96;const signCtx=signCanvas.getContext('2d');
@@ -302,6 +314,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     box(group,width*.88,.22,.18,shopTrim,0,height*.73,depth/2+.1,false);
     const display = new T.Mesh(new T.BoxGeometry(width*.72,height*.42,.12),shopGlass);
     display.position.set(0,height*.39,depth/2+.12);group.add(display);
+    const interior=new T.Mesh(new T.PlaneGeometry(width*.69,height*.39),getStorefrontWindowMaterial(slot));
+    interior.position.set(0,height*.39,depth/2+.19);group.add(interior);
+    box(group,width*.16,height*.43,.08,shopTrim,width*.29,height*.39,depth/2+.205,false);
+    box(group,width*.7,.08,.16,lanternMat,0,.2,depth/2+.24,false);
     box(group,.16,height*.46,.2,shopTrim,-width*.39,height*.39,depth/2+.2,false);
     box(group,.16,height*.46,.2,shopTrim,width*.39,height*.39,depth/2+.2,false);
     const signMat=neonMaterials[(slot+districts.indexOf(district))%neonMaterials.length];
@@ -315,6 +331,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     // wall lantern, outdoor compressor, drainpipe and a handwritten menu board.
     const awning=new T.Mesh(new T.BoxGeometry(width*.94,.14,.82),slot%2?awningMat:shopTrim);
     awning.position.set(0,height*.58,depth/2+.46);awning.rotation.x=-.12;awning.castShadow=true;group.add(awning);
+    for(let stripe=0;stripe<9;stripe++){const panel=new T.Mesh(new T.BoxGeometry(width*.105,.145,.8),stripe%2?shopTrim:awningMat);panel.position.set((stripe-4)*width*.105,height*.58+.075,depth/2+.46);panel.rotation.x=-.12;group.add(panel)}
+    for(let scallop=0;scallop<9;scallop++){const valance=new T.Mesh(new T.SphereGeometry(.19,8,6),scallop%2?shopTrim:awningMat);valance.scale.set(1,.45,.35);valance.position.set((scallop-4)*width*.105,height*.58-.08,depth/2+.84);group.add(valance)}
     for(let panel=0;panel<3;panel++){
       const noren=new T.Mesh(new T.PlaneGeometry(width*.22,.62),norenMat);
       noren.position.set((panel-1)*width*.235,height*.72,depth/2+.235);group.add(noren);
