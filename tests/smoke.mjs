@@ -34,6 +34,21 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(30000);
   const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
+  const measureUiFramePacing = async label => page.evaluate(async label => {
+    const intervals=[];let previous=0;const start=performance.now();
+    await new Promise(resolve=>{
+      const tick=now=>{
+        if(previous)intervals.push(now-previous);
+        previous=now;
+        if(now-start<1200)requestAnimationFrame(tick);else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    const sorted=[...intervals].sort((a,b)=>a-b);
+    const percentile=p=>sorted[Math.min(sorted.length-1,Math.max(0,Math.ceil(sorted.length*p)-1))]||0;
+    return {label,samples:sorted.length,p50Ms:+percentile(.5).toFixed(2),p95Ms:+percentile(.95).toFixed(2),p99Ms:+percentile(.99).toFixed(2),maxMs:+(sorted.at(-1)||0).toFixed(2),over33Ms:intervals.filter(ms=>ms>33.33).length,over50Ms:intervals.filter(ms=>ms>50).length};
+  },label);
+  const uiFramePacing=[];
   await mkdir('artifacts', { recursive: true });
   const captureAuditScreenshot = async name => {
     await page.screenshot({path:'artifacts/'+name+'.png',animations:'disabled',caret:'hide',timeout:0});
@@ -57,6 +72,7 @@ try {
   console.log('Dave Ramblez creator identity and cinematic loading artwork passed');
   console.log('Browser page loaded');
   await captureAuditScreenshot('01-first-boot-lobby');
+  uiFramePacing.push(await measureUiFramePacing('registration-lobby-visible'));
   await page.locator('#driverName').fill('SmokeTester');
   await page.locator('#driverAge').fill('25');
   await fastClick('#profileForm button[type="submit"]');
@@ -353,6 +369,7 @@ try {
   await fastClick('#controlsBtn');
   await page.waitForFunction(() => document.querySelector('#controlsModal')?.style.display === 'grid');
   await captureAuditScreenshot('03-controls-menu');
+  uiFramePacing.push(await measureUiFramePacing('controls-menu-steady-state'));
   console.log('Testing control remapping');
   await fastClick('[data-bind-action="accelerate"]');
   await page.keyboard.press('i');
@@ -396,6 +413,7 @@ try {
   await fastClick('#marketBtn');
   await page.waitForFunction(() => document.querySelector('#undergroundModal')?.classList.contains('is-open'),null,{timeout:15000});
   await captureAuditScreenshot('07-underground-market');
+  uiFramePacing.push(await measureUiFramePacing('underground-market-steady-state'));
   const storefrontPresentation=await page.evaluate(()=>({
     worldSimulationPaused:window.__tnrDiagnostics?.().uiPerformance?.worldSimulationPausedWhenModal,
     worldRenderHz:window.__tnrDiagnostics?.().uiPerformance?.worldRenderHz,
@@ -443,6 +461,8 @@ try {
   if (!modalDismissed) throw new Error('Modal close buttons left an overlay rendered after transition completion.');
   await page.waitForTimeout(280);
   await captureAuditScreenshot('09-all-menus-dismissed');
+  uiFramePacing.push(await measureUiFramePacing('gameplay-after-menu-dismissal'));
+  await writeFile('./artifacts/ui-frame-pacing.json',JSON.stringify({createdAt:new Date().toISOString(),browser:'Chromium Playwright',softwareRenderer:!!(await page.evaluate(()=>window.__tnrDiagnostics?.().performanceSystems?.softwareRenderer)),note:'requestAnimationFrame callback intervals include browser scheduling and software-renderer load; these are UI responsiveness diagnostics, not GPU frame-time or physical-device FPS claims.',measurements:uiFramePacing},null,2));
   const desktopHudLayout=await page.evaluate(()=>{
     if(document.body.dataset.device!=='desktop')return {skipped:true};
     const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right}};
