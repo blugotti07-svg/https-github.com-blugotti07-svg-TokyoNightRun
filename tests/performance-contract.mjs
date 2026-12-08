@@ -164,6 +164,7 @@ assert.ok(profiler.includes('platforms, phases: phaseSnapshot'),'runtime snapsho
 
 const devicePerformance=await readFile(new URL('../src/device-performance.js',import.meta.url),'utf8');
 const devicePolicy=await readFile(new URL('../src/device-profile-policy.js',import.meta.url),'utf8');
+assert.ok(devicePerformance.includes('lowMemory:base.lowMemory'),'benchmark overrides must never clear native low-memory safety state');
 const androidProfileTests=await readFile(new URL('../tests/android-device-profiles.mjs',import.meta.url),'utf8');
 const androidMatrixDocs=await readFile(new URL('../docs/ANDROID_DEVICE_COMPATIBILITY.md',import.meta.url),'utf8');
 assert.ok(devicePerformance.includes('setGpuRenderer(value)'),'native profile must incorporate the active GL renderer');
