@@ -774,6 +774,7 @@ let dirtbikeMode=false,bikeFirstPerson=false,dirtbikeRaceActive=false,dirtbikeRa
 function setDirtbikeMode(enabled,notify=true){
  if(dirtbikeRaceActive&&!enabled){toast('FINISH THE DIRTBIKE RACE FIRST');return}
  if(streetActivities.getChallenge()&&!!enabled!==dirtbikeMode){toast('FINISH OR RESET THE DRIFT CHALLENGE FIRST');return}
+ if(enabled&&!freeRoam){toast('DIRTBIKE MODE REQUIRES FREE ROAM');return}
  dirtbikeMode=!!enabled;car.visible=!dirtbikeMode;dirtbike.root.visible=dirtbikeMode;
  speed=0;steer=0;driftVelocity=0;yawRate=0;car.rotation.set(0,0,0);dirtbike.root.rotation.set(0,0,0);
  // Snap both bike axles to the active road plane immediately, before the next animation tick.
@@ -1279,7 +1280,7 @@ function finishWheelTheft(){
 }
 function startTaxi(){if(streetActivities.getChallenge()){toast('FINISH OR RESET THE DRIFT CHALLENGE FIRST');return}if(dirtbikeMode){toast('TAXI SIDE JOBS REQUIRE YOUR STREET CAR');return}if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast('FINISH YOUR CURRENT EVENT FIRST');return}taxiTrip=900;setActivity('Taxi side job · your street car · drive the route');toast('OPTIONAL TAXI SIDE JOB · YOUR OWN CAR · COMPLETE THE FARE FOR 400 COINS')}
 window.startTaxi = startTaxi;
-function startRace(){if(streetActivities.getChallenge()){toast('FINISH OR RESET THE DRIFT CHALLENGE FIRST');return}if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast('FINISH YOUR CURRENT JOB FIRST');return}setFreeRoamMode(false,false);raceRun=0.01;setActivity(dirtbikeMode?'Dirtbike street race · reach the finish':'Street race · reach the finish');toast(dirtbikeMode?'DIRTBIKE STREET RACE STARTED':'RACE STARTED · KEEP IT CLEAN')}
+function startRace(){if(streetActivities.getChallenge()){toast('FINISH OR RESET THE DRIFT CHALLENGE FIRST');return}if(dirtbikeMode){toast('SWITCH BACK TO YOUR STREET CAR TO START THIS RACE');return}if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast('FINISH YOUR CURRENT JOB FIRST');return}setFreeRoamMode(false,false);raceRun=0.01;setActivity(dirtbikeMode?'Dirtbike street race · reach the finish':'Street race · reach the finish');toast(dirtbikeMode?'DIRTBIKE STREET RACE STARTED':'RACE STARTED · KEEP IT CLEAN')}
 function startDirtbikeRace(){if(streetActivities.getChallenge()){toast('FINISH OR RESET THE DRIFT CHALLENGE FIRST');return}if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast('FINISH YOUR CURRENT EVENT FIRST');return}setDirtbikeMode(true,false);setFreeRoamMode(false,false);dirtbikeRaceActive=true;dirtbikeRaceDistance=0;dirtbikeRaceTimer=100;setActivity('Dirtbike championship · 1,100 m sprint');toast('DIRTBIKE RACE · FINISH THE 1,100 M SPRINT')}
 window.startDirtbikeRace=startDirtbikeRace;
 function tickStreetHustle(dt,travel){
