@@ -43,7 +43,7 @@ Record median, 95th percentile and worst frame time; CPU and GPU frame time wher
 
 ## Native mobile traffic budgets
 
-The full authored traffic population remains active and visible across desktop, Android and iOS; native device profiles no longer hide vehicles to meet a `maxTraffic` cap. Traffic AI/collision updates instead follow an elapsed-time cadence with a 30 Hz floor and the adaptive simulation target above it, while accumulated time and travel are applied on each update. Pedestrian/crowd updates use a 10–20 Hz cadence without reducing the authored pedestrian count. A preallocated distance buffer remains available for budget refresh and LOD selection.
+The full authored traffic population remains active and visible across desktop, Android and iOS; native device profiles no longer hide vehicles to meet a `maxTraffic` cap. Traffic AI/collision updates instead follow an elapsed-time cadence with a 30 Hz floor and the adaptive simulation target above it, while accumulated time and travel are applied on each update. Pedestrian/crowd updates use an adaptive 15–20 Hz cadence without reducing the authored pedestrian count. A preallocated distance buffer remains available for budget refresh and LOD selection.
 
 ## Traffic collision broad phase
 

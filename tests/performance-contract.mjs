@@ -83,7 +83,7 @@ assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionTests')"));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionHits')"));
 assert.ok(main.includes("runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web')"),'frame samples must be attributed to the active platform');
 assert.ok(main.includes("const trafficInterval=1/Math.max(30,adaptiveSimulationHz)"),'traffic cadence must follow the adaptive simulation rate');
-assert.ok(main.includes("const crowdInterval=1/Math.min(20,Math.max(10,adaptiveSimulationHz))"),'pedestrian crowd updates must use an adaptive cadence');
+assert.ok(main.includes("const crowdInterval=1/Math.max(15,Math.min(20,Math.floor(adaptiveSimulationHz*.5)))"),'pedestrian crowd updates must use an adaptive cadence');
 assert.ok(main.includes("runtimeProfiler.recordPhase('pedestrian'"),'crowd update time must be measured');
 assert.ok(main.includes("runtimeProfiler.recordPhase('effects'"),'street effect update time must be measured');
 assert.ok(main.includes('glassShardPool.find(item=>!item.active)'),'glass shards must reuse pooled records');
