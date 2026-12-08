@@ -113,6 +113,17 @@ assert.ok(Number.isFinite(tire.slipRatio) && Number.isFinite(tire.slipAngle));
 assert.ok(Math.hypot(tire.longitudinalForce, tire.lateralForce) <= tire.frictionCoefficient * tire.normalLoad + 1e-4,
   'combined tire force must remain inside the friction circle');
 
+const zeroLoadTire=tires.solveWheel('zero-load',{longitudinalVelocity:20,angularVelocity:60,radius:.34,normalLoad:0});
+assert.equal(zeroLoadTire.longitudinalForce,0);
+assert.equal(zeroLoadTire.lateralForce,0);
+assert.equal(zeroLoadTire.saturated,false,'unsupported wheels with zero normal load must not be marked saturated');
+const sanitizedTire=tires.solveWheel('invalid-inputs',{
+ longitudinalVelocity:Infinity,lateralVelocity:NaN,angularVelocity:Infinity,
+ radius:Infinity,normalLoad:Infinity,surfaceGrip:NaN,driveTorque:Infinity,brake:NaN
+});
+assert.ok(['slipRatio','slipAngle','frictionCoefficient','longitudinalForce','lateralForce','normalLoad'].every(key=>Number.isFinite(sanitizedTire[key])),
+ 'non-finite tire inputs must never propagate NaN or Infinity into vehicle forces');
+assert.throws(()=>createTireDynamics({peakFriction:NaN}),/finite/);
 // Tire solver hot-path state is reused rather than allocating a new record per wheel per frame.
 const stableTireState=tires.solveWheel('reuse-check',{longitudinalVelocity:12,lateralVelocity:1,angularVelocity:28,radius:.34,normalLoad:3200,surfaceGrip:.9});
 const reusedTireState=tires.solveWheel('reuse-check',{longitudinalVelocity:13,lateralVelocity:1.2,angularVelocity:30,radius:.34,normalLoad:3200,surfaceGrip:.9});
