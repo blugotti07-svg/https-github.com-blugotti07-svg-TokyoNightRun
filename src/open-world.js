@@ -272,13 +272,13 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // Reusable street-level assets: compact Japanese shopfronts, vending machines,
   // utility poles, pedestrian signals and layered zebra crossings.
   const shopConcrete = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.045,roughness:.88 });
-  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.18, roughness:.045, metalness:.2, clearcoat:1,clearcoatRoughness:.018,envMapIntensity:3.1,reflectivity:1,ior:1.48 });
+  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.3, roughness:.045, metalness:.2, clearcoat:1,clearcoatRoughness:.018,envMapIntensity:3.5,reflectivity:1,ior:1.48 });
   const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
   const norenMat = new T.MeshStandardMaterial({color:0x172a3c,roughness:.96,side:T.DoubleSide});
   const awningMat = new T.MeshStandardMaterial({color:0x9c273e,roughness:.78,side:T.DoubleSide});
-  const lanternMat = new T.MeshPhysicalMaterial({color:0xffb56c,emissive:0xff5a2b,emissiveIntensity:1.8,roughness:.32,clearcoat:.5});
+  const lanternMat = new T.MeshPhysicalMaterial({color:0xffb56c,emissive:0xff5a2b,emissiveIntensity:2.25,roughness:.32,clearcoat:.5});
   const vendingBody = new T.MeshStandardMaterial({ color:0xd9e0e5, metalness:.28, roughness:.42 });
-  const vendingGlow = new T.MeshStandardMaterial({ color:0x77dfff, emissive:0x36bce9, emissiveIntensity:1.25, roughness:.25 });
+  const vendingGlow = new T.MeshStandardMaterial({ color:0x77dfff, emissive:0x36bce9, emissiveIntensity:1.5, roughness:.25 });
   const signalRed = new T.MeshStandardMaterial({ color:0x4b2028, emissive:0xff253d, emissiveIntensity:1.5 });
   const signalGreen = new T.MeshStandardMaterial({ color:0x174a38, emissive:0x35ff9a, emissiveIntensity:1.35 });
   const crosswalkMat = new T.MeshStandardMaterial({ color:0xc8cbd0, roughness:.86 });
