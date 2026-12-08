@@ -11,4 +11,12 @@ assert.match(source,/cameraFov:Number\(camera\.fov\.toFixed\(1\)\)/,'camera diag
 assert.match(html,/id="fovControl" type="range" min="60" max="92"/,'FOV control exists in the game UI');
 assert.match(html,/id="cameraDepthControl" type="range" min="8" max="18"/,'depth control exists in the game UI');
 assert.equal((html.match(/id="fovControl"/g)||[]).length,1,'FOV control ID is unique');
-console.log('Camera depth/FOV source contract passed');
+assert.match(source,/paint\.envMap=playerReflectionTarget\.texture/,'live local cube probe is assigned to vehicle paint');
+assert.match(source,/glass\.envMap=playerReflectionTarget\.texture/,'live local cube probe is assigned to vehicle glass');
+assert.match(source,/playerProbeAssignedToPaint:paint\.envMap===playerReflectionTarget\.texture/,'diagnostics verify paint reflection assignment');
+assert.match(source,/playerProbeAssignedToGlass:glass\.envMap===playerReflectionTarget\.texture/,'diagnostics verify glass reflection assignment');
+assert.match(source,/renderDistance:2200/,'ultimate preset extends camera draw distance');
+assert.match(source,/fog:\.00155/,'ultimate preset preserves distant atmospheric depth');
+assert.match(source,/renderDistance:1550/,'high preset extends camera draw distance');
+assert.match(source,/worldProbeFacesCaptured:worldReflectionFace/,'diagnostics expose world reflection probe progress');
+console.log('Camera depth/FOV/reflection source contract passed');
