@@ -165,7 +165,8 @@ renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;renderer.setClearColor(0x101a2b,1);
 document.body.appendChild(renderer.domElement);
 
-const textureWarmupQueue=[],textureWarmupVisibilityRoots=new Set();\nlet textureWarmupSet=new WeakSet(),textureWarmupPendingSet=new WeakSet();
+const textureWarmupQueue=[],textureWarmupVisibilityRoots=new Set();
+let textureWarmupSet=new WeakSet(),textureWarmupPendingSet=new WeakSet();
 let textureWarmupPrepared=0,textureWarmupFailures=0;
 function queueTextureWarmup(rootOrTexture,visibilityRoot=null){
  let pending=false;
