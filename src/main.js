@@ -2100,7 +2100,7 @@ function animate(){
   }
   const sweptTraffic=closestPointOnSweptSegment(previousTrafficX,previousTrafficZ,t.group.position.x,t.group.position.z,car.position.x,car.position.z,10000);
   const closestTrafficX=sweptTraffic.x,closestTrafficZ=sweptTraffic.z;
-  const dx=closestTrafficX-car.position.x,dz=closestTrafficZ-car.position.z;
+  const dx=sweptTraffic.valid?closestTrafficX-car.position.x:Infinity,dz=sweptTraffic.valid?closestTrafficZ-car.position.z:Infinity;
   runtimeProfiler.increment('trafficCollisionCandidates');
   // Cheap axis-aligned broad phase rejects distant traffic before the radial
   // narrow-phase test. Cooldown/low-speed candidates also skip the square root.
