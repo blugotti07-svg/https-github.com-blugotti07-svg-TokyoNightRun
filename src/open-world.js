@@ -442,20 +442,27 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const torso=new T.Mesh(new T.CapsuleGeometry(.22,.62,3,6),coat);torso.position.y=1.18;g.add(torso);
     const head=new T.Mesh(new T.SphereGeometry(.17,10,8),skin);head.position.y=1.72;g.add(head);
     const hairstyle=new T.Mesh(new T.SphereGeometry(.176,8,6),hair);hairstyle.scale.set(1,.56,1);hairstyle.position.set(0,1.81,-.025);g.add(hairstyle);
-    const legs=new T.Mesh(new T.BoxGeometry(.15,.68,.18),trousers);legs.position.set(-.12,.39,0);g.add(legs);
-    const leg2=legs.clone();leg2.position.x=.12;g.add(leg2);
+    const gait={legs:[],arms:[]};
+    for(const legSide of [-1,1]){
+      const pivot=new T.Group();pivot.position.set(legSide*.12,.72,0);g.add(pivot);
+      const leg=new T.Mesh(new T.BoxGeometry(.15,.68,.18),trousers);leg.position.y=-.34;pivot.add(leg);
+      const shoe=new T.Mesh(new T.BoxGeometry(.19,.1,.31),shoes);shoe.position.set(0,-.66,.055);pivot.add(shoe);
+      gait.legs.push(pivot);
+    }
     for(const armSide of [-1,1]){
-      const arm=new T.Mesh(new T.CapsuleGeometry(.075,.48,2,5),coat);arm.position.set(armSide*.27,1.15,.015);arm.rotation.z=armSide*.12;g.add(arm);
-      const shoe=new T.Mesh(new T.BoxGeometry(.19,.1,.31),shoes);shoe.position.set(armSide*.12,.08,.055);g.add(shoe);
+      const pivot=new T.Group();pivot.position.set(armSide*.27,1.43,.015);g.add(pivot);
+      const arm=new T.Mesh(new T.CapsuleGeometry(.075,.48,2,5),coat);arm.position.y=-.27;pivot.add(arm);
+      gait.arms.push(pivot);
     }
     const bag=box(g,.25,.34,.12,parkedCarMaterials[slot%parkedCarMaterials.length],.28,1.08,.08,false);
     if(slot%4===0){const cap=new T.Mesh(new T.CylinderGeometry(.16,.17,.09,8),neonMaterials[slot%neonMaterials.length]);cap.position.y=1.9;g.add(cap);}
-    g.userData.worldAsset='district-pedestrian';g.userData.outfitVariant=slot%8;return g;
+    g.userData.worldAsset='district-pedestrian';g.userData.outfitVariant=slot%8;g.userData.gait=gait;g.userData.gaitPhase=(slot*1.73)%Math.PI*2;return g;
   }
   function addCityStreetDetail(root, district, random, index) {
     const urban = ['shinjuku','akihabara','asakusa','rail','roppongi','ikebukuro','ueno','osaka'].includes(district.id);
     if (!urban) return { storefronts:0,vendingMachines:0,streetLamps:0,crosswalks:0,parkedCars:0,ambientPedestrians:0 };
     let storefronts=0,vendingMachines=0,streetLamps=0,crosswalks=0,parkedCars=0,ambientPedestrians=0;
+    const pedestrianActors=[];
     for(const side of [-1,1]) {
       // Continuous mixed-use commercial frontage: compact shops, bars, cafes and narrow late-night entrances.
       for(let i=0;i<6;i++) {
@@ -471,7 +478,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       // Parked kei cars and compact imports break up the otherwise empty curb line.
       for(let i=0;i<3;i++){makeParkedCar(root,side*(39.5+(i%2)*2.1),-43-i*55,side,index+i+districts.indexOf(district));parkedCars++;}
       // People are staged along the entire commercial strip, not in one central cluster.
-      for(let i=0;i<5;i++){makeAmbientPedestrian(root,side*(33.5+(i%2)*3.2),-20-i*37,side,index+i);ambientPedestrians++;}
+      for(let i=0;i<5;i++){pedestrianActors.push(makeAmbientPedestrian(root,side*(33.5+(i%2)*3.2),-20-i*37,side,index+i));ambientPedestrians++;}
       for(const z of [-38,-98,-158]) {
         for(let stripe=0;stripe<7;stripe++) {
           const mark=box(root,.72,.025,7.4,crosswalkMat,side*52-3.6+stripe*1.2,.012,z,false);
@@ -488,6 +495,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         box(root,1.7,.13,.13,steel,x,7.8,z,false);
       }
     }
+    root.userData.ambientPedestrianActors=pedestrianActors;
     return {storefronts,vendingMachines,streetLamps,crosswalks,parkedCars,ambientPedestrians};
   }
 
@@ -742,6 +750,20 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const delta = Number.isFinite(travel) ? travel : 0;
     distanceTravelled += Math.max(0, delta);
     streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
+    // Animate only pedestrians belonging to currently visible streamed chunks.
+    // Limb pivots share their geometry/materials and do not allocate per-frame objects.
+    const gaitTime=performance.now()*.001;
+    for(const chunk of chunks){
+      if(!chunk.root.visible)continue;
+      for(const actor of chunk.root.userData.ambientPedestrianActors||[]){
+        const gait=actor.userData.gait;if(!gait)continue;
+        const phase=gaitTime*2.35+(actor.userData.gaitPhase||0);
+        const swing=Math.sin(phase)*.34;
+        gait.legs[0].rotation.x=swing;gait.legs[1].rotation.x=-swing;
+        gait.arms[0].rotation.x=-swing*.72;gait.arms[1].rotation.x=swing*.72;
+        actor.position.y=.025+Math.abs(Math.sin(phase*2))*.025;
+      }
+    }
     if (Math.abs(delta) < 1e-6) return;
     let recycled = false;
     for (const chunk of chunks) {
