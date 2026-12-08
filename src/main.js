@@ -39,6 +39,7 @@ const scene=new THREE.Scene();
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const hudPlatform=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'ios':/Android/i.test(navigator.userAgent)?'android':'desktop';
 document.body.dataset.device=hudPlatform;
+if(localStorage.getItem('tnr-achievement-good-citizen')==='1')document.querySelector('#goodCitizenNotice')?.classList.add('earned');
 window.addEventListener('gamepadconnected',()=>{document.body.dataset.device='console';});
 window.addEventListener('gamepaddisconnected',()=>{if(document.body.dataset.device==='console')document.body.dataset.device='desktop';});
 const streetActivities=createStreetActivitySystem();
@@ -1130,7 +1131,7 @@ document.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
  const started=streetActivities.beginChallenge({crewId:crew.id,wager,wallet});
  if(!started.ok){toast(started.reason);return}
  meetMode='drift';meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;meetLot.visible=true;meetLot.position.set(car.position.x,0,car.position.z);resetCameraOrbit();
- document.querySelector('#streetChallengeBtn').textContent='CHALLENGE ACTIVE · '+crew.name.toUpperCase();setActivity('Crew challenge · '+crew.name);toast('CREW CHALLENGE · '+crew.name+' · '+wager+' TOKEN WAGER');
+ document.querySelector('#streetChallengeBtn').textContent='CHALLENGE ACTIVE · '+crew.name.toUpperCase();setActivity('Crew challenge · '+crew.name);toast('CREW CHALLENGE · '+crew.name+' / '+crew.carName+' · '+wager+' TOKEN WAGER');
 });
 document.querySelector('#meetClose').addEventListener('click',closeMeets);
 meetModal.addEventListener('click',e=>{if(e.target===meetModal)closeMeets()});
@@ -2024,7 +2025,7 @@ function animate(){
    else{t.group.position.z=t.routeFixed;t.group.position.x+=t.routeDirection*t.routeSpeed*trafficDt;if(t.group.position.x>410)t.group.position.x=-410;if(t.group.position.x< -410)t.group.position.x=410}
    if(t.group.userData.driftCrew){const phase=weatherClock*1.8+t.group.userData.driftPhase;t.group.position.x+=Math.sin(phase)*.55;t.group.rotation.y=Math.sin(phase*1.3)*.12;}
   }else{
-   t.group.position.z+=trafficTravel*.88;
+   t.group.position.z+=trafficTravel*(t.group.userData.wanted?1.28:.88);
    if(t.group.userData.driftCrew){const phase=weatherClock*1.7+t.group.userData.driftPhase;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,t.group.userData.driftBaseX+Math.sin(phase)*1.05,2.8,trafficDt);t.group.rotation.y=THREE.MathUtils.damp(t.group.rotation.y,Math.sin(phase*1.15)*.12,2.4,trafficDt);}
    if(t.group.userData.hypeTimer>0){t.group.userData.hypeTimer-=trafficDt;const target=t.group.userData.hypeTarget;if(target&&target.group.parent){const side=t.group.userData.hypeSide||1;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,target.group.position.x+side*2.35,2.2,trafficDt);target.group.position.x=THREE.MathUtils.damp(target.group.position.x,side>0?7.4:-7.4,1.25,trafficDt);if(Math.abs(t.group.position.z-target.group.position.z)<3){target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+side*1.3,-8,8);target.group.position.z-=1.8;t.group.userData.hypeTimer=0}}}
    if(t.group.position.z>12){t.group.position.z=-520-Math.random()*180;t.group.position.x=[-7.2,-2.4,2.4,7.2][Math.floor(Math.random()*4)]}
