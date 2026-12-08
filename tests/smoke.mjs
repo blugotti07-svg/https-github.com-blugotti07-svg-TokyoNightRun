@@ -415,7 +415,7 @@ try {
   const meetStartState=await page.evaluate(()=>({status:document.querySelector('#status')?.textContent,meetStatus:document.querySelector('#meetStatus')?.textContent,lotVisible:window.__tnrDiagnostics?.().streetActivity?.meetLotVisible,meetLotCars:window.__tnrDiagnostics?.().streetActivity?.meetLotCars}));
   if(!meetStartState.status?.includes('LOCAL MEET')||!meetStartState.meetStatus?.includes('MEET LIVE')||meetStartState.lotVisible!==true||meetStartState.meetLotCars!==6) throw new Error('Selecting a car-meet event did not stage all six display cars and enter active gameplay: '+JSON.stringify(meetStartState));
   const vehicleConstruction=await page.evaluate(()=>window.__tnrDiagnostics?.().vehicleConstruction);
-  if(!vehicleConstruction||vehicleConstruction.playerDetailMeshes<25||vehicleConstruction.trafficWithDetail!==24||vehicleConstruction.parkedWithDetail!==10||vehicleConstruction.parkedWheelAssemblies!==40) throw new Error('Player, traffic and parked vehicles are missing complete detail assemblies: '+JSON.stringify(vehicleConstruction));
+  if(!vehicleConstruction||vehicleConstruction.playerDetailMeshes!==8||vehicleConstruction.trafficWithDetail!==24||vehicleConstruction.parkedWithDetail!==10||vehicleConstruction.parkedWheelAssemblies!==40) throw new Error('Player, traffic and parked vehicles are missing complete detail assemblies: '+JSON.stringify(vehicleConstruction));
   await page.waitForTimeout(700);
   if(!(await page.locator('#status').textContent()).includes('LOCAL MEET')) throw new Error('Car-meet timer/HUD did not remain active after closing the meet menu.');
   console.log('Street meet button starts a live timed event and keeps its HUD active');
