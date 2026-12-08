@@ -10,5 +10,6 @@ assert.ok(android.includes('Build.SOC_MODEL') && android.includes('getCurrentThe
 assert.ok(android.includes('availableProcessors()') && android.includes('memory.totalMem'));
 assert.ok(integration.includes("findFile(javaRoot, 'MainActivity.java')") && integration.includes("findFile(javaRoot, 'MainActivity.kt')"));
 assert.ok(integration.includes('registerPlugin(TNRDevicePerformancePlugin.class)'));
+assert.ok(integration.includes('BridgeActivity\\\\s*\\\\(\\\\s*\\\\)'),'Kotlin activity registration must match the generated BridgeActivity() constructor');
 assert.ok(integration.includes('copyFile(resolve(\'native/android/TNRDevicePerformancePlugin.java\')'));
 console.log('NATIVE ANDROID PERFORMANCE BRIDGE INTEGRATION CONTRACT PASSED');
