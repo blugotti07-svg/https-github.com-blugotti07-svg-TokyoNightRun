@@ -1209,7 +1209,7 @@ const bar=new THREE.Group();policeCar.add(bar);bar.position.set(0,1.78,-.1);
 for(const [x,c] of [[-.35,0x268bff],[.35,0xff2448]]){const light=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.24),new THREE.MeshBasicMaterial({color:c}));light.position.x=x;bar.add(light)}
 const policeLamp=new THREE.PointLight(0x367dff,18,24);policeLamp.position.set(0,2,0);policeCar.add(policeLamp);
 // Independent patrol unit follows the wanted NPC; it does not replace the player's own police heat.
-const wantedPoliceUnit=policeCar.clone(true);wantedPoliceUnit.visible=true;scene.add(wantedPoliceUnit);
+const wantedPoliceUnit=policeCar.clone(true);wantedPoliceUnit.visible=true;wantedPoliceUnit.position.copy(wantedNpc.group.position);wantedPoliceUnit.position.z+=8;scene.add(wantedPoliceUnit);
 function triggerPolice(){if(policeState!=='idle')return;policeState='pursuit';policeTimer=0;stoppedTimer=0;policeCar.visible=true;policeCar.position.set(car.position.x,0,car.position.z+24);setActivity('Police alert · evade or pull over');toast('POLICE ALERT · PURSUIT STARTED')}
 function pullOver(){if(arrested)return;arrested=true;policeState='idle';policeCar.visible=false;speed=0;wallet=Math.max(0,wallet-1000);document.querySelector('#bank').textContent=wallet.toLocaleString();document.querySelector('#arrest').style.display='grid';document.querySelector('#status').textContent='TRAFFIC STOP · CITATION';setActivity('Stopped · fine paid');arrestTimer=2.8}
 function nearestParked(){let best=null,dist=1e9;for(const p of parkedCars){const d=p.group.position.distanceTo(car.position);if(d<dist){dist=d;best=p}}return dist<12?{car:best,dist}:null}
