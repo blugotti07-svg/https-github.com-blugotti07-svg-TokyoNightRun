@@ -171,11 +171,13 @@ export function createDistrictAssetStreamer(T, scene, {
         const memory = estimateSceneMemory(gltf?.scene);
         const bytes = Math.max(1, asset.estimatedBytes || 0, memory.geometryBytes + memory.textureBytes);
         if (bytes > maxResidentBytes) {
+          disposeObject(gltf?.scene);
           asset.loading = false; asset.failed = true; asset.error = new Error('Asset exceeds district resident-memory budget.');
           reportError(asset.error, asset); pump(); return;
         }
         evictUntilBudget(bytes);
         if (residentBytes + bytes > maxResidentBytes) {
+          disposeObject(gltf?.scene);
           asset.loading = false; asset.failed = true; asset.error = new Error('Asset exceeds district resident-memory budget.');
           reportError(asset.error, asset); pump(); return;
         }
