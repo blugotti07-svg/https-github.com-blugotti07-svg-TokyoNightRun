@@ -2136,7 +2136,7 @@ function animate(){
   const box=document.getElementById('gameError');
   if(!box||!box.dataset.frameErrorReported){
    console.error('TOKYO NIGHT RUN frame recovered after runtime error',error);
-   if(box){box.dataset.frameErrorReported='true';box.style.display='block';box.textContent='RECOVERED GAME FRAME ERROR\\n'+String(error?.stack||error?.message||error);}
+   if(box){box.dataset.frameErrorReported='true';box.style.display='block';box.textContent='RECOVERED GAME FRAME ERROR\n'+String(error?.stack||error?.message||error);}
   }
  }finally{if(gpuQueryStarted)gpuTimer.endFrame()}
 }
