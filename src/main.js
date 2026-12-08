@@ -95,10 +95,14 @@ function makeSurfaceTexture(kind,base,seed=1){
    x.strokeStyle='rgba(112,119,126,.18)';x.lineWidth=1+rand()*2;x.beginPath();x.ellipse(px,py,w*.52,h*.52,rand()*Math.PI,0,Math.PI*2);x.stroke();
    x.fillStyle='rgba(113,119,124,.10)';x.fillRect(px-w*.38,py-h*.25,w*.76,h*.5);
   }
-  for(let lane=0;lane<5;lane++){
-   const px=lane*112-28+rand()*18;
-   const fade=x.createLinearGradient(px,0,px+24,0);fade.addColorStop(0,'rgba(174,181,185,0)');fade.addColorStop(.5,'rgba(174,181,185,.085)');fade.addColorStop(1,'rgba(174,181,185,0)');
-   x.fillStyle=fade;x.fillRect(px,0,24,512);
+  // Paired, soft-edged wheel scuffs with broken edges and uneven abrasion.
+  for(const lane of [112,224,336,448]){
+   for(const offset of [-7,7]){
+    const px=lane+offset+(rand()-.5)*5,fade=x.createLinearGradient(px-5,0,px+5,0);
+    fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(.35,'rgba(8,11,15,.16)');fade.addColorStop(.58,'rgba(5,8,12,.22)');fade.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=fade;x.fillRect(px-5,0,10,512);
+    for(let mark=0;mark<18;mark++){const y=rand()*512;x.strokeStyle='rgba(5,8,12,'+(.035+rand()*.07)+')';x.lineWidth=.5+rand()*1.8;x.beginPath();x.moveTo(px-2+rand()*3,y);x.lineTo(px-2+rand()*3,y+8+rand()*35);x.stroke()}
+   }
   }
   for(let i=0;i<28;i++){
    x.strokeStyle='rgba(3,5,8,.48)';x.lineWidth=.7+rand()*1.5;x.beginPath();
@@ -362,9 +366,12 @@ const wetRoadMaterial=new THREE.MeshPhysicalMaterial({color:0x263b4b,metalness:.
 const wetRoadGroup=new THREE.Group();scene.add(wetRoadGroup);
 for(let i=0;i<34;i++){
  const x=-9.2+((i*37)%183)/10,z=-18-i*24.5+(i%3)*4;
- const pool=new THREE.Mesh(new THREE.CircleGeometry(1,18),wetRoadMaterial);
- pool.rotation.x=-Math.PI/2;pool.scale.set(.45+(i%4)*.22,1.4+(i%5)*.35,1);
- pool.position.set(x,.009,z);pool.receiveShadow=true;wetRoadGroup.add(pool);
+ // Jagged shorelines make shallow reflective water read as irregular road pooling.
+ const sides=13+(i%6),vertices=[0,0,0],indices=[];
+ for(let k=0;k<sides;k++){const angle=k/sides*Math.PI*2,edge=1+.16*Math.sin(angle*3+i)+.09*Math.cos(angle*5+i*.7);vertices.push(Math.cos(angle)*edge,Math.sin(angle)*edge,0);if(k>0)indices.push(0,k,k+1)}
+ indices.push(0,sides,1);
+ const puddleGeometry=new THREE.BufferGeometry();puddleGeometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));puddleGeometry.setIndex(indices);puddleGeometry.computeVertexNormals();
+ const pool=new THREE.Mesh(puddleGeometry,wetRoadMaterial);pool.rotation.x=-Math.PI/2;pool.scale.set(.42+(i%4)*.24,1.15+(i%5)*.42,1);pool.position.set(x,.009+(i%3)*.0005,z);pool.receiveShadow=true;wetRoadGroup.add(pool);
 }
 
 const roadShoulderMat=new THREE.MeshStandardMaterial({color:0x343b48,map:surfaceTextures.concreteColor,normalMap:surfaceTextures.concreteNormal,normalScale:new THREE.Vector2(.2,.2),roughnessMap:surfaceTextures.concreteRoughness,roughness:.86});
