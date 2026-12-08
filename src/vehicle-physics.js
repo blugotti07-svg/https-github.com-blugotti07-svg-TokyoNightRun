@@ -82,8 +82,8 @@ export function createVehiclePhysics(T, {
       if (normal.lengthSq() < 1e-8) normal.set(0, 1, 0); else normal.normalize();
       if (normal.y < .25) normal.set(0, 1, 0);
 
-      const frontTransfer = state.front ? -longitudinalAcceleration : longitudinalAcceleration;
-      const sideTransfer = (state.side || 0) * lateralAcceleration;
+      const frontTransfer = state.front ? -safeLongitudinalAcceleration : safeLongitudinalAcceleration;
+      const sideTransfer = (state.side || 0) * safeLateralAcceleration;
       const terrainOffset = (Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight) - nominalSurfaceHeight;
       const loadTransfer = -frontTransfer * .0024 - sideTransfer * .0016;
       const hasContact = sample.contact !== false;
