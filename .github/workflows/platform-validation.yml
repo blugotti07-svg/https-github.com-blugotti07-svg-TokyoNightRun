@@ -2,7 +2,7 @@ name: Native platform and Unreal source validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'audit/android-device-matrix-20261208']
   pull_request:
     branches: [main]
   workflow_dispatch:
