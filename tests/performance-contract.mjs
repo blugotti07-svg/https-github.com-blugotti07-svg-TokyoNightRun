@@ -10,6 +10,7 @@ const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js
 const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
 const streetEffects=await readFile(new URL('../src/street-effects.js',import.meta.url),'utf8');
 const climateSystem=await readFile(new URL('../src/climate-system.js',import.meta.url),'utf8');
+const seasonalWildlife=await readFile(new URL('../src/seasonal-wildlife.js',import.meta.url),'utf8');
 const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url),'utf8');
 
 // Reflection captures must restore visibility and environment state even if WebGL throws.
@@ -114,6 +115,8 @@ assert.ok(terrainCollision.includes('maxCellsPerTriangle = 4096')&&terrainCollis
 assert.ok(openWorld.includes('districtTransitionCount')&&openWorld.includes('maxTransitionMs'),'district transition refresh spikes must be measured');
 assert.ok(streetEffects.includes('flagNormalUpdateInterval=mobile?3:2')&&streetEffects.includes('if(refreshFlagNormals)geo.computeVertexNormals()'),'cloth normal recomputation must be throttled below the full render cadence');
 assert.ok(climateSystem.includes('Math.sin(nowMs*.0006+i)'),'mist particles must reuse a single frame timestamp instead of querying the clock per particle');
+assert.ok(seasonalWildlife.includes('const nowMs = performance.now()')&&seasonalWildlife.includes('forwardScratch'),'wildlife simulation must cache one frame timestamp and reuse camera-relative vectors');
+assert.ok(!seasonalWildlife.includes('player.position.clone()')&&!seasonalWildlife.includes('leaf.userData.localOffset.clone()'),'wildlife update must not allocate throwaway vectors for each frame or attached leaf');
 assert.ok(profiler.includes('platforms, phases: phaseSnapshot'),'runtime snapshots must expose separate platform windows');
 
 
