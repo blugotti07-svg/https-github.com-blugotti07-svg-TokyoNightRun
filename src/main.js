@@ -20,6 +20,7 @@ import { createKoiPonds } from './koi-ponds.js';
 import { createSeasonalWildlife } from './seasonal-wildlife.js';
 import { createSeasonalClimate } from './climate-system.js';
 import { runFirstLaunchHardwareScan, getSavedHardwareScan, clearSavedHardwareScan } from './hardware-scan.js';
+import { createStreetActivitySystem, getHudProfile } from './street-activities.js';
 import { VEHICLE_MAKERS, IMPORT_PARTS, HOOD_CRATE_DROPS, JAPAN_REGIONS, CHAMPION_RANKS, HOOD_CRATE_COST, VEHICLE_MAKER_BY_CAR, getWeeklyParts, getWeeklyReset, getHoodCrateOdds, rollHoodCrate, getChampionRank, getVehicleMaker } from './underground-culture.js';
 // Keep the taxi side-job control available to both module and legacy UI code.
 const taxi = document.getElementById('taxi');
@@ -36,6 +37,12 @@ const hudMapLabelEl=document.querySelector('#miniMapLabel');
 let hudRefreshAccumulator=0,districtHudRefreshAccumulator=0;
 const scene=new THREE.Scene();
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+const hudPlatform=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'ios':/Android/i.test(navigator.userAgent)?'android':'desktop';
+document.body.dataset.device=hudPlatform;
+window.addEventListener('gamepadconnected',()=>{document.body.dataset.device='console';});
+window.addEventListener('gamepaddisconnected',()=>{if(document.body.dataset.device==='console')document.body.dataset.device='desktop';});
+const streetActivities=createStreetActivitySystem();
+window.__tnrHudProfile=()=>getHudProfile(document.body.dataset.device||'desktop',innerWidth>innerHeight?'landscape':'portrait');
 const devicePerformance=createDevicePerformanceManager();
 const savedHardwareScan=getSavedHardwareScan();
 let savedGraphicsSettings=null;try{savedGraphicsSettings=JSON.parse(localStorage.getItem('tnr-graphics-settings-v1')||'null')}catch{}
@@ -422,7 +429,7 @@ function drawMiniMap(){
  c.fillStyle='#f39bc2';for(const t of sakuraTrees){const y=Y(t.root.position.z+parkGroup.position.z-car.position.z);if(y>0&&y<h){c.beginPath();c.arc(X(t.root.position.x),y,3.5,0,Math.PI*2);c.fill()}}
  c.fillStyle='#ff526d';c.beginPath();c.arc(X(car.position.x),Y(0),6,0,Math.PI*2);c.fill();
  c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(X(car.position.x),Y(0)-10);c.lineTo(X(car.position.x)-5,Y(0)+2);c.lineTo(X(car.position.x)+5,Y(0)+2);c.closePath();c.stroke();
- c.fillStyle='#ffbf67';for(const t of traffic){const dx=t.group.position.x,dy=t.group.position.z-car.position.z;if(Math.abs(dx)<80&&dy<25&&dy>-420){c.beginPath();c.arc(X(dx),Y(dy),3,0,Math.PI*2);c.fill()}}
+ c.fillStyle='#ffbf67';for(const t of traffic){const dx=t.group.position.x,dy=t.group.position.z-car.position.z;if(Math.abs(dx)<80&&dy<25&&dy>-420){c.beginPath();c.arc(X(dx),Y(dy),3,0,Math.PI*2);c.fill()}}\n const wantedTarget=traffic.find(t=>t.group.userData.wanted);if(wantedTarget){const dx=wantedTarget.group.position.x-car.position.x,dy=wantedTarget.group.position.z-car.position.z;if(Math.abs(dx)<80&&dy<25&&dy>-420){c.fillStyle='#ffdf28';c.beginPath();c.arc(X(dx),Y(dy),6,0,Math.PI*2);c.fill();c.strokeStyle='#fff4a6';c.lineWidth=2;c.stroke()}}
  c.fillStyle='#ffd4e7';c.font='bold 10px sans-serif';c.fillText('SAKURA PARK',X(32),Y(-390));
 }
 let treeSeason='';
@@ -1028,7 +1035,7 @@ document.querySelector('#openHoodCrate').addEventListener('click',()=>{
   button.disabled=false;renderMarket();
  },780);
 });
-window.__tnrCultureDiagnostics=()=>({makers:VEHICLE_MAKERS.length,uniqueMakerIds:new Set(VEHICLE_MAKERS.map(x=>x.id)).size,carMakerAssignments:Object.keys(VEHICLE_MAKER_BY_CAR||{}).length,importParts:IMPORT_PARTS.length,crateOddsTotal:Number(HOOD_CRATE_DROPS.reduce((sum,item)=>sum+item.chance,0).toFixed(6)),crateCost:HOOD_CRATE_COST,earnedCurrencyOnly:true,cosmeticOnly:true,paidRandomRewards:false,onlineLeaderboard:false,localLeaderboard:true,activeRegionId,regions:JAPAN_REGIONS.length,regionReputation:{...regionReputation},ownedParts:ownedPartIds.size});
+window.__tnrCultureDiagnostics=()=>({streetCrews:6,liveDriftNpcCars:traffic.filter(t=>t.group.userData.driftCrew).length,wantedNpc:!!traffic.find(t=>t.group.userData.wanted),platformHud:window.__tnrHudProfile?.(),makers:VEHICLE_MAKERS.length,uniqueMakerIds:new Set(VEHICLE_MAKERS.map(x=>x.id)).size,carMakerAssignments:Object.keys(VEHICLE_MAKER_BY_CAR||{}).length,importParts:IMPORT_PARTS.length,crateOddsTotal:Number(HOOD_CRATE_DROPS.reduce((sum,item)=>sum+item.chance,0).toFixed(6)),crateCost:HOOD_CRATE_COST,earnedCurrencyOnly:true,cosmeticOnly:true,paidRandomRewards:false,onlineLeaderboard:false,localLeaderboard:true,activeRegionId,regions:JAPAN_REGIONS.length,regionReputation:{...regionReputation},ownedParts:ownedPartIds.size});
 renderMarket();renderCrateOdds();renderMakers();renderRegionalBoard();
  
 /* Rider outfit store: outfits are bought with earned in-game coins and saved locally. */
@@ -1094,7 +1101,7 @@ for(let i=0;i<6;i++){
 }
 function openMeets(){meetModal.style.display='grid'}
 function closeMeets(){meetModal.style.display='none'}
-document.querySelector('#meetBtn').addEventListener('click',openMeets);
+document.querySelector('#meetBtn').addEventListener('click',openMeets);\ndocument.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{\n if(meetMode||taxiTrip>0||raceRun>0||policeState==='pursuit'){toast('FINISH YOUR CURRENT ACTIVITY FIRST');return}\n const crew=streetActivities.assignCrew(Math.floor(Math.random()*6));const started=streetActivities.beginChallenge({crewId:crew.id,wager:250,wallet});\n if(!started.ok){toast(started.reason);return}\n meetMode='drift';meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;meetLot.visible=true;meetLot.position.set(car.position.x,0,car.position.z);resetCameraOrbit();\n document.querySelector('#streetChallengeBtn').textContent='CHALLENGE ACTIVE · '+crew.name.toUpperCase();setActivity('Crew challenge · '+crew.name);toast('CREW CHALLENGE · '+crew.name+' · 250 TOKEN WAGER');\n});
 document.querySelector('#meetClose').addEventListener('click',closeMeets);
 meetModal.addEventListener('click',e=>{if(e.target===meetModal)closeMeets()});
 document.querySelectorAll('[data-meet]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -1125,7 +1132,7 @@ function updateMeet(dt){
   const ranges={street:[50,350,260],drift:[350,950,620],donut:[700,1500,850]};
   const [min,max,target]=ranges[meetMode];const ratio=THREE.MathUtils.clamp(meetScore/target,0,1);
   const payout=Math.round(min+(max-min)*ratio);
-  addPoints(payout,meetMode.toUpperCase()+' MEET');
+  if(!activeChallenge)addPoints(payout,meetMode.toUpperCase()+' MEET');
   setActivity('Meet complete · '+payout+' coins earned');
   toast('MEET COMPLETE · '+payout+' COINS');
   meetMode='';meetTimer=0;meetCombo=0;meetLot.visible=false;
@@ -2001,7 +2008,7 @@ function animate(){
     const collisionDamageStart=performance.now();
     const impact=new THREE.Vector3((car.position.x+closestTrafficX)*.5,.86,(car.position.z+closestTrafficZ)*.5);
     const force=Math.max(.8,Math.abs(speed)*.085+Math.sqrt(distanceSq)*.12);
-    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(!freeRoam)hypeRetaliation(t);
+    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(t.group.userData.wanted&&streetActivities.interceptWanted('street-npc-2')){t.group.userData.wanted=false;if(t.group.userData.wantedArrow)t.group.userData.wantedArrow.visible=false;addPoints(500,'GOOD CITIZEN REWARD');try{localStorage.setItem('tnr-achievement-good-citizen','1')}catch{}toast('GOOD CITIZEN · WANTED DRIVER STOPPED · +500 TOKENS');document.querySelector('#goodCitizenNotice')?.classList.add('earned')}if(!freeRoam)hypeRetaliation(t);
     runtimeProfiler.recordPhase('collision',performance.now()-collisionDamageStart);
     speed*=.58;
     if(freeRoam){t.group.position.x+=t.routeAxis==='z'?(dx<0?-4:4):0;t.group.position.z+=t.routeAxis==='x'?(dz<0?-4:4):0}
