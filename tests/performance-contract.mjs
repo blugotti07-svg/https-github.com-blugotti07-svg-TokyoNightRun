@@ -148,6 +148,7 @@ assert.ok(streetEffects.includes('d.p.set(position.x+')&&!streetEffects.includes
 assert.ok(main.includes('b.group.position.z< -1190')&&main.includes('l.position.z< -1200')&&main.includes('t.group.position.z< -700'),'buildings, lamps and traffic must recycle in reverse');
 assert.ok(main.includes('m.position.z< -374')&&main.includes('z< -120'),'sakura petals and snow particles must remain in range during reverse travel');
 assert.ok(main.includes('Math.abs(speed)>2')&&main.includes('Math.abs(speed)>4')&&main.includes('Math.abs(speed)>5'),'traffic, roadside props and pedestrian collisions must remain active while reversing');
+assert.ok(main.includes('Math.sign(speed||1)*(3.2+Math.abs(speed)*.07)')===false&&main.includes('Math.sign(speed||1)*(3+Math.abs(speed)*.07)')&&main.includes('Math.sign(speed||1)*(2+Math.abs(speed)*.08)')&&main.includes('t.group.position.z+=speed<0?5:-5'),'pedestrians, props and traffic must be knocked away from the car in either direction');
 assert.ok(main.includes('travel<0?14+Math.random()*80')&&main.includes('travel<0?18+Math.random()*100'),'pedestrians and roadside props must recycle ahead of the player in reverse');
 assert.ok(main.includes('z=speed<0?18+Math.random()*100:-Math.random()*100')&&main.includes('z=speed<0?18+Math.random()*110:-Math.random()*110'),'rain and snow particles must respawn on the leading side in either travel direction');
 assert.ok(main.includes('speed>=0&&z>18')&&main.includes('speed<0&&z< -120'),'snowflake boundary recycling must not undo a direction-aware respawn');
