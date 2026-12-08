@@ -36,7 +36,8 @@ assert.match(main, /lobbyReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDe
 assert.match(main, /lobbyFloorMaterial\.envMap=lobbyReflectionTarget\.texture/);
 assert.match(main, /shopReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?30:18/);
 assert.match(main,/function claimLobbyShopReflectionCapture\(\)[\s\S]*?lobbyShopReflectionCaptureFrame===frame/,'lobby and shop cubemap captures must share a one-face-per-frame gate');
-assert.match(main,/function animate\(\)[\s\S]*?lobbyShopCaptureFrameToken\+\+;[\s\S]*?function claimLobbyShopReflectionCapture\(\)\{const frame=lobbyShopCaptureFrameToken/,'reflection capture serialization must advance even when a prior frame fails before the diagnostic counter increments');
+assert.match(main,/function animate\(\)[\s\S]*?lobbyShopCaptureFrameToken\+\+;/,'reflection capture frame identity must advance at RAF entry, before rendering can fail');
+assert.match(main,/function claimLobbyShopReflectionCapture\(\)\{const frame=lobbyShopCaptureFrameToken/,'lobby and shop capture serialization must use the RAF identity rather than the completed-frame counter');
 assert.match(main,/if\(shopPreviewIsVisible\(\)\)\{shopPreviewClock\+=\.012/,'lobby rendering must not animate the hidden shop preview');
 assert.match(main,/if\(shopPreviewIsVisible\(\)\)\{shopPreviewClock\+=dt/,'gameplay rendering must not animate the hidden shop preview');
 assert.match(main,/canvasStyle\.clipPath!==clipPath/,'shop canvas clipping styles must update only when the stage bounds change');
