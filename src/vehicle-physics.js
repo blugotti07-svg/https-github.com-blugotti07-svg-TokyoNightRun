@@ -74,15 +74,25 @@ export function createVehiclePhysics(T, {
       const wheel = contact.wheel;
       const state = contact.state;
       wheel.getWorldPosition(worldPosition);
-      const sample = sampleSurface?.(worldPosition.x, worldPosition.z) || fallbackSample;
-      normal.set(sample.normal?.x || 0, sample.normal?.y ?? 1, sample.normal?.z || 0).normalize();
+      const sampled = typeof sampleSurface === 'function'
+        ? sampleSurface(worldPosition.x, worldPosition.z)
+        : fallbackSample;
+      const sample = sampled || fallbackSample;
+      const sampleNormal = sample.normal || fallbackSample.normal;
+      normal.set(
+        Number.isFinite(sampleNormal.x) ? sampleNormal.x : 0,
+        Number.isFinite(sampleNormal.y) ? sampleNormal.y : 1,
+        Number.isFinite(sampleNormal.z) ? sampleNormal.z : 0
+      ).normalize();
       if (normal.y < .25) normal.set(0, 1, 0);
 
       const frontTransfer = state.front ? -longitudinalAcceleration : longitudinalAcceleration;
       const sideTransfer = (state.side || 0) * lateralAcceleration;
       const terrainOffset = (Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight) - nominalSurfaceHeight;
       const loadTransfer = -frontTransfer * .0024 - sideTransfer * .0016;
-      const hasContact = sample.contact !== false;
+      // A configured sampler returning null means the wheel is over a void or
+      // outside loaded terrain. Only the no-sampler fallback uses a flat floor.
+      const hasContact = typeof sampleSurface !== 'function' || (!!sampled && sample.contact !== false);
       const targetOffset = hasContact
         ? clamp(terrainOffset + loadTransfer, -travel * .86, travel * .54)
         : travel * .54;
