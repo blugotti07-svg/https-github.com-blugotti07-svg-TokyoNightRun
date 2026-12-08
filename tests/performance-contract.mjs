@@ -115,7 +115,7 @@ assert.ok(openWorld.includes('tnrTextureWarmupPending')&&openWorld.includes('tnr
 assert.ok(districtStreamer.includes('onAssetLoaded?.(instance,asset,asset.root)'),'streamed assets must be texture-prepared before becoming visible');
 
 // Storefront UI should not compete with vehicle simulation, reflection probes or crowd updates.
-assert.ok(main.includes('function isStorefrontOverlayOpen()')&&main.includes('worldSimulationPausedWhenModal:true'));
+assert.ok(main.includes('function isStorefrontOverlayOpen()')&&main.includes('worldSimulationPausedWhenModal:true')&&main.includes("profileLobbyScreen?.style.display==='grid'")&&main.includes('lobbyWorldRenderingPaused:true'));
 assert.ok(main.includes('now-menuRenderTimestamp>=33.333'),'storefront backdrop must be capped at 30 Hz');
 assert.ok(main.includes('if(!isSoftwareRenderer)')&&main.includes('backdropSkippedOnSoftwareRenderer:isSoftwareRenderer'),'software renderers must skip the costly 3D shop backdrop to protect UI frame pacing');
 assert.ok(main.includes('storefront CSS refresh-rate animation with paused world simulation'));
