@@ -835,7 +835,7 @@ function updateLobbyReflectionProbe(){
  try{renderReflectionFace(lobbyReflectionCamera,lobbyReflectionTarget,lobbyReflectionFace,lobbyScene);lobbyReflectionFace=(lobbyReflectionFace+1)%6;captured=true}
  finally{
   if(captured&&lobbyReflectionFace===0){lobbyScene.environment=lobbyReflectionTarget.texture;lobbyFloorMaterial.envMap=lobbyReflectionTarget.texture;lobbyFloorMaterial.envMapIntensity=qualityPresets[qualityLevel].reflections*1.45;lobbyFloorMaterial.needsUpdate=true;lobbyScene.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material&&((material.metalness||0)>.2||(material.clearcoat||0)>.2||material.transparent)){material.envMap=lobbyReflectionTarget.texture;material.needsUpdate=true}})}
-  else lobbyScene.environment=oldEnvironment;
+  else lobbyScene.environment=captured?skyEnvironment:oldEnvironment;
   lobbyFloor.visible=floorVisible;lobbyShadow.visible=shadowVisible;
  }
 }
@@ -888,7 +888,7 @@ function updateShopReflectionProbe(){
  try{renderReflectionFace(shopReflectionCamera,shopReflectionTarget,shopReflectionFace,shopPreviewScene);shopReflectionFace=(shopReflectionFace+1)%6;captured=true}
  finally{
   if(captured&&shopReflectionFace===0){shopPreviewScene.environment=shopReflectionTarget.texture;shopFloorMaterial.envMap=shopReflectionTarget.texture;shopFloorMaterial.needsUpdate=true;shopWheel.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material&&material!==shopTireMaterial){material.envMap=shopReflectionTarget.texture;material.needsUpdate=true}})}
-  else shopPreviewScene.environment=oldEnvironment;
+  else shopPreviewScene.environment=captured?skyEnvironment:oldEnvironment;
   shopWheel.visible=wheelVisible;shopPreviewFloor.visible=floorVisible;
  }
 }
