@@ -128,7 +128,7 @@ assert.ok(freeRoamNetwork.includes('hiddenCrowdMatrix=new T.Matrix4().makeScale(
 assert.ok(openWorldSource.includes('let visibilityTravelAccumulator = 0')&&openWorldSource.includes('visibilityTravelAccumulator+=Math.abs(delta)')&&openWorldSource.includes('CHUNK_LENGTH*.2'),'district visibility must refresh while chunks scroll, not only when a chunk wraps');
 assert.ok(openWorldSource.includes('chunk.root.position.z < 90-LOOP_LENGTH')&&openWorldSource.includes('distanceTravelled = Math.max(0, distanceTravelled + delta)'),'district streaming and district labels must remain correct while reversing');
 assert.ok(main.includes('parkGroup.position.z< -365')&&main.includes('p.group.position.z< -596')&&main.includes('d.position.z< -1230'),'park, parked cars and road dashes must recycle in reverse');
-assert.ok(main.includes('b.group.position.z< -1190')&&main.includes('l.position.z< -1200')&&main.includes('t.group.position.z< -540'),'buildings, lamps and traffic must recycle in reverse');
+assert.ok(main.includes('b.group.position.z< -1190')&&main.includes('l.position.z< -1200')&&main.includes('t.group.position.z< -700'),'buildings, lamps and traffic must recycle in reverse');
 assert.ok(main.includes('m.position.z< -374')&&main.includes('z< -120'),'sakura petals and snow particles must remain in range during reverse travel');
 assert.ok(streetEffects.includes('flagNormalUpdateInterval=mobile?3:2')&&streetEffects.includes('if(refreshFlagNormals)geo.computeVertexNormals()'),'cloth normal recomputation must be throttled below the full render cadence');
 assert.ok(climateSystem.includes('Math.sin(nowMs*.0006+i)'),'mist particles must reuse a single frame timestamp instead of querying the clock per particle');
