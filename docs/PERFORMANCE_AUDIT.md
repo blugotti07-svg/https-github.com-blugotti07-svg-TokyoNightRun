@@ -41,6 +41,10 @@ Capture the same route and conditions after each change:
 
 Record median, 95th percentile and worst frame time; CPU and GPU frame time where available; draw calls; triangles; texture and geometry counts; JS heap where exposed; district resident bytes; and hitch count. Do not compare a software-rendered CI run as if it were a real GPU benchmark.
 
+## Traffic collision broad phase
+
+Traffic collision handling now rejects candidates outside a 2.55 m axis-aligned envelope before running the squared-distance narrow-phase check. It also avoids the radial square-root work when a vehicle is on cooldown or player speed is below the collision threshold. The F10 overlay and runtime snapshot distinguish broad-phase candidates, narrow-phase checks and actual impacts so profiling can show whether the filter is effective in a dense traffic scene.
+
 ## Cross-platform physics allocation reduction
 
 The shared `src/vehicle-physics.js` suspension solver now preallocates one contact record and normal vector per wheel, reuses each wheel's surface-normal object, tracks support height and surface selection in the existing wheel loop, and mutates a stable step-summary object. This removes the per-step contact array, contact records, cloned normal vectors, filter/reduce/map/sort passes, and summary allocation from the four-wheel suspension hot path.
