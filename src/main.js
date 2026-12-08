@@ -39,7 +39,7 @@ const hudDistrictEl=document.querySelector('#districtName');
 const hudMapLabelEl=document.querySelector('#miniMapLabel');
 let hudRefreshAccumulator=0,districtHudRefreshAccumulator=0;
 const scene=new THREE.Scene();
-let lobbyActive=false,lobbyScene=null,lobbyCamera=null,lobbyCar=null,lobbyAccentLight=null,lobbyFloorMaterial=null,lobbyRoadReflection=null,lobbyLightScale=1,lobbyClock=new THREE.Clock(),lobbyFrameSampleTime=0,lobbyBudgetTimer=0,lobbySlowFrameMs=0,lobbyFastFrameMs=0,lobbyMeasuredFrameMs=16.7;
+let lobbyActive=false,lobbyScene=null,lobbyCamera=null,lobbyCar=null,lobbyAccentLight=null,lobbyFloorMaterial=null,lobbyRoadReflection=null,lobbyLightScale=1,lobbyShaderWarmupReady=false,lobbyClock=new THREE.Clock(),lobbyFrameSampleTime=0,lobbyBudgetTimer=0,lobbySlowFrameMs=0,lobbyFastFrameMs=0,lobbyMeasuredFrameMs=16.7;
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const devicePerformance=createDevicePerformanceManager();
 const savedHardwareScan=getSavedHardwareScan();
@@ -813,6 +813,8 @@ for(const x of [-.72,.72]){const headlamp=new THREE.Mesh(new THREE.BoxGeometry(.
 lobbyAccentCar.position.set(4.35,0,4.1);lobbyAccentCar.rotation.y=-.24;lobbyAccentCar.scale.set(.68,.68,.68);lobbyScene.add(lobbyAccentCar);
 lobbyRoadReflection=lobbyCar.clone(true);lobbyRoadReflection.position.set(-1.45,-.018,.35);lobbyRoadReflection.scale.set(.96,-.38,.96);lobbyRoadReflection.traverse(object=>{if(!object.isMesh)return;const source=Array.isArray(object.material)?object.material:[object.material];const mirrored=source.map(material=>{const copy=material.clone();copy.transparent=true;copy.opacity=Math.min(copy.opacity??1,.14);copy.depthWrite=false;copy.side=THREE.DoubleSide;copy.roughness=Math.max(.16,copy.roughness??.3);return copy});object.material=Array.isArray(object.material)?mirrored:mirrored[0]});lobbyRoadReflection.visible=!isMobileDevice&&!isSoftwareRenderer&&qualityLevel!=='LOW';lobbyScene.add(lobbyRoadReflection);const lobbyInitialPreset=qualityPresets[qualityLevel];lobbyScene.environmentIntensity=lobbyInitialPreset.reflections;lobbyLightScale=lobbyInitialPreset.lights;lobbyFloorMaterial.envMapIntensity=lobbyInitialPreset.reflections*(qualityLevel==='LOW'?.72:1.25);lobbyFloorMaterial.roughness=qualityLevel==='LOW'?.28:qualityLevel==='MEDIUM'?.22:qualityLevel==='HIGH'?.17:qualityLevel==='VERY HIGH'?.13:.1;lobbyScene.traverse(object=>{if(object.isPointLight)object.userData.tnrBaseIntensity=object.intensity});
 const lobbyShadow=new THREE.Mesh(new THREE.CircleGeometry(3.1,48),new THREE.MeshBasicMaterial({color:0x02040a,transparent:true,opacity:.72,depthWrite:false}));lobbyShadow.rotation.x=-Math.PI/2;lobbyShadow.scale.set(1.5,.52,1);lobbyShadow.position.set(-1.45,-.49,.35);lobbyScene.add(lobbyShadow);
+queueTextureWarmup(lobbyScene);
+try{const lobbyCompile=typeof renderer.compileAsync==='function'?renderer.compileAsync(lobbyScene,lobbyCamera):Promise.resolve(renderer.compile(lobbyScene,lobbyCamera));Promise.race([lobbyCompile,new Promise(resolve=>setTimeout(resolve,8000))]).then(()=>{lobbyShaderWarmupReady=true}).catch(error=>{console.warn('TNR showroom shader warmup fallback',error);lobbyShaderWarmupReady=true})}catch(error){console.warn('TNR showroom shader compilation fallback',error);lobbyShaderWarmupReady=true}
 const lobbyScreen=document.querySelector('#lobbyScreen'),lobbyHud=document.querySelector('#hud'),lobbyLoadingScreen=document.querySelector('#loadingScreen');
 function showLobby(){if(!lobbyScreen)return;lobbyActive=true;speed=0;steer=0;driftVelocity=0;yawRate=0;document.querySelector('#lobbyWelcome').textContent='WELCOME, '+(document.querySelector('#driverName')?.value||'DRIVER').toUpperCase();lobbyScreen.style.display='block';if(lobbyHud)lobbyHud.style.display='none';renderer.domElement.style.display='block';lobbyFrameSampleTime=0;lobbyBudgetTimer=0;lobbySlowFrameMs=0;lobbyFastFrameMs=0;lobbyClock.start();lobbyCamera.aspect=innerWidth/innerHeight;lobbyCamera.updateProjectionMatrix()}
 window.addEventListener('tnr-show-lobby',showLobby);
@@ -2173,7 +2175,7 @@ function animate(){
  }
  frameSampleTime=frameNow;
  processTextureWarmup();
- const texturesReady=textureWarmupQueue.length===0;
+ const texturesReady=textureWarmupQueue.length===0&&lobbyShaderWarmupReady;
  const renderProfileStart=performance.now();
  if(texturesReady){
    if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
