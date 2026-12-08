@@ -32,6 +32,9 @@ try {
   assert.ok(Math.abs(bike.frontWheel.position.y-(.5125+.2+Math.sin(bike.state.wheelie)*2.12))<1e-8);
   assert.ok(Math.abs(bike.frontWheel.position.z+2.12*Math.cos(bike.state.wheelie))<1e-8);
   assert.ok(Math.abs(bike.rearWheel.position.y-.7125)<1e-8,'rear axle must stay grounded during a wheelie');
+  const reverseWheelAngle=bike.frontWheel.rotation.x;
+  bike.update(1/60,{mph:-36});
+  assert.ok(bike.frontWheel.rotation.x>reverseWheelAngle,'front wheel must rotate backward when the dirtbike reverses');
   bike.update(NaN,{wheelie:true,mph:NaN,steer:Infinity,roadHeight:NaN});
   assert.ok([bike.state.wheelie,bike.state.wheelieVelocity,bike.frontWheel.position.y,bike.frontWheel.position.z,bike.root.rotation.z].every(Number.isFinite));
   bike.drawDisplay(NaN,NaN,null);
