@@ -7,6 +7,7 @@ const packageJson = JSON.parse(await readFile(new URL('../package.json', import.
 const iosWorkflow = await readFile(new URL('../.github/workflows/platform-validation.yml', import.meta.url), 'utf8');
 const integration = await readFile(new URL('../scripts/integrate-native-performance.mjs', import.meta.url), 'utf8');
 const config = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
+const pluginPackage = `${config.appId}.performance`;
 assert.equal(config.appId, 'com.tokyonightrun.game');
 assert.ok(android.includes('@CapacitorPlugin(name = "TNRDevicePerformance")'));
 assert.ok(android.includes('Build.SOC_MODEL') && android.includes('getCurrentThermalStatus()'));
