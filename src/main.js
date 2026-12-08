@@ -484,7 +484,7 @@ for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
 
 // Six connected Tokyo districts add a navigable city grid beyond the expressway corridor.
 const terrainCollision=createTerrainCollision({cellSize:24});
-const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420,surfaceTextures,softwareRenderer:isSoftwareRenderer,mobile:isMobileDevice,terrainCollision,districtAssetManifests:districtAssetManifest.districts,assetLoadConcurrency:isMobileDevice?2:2,assetMemoryBudgetBytes:isMobileDevice?128*1024*1024:384*1024*1024,onTextureCreated:queueTextureWarmup,onAssetLoaded:queueTextureWarmup});
+const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420,surfaceTextures,softwareRenderer:isSoftwareRenderer,mobile:isMobileDevice,terrainCollision,districtAssetManifests:districtAssetManifest.districts,assetLoadConcurrency:isMobileDevice?2:2,assetMemoryBudgetBytes:isMobileDevice?128*1024*1024:384*1024*1024,onTextureCreated:queueTextureWarmup,onAssetLoaded:(root,asset,visibilityRoot)=>queueTextureWarmup(root,visibilityRoot)});
 const freeRoamNetwork=createFreeRoamNetwork(THREE,scene,{mobile:isMobileDevice,surfaceTextures,terrainCollision});
 const koiPonds=createKoiPonds(THREE,scene,{mobile:isMobileDevice});
 let freeRoam=false;
