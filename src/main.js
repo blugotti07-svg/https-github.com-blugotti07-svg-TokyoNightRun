@@ -820,40 +820,50 @@ function makeTrafficGlass(g,z,tag){
  const pane=new THREE.Mesh(trafficPlane(1.28,.49),trafficGlassMat);
  pane.position.set(0,1.22,z);pane.rotation.y=z<0?Math.PI:0;pane.userData.glassPanel=tag;g.add(pane);return pane;
 }
+const crewDriftCarSpecs=[
+ {scale:[1.12,.86,1.13],roof:[1.05,.34,1.28],roofY:1.24,cabinHeight:.82,wheelBase:1.34,wheelTrack:.97,wheelRadius:.295,hoodLength:1.98,deckLength:.82,wingWidth:1.88,wingLength:.30,wingY:1.08,wingZ:1.78,underglow:true},
+ {scale:[.96,1.02,.96],roof:[1.16,.46,1.18],roofY:1.43,cabinHeight:1.02,wheelBase:1.13,wheelTrack:.90,wheelRadius:.28,hoodLength:1.42,deckLength:1.20,wingWidth:1.65,wingLength:.24,wingY:1.40,wingZ:1.62,underglow:false},
+ {scale:[1.14,.95,1.08],roof:[1.14,.39,1.38],roofY:1.32,cabinHeight:.9,wheelBase:1.36,wheelTrack:1,wheelRadius:.31,hoodLength:1.85,deckLength:1.28,wingWidth:1.95,wingLength:.34,wingY:1.18,wingZ:1.76,underglow:true},
+ {scale:[1.02,.84,1.20],roof:[1,.32,1.14],roofY:1.20,cabinHeight:.78,wheelBase:1.29,wheelTrack:.95,wheelRadius:.29,hoodLength:1.62,deckLength:1.54,wingWidth:1.7,wingLength:.26,wingY:1.04,wingZ:1.8,underglow:false},
+ {scale:[1.08,.92,1.18],roof:[1.12,.36,1.52],roofY:1.28,cabinHeight:.86,wheelBase:1.39,wheelTrack:.96,wheelRadius:.30,hoodLength:1.78,deckLength:1.08,wingWidth:1.9,wingLength:.31,wingY:1.14,wingZ:1.78,underglow:true},
+ {scale:[1.15,.98,1.24],roof:[1.18,.42,1.55],roofY:1.39,cabinHeight:.96,wheelBase:1.46,wheelTrack:1.02,wheelRadius:.32,hoodLength:2,deckLength:1.42,wingWidth:2,wingLength:.3,wingY:1.24,wingZ:1.9,underglow:false}
+];
 function spawnTraffic(z,lane,typeOverride=null){
  const crewVehicle=!!typeOverride;
  const type=typeOverride||['sedan','suv','drift-coupe','hatchback'][traffic.length%4];
- const spec=type==='suv'?{scale:[1.1,1.22,1.12],roof:[1.34,.62,1.55],roofY:1.57,underglow:false}
-  :type==='drift-coupe'?{scale:[1.04,.91,1.08],roof:[1.3,.43,1.48],roofY:1.36,underglow:!crewVehicle||traffic.length%3===0}
-  :type==='hatchback'?{scale:[1.02,1.04,.96],roof:[1.35,.56,1.43],roofY:1.49,underglow:false}
-  :{scale:[1,1,1],roof:[1.34,.5,1.42],roofY:1.45,underglow:false};
+ const baseSpec=type==='suv'?{scale:[1.1,1.22,1.12],roof:[1.34,.62,1.55],roofY:1.57,underglow:false,wheelBase:1.25,wheelTrack:.92,wheelRadius:.32,hoodLength:1.2,deckLength:.92,cabinHeight:1.08}
+  :type==='drift-coupe'?{scale:[1.04,.91,1.08],roof:[1.3,.43,1.48],roofY:1.36,underglow:!crewVehicle||traffic.length%3===0,wheelBase:1.25,wheelTrack:.92,wheelRadius:.295,hoodLength:1.2,deckLength:.92,cabinHeight:.86}
+  :type==='hatchback'?{scale:[1.02,1.04,.96],roof:[1.35,.56,1.43],roofY:1.49,underglow:false,wheelBase:1.2,wheelTrack:.92,wheelRadius:.28,hoodLength:1.2,deckLength:1.2,cabinHeight:1}
+  :{scale:[1,1,1],roof:[1.34,.5,1.42],roofY:1.45,underglow:false,wheelBase:1.25,wheelTrack:.92,wheelRadius:.295,hoodLength:1.2,deckLength:.92,cabinHeight:1};
+ const spec=crewVehicle?{...baseSpec,...crewDriftCarSpecs[traffic.length%6]}:baseSpec;
  const g=new THREE.Group();g.userData.vehicleType=type;
  const c=new THREE.MeshPhysicalMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038,0x6e7c89,0xb8a17b,0xf18bb7,0xb7ed37,0x087d69,0x9be5f4,0xe36d24,0x7045b9][Math.floor(Math.random()*12)],metalness:.76,roughness:.23,clearcoat:.95,clearcoatRoughness:.075,envMapIntensity:1.65});
  const b=new THREE.Mesh(trafficBodyGeometryTemplate.clone(),c);b.position.y=.37;b.castShadow=true;b.receiveShadow=true;b.userData.paintSurface=true;g.add(b);
- const hood=new THREE.Mesh(makeTrafficAeroPanel(1.72,1.2,.12,.18).clone(),c);hood.position.set(0,.98,-1.22);hood.userData.paintSurface=true;g.add(hood);
- const deck=new THREE.Mesh(makeTrafficAeroPanel(1.72,.92,.11,.16).clone(),c);deck.position.set(0,.96,1.36);deck.userData.paintSurface=true;g.add(deck);
+ const hood=new THREE.Mesh(makeTrafficAeroPanel(1.72,spec.hoodLength,.12,.18),c);hood.position.set(0,.98,-1.22);hood.userData.paintSurface=true;g.add(hood);
+ const deck=new THREE.Mesh(makeTrafficAeroPanel(1.72,spec.deckLength,.11,.16),c);deck.position.set(0,.96,1.36);deck.userData.paintSurface=true;g.add(deck);
  const skirtMat=trafficTrimMat;
  const sidePanels=[];
  for(const side of [-1,1]){
   const skirt=new THREE.Mesh(trafficBox(.12,.2,2.65),skirtMat);skirt.position.set(side*.91,.43,0);g.add(skirt);
-  const door=new THREE.Mesh(trafficBox(.075,.4,1.72,2,5,12).clone(),c);door.position.set(side*.91,.78,.15);door.userData.paintSurface=true;g.add(door);sidePanels.push(door);
+  const door=new THREE.Mesh(trafficBox(.075,.4,1.72,2,5,12),c);door.position.set(side*.91,.78,.15);door.userData.paintSurface=true;g.add(door);sidePanels.push(door);
   const mirror=new THREE.Mesh(trafficBox(.2,.12,.24),skirtMat);mirror.position.set(side*.83,1.05,-.48);g.add(mirror);
  }
  const grille=new THREE.Mesh(trafficBox(.78,.18,.045),trafficGrilleMat);grille.position.set(0,.55,-1.89);g.add(grille);
- const cabinMat=new THREE.MeshPhysicalMaterial({color:type==='drift-coupe'?0x101827:0x17283a,metalness:.48,roughness:.2,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.8});const cabin=new THREE.Mesh(trafficCabinGeometry,cabinMat);cabin.position.set(0,spec.roofY-.56,.12);cabin.scale.y=type==='drift-coupe'?.86:type==='suv'?1.08:1;cabin.castShadow=true;g.add(cabin);
- const roof=new THREE.Mesh(makeTrafficAeroPanel(type==='drift-coupe'?1.06:1.12,type==='drift-coupe'?1.18:1.26,.075,.14),new THREE.MeshPhysicalMaterial({color:type==='drift-coupe'?0x11131d:0x202b39,metalness:.7,roughness:.2,clearcoat:1}));roof.position.set(0,spec.roofY,.12);g.add(roof);
+ const cabinMat=new THREE.MeshPhysicalMaterial({color:type==='drift-coupe'?0x101827:0x17283a,metalness:.48,roughness:.2,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.8});const cabin=new THREE.Mesh(trafficCabinGeometry,cabinMat);cabin.position.set(0,spec.roofY-.56,.12);cabin.scale.y=spec.cabinHeight;cabin.castShadow=true;g.add(cabin);
+ const roof=new THREE.Mesh(makeTrafficAeroPanel(spec.roof[0],spec.roof[2],spec.roof[1],.14),new THREE.MeshPhysicalMaterial({color:type==='drift-coupe'?0x11131d:0x202b39,metalness:.7,roughness:.2,clearcoat:1}));roof.position.set(0,spec.roofY,.12);g.add(roof);
  const windshield=makeTrafficGlass(g,-.68,'windshield');
  const rearWindow=makeTrafficGlass(g,.92,'rear-window');
+ if(spec.wingWidth){const wing=new THREE.Mesh(makeTrafficAeroPanel(spec.wingWidth,spec.wingLength,.045,.08),c);wing.position.set(0,spec.wingY,spec.wingZ);wing.userData.paintSurface=true;g.add(wing)}
  const rearLamps=[];for(const x of [-.58,.58]){const l=new THREE.Mesh(trafficBox(.25,.13,.07),trafficRearLampMat);l.position.set(x,.8,1.88);g.add(l);rearLamps.push(l)}
  const frontLamps=[];for(const x of [-.58,.58]){const l=new THREE.Mesh(trafficBox(.25,.13,.07),trafficFrontLampMat);l.position.set(x,.8,-1.88);g.add(l);frontLamps.push(l)}
  const bumpers=[];for(const zB of [-1.91,1.91]){const bumper=new THREE.Mesh(trafficBox(1.92,.18,.2),trafficBumperMat);bumper.position.set(0,.43,zB);g.add(bumper);bumpers.push(bumper)}
  const wheels=[];for(const sx of [-1,1])for(const sz of [-1,1]){
-  const wheelGroup=new THREE.Group();wheelGroup.position.set(sx*.92,.36,sz*1.25);
-  const tyre=new THREE.Mesh(trafficTorus(type==='suv'?.32:.295,.105,18,44),trafficTyreMat);tyre.rotation.y=Math.PI/2;wheelGroup.add(tyre);
-  const sidewall=new THREE.Mesh(trafficTorus(type==='suv'?.29:.265,.018,8,40),trafficSidewallMat);sidewall.rotation.y=Math.PI/2;sidewall.position.x=.105;wheelGroup.add(sidewall);
+  const wheelGroup=new THREE.Group();wheelGroup.position.set(sx*spec.wheelTrack,.36,sz*spec.wheelBase);const faceSide=sx>0?1:-1;
+  const tyre=new THREE.Mesh(trafficTorus(spec.wheelRadius,.105,18,44),trafficTyreMat);tyre.rotation.y=Math.PI/2;wheelGroup.add(tyre);
+  const sidewall=new THREE.Mesh(trafficTorus(spec.wheelRadius-.03,.018,8,40),trafficSidewallMat);sidewall.rotation.y=Math.PI/2;sidewall.position.x=faceSide*.105;wheelGroup.add(sidewall);
   const rim=new THREE.Mesh(trafficCylinder(.19,.19,.24,32),trafficRimMats[type==='drift-coupe'?1:0]);rim.rotation.z=Math.PI/2;wheelGroup.add(rim);
-  const rotor=new THREE.Mesh(trafficCylinder(.145,.145,.035,32),trafficRotorMat);rotor.rotation.z=Math.PI/2;rotor.position.x=.13;wheelGroup.add(rotor);
-  for(let sp=0;sp<10;sp++){const a=sp/10*Math.PI*2;const spoke=new THREE.Mesh(trafficBox(.18,.026,.045),rim.material);spoke.position.set(.135,Math.cos(a)*.135,Math.sin(a)*.135);spoke.rotation.x=a*.18;spoke.userData.lodDetail=true;wheelGroup.add(spoke)}
+  const rotor=new THREE.Mesh(trafficCylinder(.145,.145,.035,32),trafficRotorMat);rotor.rotation.z=Math.PI/2;rotor.position.x=faceSide*.13;wheelGroup.add(rotor);
+  const spokes=new THREE.InstancedMesh(trafficBox(.035,.3,.045),rim.material,10),spokeMatrix=new THREE.Matrix4();for(let sp=0;sp<10;sp++){spokeMatrix.makeRotationX(sp/10*Math.PI*2);spokeMatrix.setPosition(faceSide*.135,0,0);spokes.setMatrixAt(sp,spokeMatrix)}spokes.instanceMatrix.needsUpdate=true;spokes.userData.lodDetail=true;spokes.castShadow=true;spokes.receiveShadow=true;wheelGroup.add(spokes);
   g.add(wheelGroup);wheels.push(wheelGroup);
  }
  let underglow=null;
@@ -871,7 +881,7 @@ function spawnTraffic(z,lane,typeOverride=null){
 // Put visible traffic close enough to the starting camera to be unmistakable.
 for(let i=0;i<24;i++)spawnTraffic(-24-i*25,[-7.2,-2.4,2.4,7.2][i%4],i<6?'drift-coupe':null);
 // Six original street crews are active in traffic, not spawned only when a menu opens.
-for(let i=0;i<6;i++){const npc=traffic[i],crew=streetActivities.assignCrew(i);npc.group.userData.driftCrew=crew.id;npc.group.userData.driftProfile=crew;npc.group.userData.driftPhase=i*1.7;npc.group.userData.driftBaseX=npc.group.position.x;npc.body.material.color.setHex(crew.color);npc.group.scale.multiply(new THREE.Vector3(1.02+(i%3)*.035,.92+(i%2)*.045,1.04+(i%4)*.025));npc.group.traverse(o=>{if(o.userData.paintSurface&&o.material?.color)o.material.color.setHex(crew.color)})}
+for(let i=0;i<6;i++){const npc=traffic[i],crew=streetActivities.assignCrew(i);npc.group.userData.driftCrew=crew.id;npc.group.userData.driftProfile=crew;npc.group.userData.driftVehicleId=crew.carId;npc.group.userData.driftVehicleName=crew.carName;npc.group.userData.driftPhase=i*1.7;npc.group.userData.driftBaseX=npc.group.position.x;npc.body.material.color.setHex(crew.color);npc.group.scale.multiply(new THREE.Vector3(1.02+(i%3)*.035,.92+(i%2)*.045,1.04+(i%4)*.025));npc.group.traverse(o=>{if(o.userData.paintSurface&&o.material?.color)o.material.color.setHex(crew.color)})}
 const wantedNpcIndex=Math.floor(Math.random()*6),wantedNpc=traffic[wantedNpcIndex],wantedNpcId='street-npc-'+wantedNpcIndex;wantedNpc.group.userData.wanted=true;wantedNpc.group.userData.wantedVehicleId=wantedNpcId;wantedNpc.routeSpeed*=1.35;
 const wantedArrow=new THREE.Group(),wantedArrowMat=new THREE.MeshBasicMaterial({color:0xffdf28,toneMapped:false});
 const wantedArrowHead=new THREE.Mesh(new THREE.ConeGeometry(.48,1.05,5),wantedArrowMat);wantedArrowHead.rotation.x=Math.PI;wantedArrowHead.position.y=3.9;wantedArrow.name='wantedArrow';wantedArrow.add(wantedArrowHead);
