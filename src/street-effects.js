@@ -199,9 +199,9 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     const playerPos=player?.position||new THREE.Vector3();
     // Bars and flags recycle down the expressway with the city corridor.
     if(!freeRoam){
-      for(const b of bars){b.position.z+=travel;if(b.position.z>28)b.position.z-=720}
-      for(const f of flags){f.g.position.z+=travel;if(f.g.position.z>28)f.g.position.z-=784}
-      for(const p of puddles){p.mesh.position.z+=travel;if(p.mesh.position.z>22)p.mesh.position.z-=312;p.cooldown=Math.max(0,p.cooldown-dt)}
+      for(const b of bars){b.position.z+=travel;if(b.position.z>28)b.position.z-=720;else if(b.position.z< -692)b.position.z+=720}
+      for(const f of flags){f.g.position.z+=travel;if(f.g.position.z>28)f.g.position.z-=784;else if(f.g.position.z< -756)f.g.position.z+=784}
+      for(const p of puddles){p.mesh.position.z+=travel;if(p.mesh.position.z>22)p.mesh.position.z-=312;else if(p.mesh.position.z< -290)p.mesh.position.z+=312;p.cooldown=Math.max(0,p.cooldown-dt)}
     }
     // Verlet cloth simulation with pinned pole edge, wind force, gravity and
     // iterative structural/shear constraints. Refresh expensive vertex normals below the render cadence.
@@ -276,7 +276,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     truckClock+=dt;
     if(!freeRoam){
       truck.position.z+=travel*.78;
-      if(truck.position.z>34){truck.position.z=-360-Math.random()*100;truck.position.x=(Math.random()>.5?3.7:-3.7);truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0}
+      if(truck.position.z>34||truck.position.z< -460){truck.position.z=truck.position.z>34?-360-Math.random()*100:360+Math.random()*100;truck.position.x=(Math.random()>.5?3.7:-3.7);truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0}
     }else if(truck.position.z>playerPos.z+35||playerPos.z-truck.position.z>360){
       truck.position.set(playerPos.x+(Math.random()>.5?3.7:-3.7),0,playerPos.z-180);
       truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0;
