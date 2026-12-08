@@ -236,6 +236,17 @@ body[data-device="touch"] #goodCitizenNotice{left:12px;top:286px;font-size:7px}
 .camera-tune-row output{text-align:right;color:#70e5ff;font-variant-numeric:tabular-nums}
 #cameraTuning small{display:block;color:#7897ad;font-size:8px;letter-spacing:.08em;margin-top:5px}
 @media(max-width:700px){#cameraTuning{right:12px;bottom:104px;width:230px;padding:8px 10px}.camera-tune-row{grid-template-columns:66px 1fr 36px;gap:5px}}
+
+/* Garage visual customisation */
+.garage-customizer{margin-top:16px;padding:15px;border:1px solid #42cbe855;border-radius:12px;background:linear-gradient(135deg,#0d1b2a,#21152d)}
+.garage-customizer-heading{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;color:#eaf8ff;font-size:10px;letter-spacing:.13em}
+.garage-customizer-heading span{color:#8bdcf0;font-size:8px}
+.garage-customizer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.garage-customizer-grid label{display:grid;gap:6px;color:#cbd5e5;font-size:9px;letter-spacing:.1em}
+.garage-customizer-grid select,.garage-customizer-grid input{width:100%;min-height:36px;border:1px solid #ffffff2b;border-radius:7px;padding:6px 9px;background:#101522;color:#fff;font:inherit}
+.garage-customizer-grid input[type=color]{padding:3px;height:38px;cursor:pointer}
+.garage-customizer p{margin:11px 0 0;color:#aeb9ca;font-size:10px;line-height:1.5}
+@media(max-width:600px){.garage-customizer-grid{grid-template-columns:1fr}}
 </style>
 
 <style>
@@ -641,6 +652,15 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   <div class="garage-top"><div><div class="garage-kicker">TOKYO NIGHT RUN // PRIVATE MOTOR CLUB</div><h2 id="garageTitle">THE GARAGE</h2></div><div class="garage-wallet">BANK <b id="garageBank">0</b> COINS<br>KEYS <b id="garageKeys">0</b></div></div>
   <p class="garage-copy" id="garageIntro">Your garage is secured. Earn coins from street races, car meets, and optional taxi side jobs in your own street car, then buy a one-time garage key.</p>
   <div class="garage-grid" id="garageItems"></div>
+  <div class="garage-customizer" id="garageCustomizer">
+   <div class="garage-customizer-heading"><b>PERSONALISE YOUR BUILD</b><span>VISUAL PARTS · SAVED LOCALLY</span></div>
+   <div class="garage-customizer-grid">
+    <label>BODY PAINT <input id="garagePaintColor" type="color" value="#b80e37"></label>
+    <label>HEADLIGHT COLOR <select id="garageHeadlightColor"><option value="#dceeff">Factory Ice White</option><option value="#8edfff">Arctic Blue</option><option value="#ffdca0">Warm Halogen</option><option value="#c7a2ff">Violet HID</option><option value="#ff9fcf">Sakura Pink</option></select></label>
+    <label>TAIL LIGHT COLOR <select id="garageTailLightColor"><option value="#ff102e">Classic Red</option><option value="#ff6b35">Amber</option><option value="#b64cff">Ultraviolet</option><option value="#42d9ff">Electric Cyan</option></select></label>
+    <label>UNDERGLOW <select id="garageNeonColor"><option value="off">Off</option><option value="#28dfff">Ice Blue</option><option value="#ff36a8">Hot Pink</option><option value="#9a5bff">Purple</option><option value="#4aff9c">Mint Green</option><option value="#ff9b32">Amber</option></select></label>
+   </div><p>Choose a paint finish, headlight tint, rear-light signature and underbody neon. These are cosmetic-only and do not change handling.</p>
+  </div>
   <div class="garage-footer"><span class="garage-copy">Purchases use earned in-game points. No real-money payment is connected in this prototype.</span><button id="garageClose">CLOSE GARAGE</button></div>
   <div id="garageStatus" aria-live="polite"></div>
  </section>

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+const world=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
+for(const id of ['garagePaintColor','garageHeadlightColor','garageTailLightColor','garageNeonColor'])assert.ok(html.includes('id="'+id+'"'),'garage should expose '+id);
+assert.ok(main.includes('function applyGarageCustomization()'),'customizations apply to the live player car');
+assert.ok(main.includes('playerNeonGlow.visible=neonOn'),'underglow toggles on the player car');
+assert.ok(main.includes('for(const beam of playerHeadlightBeams)beam.color.copy(headColor)'),'headlight color reaches the live beam');
+assert.ok(main.includes('for(const lamp of playerTailLights){lamp.material.color.copy(tailColor)'),'tail-light color reaches live lamps');
+assert.ok(main.includes('customization:{...garageCustomization}'),'cosmetics persist in local storage');
+assert.ok(main.includes('p.legs?.forEach')&&main.includes('p.arms?.forEach'),'pedestrians animate legs and arms');
+assert.ok(world.includes('0x76506f')&&world.includes('0x85518a'),'district building palettes are more saturated');
+assert.ok(world.includes('emissive:district.sign,emissiveIntensity:.2'),'storefront facade signs are brighter');
+console.log('Garage customization, persistent vehicle lighting, pedestrian gait and vibrant district facade contracts passed.');

@@ -14,22 +14,22 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const LOOP_LENGTH = CHUNK_LENGTH * 16;
   const chunks = [];
   const districts = [
-    { id: 'shinjuku', name: 'SHINJUKU · NEON CORE', palette: [0x34405c, 0x4b3d58, 0x273b4a], sign: 0xff397d, height: 1.45 },
-    { id: 'akihabara', name: 'AKIHABARA · ELECTRIC CITY', palette: [0x49345b, 0x5a3c54, 0x263f59], sign: 0x24c9ff, height: 1.05 },
-    { id: 'asakusa', name: 'ASAKUSA · OLD TOKYO', palette: [0x49332d, 0x594137, 0x302a31], sign: 0xffb84d, height: .68 },
-    { id: 'rail', name: 'YAMANOTE · RAIL DISTRICT', palette: [0x3b4b53, 0x52645f, 0x273b47], sign: 0x70e0c1, height: 1.15 },
-    { id: 'bay', name: 'TOKYO BAY · WATERFRONT', palette: [0x1a2c3c, 0x253746, 0x14232f], sign: 0x62caff, height: .92 },
-    { id: 'roppongi', name: 'ROPPONGI · SKYLINE', palette: [0x25233a, 0x342744, 0x171b2d], sign: 0xb88aff, height: 1.65 },
-    { id: 'ikebukuro', name: 'IKEBUKURO · URBAN CROSSROADS', palette: [0x202d43, 0x33445a, 0x182337], sign: 0x36c8e8, height: 1.32 },
-    { id: 'odaiba', name: 'ODAIBA · BAY PROMENADE', palette: [0x1b3445, 0x31536a, 0x162b3b], sign: 0x57d6c5, height: 1.08 },
-    { id: 'ueno', name: 'UENO · PARK AND CULTURE', palette: [0x354337, 0x4a4c3d, 0x252f2d], sign: 0xd7b56d, height: .88 },
-    { id: 'yokohama', name: 'YOKOHAMA · HARBOR AND BAY', palette: [0x1c3b50, 0x2d5268, 0x172c40], sign: 0x55d9ff, height: 1.08 },
-    { id: 'hakone', name: 'HAKONE · MOUNTAIN PASS', palette: [0x304438, 0x465d49, 0x1c302a], sign: 0x8bd69a, height: .72 },
-    { id: 'fuji', name: 'FUJI FIVE LAKES · ALPINE ROUTE', palette: [0x344c65, 0x516a83, 0x24364b], sign: 0x9edcff, height: 1.22 },
-    { id: 'kyoto', name: 'KYOTO · HIGASHIYAMA', palette: [0x503b34, 0x685044, 0x332b2c], sign: 0xffbd72, height: .78 },
-    { id: 'osaka', name: 'OSAKA · DOTONBORI NIGHT', palette: [0x322342, 0x453050, 0x211d35], sign: 0xff4e9b, height: 1.18 },
-    { id: 'hokkaido', name: 'HOKKAIDO · SNOW COUNTRY', palette: [0x3e5267, 0x607487, 0x26394e], sign: 0xa9eaff, height: .92 },
-    { id: 'okinawa', name: 'OKINAWA · ISLAND COAST', palette: [0x2c5960, 0x3b7472, 0x1b414c], sign: 0x7ef2d2, height: .76 }
+    { id: 'shinjuku', name: 'SHINJUKU · NEON CORE', palette: [0x76506f, 0x8c405f, 0x315c76], sign: 0xff397d, height: 1.45 },
+    { id: 'akihabara', name: 'AKIHABARA · ELECTRIC CITY', palette: [0x744c83, 0x914f78, 0x326b8a], sign: 0x24c9ff, height: 1.05 },
+    { id: 'asakusa', name: 'ASAKUSA · OLD TOKYO', palette: [0x79513e, 0x936344, 0x59434a], sign: 0xffb84d, height: .68 },
+    { id: 'rail', name: 'YAMANOTE · RAIL DISTRICT', palette: [0x496e70, 0x63806d, 0x3b6177], sign: 0x70e0c1, height: 1.15 },
+    { id: 'bay', name: 'TOKYO BAY · WATERFRONT', palette: [0x315c78, 0x3d7189, 0x28465d], sign: 0x62caff, height: .92 },
+    { id: 'roppongi', name: 'ROPPONGI · SKYLINE', palette: [0x51446e, 0x67467c, 0x343c60], sign: 0xb88aff, height: 1.65 },
+    { id: 'ikebukuro', name: 'IKEBUKURO · URBAN CROSSROADS', palette: [0x365c7a, 0x456c8b, 0x294765], sign: 0x36c8e8, height: 1.32 },
+    { id: 'odaiba', name: 'ODAIBA · BAY PROMENADE', palette: [0x327080, 0x438d91, 0x285467], sign: 0x57d6c5, height: 1.08 },
+    { id: 'ueno', name: 'UENO · PARK AND CULTURE', palette: [0x536e4b, 0x748052, 0x3b5744], sign: 0xd7b56d, height: .88 },
+    { id: 'yokohama', name: 'YOKOHAMA · HARBOR AND BAY', palette: [0x32647f, 0x477f98, 0x284d6d], sign: 0x55d9ff, height: 1.08 },
+    { id: 'hakone', name: 'HAKONE · MOUNTAIN PASS', palette: [0x527b56, 0x6e925e, 0x345a43], sign: 0x8bd69a, height: .72 },
+    { id: 'fuji', name: 'FUJI FIVE LAKES · ALPINE ROUTE', palette: [0x52769a, 0x6d91b1, 0x3c5e80], sign: 0x9edcff, height: 1.22 },
+    { id: 'kyoto', name: 'KYOTO · HIGASHIYAMA', palette: [0x825c48, 0x9b7055, 0x5d4440], sign: 0xffbd72, height: .78 },
+    { id: 'osaka', name: 'OSAKA · DOTONBORI NIGHT', palette: [0x68416f, 0x85518a, 0x49355e], sign: 0xff4e9b, height: 1.18 },
+    { id: 'hokkaido', name: 'HOKKAIDO · SNOW COUNTRY', palette: [0x58738c, 0x7592a5, 0x3d5874], sign: 0xa9eaff, height: .92 },
+    { id: 'okinawa', name: 'OKINAWA · ISLAND COAST', palette: [0x3e7c77, 0x5a9a86, 0x2d5b60], sign: 0x7ef2d2, height: .76 }
   ];
 
   // Shared worn asphalt maps carry over to side streets and expressway district connectors.
@@ -94,7 +94,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const ctx = canvas.getContext('2d');
     ctx.scale(canvas.width / 512, canvas.height / 1024);
     const base = ctx.createLinearGradient(0, 0, 512, 0);
-    base.addColorStop(0, warm ? '#352832' : '#172b40'); base.addColorStop(.5, warm ? '#63483f' : '#35566c'); base.addColorStop(1, warm ? '#241e2b' : '#17283a');
+    base.addColorStop(0, warm ? '#593b3d' : '#244a67'); base.addColorStop(.5, warm ? '#95664e' : '#477b91'); base.addColorStop(1, warm ? '#3e2e3c' : '#24445e');
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 1024);
     const random = rng(seed);
     for (let floor = 0; floor < 18; floor++) {
@@ -176,7 +176,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     if (!mat) {
       mat = new T.MeshPhysicalMaterial({
         color: facadeColor, map: facadeTextures.get(textureKey),
-        emissive: district.palette[0], emissiveIntensity: .12,
+        emissive: district.palette[0], emissiveIntensity: .22,
         roughness: .38, metalness: .24, clearcoat:.62, clearcoatRoughness:.12, envMapIntensity:1.95, reflectivity:1, ior:1.48,
         normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.12,.12)
       });
@@ -315,7 +315,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   }
   function getStorefrontFacadeMaterial(district,slot){
     const color=district.palette[slot%district.palette.length],key=district.id+':'+color;
-    if(!storefrontFacadeMaterials.has(key))storefrontFacadeMaterials.set(key,new T.MeshPhysicalMaterial({color,emissive:0x13263d,emissiveIntensity:.12,roughness:.62,metalness:.22,clearcoat:.38,clearcoatRoughness:.28,envMapIntensity:1.25}));
+    if(!storefrontFacadeMaterials.has(key))storefrontFacadeMaterials.set(key,new T.MeshPhysicalMaterial({color,emissive:district.sign,emissiveIntensity:.2,roughness:.54,metalness:.22,clearcoat:.38,clearcoatRoughness:.28,envMapIntensity:1.25}));
     return storefrontFacadeMaterials.get(key);
   }
   function makeStorefront(parent, x, z, side, random, district, slot) {

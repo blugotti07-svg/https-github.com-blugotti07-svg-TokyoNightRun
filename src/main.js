@@ -812,6 +812,12 @@ for(const x of [-.72,.72]){
  const frontSignal=new THREE.Mesh(new THREE.BoxGeometry(.14,.11,.07),new THREE.MeshBasicMaterial({color:0xff9a28,emissive:0xff7900,emissiveIntensity:0}));frontSignal.position.set(x*1.12,.79,-2.17);car.add(frontSignal);
  const rearSignal=new THREE.Mesh(new THREE.BoxGeometry(.14,.11,.07),new THREE.MeshBasicMaterial({color:0xff9a28,emissive:0xff7900,emissiveIntensity:0}));rearSignal.position.set(x*1.12,.79,2.19);car.add(rearSignal);playerIndicators.push(frontSignal,rearSignal);
 }
+// Player-owned cosmetic lighting: one shared underbody plane and two side strips keep draw calls bounded.
+const playerNeonColor=new THREE.Color(0x28dfff);
+const playerNeonMaterial=new THREE.MeshBasicMaterial({color:playerNeonColor,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+const playerNeonGlow=new THREE.Mesh(new THREE.PlaneGeometry(2.05,3.72),playerNeonMaterial);playerNeonGlow.rotation.x=-Math.PI/2;playerNeonGlow.position.y=.115;car.add(playerNeonGlow);
+const playerNeonStrips=[];for(const side of [-1,1]){const strip=new THREE.Mesh(new THREE.BoxGeometry(.035,.025,2.72),playerNeonMaterial);strip.position.set(side*.94,.16,0);car.add(strip);playerNeonStrips.push(strip)}
+playerNeonGlow.visible=false;playerNeonStrips.forEach(strip=>strip.visible=false);
 // Two linked, pivoting wiper arms mounted against the front windshield.
 const wiperMetal=new THREE.MeshStandardMaterial({color:0x111923,metalness:.82,roughness:.28});
 for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.22,1.12,-.705);car.add(pivot);const arm=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.025),wiperMetal);arm.position.x=side*.36;pivot.add(arm);const blade=new THREE.Mesh(new THREE.BoxGeometry(.78,.055,.04),new THREE.MeshStandardMaterial({color:0x080b10,roughness:.88}));blade.position.set(side*.68,-.015,.012);pivot.add(blade);wiperArms.push({pivot,side})}
@@ -1051,12 +1057,31 @@ const garageCatalog=[
  {id:'ice',name:'ICE CIRCUIT',makerId:'yoruha',price:6000,color:0x9be5f4,top:1.28,desc:'Ice-blue pearl finish for winter street circuits.'}
 ];
 const garageState=(()=>{try{return JSON.parse(localStorage.getItem('tnr-garage')||'{}')}catch{return {}}})();
+const garageCustomization={paint:garageState.customization?.paint||null,headlight:garageState.customization?.headlight||'#dceeff',tailLight:garageState.customization?.tailLight||'#ff102e',neon:garageState.customization?.neon||'off'};
+function applyGarageCustomization(){
+ if(garageCustomization.paint){paint.color.set(garageCustomization.paint);paint.needsUpdate=true}
+ const headColor=new THREE.Color(garageCustomization.headlight);
+ for(const lamp of playerHeadlights){lamp.material.color.copy(headColor);lamp.material.emissive.copy(headColor).multiplyScalar(.72);lamp.material.emissiveIntensity=2.2;lamp.material.needsUpdate=true}
+ for(const beam of playerHeadlightBeams)beam.color.copy(headColor);
+ const tailColor=new THREE.Color(garageCustomization.tailLight);
+ for(const lamp of playerTailLights){lamp.material.color.copy(tailColor);lamp.material.emissive.copy(tailColor);lamp.material.emissiveIntensity=2.8;lamp.material.needsUpdate=true}
+ const neonOn=garageCustomization.neon!=='off';
+ if(neonOn){playerNeonColor.set(garageCustomization.neon);playerNeonMaterial.color.copy(playerNeonColor);playerNeonMaterial.needsUpdate=true}
+ playerNeonGlow.visible=neonOn;playerNeonStrips.forEach(strip=>strip.visible=neonOn);
+ const paintInput=document.querySelector('#garagePaintColor'),headInput=document.querySelector('#garageHeadlightColor'),tailInput=document.querySelector('#garageTailLightColor'),neonInput=document.querySelector('#garageNeonColor');
+ if(paintInput)paintInput.value=garageCustomization.paint||('#'+paint.color.getHexString());
+ if(headInput)headInput.value=garageCustomization.headlight;
+ if(tailInput)tailInput.value=garageCustomization.tailLight;
+ if(neonInput)neonInput.value=garageCustomization.neon;
+}
+function saveGarageCustomization(){garageState.customization={...garageCustomization};saveGarage();applyGarageCustomization();toast('GARAGE LIGHTING + PAINT UPDATED')}
+
 let garageUnlocked=!!garageState.unlocked;
 let garageOwned=new Set(['starter',...(Array.isArray(garageState.owned)?garageState.owned:[])]);
 let selectedCarId=garageState.selected||'starter';
 let garageKeys=Math.max(0,Number(garageState.keys)||0);
 let garageBoosts=Math.max(0,Number(garageState.boosts)||0);
-function saveGarage(){try{localStorage.setItem('tnr-garage',JSON.stringify({unlocked:garageUnlocked,owned:[...garageOwned],selected:selectedCarId,keys:garageKeys,boosts:garageBoosts}))}catch{}}
+function saveGarage(){try{localStorage.setItem('tnr-garage',JSON.stringify({unlocked:garageUnlocked,owned:[...garageOwned],selected:selectedCarId,keys:garageKeys,boosts:garageBoosts,customization:{...garageCustomization}}))}catch{}}
 function refreshGarage(){
  const bank=document.querySelector('#garageBank'),keysEl=document.querySelector('#garageKeys');
  if(bank)bank.textContent=wallet.toLocaleString();if(keysEl)keysEl.textContent=garageKeys;
@@ -1064,9 +1089,11 @@ function refreshGarage(){
  const intro=document.querySelector('#garageIntro');if(intro)intro.textContent=garageUnlocked?'Welcome to your private motor club. Buy cars, nitro refills and performance boosts with coins earned by driving. Your selected car and collection are saved on this device.':'The garage is locked. Purchase a permanent garage key for 500 points to open your collection. The key is not consumed each time you visit.';
  const grid=document.querySelector('#garageItems');if(!grid)return;
  if(!garageUnlocked){grid.innerHTML='<article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(120deg,#24123a,#080a13)"></div><h3>PRIVATE GARAGE KEY</h3><p>Unlocks the garage permanently on this device. Earn coins through street races, car meets, and optional taxi side jobs using your selected street car.</p><button id="buyGarageKey" '+(wallet<500?'disabled':'')+'>UNLOCK · 500 COINS</button></article>';document.querySelector('#buyGarageKey').onclick=()=>{if(wallet<500)return;setWallet(wallet-500);garageUnlocked=true;saveGarage();refreshGarage();toast('GARAGE UNLOCKED · KEY ACCEPTED')};return}
+ applyGarageCustomization();
+ for(const [id,key] of [['garagePaintColor','paint'],['garageHeadlightColor','headlight'],['garageTailLightColor','tailLight'],['garageNeonColor','neon']]){const input=document.querySelector('#'+id);if(input){input.value=garageCustomization[key]||(key==='paint'?'#'+paint.color.getHexString():input.value);input.oninput=()=>{garageCustomization[key]=input.value;saveGarageCustomization()};input.onchange=input.oninput}}
  const cards=garageCatalog.map(v=>{const owned=garageOwned.has(v.id),selected=selectedCarId===v.id,maker=getVehicleMaker(v.id);return '<article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(135deg,#ffffff44,transparent),#'+v.color.toString(16).padStart(6,'0')+'"></div><h3>'+v.name+'</h3><p>'+v.desc+'</p><div class="maker-stamp">'+maker.name+' · '+maker.japanese+' · “'+maker.meaning+'”</div><button data-car="'+v.id+'" '+(!owned&&wallet<v.price?'disabled':'')+'>'+(selected?'CURRENT CAR':owned?'SELECT CAR':'BUY · '+v.price.toLocaleString()+' COINS')+'</button></article>'}).join('');
  grid.innerHTML=cards+'<article class="garage-item"><div class="garage-swatch" style="background:radial-gradient(circle,#9ffaff,#07344c 65%,#07101d)"></div><h3>NITRO CANISTER</h3><p>Instantly refills your nitro tank. Stock up before a race or a police chase.</p><button id="buyNitro" '+(wallet<250?'disabled':'')+'>REFILL · 250 PTS</button></article><article class="garage-item"><div class="garage-swatch" style="background:linear-gradient(110deg,#171b2c,#6b4aff,#1ae3ff)"></div><h3>NITRO BOOST PACK</h3><p>Stored refills: '+garageBoosts+'. Buy two refills, then use one here whenever your tank needs a top-up.</p><button id="buyNitroPack" '+(garageBoosts>0||wallet>=600?'':'disabled')+'>'+(garageBoosts>0?'USE ONE REFILL':'BUY 2 REFILLS · 600 PTS')+'</button></article>';
- grid.querySelectorAll('[data-car]').forEach(button=>button.onclick=()=>{const v=garageCatalog.find(x=>x.id===button.dataset.car);if(!v)return;if(!garageOwned.has(v.id)){if(wallet<v.price)return;setWallet(wallet-v.price);garageOwned.add(v.id)}selectedCarId=v.id;paint.color.setHex(v.color);vehicleSpeedMultiplier=v.top;saveGarage();refreshGarage();toast(v.name+' SELECTED')});
+ grid.querySelectorAll('[data-car]').forEach(button=>button.onclick=()=>{const v=garageCatalog.find(x=>x.id===button.dataset.car);if(!v)return;if(!garageOwned.has(v.id)){if(wallet<v.price)return;setWallet(wallet-v.price);garageOwned.add(v.id)}selectedCarId=v.id;paint.color.setHex(v.color);garageCustomization.paint='#'+v.color.toString(16).padStart(6,'0');vehicleSpeedMultiplier=v.top;saveGarage();applyGarageCustomization();refreshGarage();toast(v.name+' SELECTED')});
  const nitroBtn=document.querySelector('#buyNitro');nitroBtn.onclick=()=>{if(wallet<250)return;setWallet(wallet-250);nitro=100;saveGarage();refreshGarage();toast('NITRO TANK REFILLED')};
  const packBtn=document.querySelector('#buyNitroPack');packBtn.onclick=()=>{if(garageBoosts>0){garageBoosts--;nitro=100;saveGarage();refreshGarage();toast('STORED NITRO REFILL USED');return}if(wallet<600)return;setWallet(wallet-600);garageBoosts+=2;saveGarage();refreshGarage();toast('TWO NITRO REFILLS ADDED')};
 }
@@ -1868,9 +1895,20 @@ function makePedestrian(x,z,i){
  const g=new THREE.Group();g.position.set(x,0,z);
  const mat=new THREE.MeshStandardMaterial({color:pedestrianColors[i%pedestrianColors.length],roughness:.9});
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.52,4,7),mat);torso.position.y=1.05;g.add(torso);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),new THREE.MeshStandardMaterial({color:0xc99572}));head.position.y=1.52;g.add(head);
- for(const sx of [-.12,.12]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.42,3,6),dark);leg.position.set(sx,.42,0);g.add(leg)}
- scene.add(g);pedestrians.push({group:g,torso,velocity:new THREE.Vector3(0,0,0),state:'walking',cooldown:0,phase:Math.random()*6,snowballCooldown:1+Math.random()*4,stun:0});
+ const coat=new THREE.Mesh(new THREE.CapsuleGeometry(.235,.42,4,7),new THREE.MeshStandardMaterial({color:[0x25354a,0x5a3348,0x3d4a39,0x6b6257,0x252b38][i%5],roughness:.94}));coat.position.set(0,1.02,.015);g.add(coat);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),new THREE.MeshStandardMaterial({color:[0xc99572,0xe0b18c,0x9b684f,0xf0c5a0][i%4],roughness:.9}));head.position.y=1.52;g.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.184,10,8,0,Math.PI*2,0,Math.PI*.53),new THREE.MeshStandardMaterial({color:[0x17191f,0x30241f,0x514034][i%3],roughness:1}));hair.position.y=1.56;g.add(hair);
+ const pantsMat=new THREE.MeshStandardMaterial({color:[0x202632,0x34333b,0x333e4b,0x51463c][i%4],roughness:.98}),legs=[],arms=[];
+ for(const sx of [-1,1]){
+  const legPivot=new THREE.Group();legPivot.position.set(sx*.12,.68,0);g.add(legPivot);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.42,3,7),pantsMat);leg.position.y=-.22;legPivot.add(leg);legs.push(legPivot);
+  const armPivot=new THREE.Group();armPivot.position.set(sx*.235,1.23,0);g.add(armPivot);
+  const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.3,3,7),mat);sleeve.position.y=-.17;armPivot.add(sleeve);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.055,7,6),head.material);hand.position.y=-.35;armPivot.add(hand);arms.push(armPivot);
+ }
+ const bag=new THREE.Mesh(new THREE.BoxGeometry(.22,.27,.1),new THREE.MeshStandardMaterial({color:0x171c25,roughness:.9}));bag.position.set(.27,1.03,.13);g.add(bag);
+ for(const leg of legs){const shoe=new THREE.Mesh(new THREE.BoxGeometry(.13,.075,.25),new THREE.MeshStandardMaterial({color:0x11151c,roughness:.8}));shoe.position.set(0,-.43,-.035);leg.add(shoe)}
+ scene.add(g);pedestrians.push({group:g,torso,legs,arms,velocity:new THREE.Vector3(0,0,0),state:'walking',cooldown:0,phase:Math.random()*6,snowballCooldown:1+Math.random()*4,stun:0});
 }
 for(let i=0;i<28;i++)makePedestrian(i%2?7.25:-7.25,-45-i*22,i);
 function makeStreetProp(kind,x,z){
@@ -1911,7 +1949,13 @@ function updateWorldPhysics(dt,travel){
   }
   if(p.stun>0)p.stun=Math.max(0,p.stun-dt);
   const g=p.group;g.position.z+=travel;
-  if(p.state==='walking'){g.position.z+=Math.sin(clock.elapsedTime*.8+p.phase)*dt*.35;g.rotation.z=Math.sin(clock.elapsedTime*5+p.phase)*.035}
+  if(p.state==='walking'){
+   const gait=clock.elapsedTime*6.2+p.phase,pace=1+Math.min(.45,Math.abs(speed)*.012);
+   g.position.z+=Math.sin(clock.elapsedTime*.8+p.phase)*dt*.35;g.rotation.y=Math.sin(clock.elapsedTime*.65+p.phase)*.12;g.rotation.z=Math.sin(gait)*.018;
+   p.legs?.forEach((limb,index)=>{limb.rotation.x=Math.sin(gait+(index?Math.PI:0))*.48*pace});
+   p.arms?.forEach((limb,index)=>{limb.rotation.x=Math.sin(gait+(index?0:Math.PI))*.34*pace});
+   p.torso.rotation.x=Math.sin(gait*2)*.018;
+  }
   else{
    p.velocity.y-=9.8*dt;g.position.addScaledVector(p.velocity,dt);g.rotation.z+=p.velocity.x*dt;
    if(g.position.y<0){g.position.y=0;p.velocity.y=0;p.velocity.x*=.82;p.velocity.z*=.82}
