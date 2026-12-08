@@ -13,7 +13,10 @@ export function createDistrictAssetStreamer(T, scene, {
   terrainCollision = null,
   onAssetLoaded = null
 } = {}) {
-  let concurrency = Math.max(1,Math.floor(maxConcurrent));
+  let concurrency = Number.isFinite(Number(maxConcurrent)) ? Math.max(1, Math.floor(Number(maxConcurrent))) : 2;
+  maxResidentBytes = Number.isFinite(Number(maxResidentBytes)) && Number(maxResidentBytes) > 0
+    ? Number(maxResidentBytes)
+    : 384 * 1024 * 1024;
   const assets = new Map();
   const queue = [];
   const cache = new Map();
@@ -38,6 +41,10 @@ export function createDistrictAssetStreamer(T, scene, {
       if (width && height) textureBytes += width * height * 4 * (texture.generateMipmaps === false ? 1 : 1.34); else unresolvedTextures++;
     }
     return { geometryBytes, textureBytes, textureCount: textures.size, unresolvedTextureCount: unresolvedTextures, geometryCount: geometries.size };
+  }
+  function reportError(error, asset) {
+    try { onError(error, asset); }
+    catch (callbackError) { console.warn('District asset error callback failed:', asset?.id, callbackError); }
   }
   function recordLoadDuration(ms) {
     lastLoadMs = Math.max(0, ms); maxLoadMs = Math.max(maxLoadMs, lastLoadMs);
@@ -135,7 +142,7 @@ export function createDistrictAssetStreamer(T, scene, {
         evictUntilBudget(bytes);
         if (bytes > maxResidentBytes || residentBytes + bytes > maxResidentBytes) {
           asset.loading = false; asset.error = new Error('Asset exceeds district resident-memory budget.');
-          onError(asset.error, asset); pump(); return;
+          reportError(asset.error, asset); pump(); return;
         }
         const entry = { scene: gltf.scene, bytes, geometryBytes:memory.geometryBytes,
           textureBytes:memory.textureBytes, textureCount:memory.textureCount,
@@ -199,11 +206,11 @@ export function createDistrictAssetStreamer(T, scene, {
     asset.loaded = false; asset.loading = false; asset.cacheUrl = null;
   }
   function unloadDistrict(id) {
-    for (const asset of assets.values()) if (asset.districtId === id) unloadAsset(asset);
+    for (const asset of assets.values()) if (asset.districtId === id) { asset.visibleWanted = false; unloadAsset(asset); }
     for (let i = queue.length - 1; i >= 0; i--) if (queue[i].districtId === id) queue.splice(i, 1);
   }
   function loadDistrict(id) {
-    for (const asset of assets.values()) if (asset.districtId === id) { asset.cancelled = false; asset.priority = distanceTo(asset); if (!asset.loaded && !asset.loading && !asset.queued) {asset.queued=true;queue.push(asset);} }
+    for (const asset of assets.values()) if (asset.districtId === id) { asset.cancelled = false; asset.visibleWanted = true; asset.priority = distanceTo(asset); if (asset.root) { asset.root.userData.tnrStreamVisible = true; asset.root.visible = !asset.root.userData.tnrTextureWarmupPending; } if (!asset.loaded && !asset.loading && !asset.queued) {asset.queued=true;queue.push(asset);} }
     pump();
   }
   function setConcurrency(value){concurrency=Math.max(1,Math.min(6,Math.floor(Number(value)||1)));pump();return concurrency;}
