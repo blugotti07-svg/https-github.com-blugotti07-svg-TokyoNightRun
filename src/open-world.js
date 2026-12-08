@@ -83,7 +83,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     parent.add(mesh);
     return mesh;
   }
-  function makeFacadeTexture(seed, warm) {
+  function makeFacadeTexture(seed, warm, visibilityRoot) {
     // Facade atlases are deliberately tiered: 32 district variants can otherwise
     // reserve hundreds of MB of GPU texture memory before the player starts driving.
     const canvas = document.createElement('canvas');
@@ -121,7 +121,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     texture.colorSpace = T.SRGBColorSpace;
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
     texture.repeat.set(1, 1);
-    options.onTextureCreated?.(texture);
+    options.onTextureCreated?.(texture,visibilityRoot);
     return texture;
   }
   const towerFootprint = new T.Shape();
@@ -146,7 +146,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const d = 10 + random() * 13;
     const h = (12 + random() * 35) * district.height;
     const textureKey = district.id + (warm ? '-warm' : '-cool');
-    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97, warm));
+    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97, warm, parent));
     const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
     const materialKey = textureKey + ':' + facadeColor;
     let mat = towerMaterials.get(materialKey);
@@ -515,8 +515,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       });
       root.userData.softwareLod = true;
     }
-    root.visible = chunks[index].streamingVisible;
     chunks[index].loaded = true;
+    root.userData.tnrStreamVisible=chunks[index].streamingVisible;
+    root.visible=root.userData.tnrStreamVisible&&!root.userData.tnrTextureWarmupPending;
   }
 
   let districtLoadCursor = 0;
@@ -567,7 +568,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       const chunkCenterZ = chunk.root.position.z - CHUNK_LENGTH * .5;
       const distance=Math.abs(chunkCenterZ-streamingPlayerZ);
       const visible=streamingEnabled&&distance<=(chunk.streamingVisible?STREAM_RADIUS+STREAM_HYSTERESIS:STREAM_RADIUS);
-      chunk.streamingVisible=visible;chunk.root.visible=visible&&chunk.loaded;
+      chunk.streamingVisible=visible;chunk.root.userData.tnrStreamVisible=visible&&chunk.loaded;chunk.root.visible=chunk.root.userData.tnrStreamVisible&&!chunk.root.userData.tnrTextureWarmupPending;
       if (visible&&chunk.loaded) visibleChunks++;
     }
     // Swap geometry on existing meshes; only one tier is resident per building mesh.
