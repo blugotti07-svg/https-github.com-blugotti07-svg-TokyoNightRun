@@ -19,7 +19,7 @@ async function integrateAndroid() {
 
   const isKotlin = activity.endsWith('.kt');
   let source = await readFile(activity, 'utf8');
-  const packageMatch = source.match(/^package\\s+([\\w.]+)/m);
+  const packageMatch = source.match(/^package\s+([\w.]+)/m);
   if (!packageMatch) throw new Error('MainActivity is missing its package declaration');
 
   const pluginPackage = packageMatch[1] + '.performance';
@@ -32,7 +32,7 @@ async function integrateAndroid() {
     : ['import android.os.Bundle;', 'import ' + pluginPackage + '.TNRDevicePerformancePlugin;'];
   for (const statement of imports) {
     if (source.includes(statement)) continue;
-    const packageLine = source.match(/^package\\s+[\\w.]+\\s*;?/m);
+    const packageLine = source.match(/^package\s+[\w.]+\s*;?/m);
     const at = packageLine.index + packageLine[0].length;
     source = source.slice(0, at) + '\n\n' + statement + source.slice(at);
   }
@@ -43,8 +43,8 @@ async function integrateAndroid() {
   }
 
   const classPattern = isKotlin
-    ? /class\\s+MainActivity\\s*:\\s*BridgeActivity\\s*\\(\\s*\\)\\s*\\{/
-    : /class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{/;
+    ? /class\s+MainActivity\s*:\s*BridgeActivity\s*\(\s*\)\s*\{/
+    : /class\s+MainActivity\s+extends\s+BridgeActivity\s*\{/;
   const classMatch = source.match(classPattern);
   if (!classMatch) throw new Error('Unsupported ' + (isKotlin ? 'Kotlin' : 'Java') + ' MainActivity template');
 
@@ -58,19 +58,8 @@ async function integrateAndroid() {
   } else {
     const at = classMatch.index + classMatch[0].length;
     const method = isKotlin
-      ? `
-    override fun onCreate(savedInstanceState: Bundle?) {
-        ${registration}
-        ${superCall}
-    }
-`
-      : `
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        ${registration}
-        ${superCall}
-    }
-`;
+      ? '\n    override fun onCreate(savedInstanceState: Bundle?) {\n' + registration + '\n        ' + superCall + '\n    }\n'
+      : '\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n' + registration + '\n        ' + superCall + '\n    }\n';
     source = source.slice(0, at) + method + source.slice(at);
   }
 
