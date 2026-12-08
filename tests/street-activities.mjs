@@ -27,7 +27,7 @@ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(main.includes('const wantedNpcIndex=Math.floor(Math.random()*6)')&&main.includes('wantedVehicleId'),'a random live crew NPC must be selected as the wanted driver');
 assert.ok(main.includes("i<6?'drift-coupe':null"),'crew traffic must use the drift-coupe vehicle profile');
 assert.ok(main.includes("if(t.routeAxis==='z')t.group.position.x+=driftOffset;else t.group.position.z+=driftOffset"),'NPC drifts must move perpendicular to their road direction on both road axes');
-assert.ok(main.includes('driftBaseRotationY=t.group.rotation.y'),'crew cars must preserve their route heading while adding drift angle');
+assert.ok(main.includes('driftBaseRotationY=t.group.rotation.y')&&main.includes('driftBaseRotationY=0'),'crew cars must preserve route headings and reset heading when returning to the expressway');
 assert.ok(main.includes('t.routeBaseSpeed=5+(i%6);t.routeSpeed=t.routeBaseSpeed*(t.group.userData.wanted?1.35:1)'),'wanted crew cars must retain their escape speed after mode changes');
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
 assert.ok(main.includes('navigator.getGamepads?.()')&&main.includes('connectedGamepadIds'),'controller HUD detection must include controllers connected before page load');
