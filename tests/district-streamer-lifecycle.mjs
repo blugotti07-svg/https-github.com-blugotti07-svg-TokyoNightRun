@@ -125,4 +125,21 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
   assert.deepEqual(disposed,{geometry:2,material:2,texture:2},'final cache disposal must release the fresh generation resources');
 }
 
+// A stale network failure after unload must not pollute the active failure count.
+{
+  const pending=[];
+  const streamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
+    loader:{load(url,onLoad,onProgress,onError){pending.push({onLoad,onError})}},
+    maxConcurrent:1,maxResidentBytes:1024*1024
+  });
+  streamer.registerDistrict('stale-error',{assets:[{id:'block',url:'/stale-error/block.glb'}]});
+  streamer.update({x:0,z:0},['stale-error']);
+  assert.equal(pending.length,1);
+  streamer.unloadDistrict('stale-error');
+  pending[0].onError(new Error('stale request failed after unload'));
+  assert.equal(streamer.diagnostics().failedCount,0,'stale load errors must not count as active district asset failures');
+  assert.equal(streamer.diagnostics().residentBytes,0);
+  streamer.dispose();
+}
+
 console.log('DISTRICT STREAMER OVERSIZE, SHARED TEXTURE AND STALE-LIFECYCLE TESTS PASSED');
