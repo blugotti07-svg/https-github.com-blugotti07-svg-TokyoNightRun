@@ -392,6 +392,7 @@ try {
   await fastClick('#undergroundClose');
   console.log('Testing texture modal');
   await fastClick('#texturePackBtn');await fastClick('#textureCancel');
+  await page.waitForFunction(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'),null,{timeout:3000});
   const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
   if (!modalDismissed) throw new Error('One or more modal close buttons did not dismiss their overlay.');
   console.log('Testing 360 orbit hold button');
