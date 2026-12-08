@@ -151,7 +151,7 @@ const rubberMap=surfaceTextures.rubberColor.clone();rubberMap.repeat.set(2,2);
 const asphaltBump=surfaceTextures.asphaltNormal.clone();asphaltBump.repeat.copy(asphaltMap.repeat);asphaltBump.colorSpace=THREE.NoColorSpace;
 const facadeBump=surfaceTextures.concreteNormal.clone();facadeBump.repeat.set(1,1);facadeBump.colorSpace=THREE.NoColorSpace;
 
-scene.fog=new THREE.FogExp2(0x101b2c,0.000055);
+scene.fog=new THREE.FogExp2(0x101b2c,0);
 const camera=new THREE.PerspectiveCamera(isMobileDevice?74:78,innerWidth/innerHeight,.1,1200);
 const savedCameraView=(()=>{try{return JSON.parse(localStorage.getItem('tnr-camera-view-v1')||'null')||{}}catch{return {}}})();
 const cameraFovLimits={min:60,max:92,default:isMobileDevice?74:78};
@@ -346,7 +346,7 @@ function updateDayNight(dt){
  scene.environmentIntensity=qualityPresets[qualityLevel].reflections*(1.05+daylight*.9+twilight*.12);
  scene.backgroundIntensity=.24+daylight*.76;
  scene.fog.color.setRGB(.004+daylight*.045,.006+daylight*.065,.014+daylight*.11);
- scene.fog.density=qualityPresets[qualityLevel].fog;
+ scene.fog.density=0;
  renderer.toneMappingExposure=qualityPresets[qualityLevel].lights*(.78+daylight*.3);
  dayNightRefresh+=dt;
  if(dayNightRefresh>20){dayNightRefresh=0;updateSkyEnvironment(gameDayCycle,daylight)}
@@ -404,7 +404,7 @@ function applyQuality(level){
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
  const anisotropy=Math.min(q.anisotropy,maxAnisotropy);
  scene.traverse(object=>{const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);for(const material of materials){for(const key of ['map','bumpMap','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap']){const texture=material?.[key];if(texture?.isTexture){queueTextureWarmup(texture);if(texture.anisotropy!==anisotropy){texture.anisotropy=anisotropy;texture.needsUpdate=true;}}}}});sunLight.shadow.radius=qualityLevel==='ULTIMATE'?4:qualityLevel==='VERY HIGH'?3:2;
- scene.fog.density=q.fog;
+ scene.fog.density=0;
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
  scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});sunLight.intensity=2.25*daylightFactor*q.lights;moon.intensity=.58*(1-daylightFactor)*q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=q.lights*(.78+daylightFactor*.3);
@@ -549,7 +549,7 @@ for(let z=8;z>-820;z-=18){makeBuilding(-1,z);makeBuilding(1,z-7)}
 
 // Six connected Tokyo districts add a navigable city grid beyond the expressway corridor.
 const terrainCollision=createTerrainCollision({cellSize:24});
-const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?220:isMobileDevice?320:420,surfaceTextures,softwareRenderer:isSoftwareRenderer,mobile:isMobileDevice,terrainCollision,districtAssetManifests:districtAssetManifest.districts,assetLoadConcurrency:isMobileDevice?2:2,assetMemoryBudgetBytes:isMobileDevice?128*1024*1024:384*1024*1024,onTextureCreated:queueTextureWarmup,onAssetLoaded:(root,asset,visibilityRoot)=>queueTextureWarmup(root,visibilityRoot)});
+const openWorld=createOpenWorld(THREE,scene,{streamRadius:isSoftwareRenderer?200:isMobileDevice?240:300,surfaceTextures,softwareRenderer:isSoftwareRenderer,mobile:isMobileDevice,terrainCollision,districtAssetManifests:districtAssetManifest.districts,assetLoadConcurrency:isMobileDevice?2:2,assetMemoryBudgetBytes:isMobileDevice?128*1024*1024:384*1024*1024,onTextureCreated:queueTextureWarmup,onAssetLoaded:(root,asset,visibilityRoot)=>queueTextureWarmup(root,visibilityRoot)});
 const freeRoamNetwork=createFreeRoamNetwork(THREE,scene,{mobile:isMobileDevice,surfaceTextures,terrainCollision});
 const koiPonds=createKoiPonds(THREE,scene,{mobile:isMobileDevice});
 let freeRoam=false;
@@ -568,7 +568,7 @@ function setFreeRoamMode(enabled,notify=true){
  road.visible=showExpressway;ground.visible=showExpressway;parkGroup.visible=showExpressway;snowRoad.visible=showExpressway&&snowOn;snowPark.visible=showExpressway&&snowOn;
  roadShoulders.forEach(o=>o.visible=showExpressway);dashes.forEach(o=>o.visible=showExpressway);centerStripe.visible=showExpressway;expresswayEdges.forEach(o=>o.visible=showExpressway);
  buildings.forEach(o=>o.group.visible=showExpressway);lamps.forEach(o=>o.visible=showExpressway);openWorld.setActive(showExpressway,car.position.z);
-  if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?120:220)*(window.__tnrAdaptiveBudget?.scale??.58))));
+  if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?72:112)*(window.__tnrAdaptiveBudget?.scale??.72))));
  traffic.forEach(o=>o.group.visible=o.group.userData.adaptiveActive!==false);
  if(changed){
   if(freeRoam)traffic.forEach((t,i)=>{const axis=freeRoamNetwork.axes[(i*5)%freeRoamNetwork.axes.length],side=i%2?1:-1;t.routeAxis=i%3===0?'x':'z';t.routeFixed=axis+side*4.5;t.routeDirection=i%4<2?1:-1;t.routeBaseSpeed=5+(i%6);t.routeSpeed=t.routeBaseSpeed*(t.group.userData.wanted?1.35:1);const along=-350+((i*97)%700);t.group.position.set(t.routeAxis==='z'?t.routeFixed:along,0,t.routeAxis==='z'?along:t.routeFixed);t.group.rotation.y=t.routeAxis==='z'?(t.routeDirection>0?Math.PI:0):(t.routeDirection>0?-Math.PI/2:Math.PI/2);if(t.group.userData.driftCrew){t.group.userData.driftBaseX=t.group.position.x;t.group.userData.driftBaseZ=t.group.position.z;t.group.userData.driftBaseRotationY=t.group.rotation.y;}t.hitCooldown=.3;});
@@ -2035,7 +2035,7 @@ function applyHardwareBudget(){
   const wheelWorldPosition=applyHardwareBudget.wheelWorldPosition||(applyHardwareBudget.wheelWorldPosition=new THREE.Vector3());
   for(const wheel of carWheels){const distance=wheel.getWorldPosition(wheelWorldPosition).distanceTo(camera.position);wheel.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.7})}
  for(const layer of snowFlakes){layer.activeCount=Math.floor(layer.count*particleScale);layer.geo.setDrawRange(0,layer.activeCount);layer.points.visible=snowOn&&layer.activeCount>0}sakuraPetals.forEach((p,i)=>{p.mesh.visible=!freeRoam&&treeSeason==='spring'&&i<activeSakuraPetalCount});
- if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?140:300)*scale)));
+ if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(18,Math.floor((isMobileDevice?72:112)*scale)));
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();const anisotropy=Math.min(q.anisotropy,maxAnisotropy,scale<.45?1:scale<.7?2:q.anisotropy);
  const textureSet=[asphaltMap,facadeMap,concreteMap,rubberMap,asphaltBump,facadeBump,paintFlake];for(const texture of textureSet)texture.anisotropy=anisotropy;
  const bumpMode=scale<.45;if(lastBumpMapMode!==bumpMode){scene.traverse(o=>{if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){if(!mat)continue;if(mat.bumpMap||mat.userData.tnrOriginalBumpMap){if(!Object.prototype.hasOwnProperty.call(mat.userData,'tnrOriginalBumpMap'))mat.userData.tnrOriginalBumpMap=mat.bumpMap;mat.bumpMap=bumpMode?null:mat.userData.tnrOriginalBumpMap}}});lastBumpMapMode=bumpMode}
@@ -2046,7 +2046,7 @@ function applyHardwareBudget(){
 }
 function refreshAdaptiveLod(){
  const scale=window.__tnrAdaptiveBudget?.scale??.58;const detailDistance=Math.min(camera.far*.22,(scale<.45?32:scale<.7?56:100)*qualityPresets[qualityLevel].detail);
- if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(45,Math.floor(300*scale)));
+ if(freeRoam)freeRoamNetwork.updateLod(car.position.x,car.position.z,Math.max(24,Math.floor((isMobileDevice?84:128)*scale)));
  for(const item of buildings){const distance=Math.hypot(item.group.position.x-car.position.x,item.group.position.z-car.position.z);item.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance})}
  for(const t of traffic){const distance=t.group.position.distanceTo(car.position);t.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
   for(const parked of parkedCars){const distance=parked.group.position.distanceTo(car.position);parked.group.traverse(o=>{if(o.userData.lodDetail)o.visible=distance<detailDistance*.8})}
@@ -2360,7 +2360,7 @@ function animate(){
  const seasonalWind=seasonState.season==='autumn'?.5:seasonState.season==='spring'?.38:.28;
  windStrength=THREE.MathUtils.damp(windStrength,seasonalWind+(rainOn?.22:0)+seasonState.windGust*.12,.22,dt);
  wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);
- const effectsProfileStart=performance.now();streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});runtimeProfiler.recordPhase('effects',performance.now()-effectsProfileStart);freeRoamNetwork.setWeather(wetness,rainOn);openWorld.setWeather(wetness,rainOn);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadShoulderMat.roughness=THREE.MathUtils.lerp(.86,.48,wetness);roadShoulderMat.envMapIntensity=.35+wetness*.8;groundMaterial.roughness=THREE.MathUtils.lerp(.95,.62,wetness);groundMaterial.envMapIntensity=.18+wetness*.55;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog;const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
+ const effectsProfileStart=performance.now();streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});runtimeProfiler.recordPhase('effects',performance.now()-effectsProfileStart);freeRoamNetwork.setWeather(wetness,rainOn);openWorld.setWeather(wetness,rainOn);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadShoulderMat.roughness=THREE.MathUtils.lerp(.86,.48,wetness);roadShoulderMat.envMapIntensity=.35+wetness*.8;groundMaterial.roughness=THREE.MathUtils.lerp(.95,.62,wetness);groundMaterial.envMapIntensity=.18+wetness*.55;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=0;const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
  const lookAroundHeld=!!keys['KeyV']||gamepadState.look||!!touch.look;
  if(dirtbikeMode&&bikeFirstPerson&&!lookAroundHeld){bikeCameraEye.copy(dirtbike.rider.localToWorld(bikeCameraEye.set(0,2.43,-.43)));bikeCameraTarget.copy(dirtbike.rider.localToWorld(bikeCameraTarget.set(0,2.31,-15)));camera.position.copy(bikeCameraEye);camera.lookAt(bikeCameraTarget)}
  else{
