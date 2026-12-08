@@ -1125,7 +1125,9 @@ document.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
  const nearbyCrewCars=traffic.filter(t=>t.group.userData.driftProfile).map(t=>({car:t,distance:t.group.position.distanceTo(car.position)})).sort((a,b)=>a.distance-b.distance);
  const atLiveMeet=npcMeetGroup.visible&&npcMeetGroup.position.distanceTo(car.position)<=92;
  const crew=atLiveMeet?npcMeetGroup.userData.meetCrew:(nearbyCrewCars[0]?.distance<=92?nearbyCrewCars[0].car.group.userData.driftProfile:null);
- if(!crew){toast('NO DRIFT CREW NEARBY · FIND A LIVE STREET MEET');return}const started=streetActivities.beginChallenge({crewId:crew.id,wager:250,wallet});
+ if(!crew){toast('NO DRIFT CREW NEARBY · FIND A LIVE STREET MEET');return}
+ const wager=Number(document.querySelector('#challengeWager')?.value||250);
+ const started=streetActivities.beginChallenge({crewId:crew.id,wager,wallet});
  if(!started.ok){toast(started.reason);return}
  meetMode='drift';meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;meetLot.visible=true;meetLot.position.set(car.position.x,0,car.position.z);resetCameraOrbit();
  document.querySelector('#streetChallengeBtn').textContent='CHALLENGE ACTIVE · '+crew.name.toUpperCase();setActivity('Crew challenge · '+crew.name);toast('CREW CHALLENGE · '+crew.name+' · '+wager+' TOKEN WAGER');
