@@ -229,16 +229,16 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   ctx.fillStyle='rgba(5,11,19,.38)';ctx.fillRect(0,1004,1024,20);
   // Repeating but individually varied Japanese street signage is baked into the
   // shared atlas, adding district identity without introducing extra draw calls.
-  const signColors=['#e34f70','#19b6c7','#e5ad55','#9271d8','#e8e0cf'];
-  const signGlyphs=['東京','渋谷','新宿','夜','食','酒','電','車','和','店'];
+  const facadeSignColors=['#e34f70','#19b6c7','#e5ad55','#9271d8','#e8e0cf'];
+  const facadeSignGlyphs=['東京','渋谷','新宿','夜','食','酒','電','車','和','店'];
   for(let bay=0;bay<7;bay++){
     if(bay%2===0){
-      const sx=28+bay*144,sy=820-(bay%3)*18,color=signColors[bay%signColors.length];
+      const sx=28+bay*144,sy=820-(bay%3)*18,color=facadeSignColors[bay%facadeSignColors.length];
       ctx.fillStyle='rgba(4,9,16,.9)';ctx.fillRect(sx-4,sy-8,52,150);
       ctx.fillStyle=color;ctx.fillRect(sx,sy,44,134);
       ctx.fillStyle='rgba(255,247,225,.94)';ctx.font='bold 27px sans-serif';ctx.textAlign='center';
-      ctx.fillText(signGlyphs[(bay+2)%signGlyphs.length],sx+22,sy+43);
-      ctx.font='bold 17px sans-serif';ctx.fillText(signGlyphs[(bay+5)%signGlyphs.length],sx+22,sy+83);
+      ctx.fillText(facadeSignGlyphs[(bay+2)%facadeSignGlyphs.length],sx+22,sy+43);
+      ctx.font='bold 17px sans-serif';ctx.fillText(facadeSignGlyphs[(bay+5)%facadeSignGlyphs.length],sx+22,sy+83);
       ctx.fillStyle='rgba(255,255,255,.24)';ctx.fillRect(sx+4,sy+4,3,124);
     }
   }
