@@ -172,7 +172,7 @@ export function createVehiclePhysics(T, {
       const value = state.compression || 0;
       compression.push(value);
       normals.push(state.surfaceNormal || { x: 0, y: 1, z: 0 });
-      grips.push(state.surfaceGrip || 1);
+      grips.push(Number.isFinite(state.surfaceGrip) ? state.surfaceGrip : 1);
       compressionTotal += value;
     }
     return {
