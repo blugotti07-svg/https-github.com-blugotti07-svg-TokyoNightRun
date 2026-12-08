@@ -33,3 +33,6 @@ assert.match(world,/districtPuddleInstances:districtPuddleMeshes\.length\*26/,'d
 assert.match(world,/puddleMesh\.visible=districtPuddleMaterial\.opacity>\.035/,'newly streamed puddle batches inherit current weather visibility');
 
 assert.match(world,/asphalt\.clearcoat=T\.MathUtils\.lerp\(\.025,\.88,wet\)/,'wet streamed asphalt gains clearcoat reflections');
+
+assert.match(world,/buildingDensityTargetPerChunk:24/,'district building density target is reported');
+assert.match(world,/makeTower\(root, random, district, x, z, district\.id === 'asakusa', \.62\)/,'street-level mid-rise blocks add layered urban density');
