@@ -394,16 +394,32 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   // Create lightweight district shells immediately, then populate one district per
   // idle slice. This prevents the initial scene build from monopolizing one frame.
-  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
-  for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{}))districtAssetStreamer.registerDistrict(districtId,manifest);
-
-  districts.forEach(district => {
+  districts.forEach((district,index) => {
     const root = new T.Group();
     root.visible = false;
+    root.position.z = -index * CHUNK_LENGTH;
     root.userData.district = district.id;
     scene.add(root);
     chunks.push({root,district,streamingVisible:false,loaded:false});
   });
+
+  // Streamed GLBs are parented to their district chunk, so they move with the
+  // recycled World Partition-style cell instead of remaining at stale world Z.
+  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
+  for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{})){
+    const chunk=chunks.find(candidate=>candidate.district.id===districtId);
+    const records=Array.isArray(manifest)?manifest:manifest?.assets;
+    const chunkManifest=chunk&&Array.isArray(records)?{assets:records.map(asset=>({
+      ...asset,
+      parent:chunk.root,
+      position:{
+        x:Number.isFinite(asset.position?.x)?asset.position.x:0,
+        y:Number.isFinite(asset.position?.y)?asset.position.y:0,
+        z:(Number.isFinite(asset.position?.z)?asset.position.z:chunk.root.position.z)-chunk.root.position.z
+      }
+    }))}:manifest;
+    districtAssetStreamer.registerDistrict(districtId,chunkManifest);
+  }
 
   function buildDistrict(district, index) {
     const random = rng(9301 + index * 1777);
@@ -583,7 +599,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         lod.tier = tier;
       }
     }
-    const visibleDistricts=[],preloadDistricts=[];for(const chunk of chunks){if(chunk.streamingVisible)visibleDistricts.push(chunk.district.id);const center=chunk.root.position.z-CHUNK_LENGTH*.5;if(streamingEnabled&&Math.abs(center-streamingPlayerZ)<=STREAM_RADIUS+CHUNK_LENGTH*1.5)preloadDistricts.push(chunk.district.id)}districtAssetStreamer.update({x:0,z:streamingPlayerZ},visibleDistricts,preloadDistricts);
+    const visibleDistricts=[],preloadDistricts=[];for(const chunk of chunks){if(chunk.loaded&&chunk.streamingVisible)visibleDistricts.push(chunk.district.id);const center=chunk.root.position.z-CHUNK_LENGTH*.5;if(chunk.loaded&&streamingEnabled&&Math.abs(center-streamingPlayerZ)<=STREAM_RADIUS+CHUNK_LENGTH*1.5)preloadDistricts.push(chunk.district.id)}districtAssetStreamer.update({x:0,z:streamingPlayerZ},visibleDistricts,preloadDistricts);
     lastVisibilityRefreshMs = performance.now() - visibilityStart;
     maxVisibilityRefreshMs = Math.max(maxVisibilityRefreshMs, lastVisibilityRefreshMs);
     if (isTransition) { lastTransitionMs = lastVisibilityRefreshMs; maxTransitionMs = Math.max(maxTransitionMs, lastTransitionMs); }
