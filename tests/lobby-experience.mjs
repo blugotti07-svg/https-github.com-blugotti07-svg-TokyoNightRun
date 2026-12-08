@@ -46,6 +46,12 @@ assert.match(main,/lobbyFrameSampleTime[\s\S]*?runtimeProfiler\.recordFrame\(fra
 assert.match(main,/runtimeProfiler\.recordPhase\('render',performance\.now\(\)-lobbyRenderStart\)/,'showroom rendering cost must be included in the runtime phase profiler');
 assert.match(main,/function animate\(\)[\s\S]*?let gpuQueryStarted=false;[\s\S]*?gpuQueryStarted=gpuTimer\.beginFrame\(\);[\s\S]*?if\(lobbyActive&&lobbyScene&&lobbyCamera\)/,'GPU timer must include the lobby reflection and shop preview render workload');
 assert.match(main,/finally\{if\(gpuQueryStarted\)gpuTimer\.endFrame\(\)\}/,'GPU timer query must be closed on every lobby or gameplay frame exit');
+assert.match(main,/const gpuTimerConfig=\{enabled:[\s\S]*?let gpuTimer=createGpuTimer\(glContext,gpuTimerConfig\)/,'GPU timer must be recreated from a stable configuration after graphics context restoration');
+assert.match(main,/webglcontextlost[\s\S]*?gpuTimer\.dispose\(\)/,'GPU timer queries must be disposed when the WebGL context is lost');
+assert.match(main,/webglcontextrestored[\s\S]*?gpuTimer=createGpuTimer\(renderer\.getContext\(\),gpuTimerConfig\)/,'GPU timer queries must bind to the restored WebGL context');
+assert.match(main,/lobbyReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?36:24/,'lobby reflection captures must be throttled on physical mobile and desktop devices');
+assert.match(main,/shopReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?30:18/,'shop reflection captures must be throttled on physical mobile and desktop devices');
+assert.match(main,/smoothedFrameMs>16/,'showroom and shop reflection captures must yield when the frame budget approaches 60 FPS');
 assert.match(main,/function getRuntimeScreenName\(\)[\s\S]*?runtimeScreenCache=lobbyActive\?'lobby':'gameplay'[\s\S]*?return runtimeScreenCache/,'the runtime must classify every rendered frame by the active screen with throttled DOM inspection');
 for(const screen of ['garageModal','undergroundModal','riderStoreModal','meetModal','hardwareScanScreen','loadingScreen'])assert.ok(main.includes("shown('"+screen+"')"),'screen profiler must recognize '+screen);
 assert.equal((main.match(/runtimeProfiler\.recordFrame\(frameMs,devicePerformance\.getProfile\(\)\.platform\|\|'web',getRuntimeScreenName\(\)\)/g)||[]).length,2,'both lobby and driving frame loops must record screen-specific pacing');
