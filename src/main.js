@@ -2065,8 +2065,12 @@ function animate(){
   const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
   input.longitudinalVelocity=speed;input.lateralVelocity=driftVelocity;
   input.angularVelocity=(speed/.448)*(hand&&!front?1.42:gas?1.035:1);
-  input.normalLoad=(suspension?.normalLoad||1)*3500;
-  input.surfaceGrip=(suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip;
+  // Preserve true zero-load contact loss; a truthy fallback here restored full
+  // traction to airborne wheels and could pull the car through gaps.
+  const wheelNormalLoad=Number.isFinite(suspension?.normalLoad)?THREE.MathUtils.clamp(suspension.normalLoad,0,2):1;
+  const wheelSurfaceGrip=Number.isFinite(suspension?.surfaceGrip)?suspension.surfaceGrip:terrainGrip;
+  input.normalLoad=wheelNormalLoad*3500;
+  input.surfaceGrip=THREE.MathUtils.clamp(wheelSurfaceGrip,.1,1.25)*baseSurfaceGrip;
   input.steerAngle=front?steer*.43:0;
   input.brake=brake?1:(hand&&!front?0.72:0);
   input.driveTorque=gas?engineAcceleration*210:0;
