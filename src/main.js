@@ -866,7 +866,7 @@ function spawnTraffic(z,lane,typeOverride=null){
 for(let i=0;i<24;i++)spawnTraffic(-24-i*25,[-7.2,-2.4,2.4,7.2][i%4],i<6?'drift-coupe':null);
 // Six original street crews are active in traffic, not spawned only when a menu opens.
 for(let i=0;i<6;i++){const npc=traffic[i],crew=streetActivities.assignCrew(i);npc.group.userData.driftCrew=crew.id;npc.group.userData.driftProfile=crew;npc.group.userData.driftPhase=i*1.7;npc.group.userData.driftBaseX=npc.group.position.x;npc.body.material.color.setHex(crew.color);npc.group.scale.multiply(new THREE.Vector3(1.02+(i%3)*.035,.92+(i%2)*.045,1.04+(i%4)*.025));npc.group.traverse(o=>{if(o.userData.paintSurface&&o.material?.color)o.material.color.setHex(crew.color)})}
-const wantedNpcIndex=Math.floor(Math.random()*6),wantedNpc=traffic[wantedNpcIndex],wantedNpcId='street-npc-'+wantedNpcIndex;wantedNpc.group.userData.wanted=true;wantedNpc.group.userData.wantedVehicleId=wantedNpcId;
+const wantedNpcIndex=Math.floor(Math.random()*6),wantedNpc=traffic[wantedNpcIndex],wantedNpcId='street-npc-'+wantedNpcIndex;wantedNpc.group.userData.wanted=true;wantedNpc.group.userData.wantedVehicleId=wantedNpcId;wantedNpc.routeSpeed*=1.35;
 const wantedArrow=new THREE.Group(),wantedArrowMat=new THREE.MeshBasicMaterial({color:0xffdf28,toneMapped:false});
 const wantedArrowHead=new THREE.Mesh(new THREE.ConeGeometry(.48,1.05,5),wantedArrowMat);wantedArrowHead.rotation.x=Math.PI;wantedArrowHead.position.y=3.9;wantedArrow.name='wantedArrow';wantedArrow.add(wantedArrowHead);
 const wantedArrowStem=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.85,6),wantedArrowMat);wantedArrowStem.position.y=4.55;wantedArrow.add(wantedArrowStem);wantedNpc.group.add(wantedArrow);
