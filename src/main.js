@@ -1739,11 +1739,13 @@ function updateWorldPhysics(dt,travel){
    p.cooldown-=dt;if(p.cooldown<=0){g.position.set(g.position.x<0?-7.25:7.25,0,travel<0?14+Math.random()*80:-620-Math.random()*80);p.state='walking';g.rotation.set(0,0,0)}
   }
   if(travel>=0&&g.position.z>14)g.position.z-=650;else if(travel<0&&g.position.z< -636)g.position.z+=650;
-  const pedestrianSweep=closestPointOnSweptSegment(previousPedestrianX,previousPedestrianZ,g.position.x,g.position.z,car.position.x,car.position.z,10000);
-  const pedestrianDx=pedestrianSweep.x-car.position.x,pedestrianDz=pedestrianSweep.z-car.position.z;
-  if(p.state==='walking'&&Math.abs(pedestrianDz)<1.8&&Math.abs(pedestrianDx)<1.35&&Math.abs(speed)>5){
-   p.state='stumble';p.velocity.set(pedestrianDx*2.4,3.2,Math.sign(speed||1)*(3+Math.abs(speed)*.07));p.cooldown=3.4;
-   speed*=.68;toast('PEDESTRIAN COLLISION · SLOW DOWN');
+  if(p.state==='walking'&&Math.abs(speed)>5){
+   const pedestrianSweep=closestPointOnSweptSegment(previousPedestrianX,previousPedestrianZ,g.position.x,g.position.z,car.position.x,car.position.z,10000);
+   const pedestrianDx=pedestrianSweep.x-car.position.x,pedestrianDz=pedestrianSweep.z-car.position.z;
+   if(Math.abs(pedestrianDz)<1.8&&Math.abs(pedestrianDx)<1.35){
+    p.state='stumble';p.velocity.set(pedestrianDx*2.4,3.2,Math.sign(speed||1)*(3+Math.abs(speed)*.07));p.cooldown=3.4;
+    speed*=.68;toast('PEDESTRIAN COLLISION · SLOW DOWN');
+   }
   }
  }
  updateSnowballs(dt);
@@ -1751,12 +1753,14 @@ function updateWorldPhysics(dt,travel){
   const g=o.group,previousPropX=g.position.x,previousPropZ=g.position.z;
   if(!o.hit)g.position.z+=travel;
   if(!o.hit){if(travel>=0&&g.position.z>18)g.position.z-=650;else if(travel<0&&g.position.z< -632)g.position.z+=650;}
-  const propSweep=closestPointOnSweptSegment(previousPropX,previousPropZ,g.position.x,g.position.z,car.position.x,car.position.z,10000);
-  const propDx=propSweep.x-car.position.x,propDz=propSweep.z-car.position.z;
-  if(!o.hit&&Math.abs(propDz)<2.2&&Math.abs(propDx)<1.45&&Math.abs(speed)>4){
-   o.hit=true;o.velocity.set(propDx*2,3.8,Math.sign(speed||1)*(2+Math.abs(speed)*.08));
-   const impact=new THREE.Vector3((car.position.x+propSweep.x)*.5,.82,(car.position.z+propSweep.z)*.5);damagePlayerCar(impact,Math.max(.8,Math.abs(speed)*.085));
-   speed*=.55;toast(o.kind==='lamp'?'STREET LAMP STRUCK':'FIRE HYDRANT HIT · WATER SPRAY');
+  if(!o.hit&&Math.abs(speed)>4){
+   const propSweep=closestPointOnSweptSegment(previousPropX,previousPropZ,g.position.x,g.position.z,car.position.x,car.position.z,10000);
+   const propDx=propSweep.x-car.position.x,propDz=propSweep.z-car.position.z;
+   if(Math.abs(propDz)<2.2&&Math.abs(propDx)<1.45){
+    o.hit=true;o.velocity.set(propDx*2,3.8,Math.sign(speed||1)*(2+Math.abs(speed)*.08));
+    const impact=new THREE.Vector3((car.position.x+propSweep.x)*.5,.82,(car.position.z+propSweep.z)*.5);damagePlayerCar(impact,Math.max(.8,Math.abs(speed)*.085));
+    speed*=.55;toast(o.kind==='lamp'?'STREET LAMP STRUCK':'FIRE HYDRANT HIT · WATER SPRAY');
+   }
   }
   if(o.hit){
    o.velocity.y-=9.8*dt;g.position.addScaledVector(o.velocity,dt);
