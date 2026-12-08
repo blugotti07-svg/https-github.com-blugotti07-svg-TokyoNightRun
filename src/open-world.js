@@ -194,6 +194,28 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       box(parent, w * .18, 2.2, d * .18, steel, x, h + 1.1, z, false);
       box(parent, w * .12, .18, d * .12, neonMaterials[2], x, h + 2.3, z, false);
     }
+    // Randomized architectural massing: stepped penthouses, side wings and rooftop plant.
+    const style=Math.floor(random()*4);
+    if(style===0){
+      const wingW=w*(.34+random()*.2),wingH=h*(.18+random()*.16);
+      box(parent,wingW,wingH,d*.82,mat,x+w*.28,h-wingH*.48,z,false);
+      box(parent,w*.58,.28,d*.88,concrete,x,h+.14,z,false);
+    }else if(style===1){
+      const setback=h*.22;
+      box(parent,w*.82,setback,d*.86,mat,x,h-setback*.48,z,false);
+      box(parent,w*.56,.34,d*.6,steel,x-w*.08,h+.17,z-d*.08,false);
+    }else if(style===2){
+      for(const level of [0,1,2]){
+        const balconyY=h*(.28+level*.2);
+        box(parent,w*.9,.18,.72,concrete,x,balconyY,z+d*.53,false);
+        for(const railX of [-.38,.38])box(parent,.055,.72,.055,steel,x+railX*w,balconyY+.42,z+d*.8,false);
+        box(parent,w*.76,.055,.055,steel,x,balconyY+.78,z+d*.8,false);
+      }
+    }else{
+      const coreW=w*.28,coreD=d*.3;
+      box(parent,coreW,Math.min(5,h*.3),coreD,steel,x+w*.26,h+Math.min(2.5,h*.15),z-d*.22,false);
+      box(parent,w*.72,.2,d*.76,concrete,x,h+.1,z,false);
+    }
     // Roof equipment, balcony slabs and fire-escape rails give towers a less
     // repetitive, lived-in Tokyo silhouette.
     if(h>22&&random()>.48){
@@ -281,6 +303,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const signalGreen = new T.MeshStandardMaterial({ color:0x174a38, emissive:0x35ff9a, emissiveIntensity:1.35 });
   const crosswalkMat = new T.MeshStandardMaterial({ color:0xc8cbd0, roughness:.86 });
   const storefrontSignMaterials=new Map(),storefrontFacadeMaterials=new Map(),storefrontWindowMaterials=new Map();
+  const utilityWireMaterial=new T.MeshStandardMaterial({color:0x111923,metalness:.58,roughness:.62});
+  const signBracketMaterial=new T.MeshStandardMaterial({color:0x303943,metalness:.76,roughness:.38});
+
   const storefrontWearMaterials=new Map();
   function getStorefrontWearMaterial(slot){
     const key=slot%8;if(storefrontWearMaterials.has(key))return storefrontWearMaterials.get(key);
@@ -422,11 +447,16 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     }
     // Overhead service wires and utility poles add a recognisable Japanese streetscape silhouette.
     for(const side of [-1,1]) {
-      for(let i=0;i<3;i++) {
-        const z=-22-i*72,x=side*58;
-        const pole=new T.Mesh(new T.CylinderGeometry(.13,.19,8.5,7),steel);pole.position.set(x,4.25,z);root.add(pole);
-        box(root,1.7,.13,.13,steel,x,7.8,z,false);
+      const poles=[];
+      for(let i=0;i<4;i++){
+        const z=-18-i*54,x=side*58;
+        const pole=new T.Mesh(new T.CylinderGeometry(.13,.19,9.5,8),steel);pole.position.set(x,4.75,z);root.add(pole);
+        box(root,2.1,.14,.14,steel,x,8.75,z,false);
+        for(let k=-1;k<=1;k++)box(root,.11,.1,.5,steel,x+k*.65,8.6,z,false);
+        poles.push({x,z});
       }
+      const span=(a,b,sag=1)=>{const pts=[];for(let k=0;k<=16;k++){const t=k/16;pts.push(new T.Vector3(a.x+(b.x-a.x)*t,8.8-4*sag*t*(1-t),a.z+(b.z-a.z)*t))}const curve=new T.CatmullRomCurve3(pts);root.add(new T.Mesh(new T.TubeGeometry(curve,20,.023,4,false),utilityWireMaterial))};
+      for(let k=0;k<poles.length-1;k++){span(poles[k],poles[k+1],.8);span({x:poles[k].x+.4,z:poles[k].z},{x:poles[k+1].x+.4,z:poles[k+1].z},1.15)}
     }
     return {storefronts,vendingMachines,streetLamps,crosswalks};
   }
