@@ -14,7 +14,7 @@ assert.ok(android.includes('availableProcessors()') && android.includes('memory.
 assert.ok(integration.includes("findFile(javaRoot, 'MainActivity.java')") && integration.includes("findFile(javaRoot, 'MainActivity.kt')"));
 assert.ok(integration.includes('registerPlugin(TNRDevicePerformancePlugin.class)'));
 assert.ok(integration.includes('BridgeActivity') && integration.includes('TNRDevicePerformancePlugin::class.java'), 'Kotlin MainActivity registration path must be supported');
-assert.ok(integration.includes("copyFile(resolve('native/android/TNRDevicePerformancePlugin.java')"));
+assert.ok(integration.includes('configuredPluginSource') && integration.includes('package ' + pluginPackage + ';'), 'Android plugin package must follow the generated application namespace');
 assert.ok(ios.includes('CAPBridgedPlugin') && ios.includes('MTLCreateSystemDefaultDevice()') && ios.includes('supportsFamily'), 'iOS bridge must report Metal GPU families');
 assert.ok(integration.includes('async function integrateIos()') && integration.includes('registerPluginInstance(TNRDevicePerformancePlugin())'), 'iOS plugin must be registered in a generated Capacitor bridge controller');
 assert.ok(integration.includes('PBXSourcesBuildPhase') && integration.includes('customClass="BridgeViewController"'), 'iOS integration must add Swift sources to the Xcode target and storyboard');
