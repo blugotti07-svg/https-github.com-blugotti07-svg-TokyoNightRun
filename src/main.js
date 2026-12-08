@@ -164,20 +164,20 @@ renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;renderer.setClearColor(0x101a2b,1);
 document.body.appendChild(renderer.domElement);
 
-const textureWarmupQueue=[],textureWarmupSet=new WeakSet(),textureWarmupVisibilityRoots=new Set();
+const textureWarmupQueue=[],textureWarmupSet=new WeakSet(),textureWarmupPendingSet=new WeakSet(),textureWarmupVisibilityRoots=new Set();
 let textureWarmupPrepared=0,textureWarmupFailures=0;
 function queueTextureWarmup(rootOrTexture,visibilityRoot=null){
- let added=false;
- const add=texture=>{if(!texture?.isTexture||textureWarmupSet.has(texture))return;textureWarmupSet.add(texture);textureWarmupQueue.push(texture);added=true};
+ let pending=false;
+ const add=texture=>{if(!texture?.isTexture)return;if(textureWarmupPendingSet.has(texture)){pending=true;return}if(textureWarmupSet.has(texture))return;textureWarmupSet.add(texture);textureWarmupPendingSet.add(texture);textureWarmupQueue.push(texture);pending=true};
  if(rootOrTexture?.isTexture)add(rootOrTexture);
  else rootOrTexture?.traverse?.(object=>{const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);for(const material of materials)if(material)for(const value of Object.values(material))if(value?.isTexture)add(value)});
- if(added&&visibilityRoot){visibilityRoot.userData.tnrTextureWarmupPending=true;visibilityRoot.userData.tnrStreamVisible=visibilityRoot.userData.tnrStreamVisible??visibilityRoot.visible;textureWarmupVisibilityRoots.add(visibilityRoot)}
+ if(pending&&visibilityRoot){visibilityRoot.userData.tnrTextureWarmupPending=true;visibilityRoot.userData.tnrStreamVisible=visibilityRoot.userData.tnrStreamVisible??visibilityRoot.visible;visibilityRoot.visible=false;textureWarmupVisibilityRoots.add(visibilityRoot)}
 }
 queueTextureWarmup(skyEnvironment);
 function processTextureWarmup(){
  const profile=devicePerformance.getProfile(),cores=Number(profile.activeProcessorCount||profile.processorCount||navigator.hardwareConcurrency||2);
  const batch=profile.platform==='ios'?Math.min(4,Math.max(2,Math.floor(cores/2))):profile.platform==='android'?Math.min(2,Math.max(1,Math.floor(cores/4))):3;
- for(let i=0;i<batch&&textureWarmupQueue.length;i++){const texture=textureWarmupQueue.shift();try{renderer.initTexture(texture);textureWarmupPrepared++}catch(error){textureWarmupFailures++;console.warn('TNR texture prewarm failed',texture.name||texture.uuid,error)}}
+ for(let i=0;i<batch&&textureWarmupQueue.length;i++){const texture=textureWarmupQueue.shift();try{renderer.initTexture(texture);textureWarmupPrepared++}catch(error){textureWarmupFailures++;console.warn('TNR texture prewarm failed',texture.name||texture.uuid,error)}finally{textureWarmupPendingSet.delete(texture)}}
  if(textureWarmupQueue.length===0&&textureWarmupVisibilityRoots.size){for(const root of textureWarmupVisibilityRoots){root.userData.tnrTextureWarmupPending=false;root.visible=!!root.userData.tnrStreamVisible}textureWarmupVisibilityRoots.clear()}
 }
 
