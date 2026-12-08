@@ -236,6 +236,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     const safeSteer=Number.isFinite(steer)?THREE.MathUtils.clamp(steer,-1,1):0;
     const safeRoadHeight=Number.isFinite(roadHeight)?roadHeight:0;
     const groundedWheelY=.5125+safeRoadHeight;
+    mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.35;
     rearWheel.position.y=groundedWheelY;
     if(root.visible&&renderer&&++mirrorRefreshFrames>=(performanceProfile().platform==='web'?48:72)){mirrorRefreshFrames=0;const wasVisible=root.visible;root.visible=false;mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.88;mirrorCamera.update(renderer,scene);root.visible=wasVisible}
     const target=wheelie?THREE.MathUtils.clamp(.16+Math.max(0,safeMph-2)*.004,.16,.48):0;
@@ -289,5 +290,5 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     if(red){ctx.fillStyle='#ff3048';ctx.textAlign='right';ctx.fillText('LIMIT',485,233);}
     displayTexture.needsUpdate=true;
   }
-  return {root,wheels,frontWheel,rearWheel,cockpit,wheeliePivot,rider,state,update,setFirstPerson,setOutfit,drawDisplay};
+  return {root,wheels,frontWheel,rearWheel,cockpit,wheeliePivot,rider,mirrorCamera,state,update,setFirstPerson,setOutfit,drawDisplay};
 }
