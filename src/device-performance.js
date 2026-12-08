@@ -56,7 +56,7 @@ export function createDevicePerformanceManager(){
    initialized=true;
    if(platform==='web')return profile;
    await refresh();
-   if(!pollTimer)pollTimer=setInterval(refresh,10000);
+   if(!pollTimer)pollTimer=setInterval(refresh,5000);
    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
    return profile;
   }

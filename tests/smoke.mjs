@@ -161,7 +161,7 @@ try {
   await page.keyboard.press('F10');
   await page.waitForFunction(() => document.querySelector('#tnrPerformanceOverlay')?.style.display === 'block');
   const performanceOverlayText = await page.locator('#tnrPerformanceOverlay').innerText();
-  if (!performanceOverlayText.includes('TOKYO NIGHT RUN') || !performanceOverlayText.includes('DRAW CALLS') || !performanceOverlayText.includes('GEOMETRIES') || !performanceOverlayText.includes('TRAFFIC CANDIDATES') || !performanceOverlayText.includes('P95 WEB/ANDROID/IOS') || !performanceOverlayText.includes('TEXTURE EST') || !performanceOverlayText.includes('TEXTURE PREWARM')) {
+  if (!performanceOverlayText.includes('TOKYO NIGHT RUN') || !performanceOverlayText.includes('DRAW CALLS') || !performanceOverlayText.includes('GEOMETRIES') || !performanceOverlayText.includes('TRAFFIC CANDIDATES') || !performanceOverlayText.includes('P95 WEB/ANDROID/IOS') || !performanceOverlayText.includes('TEXTURE EST') || !performanceOverlayText.includes('TEXTURE PREWARM') || !performanceOverlayText.includes('TEXTURE ASSETS')) {
     throw new Error('F10 performance overlay is missing frame/GPU resource metrics: ' + performanceOverlayText);
   }
   await page.keyboard.press('F10');

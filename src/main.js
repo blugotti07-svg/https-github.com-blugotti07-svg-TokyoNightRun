@@ -222,6 +222,7 @@ function updatePerformanceOverlay(){
   'DISTRICT TRANSITIONS '+worldStats.districtTransitionCount+' · LAST/MAX '+worldStats.lastTransitionMs.toFixed(1)+' / '+worldStats.maxTransitionMs.toFixed(1)+' ms',
   'TEXTURE EST '+(assetStats.residentTextureBytes/1048576).toFixed(1)+' MB · GEOMETRY EST '+(assetStats.residentGeometryBytes/1048576).toFixed(1)+' MB · ASSET CACHE '+(assetStats.residentBytes/1048576).toFixed(1)+' MB',
   'ASSET LOAD P95 '+assetStats.loadLatency.p95Ms.toFixed(1)+' ms · QUEUED '+assetStats.queuedAssets+' · ACTIVE '+assetStats.activeLoads,
+  'TEXTURE ASSETS '+assetStats.loadedTextureCount+' READY · '+assetStats.unresolvedTextureCount+' UNRESOLVED · '+assetStats.failedCount+' ASSET FAIL,
   'DRAW CALLS '+render.calls+'  | TRIANGLES '+render.triangles.toLocaleString(),
   'GEOMETRIES '+memory.geometries+'  | TEXTURES '+memory.textures,
   'TEXTURE PREWARM '+textureWarmupPrepared+' · QUEUED '+textureWarmupQueue.length+' · FAIL '+textureWarmupFailures,

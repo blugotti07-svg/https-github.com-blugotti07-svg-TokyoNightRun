@@ -98,7 +98,7 @@ const devicePerformance=await readFile(new URL('../src/device-performance.js',im
 const surfaceLibrary=await readFile(new URL('../src/surface-library.js',import.meta.url),'utf8');
 assert.ok(main.includes('renderer.initTexture(texture)'),'textures must be explicitly prewarmed');
 assert.ok(main.includes('processTextureWarmup();'),'texture uploads must be spread across frames');
-assert.ok(main.includes('cameraOrbitTargetYaw')&&main.includes('Math.exp(-18*dt)')&&main.includes('cameraSmoothedLookTarget'),'360 camera orbit input and camera target must be smoothed');
+assert.ok(main.includes('cameraOrbitTargetYaw')&&main.includes('cameraOrbitPinned')&&main.includes('Math.exp(-18*dt)')&&main.includes('cameraSmoothedLookTarget'),'360 camera orbit input and camera target must be smoothed and persist after touch drag');
 assert.ok(main.includes('const radial=64')&&main.includes('segments=5'),'player body must use denser Catmull-Rom tessellation');
 assert.ok(surfaceLibrary.includes('const size=mobile?512:1024'),'PBR atlas resolution must be upgraded');
 assert.ok(devicePerformance.includes('activeProcessorCount')&&devicePerformance.includes('assetLoadConcurrency'),'iOS CPU core telemetry must inform background preparation');
