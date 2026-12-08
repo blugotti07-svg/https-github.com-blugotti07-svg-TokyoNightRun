@@ -28,6 +28,6 @@ The adapter reports manufacturer, model, SoC, ABI, available memory, power-save 
 
 - Target 60 FPS (16.67 ms frame cadence) with a 15% workload reserve. The corresponding CPU/GPU work budget is approximately 14.17 ms, measured with platform profilers/GPU timing where supported; JavaScript requestAnimationFrame cadence alone is not a GPU utilization meter.
 - Never attempt to seize 85% of CPU/GPU or override OS scheduling. Submit work efficiently and let iOS/Android schedule it.
-- When thermal state rises or Low Power Mode is enabled, lower resolution, shadows, traffic density, particles and reflection quality before the OS throttles the device.
+- When thermal state or memory pressure rises, lower resolution, shadows, traffic simulation frequency, particles and reflection quality while preserving the authored traffic population; let the OS manage final scheduling and throttling.
 - Keep an efficient fallback for older iPhones and Android devices.
 - Do not claim a device sustains 60 FPS until a physical-device 15-minute thermal test and frame-time capture pass.
