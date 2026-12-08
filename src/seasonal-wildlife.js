@@ -132,7 +132,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
       if (p.cooldown > 0) p.cooldown -= dt;
       if (p.respawn > 0) {
         p.respawn -= dt;
-        if (p.respawn <= 0) { p.hit = false; p.flying = false; b.visible = true; b.position.set(player.position.x + (Math.random() - .5) * 16, .22, player.position.z - 12 - Math.random() * 65); }
+        if (p.respawn <= 0) { p.hit = false; p.flying = false; b.visible = true; b.position.set(player.position.x + (Math.random() - .5) * 16, .22, player.position.z + (travel<0?1:-1) * (12 + Math.random() * 65)); }
         continue;
       }
       if (!b.visible) continue;
@@ -164,6 +164,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
       }
       b.rotation.y = Math.atan2(p.vx, -Math.max(.1, p.vz)) + (p.flying ? 0 : Math.sin(p.phase) * .15);
       if (b.position.z > player.position.z + 20) b.position.z = player.position.z - 90 - Math.random() * 55;
+      else if (b.position.z < player.position.z - 145) b.position.z = player.position.z + 20 + Math.random() * 55;
     }
   }
   return {
