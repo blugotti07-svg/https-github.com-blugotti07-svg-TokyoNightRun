@@ -146,6 +146,7 @@ const renderer=new THREE.WebGLRenderer({antialias:!isMobileDevice,powerPreferenc
 const glContext=renderer.getContext();
 const debugRendererInfo=glContext.getExtension('WEBGL_debug_renderer_info');
 const rendererName=debugRendererInfo?String(glContext.getParameter(debugRendererInfo.UNMASKED_RENDERER_WEBGL)||''):'';
+devicePerformance.setGpuRenderer(rendererName);
 const isSoftwareRenderer=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(rendererName);
 const gpuTimer=createGpuTimer(glContext,{enabled:!isSoftwareRenderer});
 const isAutomatedBrowser=navigator.webdriver===true;
