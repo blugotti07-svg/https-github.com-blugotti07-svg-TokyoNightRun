@@ -21,7 +21,7 @@ function androidGpuTier(info){
   family='android-adreno';
  }else if(/mali/i.test(gpu)){
   const g=gpu.match(/mali[- ]?(?:g|t)?(\d{2,3})/i),model=g?Number(g[1]):0;
-  tier=/g715|g720|g725|g710|g78|g77|g76/i.test(gpu)?'mobile-high':model>=68?'mobile-balanced':'mobile-efficient';
+  tier=/g715|g720|g725|g710|g78|g76/i.test(gpu)?'mobile-high':model>=68?'mobile-balanced':'mobile-efficient';
   family='android-mali';
  }else if(/xclipse\s*5/i.test(gpu)){
   tier='mobile-balanced';family='android-xclipse';
@@ -34,6 +34,13 @@ function androidGpuTier(info){
  }
  return {tier,family};
 }
+function applySafetyCaps(p,info){
+ p.thermalState=String(info.thermalStatus||info.thermalState||'unknown').toLowerCase();
+ p.lowPowerMode=!!info.powerSaveMode||!!info.lowPowerMode;
+ if(p.lowPowerMode){p.assetLoadConcurrency=1;p.maxPixelRatio=Math.min(p.maxPixelRatio,.85);p.maxParticles=Math.floor(p.maxParticles*.6);p.maxTraffic=Math.max(6,Math.floor(p.maxTraffic*.7));p.shadows=false;}
+ if(/serious|critical|severe|shutdown|emergency/i.test(p.thermalState)){p.assetLoadConcurrency=1;p.maxPixelRatio=Math.min(p.maxPixelRatio,.8);p.maxParticles=Math.floor(p.maxParticles*.5);p.maxTraffic=Math.max(6,Math.floor(p.maxTraffic*.65));p.shadows=false;}
+ else if(/fair|light|moderate/i.test(p.thermalState)){p.maxPixelRatio=Math.min(p.maxPixelRatio,1);p.maxParticles=Math.floor(p.maxParticles*.8);}
+}
 function applyThermalAndMemory(p,info){
  const totalMemory=Number(info.totalMemoryBytes||0);
  if(totalMemory>0&&totalMemory<4*1024**3)p.tier='mobile-efficient';
@@ -43,11 +50,7 @@ function applyThermalAndMemory(p,info){
  Object.assign(p,tierSettings[p.tier]||tierSettings['mobile-efficient']);
  p.memoryBytes=totalMemory;p.processorCount=cores;p.activeProcessorCount=cores;
  p.assetLoadConcurrency=Math.max(1,Math.min(3,Math.floor((cores||4)/4)));
- p.thermalState=String(info.thermalStatus||info.thermalState||'unknown').toLowerCase();
- p.lowPowerMode=!!info.powerSaveMode||!!info.lowPowerMode;
- if(p.lowPowerMode){p.assetLoadConcurrency=1;p.maxPixelRatio=Math.min(p.maxPixelRatio,.85);p.maxParticles=Math.floor(p.maxParticles*.6);p.maxTraffic=Math.floor(p.maxTraffic*.7);p.shadows=false;}
- if(/serious|critical|severe|shutdown|emergency/i.test(p.thermalState)){p.assetLoadConcurrency=1;p.maxPixelRatio=Math.min(p.maxPixelRatio,.8);p.maxParticles=Math.floor(p.maxParticles*.5);p.maxTraffic=Math.max(6,Math.floor(p.maxTraffic*.65));p.shadows=false;}
- else if(/fair|light|moderate/i.test(p.thermalState)){p.maxPixelRatio=Math.min(p.maxPixelRatio,1);p.maxParticles=Math.floor(p.maxParticles*.8);}
+ applySafetyCaps(p,info);
 }
 export function profileFromNative(info={},platform='web'){
  const p={...BASE,platform,native:info.native===true};
@@ -57,7 +60,7 @@ export function profileFromNative(info={},platform='web'){
   else if(newest>=8)Object.assign(p,{family:'apple-gpu-8',tier:'mobile-high',maxPixelRatio:1.45,shadows:true,maxParticles:480,maxTraffic:26});
   else if(newest>=7)Object.assign(p,{family:'apple-gpu-7',tier:'mobile-balanced',maxPixelRatio:1.2,shadows:false,maxParticles:300,maxTraffic:18});
   else Object.assign(p,{family:newest?'apple-gpu-legacy':'apple-gpu-unknown',tier:'mobile-efficient',maxPixelRatio:.9,shadows:false,maxParticles:130,maxTraffic:10});
-  p.machine=info.machine||'unknown';p.processorCount=Number(info.processorCount||0);p.activeProcessorCount=Number(info.activeProcessorCount||info.processorCount||0);p.memoryBytes=Number(info.physicalMemoryBytes||0);p.assetLoadConcurrency=Math.max(1,Math.min(4,Math.floor((p.activeProcessorCount||2)/2)));p.thermalState=info.thermalState||'unknown';p.lowPowerMode=!!info.lowPowerMode;
+  p.machine=info.machine||'unknown';p.processorCount=Number(info.processorCount||0);p.activeProcessorCount=Number(info.activeProcessorCount||info.processorCount||0);p.memoryBytes=Number(info.physicalMemoryBytes||0);p.assetLoadConcurrency=Math.max(1,Math.min(4,Math.floor((p.activeProcessorCount||2)/2)));p.thermalState=info.thermalState||'unknown';p.lowPowerMode=!!info.lowPowerMode;applySafetyCaps(p,info);
  }else if(platform==='android'){
   const gpu=androidGpuTier(info);
   Object.assign(p,{family:gpu.family,tier:gpu.tier,manufacturer:info.manufacturer||'unknown',model:info.model||'unknown',hardware:info.hardware||'unknown',socModel:info.socModel||'unknown',gpuRenderer:info.gpuRenderer||'unknown',abi:info.abi||'unknown'});
