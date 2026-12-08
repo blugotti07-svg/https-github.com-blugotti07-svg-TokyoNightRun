@@ -160,7 +160,7 @@ assert.ok(streetEffects.includes('flagNormalUpdateInterval=mobile?3:2')&&streetE
 assert.ok(climateSystem.includes('Math.sin(nowMs*.0006+i)'),'mist particles must reuse a single frame timestamp instead of querying the clock per particle');
 assert.ok(seasonalWildlife.includes('const nowMs = performance.now()')&&seasonalWildlife.includes('forwardScratch'),'wildlife simulation must cache one frame timestamp and reuse camera-relative vectors');
 assert.ok(!seasonalWildlife.includes('player.position.clone()')&&!seasonalWildlife.includes('leaf.userData.localOffset.clone()'),'wildlife update must not allocate throwaway vectors for each frame or attached leaf');
-assert.ok(profiler.includes('platforms, phases: phaseSnapshot'),'runtime snapshots must expose separate platform windows');
+assert.ok(profiler.includes('platforms, screens, phases: phaseSnapshot'),'runtime snapshots must expose separate platform windows');
 
 
 const devicePerformance=await readFile(new URL('../src/device-performance.js',import.meta.url),'utf8');
