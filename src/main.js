@@ -820,7 +820,7 @@ const lobbyReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?32:12
 lobbyReflectionTarget.texture.mapping=THREE.CubeReflectionMapping;
 const lobbyReflectionCamera=new THREE.CubeCamera(.1,150,lobbyReflectionTarget);lobbyReflectionCamera.position.set(0,2.4,1);lobbyScene.add(lobbyReflectionCamera);
 let lobbyReflectionFace=0,lobbyReflectionFrames=0;
-const lobbyReflectionFaceInterval=isMobileDevice?18:8;
+const lobbyReflectionFaceInterval=isMobileDevice?24:16;
 function updateLobbyReflectionProbe(){
  if(!lobbyActive||isSoftwareRenderer||smoothedFrameMs>19.2)return;
  if(++lobbyReflectionFrames<lobbyReflectionFaceInterval)return;
@@ -872,8 +872,8 @@ const shopReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?32:128
 shopReflectionTarget.texture.mapping=THREE.CubeReflectionMapping;
 const shopReflectionCamera=new THREE.CubeCamera(.1,35,shopReflectionTarget);shopReflectionCamera.position.set(0,.1,0);shopPreviewScene.add(shopReflectionCamera);
 let shopReflectionFace=0,shopReflectionFrames=0,shopPreviewClock=0;
-const shopReflectionFaceInterval=isMobileDevice?14:8;
-function shopPreviewIsVisible(){const modal=document.getElementById('undergroundModal'),market=document.getElementById('marketReflectionStage');return !!modal&&modal.style.display==='grid'&&!!market&&market.getClientRects().length>0}
+const shopReflectionFaceInterval=isMobileDevice?18:12;
+function shopPreviewIsVisible(){const modal=document.getElementById('undergroundModal'),market=marketReflectionStage;if(!modal||modal.style.display!=='grid'||!market||market.offsetParent===null)return false;const rect=market.getBoundingClientRect();return rect.width>1&&rect.height>1&&rect.bottom>0&&rect.top<innerHeight&&rect.right>0&&rect.left<innerWidth}
 function updateShopReflectionProbe(){
  if(!shopPreviewIsVisible()||isSoftwareRenderer||smoothedFrameMs>19.2)return;
  if(++shopReflectionFrames<shopReflectionFaceInterval)return;
