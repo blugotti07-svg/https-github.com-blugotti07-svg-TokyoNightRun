@@ -11,7 +11,9 @@ export function createDistrictAssetStreamer(T, scene, {
   loader = new GLTFLoader(),
   onError = (error, asset) => console.warn('District asset failed:', asset?.id, error),
   terrainCollision = null,
-  onAssetLoaded = null
+  onAssetLoaded = null,
+  getParent = () => scene,
+  getLocalPosition = asset => asset.position || { x:0, y:0, z:0 }
 } = {}) {
   const requestedConcurrency=Number(maxConcurrent),requestedBudget=Number(maxResidentBytes);
   let concurrency=Math.max(1,Math.min(6,Math.floor(Number.isFinite(requestedConcurrency)&&requestedConcurrency>0?requestedConcurrency:2)));
@@ -67,8 +69,15 @@ export function createDistrictAssetStreamer(T, scene, {
   let player = { x: 0, z: 0 };
   let disposed = false;
 
+  function assetTransform(asset) {
+    const parent = getParent(asset) || scene;
+    const local = getLocalPosition(asset, parent) || asset.position || { x:0, y:0, z:0 };
+    return { parent, local };
+  }
   function distanceTo(asset) {
-    const dx = (asset.position?.x || 0) - player.x, dz = (asset.position?.z || 0) - player.z;
+    const { parent, local } = assetTransform(asset);
+    const dx = (parent.position?.x || 0) + (local.x || 0) - player.x;
+    const dz = (parent.position?.z || 0) + (local.z || 0) - player.z;
     return Math.hypot(dx, dz);
   }
   function disposeObject(root) {
@@ -114,13 +123,15 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   function attach(asset, entry) {
     if (asset.cancelled || disposed) return;
-    if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; asset.root.position.set(asset.position?.x||0,asset.position?.y||0,asset.position?.z||0); scene.add(asset.root); }
+    const { parent, local } = assetTransform(asset);
+    if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; asset.root.position.set(local.x||0,local.y||0,local.z||0); parent.add(asset.root); }
+    else if (asset.root.parent !== parent) { asset.root.parent?.remove(asset.root); parent.add(asset.root); asset.root.position.set(local.x||0,local.y||0,local.z||0); }
     const instance=entry.scene.clone(true);
     asset.root.userData.tnrStreamVisible=!!asset.visibleWanted;
     asset.root.add(instance);
     try{onAssetLoaded?.(instance,asset,asset.root)}catch(error){console.warn('District asset texture preparation callback failed:',asset.id,error)}
     asset.root.visible=asset.root.userData.tnrStreamVisible&&!asset.root.userData.tnrTextureWarmupPending;
-    asset.root.updateMatrixWorld(true);
+    parent.updateMatrixWorld?.(true);asset.root.updateMatrixWorld(true);
     if(asset.collision===true&&terrainCollision?.addTriangleMesh){
       instance.updateMatrixWorld(true);asset.collisionIds=[];let meshIndex=0;
       const vertex=new T.Vector3();
@@ -150,7 +161,7 @@ export function createDistrictAssetStreamer(T, scene, {
         deferredInFlight = 0;
         try { attach(asset, cached); }
         catch (error) {
-          if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
+          if (asset.root) { asset.root.parent?.remove(asset.root); asset.root.clear(); asset.root = null; }
           for (const id of asset.collisionIds || []) terrainCollision?.removeTriangleMesh?.(id);
           asset.collisionIds = []; asset.loading = false; asset.loaded = false; asset.failed = true; asset.error = error;
           releaseUnreferencedEntry(asset.url, cached);
@@ -201,7 +212,7 @@ export function createDistrictAssetStreamer(T, scene, {
         loadedTextureCount += Math.max(0,memory.textureCount-memory.unresolvedTextureCount); unresolvedTextureCount += memory.unresolvedTextureCount;
         try { attach(asset, entry); }
         catch (error) {
-          if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
+          if (asset.root) { asset.root.parent?.remove(asset.root); asset.root.clear(); asset.root = null; }
           for (const id of asset.collisionIds || []) terrainCollision?.removeTriangleMesh?.(id);
           asset.collisionIds = []; asset.loading = false; asset.loaded = false; asset.failed = true; asset.error = error;
           releaseUnreferencedEntry(asset.url, entry);
@@ -257,7 +268,7 @@ export function createDistrictAssetStreamer(T, scene, {
     asset.cancelled = true;
     asset.generation++;
     asset.queued = false;
-    if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
+    if (asset.root) { asset.root.parent?.remove(asset.root); asset.root.clear(); asset.root = null; }
     for(const id of asset.collisionIds||[])terrainCollision?.removeTriangleMesh?.(id);
     asset.collisionIds=[];
     if (asset.cacheUrl) {
