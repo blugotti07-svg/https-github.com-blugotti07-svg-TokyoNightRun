@@ -44,6 +44,9 @@ export function createDistrictAssetStreamer(T, scene, {
     loadDurations[loadDurationIndex] = lastLoadMs; loadDurationIndex = (loadDurationIndex + 1) % loadDurations.length;
     loadDurationCount = Math.min(loadDurations.length, loadDurationCount + 1);
   }
+  function reportError(error, asset) {
+    try { onError(error, asset); } catch (callbackError) { console.warn('District asset error callback failed:', asset?.id, callbackError); }
+  }
   function loadLatencyStats() {
     const values = Array.from(loadDurations.subarray(0, loadDurationCount)).sort((a,b)=>a-b);
     const at = p => values.length ? values[Math.min(values.length - 1, Math.ceil(values.length * p) - 1)] : 0;
@@ -80,6 +83,8 @@ export function createDistrictAssetStreamer(T, scene, {
       cache.delete(url); residentBytes = Math.max(0, residentBytes - entry.bytes);
       residentTextureBytes = Math.max(0, residentTextureBytes - (entry.textureBytes || 0));
       residentGeometryBytes = Math.max(0, residentGeometryBytes - (entry.geometryBytes || 0));
+      loadedTextureCount = Math.max(0, loadedTextureCount - (entry.textureCount || 0));
+      unresolvedTextureCount = Math.max(0, unresolvedTextureCount - (entry.unresolvedTextureCount || 0));
       disposeObject(entry.scene); evictedCount++;
     }
   }
@@ -135,25 +140,43 @@ export function createDistrictAssetStreamer(T, scene, {
         evictUntilBudget(bytes);
         if (bytes > maxResidentBytes || residentBytes + bytes > maxResidentBytes) {
           asset.loading = false; asset.error = new Error('Asset exceeds district resident-memory budget.');
-          onError(asset.error, asset); pump(); return;
+          reportError(asset.error, asset); pump(); return;
         }
         const entry = { scene: gltf.scene, bytes, geometryBytes:memory.geometryBytes,
-          textureBytes:memory.textureBytes, textureCount:memory.textureCount,
+          textureBytes:memory.textureBytes, textureCount:memory.textureCount, unresolvedTextureCount:memory.unresolvedTextureCount,
           geometryCount:memory.geometryCount, refs:0, lastUsed:performance.now() };
         cache.set(asset.url, entry);
         residentBytes += bytes; residentTextureBytes += memory.textureBytes; residentGeometryBytes += memory.geometryBytes;
         peakResidentBytes = Math.max(peakResidentBytes, residentBytes);
         peakTextureBytes = Math.max(peakTextureBytes, residentTextureBytes);
         loadedTextureCount += Math.max(0,memory.textureCount-memory.unresolvedTextureCount); unresolvedTextureCount += memory.unresolvedTextureCount;
-        attach(asset, entry);
+        try { attach(asset, entry); }
+        catch (error) {
+          if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
+          for (const id of asset.collisionIds || []) terrainCollision?.removeTriangleMesh?.(id);
+          asset.collisionIds = []; asset.loading = false; asset.loaded = false; asset.error = error;
+          cache.delete(asset.url); residentBytes = Math.max(0,residentBytes-entry.bytes);
+          residentTextureBytes = Math.max(0,residentTextureBytes-entry.textureBytes);
+          residentGeometryBytes = Math.max(0,residentGeometryBytes-entry.geometryBytes);
+          loadedTextureCount = Math.max(0,loadedTextureCount-entry.textureCount);
+          unresolvedTextureCount = Math.max(0,unresolvedTextureCount-entry.unresolvedTextureCount);
+          failedCount++; disposeObject(entry.scene); reportError(error,asset); pump(); return;
+        }
         pump();
       }, undefined, error => {
         active--;
         failedCount++;
         recordLoadDuration(performance.now() - requestStartedAt);
-        if (asset.generation === requestGeneration) { asset.loading = false; asset.error = error; onError(error, asset); }
+        if (asset.generation === requestGeneration && !disposed) { asset.loading = false; asset.error = error; reportError(error, asset); }
         pump();
       });
+      } catch (error) {
+        active = Math.max(0, active - 1);
+        failedCount++;
+        recordLoadDuration(performance.now() - requestStartedAt);
+        if (asset.generation === requestGeneration && !disposed) { asset.loading = false; asset.error = error; reportError(error, asset); }
+        pump();
+      }
     }
   }
   function registerDistrict(id, manifest) {
@@ -212,7 +235,7 @@ export function createDistrictAssetStreamer(T, scene, {
     queue.length = 0;
     for (const asset of assets.values()) unloadAsset(asset);
     for (const entry of cache.values()) disposeObject(entry.scene);
-    cache.clear(); assets.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
+    cache.clear(); assets.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0; loadedTextureCount = 0; unresolvedTextureCount = 0;
   }
   return {
     registerDistrict, update, loadDistrict, unloadDistrict, dispose, setConcurrency,
