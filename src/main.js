@@ -896,8 +896,10 @@ function updateShopReflectionProbe(){
 }
 function renderShopPreviewOverlay(){
   const layout=refreshShopPreviewLayout();if(!layout.visible)return;
-  const rect=layout.rect,canvasRect=renderer.domElement.getBoundingClientRect();
-  const x=rect.left-canvasRect.left,y=canvasRect.bottom-rect.bottom,w=rect.width,h=rect.height;
+  const rect=layout.rect,canvasRect=renderer.domElement.getBoundingClientRect(),pixelRatio=renderer.getPixelRatio();
+  // WebGL viewport/scissor coordinates are drawing-buffer pixels, while DOMRects are CSS pixels.
+  // Scale all four values or the preview is drawn into the wrong region whenever DPR != 1.
+  const x=Math.round((rect.left-canvasRect.left)*pixelRatio),y=Math.round((canvasRect.bottom-rect.bottom)*pixelRatio),w=Math.max(1,Math.round(rect.width*pixelRatio)),h=Math.max(1,Math.round(rect.height*pixelRatio));
   const previousViewport=renderer.getViewport(new THREE.Vector4()),previousScissor=renderer.getScissor(new THREE.Vector4()),previousScissorTest=renderer.getScissorTest(),previousTarget=renderer.getRenderTarget();
   try{
    renderer.setRenderTarget(null);renderer.setScissorTest(true);renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);
