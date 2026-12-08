@@ -17,6 +17,12 @@ export function createVehiclePhysics(T, {
   springRate = 112,
   damperRate = 19
 }) {
+  nominalSurfaceHeight = Number.isFinite(nominalSurfaceHeight) ? nominalSurfaceHeight : 0;
+  wheelRadius = Number.isFinite(wheelRadius) ? Math.max(.05, wheelRadius) : .45;
+  contactClearance = Number.isFinite(contactClearance) ? Math.max(0, contactClearance) : .007;
+  travel = Number.isFinite(travel) ? Math.max(.01, travel) : .14;
+  springRate = Number.isFinite(springRate) ? Math.max(0, springRate) : 112;
+  damperRate = Number.isFinite(damperRate) ? Math.max(0, damperRate) : 19;
   const worldPosition = new T.Vector3();
   const targetWorldPosition = new T.Vector3();
   const normal = new T.Vector3(0, 1, 0);
@@ -44,7 +50,7 @@ export function createVehiclePhysics(T, {
     surface: 'unknown'
   };
   let bodyOffset = 0;
-  const chassisRestY = chassis?.position?.y || 0;
+  const chassisRestY = Number.isFinite(chassis?.position?.y) ? chassis.position.y : 0;
   let lastContactCount = 0;
   let lastAverageLoad = 1;
   let lastSurface = 'unknown';
