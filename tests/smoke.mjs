@@ -348,7 +348,22 @@ try {
   console.log('Testing meet modal');
   await fastClick('#meetBtn');await fastClick('#meetClose');
   console.log('Testing garage modal');
-  await fastClick('#garageBtn');await fastClick('#garageClose');
+  await page.evaluate(() => window.__tnrTestSetWallet?.(10000));
+  await fastClick('#garageBtn');
+  await fastClick('#buyGarageKey');
+  await fastClick('[data-car="violet"]');
+  await fastClick('#buyNitro');
+  await fastClick('#buyNitroPack');
+  const walletPersistence = await page.evaluate(() => ({
+    wallet:window.__tnrDiagnostics().wallet,
+    stored:Number(localStorage.getItem('tnr-wallet')),
+    garageUnlocked:window.__tnrDiagnostics().garageUnlocked
+  }));
+  if (!walletPersistence.garageUnlocked || walletPersistence.wallet !== 7450 || walletPersistence.stored !== 7450) {
+    throw new Error('Garage and nitro purchases did not persist the exact wallet balance: ' + JSON.stringify(walletPersistence));
+  }
+  await fastClick('#garageClose');
+  console.log('Garage key, car, nitro and boost-pack purchases persist the wallet balance');
   console.log('Testing underground exchange tabs');
   await fastClick('#marketBtn');
   if(await page.locator('#marketItems .market-item').count()!==6)throw new Error('Weekly limited-import rotation did not show six parts');
