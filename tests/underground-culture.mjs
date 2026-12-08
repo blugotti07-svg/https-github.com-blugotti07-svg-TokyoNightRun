@@ -45,7 +45,7 @@ assert.ok(main.includes('recordRegionalReputation'));
 assert.ok(main.includes('window.__tnrCultureDiagnostics'));
 assert.ok(main.includes('const radial=64'),'player body shell should use higher-resolution radial geometry');
 assert.ok(main.includes('segments=5')&&main.includes('catmull='),'player body should use smooth Catmull-Rom station interpolation');
-assert.ok(main.includes('const smoothStations=[]')&&main.includes('smoothStations.length-1'),'body station interpolation must use a fully populated geometry buffer');
+assert.ok(main.includes('smoothStations=[]')&&main.includes('station/(smoothStations.length-1)'),'body station interpolation must use a fully populated geometry buffer');
 assert.ok(main.includes('new THREE.LatheGeometry(carTireProfile,160)'),'player tire should use higher circumferential detail');
 assert.ok(main.includes('treadBlockCount=80'),'player tire tread should use instanced high-detail blocks');
 assert.ok(main.includes('function partPreviewSvg(part)'),'shop should render detailed item previews');
