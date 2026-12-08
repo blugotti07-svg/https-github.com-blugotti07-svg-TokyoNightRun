@@ -43,6 +43,8 @@ p=make({gpuRenderer:'Adreno (TM) 750',powerSaveMode:true});
 assert.equal(p.lowPowerMode,true);assert.equal(p.maxPixelRatio,.85);assert.equal(p.shadows,false);
 p=make({gpuRenderer:'Adreno (TM) 750',lowMemory:true});
 assert.equal(p.lowMemory,true);assert.equal(p.maxPixelRatio,.8);assert.equal(p.maxParticles,280);assert.equal(p.shadows,false);assert.equal(p.assetLoadConcurrency,1,'Android low-memory state must reduce streaming concurrency');
+p=make({gpuRenderer:'Adreno (TM) 750',availableMemoryBytes:256*1024**2});
+assert.equal(p.lowMemory,true,'critical available-memory pressure must activate the low-memory profile');assert.equal(p.maxPixelRatio,.8);
 p=profileFromNative({native:true,metalFamilies:[9],thermalState:'serious',lowPowerMode:true,processorCount:6,activeProcessorCount:4},'ios');
 assert.equal(p.maxPixelRatio,.8);assert.equal(p.shadows,false);assert.equal(p.assetLoadConcurrency,1);
 // Web/unknown profiles stay non-native and do not infer Android capability.
