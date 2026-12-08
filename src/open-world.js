@@ -405,17 +405,17 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     onAssetLoaded:options.onAssetLoaded||null,
     // Streamed GLBs belong to the same moving/recycled district root as the procedural shell.
     getParent:asset=>chunks.find(chunk=>chunk.district.id===asset.districtId)?.root||scene,
-    getLocalPosition:(asset,parent)=>({
-      x:(asset.position?.x||0)-(parent.position?.x||0),
-      y:(asset.position?.y||0)-(parent.position?.y||0),
-      z:(asset.position?.z||0)-(parent.position?.z||0)
-    })
+    getLocalPosition:(asset,parent)=>{
+      const initial=parent.userData.tnrInitialPosition||{x:0,y:0,z:0};
+      return {x:(asset.position?.x||0)-initial.x,y:(asset.position?.y||0)-initial.y,z:(asset.position?.z||0)-initial.z};
+    }
   });
   for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{}))districtAssetStreamer.registerDistrict(districtId,manifest);
 
   districts.forEach(district => {
     const root = new T.Group();
     root.position.z = -districts.indexOf(district) * CHUNK_LENGTH;
+    root.userData.tnrInitialPosition = {x:root.position.x,y:root.position.y,z:root.position.z};
     root.visible = false;
     root.userData.district = district.id;
     scene.add(root);
