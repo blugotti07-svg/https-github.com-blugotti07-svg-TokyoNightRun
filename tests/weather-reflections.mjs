@@ -45,9 +45,9 @@ assert.match(main,/reflectionCaptureMetrics:\{memoryEstimateModel:'RGBA8 cubemap
 assert.match(main,/lobbyReflectionFaceCaptures\+\+;[\s\S]*?shopReflectionFaceCaptures\+\+;/,'both reflection probes must expose actual completed face counts');
 assert.match(main,/function refreshShopPreviewLayout\(\)[\s\S]*?shopPreviewLayoutAt<100/,'shop stage geometry reads must be throttled to 10 Hz');
 assert.match(main, /shopWheel=new THREE\.Group\(\)/);
-assert.match(main,/shopPreviewCamera\.position\.set\(1\.8,1\.2,3\.35\)/,'shop preview camera must frame the forged wheel at a readable scale');
+assert.match(main,/shopPreviewCamera\.position\.set\(1\.4,1\.05,2\.9\)/,'shop preview camera must frame the enlarged forged wheel at a readable scale');
 assert.match(main,/shopFrontLight=new THREE\.PointLight\(0xeaf4ff,24,9,1\.7\)/,'wheel preview must have a front fill light for visible metal response');
-assert.match(main,/shopWheel\.scale\.setScalar\(1\.18\)/,'forged wheel preview must fill the wide shop stage without clipping');
+assert.match(main,/shopWheel\.scale\.setScalar\(1\.35\)/,'forged wheel preview must fill the wide shop stage without clipping');
 assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(\.075,\.73,\.055\),shopMetalMaterial,10\)/,'shop forged-wheel spokes must use one instanced draw instead of ten individual meshes');
 assert.match(main,/new THREE\.InstancedMesh\(new THREE\.CylinderGeometry\(\.025,\.025,\.035,10\),shopAccentMaterial,10\)/,'shop lug nuts must use one instanced draw instead of ten individual meshes');
 assert.match(main,/instancedSpokes:shopSpokeInstances\.count,instancedLugNuts:shopBoltInstances\.count/,'shop preview diagnostics must expose instanced wheel detail counts');
@@ -57,7 +57,7 @@ assert.match(main,/const x=rect\.left-canvasRect\.left,y=canvasRect\.bottom-rect
 assert.match(main,/zIndex:'1301'[\s\S]*?pointerEvents:'none',clipPath\}/,'shared renderer canvas must be clipped to the preview and layered above modal backdrops');
 assert.match(main,/zIndex:'1302'/,'preview label must remain above the clipped shared renderer canvas');
 assert.ok((await readFile(new URL('../index.html', import.meta.url), 'utf8')).includes('id="marketReflectionStage"'));
-assert.match(main, /lobbyCar\.traverse\(object=>\{if\(!object\.isMesh\)return;const source=Array\.isArray\(object\.material\)\?object\.material:\[object\.material\],clones=source\.map\(material=>material\.clone\(\)\)/, 'showroom reflection materials must be independent from the player car materials');
+assert.match(main, /clones=source\.map\(material=>\{const clone=material\.clone\(\);if\('envMapIntensity' in clone\)clone\.envMapIntensity=Math\.max\(clone\.envMapIntensity\|\|0,1\.8\);return clone\}\)/, 'showroom reflection materials must be independent and tuned for readable environment reflections');
 assert.match(main, /else lobbyScene\.environment=captured\?skyEnvironment:oldEnvironment/);
 assert.match(main, /else shopPreviewScene\.environment=captured\?skyEnvironment:oldEnvironment/);
 assert.match(main, /shopWheel\.traverse\(object=>\{if\(!object\.isMesh\)return;const materials=Array\.isArray\(object\.material\)\?object\.material:\[object\.material\];for\(const material of materials\)if\(material&&material!==shopTireMaterial\)\{material\.envMap=shopReflectionTarget\.texture/);
