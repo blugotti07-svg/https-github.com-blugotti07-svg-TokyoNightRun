@@ -58,11 +58,13 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // Reuse the same concrete PBR maps across district sidewalks and street-grid assets.
   const sidewalkMap=surfaceTextures?.concreteColor||makeConcreteTexture(7221);
   const sidewalkBump=surfaceTextures?.concreteNormal?null:makeConcreteTexture(7222,true);
-  const sidewalk = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94 });
+  const sidewalk = new T.MeshPhysicalMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94,metalness:.015,clearcoat:.02,clearcoatRoughness:.4,envMapIntensity:.45 });
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.16,.16), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.2,.2), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.85 });
   const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, metalness: .82, roughness: .3 });
   const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .2, roughness: .055, clearcoat: 1, clearcoatRoughness:.025, envMapIntensity:2.8, reflectivity:1, ior:1.48 });
+  const districtPuddleMaterial=new T.MeshPhysicalMaterial({color:0x718b9d,metalness:.34,roughness:.055,clearcoat:1,clearcoatRoughness:.018,envMapIntensity:2.2,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+  const districtPuddleMeshes=[];
   const neonMaterials = [0xff397d, 0x24c9ff, 0xa46cff, 0xffb84d, 0x70e0c1].map(color =>
     new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.8, roughness: .28 })
   );
@@ -270,7 +272,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // Reusable street-level assets: compact Japanese shopfronts, vending machines,
   // utility poles, pedestrian signals and layered zebra crossings.
   const shopConcrete = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.045,roughness:.88 });
-  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.18, roughness:.055, metalness:.18, clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.8,reflectivity:1,ior:1.48 });
+  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.18, roughness:.045, metalness:.2, clearcoat:1,clearcoatRoughness:.018,envMapIntensity:3.1,reflectivity:1,ior:1.48 });
   const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
   const norenMat = new T.MeshStandardMaterial({color:0x172a3c,roughness:.96,side:T.DoubleSide});
   const awningMat = new T.MeshStandardMaterial({color:0x9c273e,roughness:.78,side:T.DoubleSide});
@@ -445,6 +447,18 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         box(root, 5.5, .035, .45, curb, x, .012, z, false);
       }
     }
+    // Irregular water films span carriageways and sidewalk edges in one instanced batch.
+    const puddleCount=26,puddleMesh=new T.InstancedMesh(new T.CircleGeometry(1,16),districtPuddleMaterial,puddleCount),puddleDummy=new T.Object3D();
+    puddleMesh.name='DistrictWetRoadAndSidewalkPuddles';
+    for(let p=0;p<puddleCount;p++){
+      const side=p%2===0?-1:1,sidewalkPatch=p%5===0;
+      const x=side*(sidewalkPatch?45.5+random()*13:48+random()*8),z=-184+random()*166;
+      puddleDummy.position.set(x,sidewalkPatch?-.006:-.026,z);
+      puddleDummy.rotation.set(-Math.PI/2,0,random()*Math.PI);
+      puddleDummy.scale.set(.65+random()*2.4,.35+random()*1.2,1);puddleDummy.updateMatrix();puddleMesh.setMatrixAt(p,puddleDummy.matrix);
+    }
+    puddleMesh.instanceMatrix.setUsage(T.StaticDrawUsage);puddleMesh.instanceMatrix.needsUpdate=true;root.add(puddleMesh);districtPuddleMeshes.push(puddleMesh);
+
     // Dense but bounded city blocks on both sides of the main expressway.
     for (let side = -1; side <= 1; side += 2) {
       for (let b = 0; b < 9; b++) {
@@ -605,6 +619,15 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     return visibleChunks;
   }
 
+  function setWeather(wetness=0,raining=false){
+    const wet=T.MathUtils.clamp(Number(wetness)||0,0,1);
+    asphalt.roughness=T.MathUtils.lerp(.97,.2,wet);asphalt.metalness=.015+wet*.075;
+    sidewalk.roughness=T.MathUtils.lerp(.94,.42,wet);sidewalk.clearcoat=T.MathUtils.lerp(.02,.48,wet);
+    sidewalk.clearcoatRoughness=T.MathUtils.lerp(.4,.11,wet);sidewalk.envMapIntensity=.45+wet*1.15;
+    glass.envMapIntensity=2.8+wet*.75;shopGlass.envMapIntensity=3.1+wet*.9;
+    districtPuddleMaterial.opacity=wet*(raining?.3:.19);districtPuddleMaterial.envMapIntensity=1.2+wet*2.5;
+    for(const mesh of districtPuddleMeshes)mesh.visible=wet>.035;
+  }
   function setActive(active, playerZ = 0) {
     streamingEnabled = !!active;
     streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : 0;
@@ -639,11 +662,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     districts,
     update,
     setActive,
+    setWeather,
     getDistrictName,
     setAssetLoadConcurrency:value=>districtAssetStreamer.setConcurrency(value),
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,
-    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, districtPuddleBatches:districtPuddleMeshes.length,districtPuddleInstances:districtPuddleMeshes.length*26,wetReflectiveSidewalk:true,wetReflectiveStorefrontGlass:true,pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
   };
 }
