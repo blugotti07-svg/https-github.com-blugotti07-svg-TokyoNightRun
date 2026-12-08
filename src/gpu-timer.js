@@ -7,7 +7,8 @@ function summarize(samples,count){
 }
 /** Async WebGL2 GPU execution timer; independent from CPU submission and RAF intervals. */
 export function createGpuTimer(gl,{capacity=DEFAULT_CAPACITY,enabled=true,disabledReason='disabled-for-software-renderer'}={}){
- const size=Math.max(30,Math.floor(Number(capacity)||DEFAULT_CAPACITY)),samples=new Float32Array(size);
+ const requestedCapacity=Number(capacity);
+ const size=Math.max(30,Math.min(3600,Math.floor(Number.isFinite(requestedCapacity)&&requestedCapacity>0?requestedCapacity:DEFAULT_CAPACITY))),samples=new Float32Array(size);
  let sampleCount=0,sampleIndex=0,pending=[],activeQuery=null,supported=false;
  let reason=enabled?'timer-query-unavailable':disabledReason,extension=null;
  if(enabled&&gl&&typeof gl.createQuery==='function'&&typeof gl.beginQuery==='function'&&typeof gl.endQuery==='function'){
