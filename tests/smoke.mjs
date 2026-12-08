@@ -530,8 +530,12 @@ try {
     const sample=await page.evaluate(()=>{const d=window.__tnrDiagnostics?.();const software=!!d?.performanceSystems?.softwareRenderer;return {quality:d?.quality,frameP95Ms:software?null:d?.runtimeProfile?.frames?.p95Ms,frameP99Ms:software?null:d?.runtimeProfile?.frames?.p99Ms,renderCpuEmaMs:software?null:d?.runtimeProfile?.phases?.render?.emaMs,gpuTiming:software?null:d?.gpuTiming,drawCalls:d?.gpuResources?.drawCalls,triangles:d?.gpuResources?.triangles,geometries:d?.gpuResources?.geometries,textures:d?.gpuResources?.textures,pixelRatio:d?.pixelRatio,canvasWidth:d?.canvasWidth,canvasHeight:d?.canvasHeight,buildings:d?.openWorld?.buildingMeshes,buildingDensityPerChunk:d?.openWorld?.buildingDensityPerChunk,pedestrians:d?.streetGrid?.pedestrianCount,softwareRenderer:d?.performanceSystems?.softwareRenderer}});
     if(sample.quality!==preset||!Number.isFinite(sample.drawCalls)||sample.drawCalls<1||!Number.isFinite(sample.triangles)||sample.triangles<1)throw new Error('Quality-tier browser audit returned incomplete render telemetry: '+JSON.stringify(sample));
     qualityAudit.push(sample);
-    // Capture the actual rendered 3D scene, not transient HUD/toast/tutorial overlays.
-    await page.locator('canvas').first().screenshot({path:'artifacts/tnr-'+preset.toLowerCase().replace(/[^a-z]+/g,'-')+'.png'});
+    // Capture the canvas viewport directly. Locator.screenshot waits for a stable
+    // element box, which can time out while WebGL continuously repaints under SwiftShader.
+    // The page-level clipped capture avoids that stability wait and excludes HUD overlays.
+    const canvasBounds=await page.locator('canvas').first().boundingBox();
+    if(!canvasBounds||canvasBounds.width<1||canvasBounds.height<1)throw new Error('Gameplay canvas has no capturable bounds.');
+    await page.screenshot({path:'artifacts/tnr-'+preset.toLowerCase().replace(/[^a-z]+/g,'-')+'.png',clip:canvasBounds,animations:'disabled',caret:'hide',scale:'css'});
   }
   await writeFile('./artifacts/quality-tier-benchmark.json',JSON.stringify({createdAt:new Date().toISOString(),browser:'Chromium Playwright',hardwareBenchmarkEligible:qualityAudit.every(x=>!x.softwareRenderer),captureTarget:'gameplay-canvas',note:'Software-rendered browser runs intentionally omit frame-time and GPU-time measurements; only draw calls, triangles, resources, dimensions and scene-density diagnostics are retained. Physical GPU timings require a hardware-accelerated browser.',targetFrameMs:16.67,qualityAudit},null,2));
   console.log('QUALITY TIER BROWSER AUDIT '+JSON.stringify(qualityAudit));
