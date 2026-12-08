@@ -121,7 +121,16 @@ export function createDistrictAssetStreamer(T, scene, {
       asset.queued = false;
       if (asset.cancelled || asset.loaded || asset.loading) continue;
       const cached = cache.get(asset.url);
-      if (cached) { attach(asset, cached); continue; }
+      if (cached) {
+        try { attach(asset, cached); }
+        catch (error) {
+          if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
+          for (const id of asset.collisionIds || []) terrainCollision?.removeTriangleMesh?.(id);
+          asset.collisionIds = []; asset.loading = false; asset.loaded = false; asset.error = error;
+          failedCount++; reportError(error,asset);
+        }
+        continue;
+      }
       active++; requestCount++; asset.loading = true;
       const requestGeneration = asset.generation, requestStartedAt = performance.now();
       try {
