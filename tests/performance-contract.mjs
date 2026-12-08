@@ -55,8 +55,11 @@ assert.ok(!frameLoop.includes("document.querySelector('#speed')"),'speed HUD sho
 
 
 // Loading is not complete until the first actual rendered frame, with a watchdog escape hatch.
-assert.ok(html.includes('paintProgress(Math.min(92,progress+1))'),'startup indicator must stop short of completion');
+assert.ok(html.includes('requestAnimationFrame(updateLoadingFrame)')&&html.includes('window.__tnrStartupProgress?.()'),'startup progress must animate on RAF and read measured texture preparation');
+assert.ok(html.includes('fill.style.transform=')&&html.includes('Math.exp(-elapsed*7)'),'loading progress must interpolate smoothly using compositor transforms');
 assert.ok(html.includes('if(loading)finishLoading();'),'first-frame event must finish loading');
+assert.ok(html.includes('#undergroundModal.is-open')&&html.includes('.underground-card{transform:translate3d(0,16px,0)')&&html.includes('marketCardEnter'),'storefront must use smooth modal and staggered card transitions');
+assert.ok(html.includes('prefers-reduced-motion:reduce'),'storefront and splash motion must respect reduced-motion settings');
 assert.ok(html.includes('},60000);'),'startup watchdog must prevent an infinite loading lock');
 assert.ok(html.includes('aria-valuenow'),'startup progress must expose accessible progress state');
 assert.ok(html.includes('% STARTUP'),'startup indicator must not claim a measured asset-load percentage');
@@ -110,4 +113,24 @@ assert.ok(districtStreamer.includes('setConcurrency')&&openWorld.includes('prelo
 assert.ok(openWorld.includes('onTextureCreated?.(texture,visibilityRoot)')&&openWorld.includes('STREAM_RADIUS+CHUNK_LENGTH*1.5'),'district textures and adjacent districts must be prepared before visibility');
 assert.ok(openWorld.includes('tnrTextureWarmupPending')&&openWorld.includes('tnrStreamVisible'),'districts must stay hidden until texture warmup completes');
 assert.ok(districtStreamer.includes('onAssetLoaded?.(instance,asset,asset.root)'),'streamed assets must be texture-prepared before becoming visible');
+
+// Storefront UI should not compete with vehicle simulation, reflection probes or crowd updates.
+assert.ok(main.includes('function isStorefrontOverlayOpen()')&&main.includes('worldSimulationPausedWhenModal:true'));
+assert.ok(main.includes('now-menuRenderTimestamp>=33.333'),'storefront backdrop must be capped at 30 Hz');
+assert.ok(main.includes('storefront CSS refresh-rate animation with paused world simulation'));
+assert.ok(main.includes("marketItemsEl.innerHTML=getWeeklyParts().map((part,index)=>{")&&main.includes("style=\"--market-index:'+index+'\""),'market cards should stagger without rebuilding in the render loop');
+assert.ok(main.includes("requestAnimationFrame(()=>undergroundModal.classList.add('is-open'))")&&main.includes('function closeUnderground()'),'shop open/close must use an animated lifecycle');
+assert.ok(main.includes('textureWarmupEnqueued++')&&main.includes('texturesEnqueued:textureWarmupEnqueued'),'startup percentage must be tied to actual texture upload progress');
+
+// Automotive glass and architectural glazing must use environment reflections and faceted breakable shards.
+assert.ok(main.includes('envMapIntensity:2.8,reflectivity:1,ior:1.48'),'vehicle glass must have high-quality environment reflection response');
+assert.ok(main.includes('glassShardGeometry.computeBoundingSphere()')&&main.includes('glassShardGeometry.computeVertexNormals()'),'glass shards must be volumetric, faceted geometry');
+assert.ok(main.includes('const shardLimit=isMobileDevice?14:28'),'glass debris must be capped per platform');
+assert.ok(main.includes('record.maxLife=isMobileDevice?4.2:6.5'),'mobile glass debris lifetime must be bounded');
+assert.ok(main.includes('ior:1.5,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.4'),'shards must retain reflective glass facets');
+const streetNetwork=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
+const districtWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
+assert.ok(streetNetwork.includes('new T.MeshPhysicalMaterial({ color: 0x596477, roughness: .24')&&streetNetwork.includes('envMapIntensity:2.0'),'street curtain-wall glass must be reflective');
+assert.ok(districtWorld.includes('roughness: .055, clearcoat: 1')&&districtWorld.includes('envMapIntensity:2.8'),'district storefront glass must be reflective');
+
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
