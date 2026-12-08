@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+assert.match(source,/new THREE\.PerspectiveCamera\(isMobileDevice\?72:76/,'desktop and mobile camera FOV defaults are configured');
+assert.match(source,/cameraFovLimits=\{min:60,max:92/,'FOV has safe user-adjustable bounds');
+assert.match(source,/cameraOrbit=\{yaw:0,pitch:\.16,distance:THREE\.MathUtils\.clamp\(Number\(savedCameraView\.distance\)\|\|12\.5,8,18\)/,'chase camera depth is persisted and bounded');
+assert.match(source,/fovControl\.addEventListener\('input'/,'FOV slider updates projection');
+assert.match(source,/cameraDepthControl\.addEventListener\('input'/,'camera depth slider updates follow distance');
+assert.match(source,/cameraFov:Number\(camera\.fov\.toFixed\(1\)\)/,'camera diagnostics expose active FOV');
+assert.match(html,/id="fovControl" type="range" min="60" max="92"/,'FOV control exists in the game UI');
+assert.match(html,/id="cameraDepthControl" type="range" min="8" max="18"/,'depth control exists in the game UI');
+assert.equal((html.match(/id="fovControl"/g)||[]).length,1,'FOV control ID is unique');
+console.log('Camera depth/FOV source contract passed');
