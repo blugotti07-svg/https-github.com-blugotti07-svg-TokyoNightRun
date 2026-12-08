@@ -126,7 +126,26 @@ export function createDistrictAssetStreamer(T, scene, {
       if (cached) { attach(asset, cached); continue; }
       active++; requestCount++; asset.loading = true;
       const requestGeneration = asset.generation, requestStartedAt = performance.now();
-      loader.load(asset.url, gltf => {
+      let settled = false;
+      const fail = error => {
+        if (settled) return;
+        settled = true;
+        active--;
+        failedCount++;
+        recordLoadDuration(performance.now() - requestStartedAt);
+        if (asset.generation === requestGeneration) {
+          asset.loading = false;
+          asset.error = error;
+          reportError(error, asset);
+        }
+        pump();
+      };
+      const succeed = gltf => {
+        if (settled) {
+          disposeObject(gltf?.scene);
+          return;
+        }
+        settled = true;
         active--;
         recordLoadDuration(performance.now() - requestStartedAt);
         // A district may have streamed out (or the scene may have been
@@ -137,30 +156,62 @@ export function createDistrictAssetStreamer(T, scene, {
           pump();
           return;
         }
-        const memory = estimateSceneMemory(gltf?.scene);
+        if (!gltf?.scene) {
+          asset.loading = false;
+          asset.error = new Error('District loader returned no scene.');
+          reportError(asset.error, asset);
+          pump();
+          return;
+        }
+        const memory = estimateSceneMemory(gltf.scene);
         const bytes = Math.max(1, asset.estimatedBytes || 0, memory.geometryBytes + memory.textureBytes);
         evictUntilBudget(bytes);
         if (bytes > maxResidentBytes || residentBytes + bytes > maxResidentBytes) {
-          asset.loading = false; asset.error = new Error('Asset exceeds district resident-memory budget.');
-          reportError(asset.error, asset); pump(); return;
+          asset.loading = false;
+          asset.error = new Error('Asset exceeds district resident-memory budget.');
+          disposeObject(gltf.scene);
+          reportError(asset.error, asset);
+          pump();
+          return;
         }
         const entry = { scene: gltf.scene, bytes, geometryBytes:memory.geometryBytes,
           textureBytes:memory.textureBytes, textureCount:memory.textureCount,
           geometryCount:memory.geometryCount, refs:0, lastUsed:performance.now() };
         cache.set(asset.url, entry);
-        residentBytes += bytes; residentTextureBytes += memory.textureBytes; residentGeometryBytes += memory.geometryBytes;
+        residentBytes += bytes;
+        residentTextureBytes += memory.textureBytes;
+        residentGeometryBytes += memory.geometryBytes;
         peakResidentBytes = Math.max(peakResidentBytes, residentBytes);
         peakTextureBytes = Math.max(peakTextureBytes, residentTextureBytes);
-        loadedTextureCount += Math.max(0,memory.textureCount-memory.unresolvedTextureCount); unresolvedTextureCount += memory.unresolvedTextureCount;
-        attach(asset, entry);
+        loadedTextureCount += Math.max(0,memory.textureCount-memory.unresolvedTextureCount);
+        unresolvedTextureCount += memory.unresolvedTextureCount;
+        try {
+          attach(asset, entry);
+        } catch (error) {
+          if (asset.root) {
+            scene.remove(asset.root);
+            asset.root.clear();
+            asset.root = null;
+          }
+          for (const id of asset.collisionIds || []) terrainCollision?.removeTriangleMesh?.(id);
+          asset.collisionIds = [];
+          cache.delete(asset.url);
+          residentBytes = Math.max(0, residentBytes - entry.bytes);
+          residentTextureBytes = Math.max(0, residentTextureBytes - entry.textureBytes);
+          residentGeometryBytes = Math.max(0, residentGeometryBytes - entry.geometryBytes);
+          asset.loading = false;
+          asset.loaded = false;
+          asset.cacheUrl = null;
+          disposeObject(entry.scene);
+          reportError(error, asset);
+        }
         pump();
-      }, undefined, error => {
-        active--;
-        failedCount++;
-        recordLoadDuration(performance.now() - requestStartedAt);
-        if (asset.generation === requestGeneration) { asset.loading = false; asset.error = error; onError(error, asset); }
-        pump();
-      });
+      };
+      try {
+        loader.load(asset.url, succeed, undefined, fail);
+      } catch (error) {
+        fail(error);
+      }
     }
   }
   function registerDistrict(id, manifest) {
