@@ -164,7 +164,7 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
 // Streamed district GLBs must remain children of the moving chunk root.
 {
   const scene=new THREE.Scene(),chunkRoot=new THREE.Group();
-  chunkRoot.position.set(0,0,-200);scene.add(chunkRoot);
+  chunkRoot.position.set(0,0,-200);chunkRoot.userData.tnrInitialPosition={x:0,y:0,z:-200};scene.add(chunkRoot);
   const root=new THREE.Group();
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
@@ -172,15 +172,19 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
   const streamer=createDistrictAssetStreamer(THREE,scene,{
     loader:{load(url,onLoad){onLoad({scene:root})}},maxResidentBytes:1024*1024,
     getParent:()=>chunkRoot,
-    getLocalPosition:(asset,parent)=>({x:(asset.position?.x||0)-parent.position.x,y:(asset.position?.y||0)-parent.position.y,z:(asset.position?.z||0)-parent.position.z})
+    getLocalPosition:(asset,parent)=>{const initial=parent.userData.tnrInitialPosition;return{x:(asset.position?.x||0)-initial.x,y:(asset.position?.y||0)-initial.y,z:(asset.position?.z||0)-initial.z}}
   });
   streamer.registerDistrict('moving',{assets:[{id:'block',url:'/moving/block.glb',position:{x:0,y:0,z:-200}}]});
-  streamer.update({x:0,z:4},['moving']);
+  // Simulate the district moving before its first GLB request completes.
+  chunkRoot.position.z=-400;
+  streamer.update({x:0,z:-400},['moving']);
   const streamedRoot=chunkRoot.children.find(child=>child.name==='DistrictAsset:moving:block');
   assert.ok(streamedRoot,'streamed GLB root must be parented to its district chunk');
   assert.equal(streamedRoot.position.z,0,'manifest world position must convert to chunk-local offset');
-  chunkRoot.position.z=-400;chunkRoot.updateMatrixWorld(true);streamedRoot.updateMatrixWorld(true);
-  assert.equal(streamedRoot.getWorldPosition(new THREE.Vector3()).z,-400,'streamed GLB must follow its district as the chunk recycles');
+  chunkRoot.updateMatrixWorld(true);streamedRoot.updateMatrixWorld(true);
+  assert.equal(streamedRoot.getWorldPosition(new THREE.Vector3()).z,-400,'late-loaded GLB must attach at the current recycled chunk position');
+  chunkRoot.position.z=-600;chunkRoot.updateMatrixWorld(true);streamedRoot.updateMatrixWorld(true);
+  assert.equal(streamedRoot.getWorldPosition(new THREE.Vector3()).z,-600,'streamed GLB must keep following its district as the chunk recycles');
   streamer.dispose();
   assert.equal(chunkRoot.children.length,0,'unloading must detach the streamed GLB from its owning chunk');
 }
