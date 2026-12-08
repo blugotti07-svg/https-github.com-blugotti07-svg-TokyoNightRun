@@ -32,7 +32,7 @@ p=make({gpuRenderer:'Adreno (TM) 750',totalMemoryBytes:3*1024**3,processorCount:
 assert.equal(p.tier,'mobile-efficient');
 // Thermal and battery policy always wins over a flagship GPU.
 p=make({gpuRenderer:'Adreno (TM) 750',thermalStatus:'serious'});
-assert.equal(p.tier,'mobile-ultra');assert.equal(p.maxPixelRatio,.8);assert.equal(p.shadows,false);assert.equal(p.assetLoadConcurrency,1);
+assert.equal(p.tier,'mobile-high');assert.equal(p.maxPixelRatio,.8);assert.equal(p.shadows,false);assert.equal(p.assetLoadConcurrency,1);
 p=make({gpuRenderer:'Adreno (TM) 750',powerSaveMode:true});
 assert.equal(p.lowPowerMode,true);assert.equal(p.maxPixelRatio,.85);assert.equal(p.shadows,false);
 p=profileFromNative({native:true,metalFamilies:[9],thermalState:'serious',lowPowerMode:true,processorCount:6,activeProcessorCount:4},'ios');
