@@ -59,25 +59,49 @@ export async function setupAndroid(root = process.cwd()) {
 
   let source = await fs.readFile(mainActivity, 'utf8');
   const kotlin = mainActivity.endsWith('.kt');
-  if (!source.includes('TNRDevicePerformancePlugin')) {
-    const imports = [
-      'import android.os.Bundle',
-      'import com.tokyonightrun.game.performance.TNRDevicePerformancePlugin'
-    ];
-    const packageLine = source.match(/^package .*$/m)?.[0];
-    if (packageLine) {
-      source = source.replace(packageLine, packageLine + '\n' + imports.filter(item => !source.includes(item)).join('\n'));
-    } else {
-      source = imports.join('\n') + '\n' + source;
-    }
+  const imports = [
+    'import android.os.Bundle',
+    'import com.tokyonightrun.game.performance.TNRDevicePerformancePlugin'
+  ];
+  const packageLine = source.match(/^package .*$/m)?.[0];
+  const missingImports = imports.filter(item => !source.includes(item));
+  if (packageLine && missingImports.length) {
+    source = source.replace(packageLine, packageLine + '\n' + missingImports.join('\n'));
+  } else if (!packageLine && missingImports.length) {
+    source = missingImports.join('\n') + '\n' + source;
+  }
+
+  if (!source.includes('registerPlugin(TNRDevicePerformancePlugin')) {
     if (kotlin) {
-      const declaration = /class MainActivity\s*:\s*BridgeActivity\s*\{/.exec(source);
-      if (!declaration) throw new Error('Unsupported Kotlin MainActivity declaration.');
-      source = source.replace(declaration[0], declaration[0] + '\n    override fun onCreate(savedInstanceState: Bundle?) {\n        registerPlugin(TNRDevicePerformancePlugin::class.java)\n        super.onCreate(savedInstanceState)\n    }');
+      const existingOnCreate = /override fun onCreate\s*\(\s*savedInstanceState:\s*Bundle\?\s*\)\s*\{/.exec(source);
+      if (existingOnCreate) {
+        const methodEnd = source.indexOf('\n    }', existingOnCreate.index);
+        const method = source.slice(existingOnCreate.index, methodEnd < 0 ? source.length : methodEnd);
+        if (!method.includes('registerPlugin(TNRDevicePerformancePlugin')) {
+          source = source.slice(0, existingOnCreate.index) +
+            source.slice(existingOnCreate.index).replace('super.onCreate(savedInstanceState)', 'registerPlugin(TNRDevicePerformancePlugin::class.java)\n        super.onCreate(savedInstanceState)');
+        }
+      } else {
+        const declaration = /class MainActivity\s*:\s*BridgeActivity\s*(\{)?/.exec(source);
+        if (!declaration) throw new Error('Unsupported Kotlin MainActivity declaration.');
+        const method = '\n    override fun onCreate(savedInstanceState: Bundle?) {\n        registerPlugin(TNRDevicePerformancePlugin::class.java)\n        super.onCreate(savedInstanceState)\n    }\n';
+        if (declaration[1]) source = source.replace(declaration[0], declaration[0] + method);
+        else source = source.replace(declaration[0], declaration[0] + ' {' + method + '}');
+      }
     } else {
-      const declaration = /class MainActivity\s+extends\s+BridgeActivity\s*\{/.exec(source);
-      if (!declaration) throw new Error('Unsupported Java MainActivity declaration.');
-      source = source.replace(declaration[0], declaration[0] + '\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(TNRDevicePerformancePlugin.class);\n        super.onCreate(savedInstanceState);\n    }');
+      const existingOnCreate = /public void onCreate\s*\(\s*Bundle\s+savedInstanceState\s*\)\s*\{/.exec(source);
+      if (existingOnCreate) {
+        const methodEnd = source.indexOf('\n    }', existingOnCreate.index);
+        const method = source.slice(existingOnCreate.index, methodEnd < 0 ? source.length : methodEnd);
+        if (!method.includes('registerPlugin(TNRDevicePerformancePlugin')) {
+          source = source.slice(0, existingOnCreate.index) +
+            source.slice(existingOnCreate.index).replace('super.onCreate(savedInstanceState)', 'registerPlugin(TNRDevicePerformancePlugin.class);\n        super.onCreate(savedInstanceState)');
+        }
+      } else {
+        const declaration = /class MainActivity\s+extends\s+BridgeActivity\s*\{/.exec(source);
+        if (!declaration) throw new Error('Unsupported Java MainActivity declaration.');
+        source = source.replace(declaration[0], declaration[0] + '\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(TNRDevicePerformancePlugin.class);\n        super.onCreate(savedInstanceState);\n    }');
+      }
     }
     await fs.writeFile(mainActivity, source);
   }
