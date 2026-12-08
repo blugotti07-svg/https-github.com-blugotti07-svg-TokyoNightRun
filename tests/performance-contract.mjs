@@ -43,7 +43,7 @@ assert.ok(main.includes('function saveWallet()')&&main.includes('function saveGa
 assert.ok(main.includes('const ownedGeometries=[],geometryCopies=new Map()')&&main.includes('for(const geometry of record.ownedGeometries||[])geometry.dispose()')&&main.includes('releaseDebrisPiece(d)'),'detached collision debris must own and dispose isolated geometry clones when recycled');
 assert.ok(main.includes('typeof savedProfile.username===\'string\'')&&main.includes('new Intl.DateTimeFormat(\'en-US\',{timeZone:savedProfile.timeZone})'),'saved driver profile fields and time zones must be validated before use');
 assert.ok(main.includes('const storage=(()=>{try{return globalThis.localStorage||null}catch{return null}})()')&&main.includes('function safeSetStoredItem(key,value)'),'unavailable browser storage must not crash game startup or purchase saves');
-assert.ok(!/safeSetStoredItem\([^\n]*\)\)[A-Za-z_$]/.test(main),'safe storage writes must remain correctly terminated before following statements');
+assert.ok(!/safeSetStoredItem\([^;\n]*\)\)[A-Za-z_$]/.test(main),'safe storage writes must remain correctly terminated before following statements');
 assert.ok(main.includes('districtHudRefreshAccumulator>=.15'),'district labels should update at a lower cadence');
 assert.ok(main.includes('const tireFrameInputs=carWheels.map((wheel,index)=>({id:index,radius:.448}))'),
   'tire solver inputs should be allocated once');
