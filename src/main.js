@@ -579,9 +579,9 @@ let playerReflectionFrames=0,worldReflectionFrames=0,playerReflectionFace=0,worl
 // Spread cube-probe capture over multiple frames instead of rendering six faces at once.
 const playerReflectionFaceInterval=isSoftwareRenderer?Infinity:isMobileDevice?30:24;
 const worldReflectionFaceInterval=isSoftwareRenderer?Infinity:isMobileDevice?120:90;
-function renderReflectionFace(cubeCamera,target,face){
+function renderReflectionFace(cubeCamera,target,face,captureScene=scene){
  const previousTarget=renderer.getRenderTarget(),xrEnabled=renderer.xr.enabled;cubeCamera.updateMatrixWorld(true);
- try{renderer.xr.enabled=false;renderer.setRenderTarget(target,face,0);renderer.render(scene,cubeCamera.children[face]);}
+ try{renderer.xr.enabled=false;renderer.setRenderTarget(target,face,0);renderer.render(captureScene,cubeCamera.children[face]);}
  finally{try{renderer.setRenderTarget(previousTarget)}finally{renderer.xr.enabled=xrEnabled}}
 }
 // Original TNR fastback coupe design specification.
@@ -812,10 +812,95 @@ const lobbyAccentWing=new THREE.Mesh(new THREE.BoxGeometry(2.15,.075,.22),lobbyA
 for(const x of [-.76,.76])for(const z of [-1.42,1.42]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.24,18),lobbyAccentTrimMat);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.45,z);lobbyAccentCar.add(wheel)}
 for(const x of [-.72,.72]){const headlamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.12,.055),new THREE.MeshBasicMaterial({color:0x9cecff}));headlamp.position.set(x,.82,-2.19);lobbyAccentCar.add(headlamp);const tailLamp=new THREE.Mesh(new THREE.BoxGeometry(.48,.13,.055),new THREE.MeshBasicMaterial({color:0xff285b}));tailLamp.position.set(x,.8,2.19);lobbyAccentCar.add(tailLamp)}
 lobbyAccentCar.position.set(4.35,0,4.1);lobbyAccentCar.rotation.y=-.24;lobbyAccentCar.scale.set(.68,.68,.68);lobbyScene.add(lobbyAccentCar);
-if(!isMobileDevice&&!isSoftwareRenderer){lobbyRoadReflection=lobbyCar.clone(true);lobbyRoadReflection.position.set(-1.45,-.018,.35);lobbyRoadReflection.scale.set(.96,-.38,.96);lobbyRoadReflection.traverse(object=>{if(!object.isMesh)return;const source=Array.isArray(object.material)?object.material:[object.material];const mirrored=source.map(material=>{const copy=material.clone();copy.transparent=true;copy.opacity=Math.min(copy.opacity??1,.14);copy.depthWrite=false;copy.side=THREE.DoubleSide;copy.roughness=Math.max(.16,copy.roughness??.3);return copy});object.material=Array.isArray(object.material)?mirrored:mirrored[0]});lobbyRoadReflection.visible=qualityLevel!=='LOW';lobbyScene.add(lobbyRoadReflection)}const lobbyInitialPreset=qualityPresets[qualityLevel];lobbyScene.environmentIntensity=lobbyInitialPreset.reflections;lobbyLightScale=lobbyInitialPreset.lights;lobbyFloorMaterial.envMapIntensity=lobbyInitialPreset.reflections*(qualityLevel==='LOW'?.72:1.25);lobbyFloorMaterial.roughness=qualityLevel==='LOW'?.28:qualityLevel==='MEDIUM'?.22:qualityLevel==='HIGH'?.17:qualityLevel==='VERY HIGH'?.13:.1;lobbyScene.traverse(object=>{if(object.isPointLight){object.userData.tnrBaseIntensity=object.intensity;object.intensity*=lobbyInitialPreset.lights}});
+lobbyRoadReflection=null; // Real cubemap reflections replace the old manually mirrored duplicate.const lobbyInitialPreset=qualityPresets[qualityLevel];lobbyScene.environmentIntensity=lobbyInitialPreset.reflections;lobbyLightScale=lobbyInitialPreset.lights;lobbyFloorMaterial.envMapIntensity=lobbyInitialPreset.reflections*(qualityLevel==='LOW'?.72:1.25);lobbyFloorMaterial.roughness=qualityLevel==='LOW'?.28:qualityLevel==='MEDIUM'?.22:qualityLevel==='HIGH'?.17:qualityLevel==='VERY HIGH'?.13:.1;lobbyScene.traverse(object=>{if(object.isPointLight){object.userData.tnrBaseIntensity=object.intensity;object.intensity*=lobbyInitialPreset.lights}});
 const lobbyShadow=new THREE.Mesh(new THREE.CircleGeometry(3.1,48),new THREE.MeshBasicMaterial({color:0x02040a,transparent:true,opacity:.72,depthWrite:false}));lobbyShadow.rotation.x=-Math.PI/2;lobbyShadow.scale.set(1.5,.52,1);lobbyShadow.position.set(-1.45,-.49,.35);lobbyScene.add(lobbyShadow);
+// Live lobby reflection probe: captures the actual showroom car, neon architecture and lights.
+// The floor is hidden only during capture to prevent recursive self-reflection.
+const lobbyReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?32:128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
+lobbyReflectionTarget.texture.mapping=THREE.CubeReflectionMapping;
+const lobbyReflectionCamera=new THREE.CubeCamera(.1,150,lobbyReflectionTarget);lobbyReflectionCamera.position.set(0,2.4,1);lobbyScene.add(lobbyReflectionCamera);
+let lobbyReflectionFace=0,lobbyReflectionFrames=0;
+const lobbyReflectionFaceInterval=isMobileDevice?18:8;
+function updateLobbyReflectionProbe(){
+ if(!lobbyActive||isSoftwareRenderer||smoothedFrameMs>19.2)return;
+ if(++lobbyReflectionFrames<lobbyReflectionFaceInterval)return;
+ lobbyReflectionFrames=0;
+ const floorVisible=lobbyFloor.visible,shadowVisible=lobbyShadow.visible,oldEnvironment=lobbyScene.environment;
+ lobbyFloor.visible=false;lobbyShadow.visible=false;
+ if(lobbyReflectionFace===0)lobbyScene.environment=skyEnvironment;
+ let captured=false;
+ try{renderReflectionFace(lobbyReflectionCamera,lobbyReflectionTarget,lobbyReflectionFace,lobbyScene);lobbyReflectionFace=(lobbyReflectionFace+1)%6;captured=true}
+ finally{
+  if(captured&&lobbyReflectionFace===0){lobbyScene.environment=lobbyReflectionTarget.texture;lobbyFloorMaterial.envMap=lobbyReflectionTarget.texture;lobbyFloorMaterial.envMapIntensity=qualityPresets[qualityLevel].reflections*1.45;lobbyFloorMaterial.needsUpdate=true}
+  else lobbyScene.environment=oldEnvironment;
+  lobbyFloor.visible=floorVisible;lobbyShadow.visible=shadowVisible;
+ }
+}
 queueTextureWarmup(lobbyScene);
 try{const lobbyCompile=typeof renderer.compileAsync==='function'?renderer.compileAsync(lobbyScene,lobbyCamera):Promise.resolve(renderer.compile(lobbyScene,lobbyCamera));Promise.race([lobbyCompile,new Promise(resolve=>setTimeout(resolve,8000))]).then(()=>{lobbyShaderWarmupReady=true}).catch(error=>{console.warn('TNR showroom shader warmup fallback',error);lobbyShaderWarmupReady=true})}catch(error){console.warn('TNR showroom shader compilation fallback',error);lobbyShaderWarmupReady=true}
+
+// The Underground Exchange has its own real-time 3D import display. It is rendered
+// into a scissored region of the existing WebGL canvas, avoiding a second GPU context.
+const marketReflectionStage=document.getElementById('marketReflectionStage');
+const shopPreviewScene=new THREE.Scene();shopPreviewScene.background=new THREE.Color(0x070b14);shopPreviewScene.environment=skyEnvironment;
+const shopPreviewCamera=new THREE.PerspectiveCamera(34,2,.1,45);shopPreviewCamera.position.set(2.35,1.35,4.2);shopPreviewCamera.lookAt(0,.05,0);
+shopPreviewScene.add(new THREE.HemisphereLight(0x9ecfff,0x090b15,1.45));
+const shopPinkLight=new THREE.PointLight(0xff326f,32,12,1.8);shopPinkLight.position.set(-2,2.2,1);shopPreviewScene.add(shopPinkLight);
+const shopBlueLight=new THREE.PointLight(0x24cfff,36,12,1.8);shopBlueLight.position.set(2.1,1.8,-1);shopPreviewScene.add(shopBlueLight);
+const shopNeonBars=[];
+for(const [x,color] of [[-2.1,0xff397d],[2.1,0x35dfff]]){const bar=new THREE.Mesh(new THREE.BoxGeometry(.045,2.6,.06),new THREE.MeshBasicMaterial({color}));bar.position.set(x,.45,-1.2);shopPreviewScene.add(bar);shopNeonBars.push(bar)}
+const shopFloorMaterial=new THREE.MeshPhysicalMaterial({color:0x101a28,metalness:.92,roughness:.18,clearcoat:1,clearcoatRoughness:.06,envMap:skyEnvironment,envMapIntensity:1.9});
+const shopPreviewFloor=new THREE.Mesh(new THREE.PlaneGeometry(8,8),shopFloorMaterial);shopPreviewFloor.rotation.x=-Math.PI/2;shopPreviewFloor.position.y=-.83;shopPreviewScene.add(shopPreviewFloor);
+const shopWheel=new THREE.Group();shopPreviewScene.add(shopWheel);
+const shopTireMaterial=new THREE.MeshPhysicalMaterial({color:0x11151c,roughness:.82,metalness:.04,clearcoat:.18});
+const shopMetalMaterial=new THREE.MeshPhysicalMaterial({color:0x9aa9ba,metalness:.96,roughness:.14,clearcoat:1,clearcoatRoughness:.05,envMap:skyEnvironment,envMapIntensity:2.1});
+const shopDarkMetalMaterial=new THREE.MeshPhysicalMaterial({color:0x283545,metalness:.94,roughness:.2,clearcoat:1,envMap:skyEnvironment,envMapIntensity:1.8});
+const shopAccentMaterial=new THREE.MeshPhysicalMaterial({color:0xb72d50,metalness:.78,roughness:.22,clearcoat:1});
+const shopTire=new THREE.Mesh(new THREE.CylinderGeometry(.69,.69,.27,64,1,false),shopTireMaterial);shopTire.rotation.x=Math.PI/2;shopWheel.add(shopTire);
+const shopOuterLip=new THREE.Mesh(new THREE.TorusGeometry(.57,.055,16,72),shopMetalMaterial);shopOuterLip.position.z=.155;shopWheel.add(shopOuterLip);
+const shopInnerRing=new THREE.Mesh(new THREE.TorusGeometry(.43,.025,12,64),shopDarkMetalMaterial);shopInnerRing.position.z=.16;shopWheel.add(shopInnerRing);
+const shopRotor=new THREE.Mesh(new THREE.CircleGeometry(.39,64),new THREE.MeshPhysicalMaterial({color:0x66717d,metalness:.96,roughness:.3,envMap:skyEnvironment,envMapIntensity:1.5}));shopRotor.position.z=.115;shopWheel.add(shopRotor);
+for(let spoke=0;spoke<10;spoke++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.075,.73,.055),shopMetalMaterial);bar.position.set(0,0,.205);bar.rotation.z=spoke*Math.PI/5;shopWheel.add(bar)}
+const shopHub=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.09,32),shopDarkMetalMaterial);shopHub.rotation.x=Math.PI/2;shopHub.position.z=.24;shopWheel.add(shopHub);
+for(let bolt=0;bolt<10;bolt++){const a=bolt*Math.PI/5,head=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.035,10),shopAccentMaterial);head.rotation.x=Math.PI/2;head.position.set(Math.cos(a)*.34,Math.sin(a)*.34,.23);shopWheel.add(head)}
+const shopCaliper=new THREE.Mesh(new THREE.BoxGeometry(.13,.32,.13),shopAccentMaterial);shopCaliper.position.set(.39,.02,.12);shopWheel.add(shopCaliper);
+shopWheel.position.set(0,.02,0);
+const shopReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?32:128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
+shopReflectionTarget.texture.mapping=THREE.CubeReflectionMapping;
+const shopReflectionCamera=new THREE.CubeCamera(.1,35,shopReflectionTarget);shopReflectionCamera.position.set(0,.1,0);shopPreviewScene.add(shopReflectionCamera);
+let shopReflectionFace=0,shopReflectionFrames=0,shopPreviewClock=0;
+const shopReflectionFaceInterval=isMobileDevice?14:8;
+function shopPreviewIsVisible(){const modal=document.getElementById('undergroundModal'),market=document.getElementById('marketReflectionStage');return !!modal&&modal.style.display==='grid'&&!!market&&market.getClientRects().length>0}
+function updateShopReflectionProbe(){
+ if(!shopPreviewIsVisible()||isSoftwareRenderer||smoothedFrameMs>19.2)return;
+ if(++shopReflectionFrames<shopReflectionFaceInterval)return;
+ shopReflectionFrames=0;
+ const wheelVisible=shopWheel.visible,floorVisible=shopPreviewFloor.visible,oldEnvironment=shopPreviewScene.environment;
+ shopWheel.visible=false;shopPreviewFloor.visible=false;
+ if(shopReflectionFace===0)shopPreviewScene.environment=skyEnvironment;
+ let captured=false;
+ try{renderReflectionFace(shopReflectionCamera,shopReflectionTarget,shopReflectionFace,shopPreviewScene);shopReflectionFace=(shopReflectionFace+1)%6;captured=true}
+ finally{
+  if(captured&&shopReflectionFace===0){shopPreviewScene.environment=shopReflectionTarget.texture;shopFloorMaterial.envMap=shopReflectionTarget.texture;shopFloorMaterial.needsUpdate=true}
+  else shopPreviewScene.environment=oldEnvironment;
+  shopWheel.visible=wheelVisible;shopPreviewFloor.visible=floorVisible;
+ }
+}
+function renderShopPreviewOverlay(){
+ if(!shopPreviewIsVisible())return;
+ const rect=marketReflectionStage.getBoundingClientRect(),canvasRect=renderer.domElement.getBoundingClientRect();
+ if(rect.width<2||rect.height<2)return;
+ const x=rect.left-canvasRect.left,y=canvasRect.bottom-rect.bottom,w=rect.width,h=rect.height;
+ const previousViewport=renderer.getViewport(new THREE.Vector4()),previousScissor=renderer.getScissor(new THREE.Vector4()),previousScissorTest=renderer.getScissorTest(),previousTarget=renderer.getRenderTarget();
+ try{
+  renderer.setRenderTarget(null);renderer.setScissorTest(true);renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);
+  shopPreviewCamera.aspect=w/h;shopPreviewCamera.updateProjectionMatrix();
+  renderer.clear(true,true,true);renderer.render(shopPreviewScene,shopPreviewCamera);
+ }finally{
+  renderer.setRenderTarget(previousTarget);renderer.setViewport(previousViewport);renderer.setScissor(previousScissor);renderer.setScissorTest(previousScissorTest);
+ }
+}
+
 const lobbyScreen=document.querySelector('#lobbyScreen'),lobbyHud=document.querySelector('#hud'),lobbyLoadingScreen=document.querySelector('#loadingScreen');
 function showLobby(){if(!lobbyScreen)return;lobbyActive=true;speed=0;steer=0;driftVelocity=0;yawRate=0;document.querySelector('#lobbyWelcome').textContent='WELCOME, '+(document.querySelector('#driverName')?.value||'DRIVER').toUpperCase();lobbyScreen.style.display='block';if(lobbyHud)lobbyHud.style.display='none';renderer.domElement.style.display='block';lobbyFrameSampleTime=0;lobbyFrameSampleCount=0;lobbyFrameSampleIndex=0;lobbyBudgetTimer=0;lobbySlowFrameMs=0;lobbyFastFrameMs=0;lobbyClock.start();lobbyCamera.aspect=innerWidth/innerHeight;lobbyCamera.updateProjectionMatrix()}
 window.addEventListener('tnr-show-lobby',showLobby);
@@ -1075,7 +1160,7 @@ function selectCultureTab(tab){
  for(const [key,[button,panel]] of Object.entries(tabs)){document.getElementById(button).setAttribute('aria-selected',String(key===tab));document.getElementById(panel).hidden=key!==tab}
  if(tab==='market')renderMarket();if(tab==='crate')renderCrateOdds();if(tab==='maker')renderMakers();if(tab==='leader')renderRegionalBoard();
 }
-function openUnderground(tab='market'){undergroundModal.style.display='grid';selectCultureTab(tab);if(marketWalletEl)marketWalletEl.textContent=wallet.toLocaleString()}
+function openUnderground(tab='market'){undergroundModal.style.display='grid';selectCultureTab(tab);shopReflectionFace=0;shopReflectionFrames=0;if(marketWalletEl)marketWalletEl.textContent=wallet.toLocaleString()}
 document.querySelector('#marketBtn').addEventListener('click',()=>openUnderground('market'));
 document.querySelector('#lobbyGarage')?.addEventListener('click',openGarage);
 document.querySelector('#lobbyMarket')?.addEventListener('click',()=>openUnderground('market'));
@@ -1868,7 +1953,7 @@ function getRuntimeScreenName(){
 function animate(){
  if(!pageActive||webglContextLost)return;
  animationFrameId=requestAnimationFrame(animate);
- if(lobbyActive&&lobbyScene&&lobbyCamera){const now=performance.now();if(lobbyFrameSampleTime){const frameMs=Math.max(1,now-lobbyFrameSampleTime);lobbyMeasuredFrameMs=lobbyMeasuredFrameMs*.88+frameMs*.12;lobbyFrameSamples[lobbyFrameSampleIndex]=frameMs;lobbyFrameSampleIndex=(lobbyFrameSampleIndex+1)%lobbyFrameSamples.length;lobbyFrameSampleCount=Math.min(lobbyFrameSamples.length,lobbyFrameSampleCount+1);smoothedFrameMs=smoothedFrameMs*.88+frameMs*.12;runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web',getRuntimeScreenName());lobbyBudgetTimer+=frameMs;if(frameMs>19.2)lobbySlowFrameMs+=frameMs;else lobbySlowFrameMs=Math.max(0,lobbySlowFrameMs-frameMs*.7);if(frameMs<14.8)lobbyFastFrameMs+=frameMs;else lobbyFastFrameMs=Math.max(0,lobbyFastFrameMs-frameMs*.5);if(lobbyBudgetTimer>=1500){const targetRatio=Math.min(devicePixelRatio,getQualityPixelCap(),isSoftwareRenderer?.5:Infinity),before=adaptivePixelRatio;if(lobbySlowFrameMs>850&&adaptivePixelRatio>.55)adaptivePixelRatio=Math.max(.55,adaptivePixelRatio-.06);else if(lobbyFastFrameMs>2200&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.025);if(Math.abs(adaptivePixelRatio-before)>.004){renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);if(postProcessingComposer){postProcessingComposer.setPixelRatio(adaptivePixelRatio);postProcessingComposer.setSize(innerWidth,innerHeight);postFxaaPass.material.uniforms.resolution.value.set(1/(innerWidth*adaptivePixelRatio),1/(innerHeight*adaptivePixelRatio))}}lobbyBudgetTimer=0;lobbySlowFrameMs=0;lobbyFastFrameMs=0}}lobbyFrameSampleTime=now;const lobbyRenderStart=performance.now(),t=lobbyClock.getElapsedTime();lobbyCar.rotation.y=.08+Math.sin(t*.22)*.075;lobbyAccentLight.intensity=(22+Math.sin(t*1.6)*4)*lobbyLightScale;if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){const renderPass=postProcessingComposer.passes[0],previousScene=renderPass.scene,previousCamera=renderPass.camera;try{renderPass.scene=lobbyScene;renderPass.camera=lobbyCamera;postProcessingComposer.render()}catch(error){console.warn('TNR showroom post-processing fallback',error);renderer.setRenderTarget(null);renderer.render(lobbyScene,lobbyCamera)}finally{renderPass.scene=previousScene;renderPass.camera=previousCamera}}else renderer.render(lobbyScene,lobbyCamera);runtimeProfiler.recordPhase('render',performance.now()-lobbyRenderStart);window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;return;}
+ if(lobbyActive&&lobbyScene&&lobbyCamera){const now=performance.now();if(lobbyFrameSampleTime){const frameMs=Math.max(1,now-lobbyFrameSampleTime);lobbyMeasuredFrameMs=lobbyMeasuredFrameMs*.88+frameMs*.12;lobbyFrameSamples[lobbyFrameSampleIndex]=frameMs;lobbyFrameSampleIndex=(lobbyFrameSampleIndex+1)%lobbyFrameSamples.length;lobbyFrameSampleCount=Math.min(lobbyFrameSamples.length,lobbyFrameSampleCount+1);smoothedFrameMs=smoothedFrameMs*.88+frameMs*.12;runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web',getRuntimeScreenName());lobbyBudgetTimer+=frameMs;if(frameMs>19.2)lobbySlowFrameMs+=frameMs;else lobbySlowFrameMs=Math.max(0,lobbySlowFrameMs-frameMs*.7);if(frameMs<14.8)lobbyFastFrameMs+=frameMs;else lobbyFastFrameMs=Math.max(0,lobbyFastFrameMs-frameMs*.5);if(lobbyBudgetTimer>=1500){const targetRatio=Math.min(devicePixelRatio,getQualityPixelCap(),isSoftwareRenderer?.5:Infinity),before=adaptivePixelRatio;if(lobbySlowFrameMs>850&&adaptivePixelRatio>.55)adaptivePixelRatio=Math.max(.55,adaptivePixelRatio-.06);else if(lobbyFastFrameMs>2200&&adaptivePixelRatio<targetRatio)adaptivePixelRatio=Math.min(targetRatio,adaptivePixelRatio+.025);if(Math.abs(adaptivePixelRatio-before)>.004){renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);if(postProcessingComposer){postProcessingComposer.setPixelRatio(adaptivePixelRatio);postProcessingComposer.setSize(innerWidth,innerHeight);postFxaaPass.material.uniforms.resolution.value.set(1/(innerWidth*adaptivePixelRatio),1/(innerHeight*adaptivePixelRatio))}}lobbyBudgetTimer=0;lobbySlowFrameMs=0;lobbyFastFrameMs=0}}lobbyFrameSampleTime=now;const lobbyRenderStart=performance.now(),t=lobbyClock.getElapsedTime();updateLobbyReflectionProbe();updateShopReflectionProbe();shopPreviewClock+=.012;shopWheel.rotation.z=Math.sin(shopPreviewClock)*.035;shopPinkLight.intensity=30+Math.sin(shopPreviewClock*1.4)*4;shopBlueLight.intensity=34+Math.cos(shopPreviewClock*1.2)*4;lobbyCar.rotation.y=.08+Math.sin(t*.22)*.075;lobbyAccentLight.intensity=(22+Math.sin(t*1.6)*4)*lobbyLightScale;if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){const renderPass=postProcessingComposer.passes[0],previousScene=renderPass.scene,previousCamera=renderPass.camera;try{renderPass.scene=lobbyScene;renderPass.camera=lobbyCamera;postProcessingComposer.render()}catch(error){console.warn('TNR showroom post-processing fallback',error);renderer.setRenderTarget(null);renderer.render(lobbyScene,lobbyCamera)}finally{renderPass.scene=previousScene;renderPass.camera=previousCamera}}else renderer.render(lobbyScene,lobbyCamera);renderShopPreviewOverlay();runtimeProfiler.recordPhase('render',performance.now()-lobbyRenderStart);window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;return;}
  let gpuQueryStarted=false;
  try{
   // Cover the whole GPU workload: shadow refreshes, reflection faces, uploads and the final scene/composer render.
@@ -2205,6 +2290,7 @@ function animate(){
     catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
    }else renderer.render(scene,camera);
  }else{renderer.setRenderTarget(null);renderer.clear(true,true,true)}
+ updateShopReflectionProbe();shopPreviewClock+=dt;shopWheel.rotation.z=Math.sin(shopPreviewClock)*.035;shopPinkLight.intensity=30+Math.sin(shopPreviewClock*1.4)*4;shopBlueLight.intensity=34+Math.cos(shopPreviewClock*1.2)*4;renderShopPreviewOverlay();
  runtimeProfiler.recordPhase('render',performance.now()-renderProfileStart);
  updatePerformanceOverlay();
  if(texturesReady){window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}}
