@@ -550,6 +550,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   let distanceTravelled = 0;
   let streamingEnabled = false;
   let streamingPlayerZ = 0;
+  let visibilityTravelAccumulator = 0;
   let visibilityRefreshes = 0;
   let recycledChunkCount = 0, districtTransitionCount = 0;
   let lastVisibilityRefreshMs = 0, maxVisibilityRefreshMs = 0, lastTransitionMs = 0, maxTransitionMs = 0;
