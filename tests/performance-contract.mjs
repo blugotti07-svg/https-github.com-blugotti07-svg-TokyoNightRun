@@ -37,6 +37,7 @@ assert.ok(main.includes('const tireFrame=tireDynamics.step(tireFrameInputs)'),
 
 // Suspension hot path reuses per-wheel contacts and mutable summary state.
 assert.ok(main.includes('input.normalLoad=(Number.isFinite(suspension?.normalLoad)?suspension.normalLoad:1)*3500'),'zero-load airborne wheels must not receive a fabricated tire normal force');
+assert.ok(main.includes('input.surfaceGrip=(Number.isFinite(suspension?.surfaceGrip)?suspension.surfaceGrip:terrainGrip)*baseSurfaceGrip'),'zero-grip surfaces must not be replaced by the fallback terrain grip');
 assert.ok(vehiclePhysics.includes('const contacts = (wheels || []).map(wheel => ({'));
 assert.ok(vehiclePhysics.includes('const lastStepSummary = {'));
 assert.ok(vehiclePhysics.includes('contact.normal.copy(normal)'));
