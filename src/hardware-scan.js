@@ -111,5 +111,26 @@ export function runFirstLaunchHardwareScan(options={}){
   return activeHardwareScan;
 }
 
-export function getSavedHardwareScan(){try{const result=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(!result||typeof result!=='object'||Array.isArray(result)||result.version!==1||!result.profile||typeof result.profile!=='object'||Array.isArray(result.profile)||!result.metrics||typeof result.metrics!=='object'||Array.isArray(result.metrics)||!Number.isFinite(result.score))return null;const allowed=['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'];return {...result,recommendedPreset:allowed.includes(result.recommendedPreset)?result.recommendedPreset:classify(result.score)}}catch{return null}}
+export function getSavedHardwareScan(){
+  try {
+    const result=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+    if(!result||typeof result!=='object'||Array.isArray(result)||result.version!==1||
+      !result.profile||typeof result.profile!=='object'||Array.isArray(result.profile)||
+      !result.metrics||typeof result.metrics!=='object'||Array.isArray(result.metrics)||
+      !Number.isFinite(result.score))return null;
+    const finiteOrNull=value=>typeof value==='number'&&Number.isFinite(value)?value:null;
+    const logicalCores=finiteOrNull(result.metrics.logicalCores);
+    const metrics={
+      ...result.metrics,
+      gpuMs:finiteOrNull(result.metrics.gpuMs),
+      memoryGb:finiteOrNull(result.metrics.memoryGb),
+      logicalCores:logicalCores===null?null:Math.max(1,Math.floor(logicalCores)),
+      screen:typeof result.metrics.screen==='string'?result.metrics.screen:'unknown'
+    };
+    const allowed=['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'];
+    return {...result,metrics,recommendedPreset:allowed.includes(result.recommendedPreset)?result.recommendedPreset:classify(result.score)};
+  } catch {
+    return null;
+  }
+}
 export function clearSavedHardwareScan(){try{localStorage.removeItem(STORAGE_KEY)}catch{}}
