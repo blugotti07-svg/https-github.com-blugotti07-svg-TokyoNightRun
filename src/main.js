@@ -853,18 +853,19 @@ const shopPreviewOverlayLabel=document.createElement('div');shopPreviewOverlayLa
 Object.assign(shopPreviewOverlayLabel.style,{position:'fixed',zIndex:'1302',display:'none',pointerEvents:'none',fontSize:'8px',fontWeight:'900',letterSpacing:'.2em',color:'#d8eaff',textShadow:'0 1px 8px #000'});document.body.appendChild(shopPreviewOverlayLabel);
 if(marketReflectionLabel)marketReflectionLabel.style.display='none';
 const shopPreviewScene=new THREE.Scene();shopPreviewScene.background=new THREE.Color(0x070b14);shopPreviewScene.environment=skyEnvironment;
-const shopPreviewCamera=new THREE.PerspectiveCamera(34,2,.1,45);shopPreviewCamera.position.set(2.35,1.35,4.2);shopPreviewCamera.lookAt(0,.05,0);
-shopPreviewScene.add(new THREE.HemisphereLight(0x9ecfff,0x090b15,1.45));
-const shopPinkLight=new THREE.PointLight(0xff326f,32,12,1.8);shopPinkLight.position.set(-2,2.2,1);shopPreviewScene.add(shopPinkLight);
-const shopBlueLight=new THREE.PointLight(0x24cfff,36,12,1.8);shopBlueLight.position.set(2.1,1.8,-1);shopPreviewScene.add(shopBlueLight);
+const shopPreviewCamera=new THREE.PerspectiveCamera(34,2,.1,45);shopPreviewCamera.position.set(1.8,1.2,3.35);shopPreviewCamera.lookAt(0,.05,0);
+shopPreviewScene.add(new THREE.HemisphereLight(0xb9ddff,0x101827,2.05));
+const shopPinkLight=new THREE.PointLight(0xff326f,48,12,1.8);shopPinkLight.position.set(-2,2.2,1);shopPreviewScene.add(shopPinkLight);
+const shopBlueLight=new THREE.PointLight(0x24cfff,52,12,1.8);shopBlueLight.position.set(2.1,1.8,-1);shopPreviewScene.add(shopBlueLight);
+const shopFrontLight=new THREE.PointLight(0xeaf4ff,24,9,1.7);shopFrontLight.position.set(0,1.5,3.2);shopPreviewScene.add(shopFrontLight);
 const shopNeonBars=[];
 for(const [x,color] of [[-2.1,0xff397d],[2.1,0x35dfff]]){const bar=new THREE.Mesh(new THREE.BoxGeometry(.045,2.6,.06),new THREE.MeshBasicMaterial({color}));bar.position.set(x,.45,-1.2);shopPreviewScene.add(bar);shopNeonBars.push(bar)}
-const shopFloorMaterial=new THREE.MeshPhysicalMaterial({color:0x101a28,metalness:.92,roughness:.18,clearcoat:1,clearcoatRoughness:.06,envMap:skyEnvironment,envMapIntensity:1.9});
+const shopFloorMaterial=new THREE.MeshPhysicalMaterial({color:0x1a2a3d,metalness:.84,roughness:.22,clearcoat:1,clearcoatRoughness:.08,emissive:0x06101d,emissiveIntensity:.32,envMap:skyEnvironment,envMapIntensity:2.6});
 const shopPreviewFloor=new THREE.Mesh(new THREE.PlaneGeometry(8,8),shopFloorMaterial);shopPreviewFloor.rotation.x=-Math.PI/2;shopPreviewFloor.position.y=-.83;shopPreviewScene.add(shopPreviewFloor);
 const shopWheel=new THREE.Group();shopPreviewScene.add(shopWheel);
 const shopTireMaterial=new THREE.MeshPhysicalMaterial({color:0x11151c,roughness:.82,metalness:.04,clearcoat:.18});
-const shopMetalMaterial=new THREE.MeshPhysicalMaterial({color:0x9aa9ba,metalness:.96,roughness:.14,clearcoat:1,clearcoatRoughness:.05,envMap:skyEnvironment,envMapIntensity:2.1});
-const shopDarkMetalMaterial=new THREE.MeshPhysicalMaterial({color:0x283545,metalness:.94,roughness:.2,clearcoat:1,envMap:skyEnvironment,envMapIntensity:1.8});
+const shopMetalMaterial=new THREE.MeshPhysicalMaterial({color:0xd2e0ee,metalness:.92,roughness:.18,clearcoat:1,clearcoatRoughness:.05,envMap:skyEnvironment,envMapIntensity:2.6});
+const shopDarkMetalMaterial=new THREE.MeshPhysicalMaterial({color:0x35485d,metalness:.9,roughness:.23,clearcoat:1,envMap:skyEnvironment,envMapIntensity:2.3});
 const shopAccentMaterial=new THREE.MeshPhysicalMaterial({color:0xb72d50,metalness:.78,roughness:.22,clearcoat:1});
 const shopTire=new THREE.Mesh(new THREE.CylinderGeometry(.69,.69,.27,64,1,false),shopTireMaterial);shopTire.rotation.x=Math.PI/2;shopWheel.add(shopTire);
 const shopOuterLip=new THREE.Mesh(new THREE.TorusGeometry(.57,.055,16,72),shopMetalMaterial);shopOuterLip.position.z=.155;shopWheel.add(shopOuterLip);
@@ -878,7 +879,7 @@ const shopBoltInstances=new THREE.InstancedMesh(new THREE.CylinderGeometry(.025,
 for(let bolt=0;bolt<10;bolt++){const a=bolt*Math.PI/5;shopWheelTransform.position.set(Math.cos(a)*.34,Math.sin(a)*.34,.23);shopWheelTransform.rotation.set(Math.PI/2,0,0);shopWheelTransform.scale.set(1,1,1);shopWheelTransform.updateMatrix();shopBoltInstances.setMatrixAt(bolt,shopWheelTransform.matrix)}
 shopBoltInstances.instanceMatrix.needsUpdate=true;shopWheel.add(shopBoltInstances);
 const shopCaliper=new THREE.Mesh(new THREE.BoxGeometry(.13,.32,.13),shopAccentMaterial);shopCaliper.position.set(.39,.02,.12);shopWheel.add(shopCaliper);
-shopWheel.position.set(0,.02,0);
+shopWheel.position.set(0,.02,0);shopWheel.scale.setScalar(1.18);shopWheel.rotation.y=-.08;
 const shopReflectionTarget=new THREE.WebGLCubeRenderTarget(isAutomatedBrowser||isMobileDevice||isSoftwareRenderer?32:128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
 shopReflectionTarget.texture.mapping=THREE.CubeReflectionMapping;
 const shopReflectionCamera=new THREE.CubeCamera(.1,35,shopReflectionTarget);shopReflectionCamera.position.set(0,.1,0);shopPreviewScene.add(shopReflectionCamera);
@@ -901,7 +902,7 @@ function updateShopReflectionProbe(){
  let captured=false;
  const captureStart=performance.now();try{renderReflectionFace(shopReflectionCamera,shopReflectionTarget,shopReflectionFace,shopPreviewScene);shopReflectionLastCpuMs=performance.now()-captureStart;shopReflectionFaceCaptures++;shopReflectionFace=(shopReflectionFace+1)%6;captured=true}
  finally{
-  if(captured&&shopReflectionFace===0){shopPreviewScene.environment=shopReflectionTarget.texture;shopFloorMaterial.envMap=shopReflectionTarget.texture;shopFloorMaterial.needsUpdate=true;shopWheel.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material&&material!==shopTireMaterial){material.envMap=shopReflectionTarget.texture;material.needsUpdate=true}})}
+  if(captured&&shopReflectionFace===0){shopPreviewScene.environment=shopReflectionTarget.texture;shopFloorMaterial.envMap=shopReflectionTarget.texture;shopFloorMaterial.envMapIntensity=2.8;shopFloorMaterial.needsUpdate=true;shopWheel.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material&&material!==shopTireMaterial){material.envMap=shopReflectionTarget.texture;material.needsUpdate=true}})}
   else shopPreviewScene.environment=captured?skyEnvironment:oldEnvironment;
   shopWheel.visible=wheelVisible;shopPreviewFloor.visible=floorVisible;
  }
