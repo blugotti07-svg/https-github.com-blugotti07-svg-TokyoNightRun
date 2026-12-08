@@ -187,7 +187,8 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     const indicator=addMesh(cockpit,new THREE.SphereGeometry(.018,8,6),plasticLight,[side*.145,1.67,-1.95]);
     indicator.material=plasticLight;
   }
-  const displayCanvas=document.createElement('canvas');displayCanvas.width=512;displayCanvas.height=256;
+  const displayCanvas=document.createElement('canvas');displayCanvas.width=256;displayCanvas.height=128;
+  let lastDisplayUpdate=0;
   const ctx=displayCanvas.getContext('2d');const displayTexture=new THREE.CanvasTexture(displayCanvas);
   display.material.map=displayTexture;
   const handLeft=addMesh(cockpit,new THREE.SphereGeometry(.12,16,12),gloveMat,[-.42,1.58,-1.72]);
@@ -245,17 +246,18 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     if(outfit.bike)plastic.color.set(outfit.bike);
   }
   function drawDisplay(mph,rpm=0,gear='N'){
-    const red=mph>120,accent=red?'#ff3048':'#8ef5ff';ctx.clearRect(0,0,512,256);
+    const now=performance.now();if(now-lastDisplayUpdate<100)return;lastDisplayUpdate=now;
+    const red=mph>120,accent=red?'#ff3048':'#8ef5ff';ctx.clearRect(0,0,256,128);
     const gradient=ctx.createLinearGradient(0,0,0,256);gradient.addColorStop(0,'#102638');gradient.addColorStop(1,'#030a12');ctx.fillStyle=gradient;ctx.fillRect(0,0,512,256);
-    ctx.strokeStyle='#31556a';ctx.lineWidth=5;ctx.strokeRect(8,8,496,240);
-    ctx.fillStyle=accent;ctx.font='bold 31px sans-serif';ctx.textAlign='left';ctx.fillText('TNR  /  MX',25,45);
-    ctx.font='bold 24px monospace';ctx.textAlign='right';ctx.fillText('GEAR '+gear,486,43);
-    ctx.font='bold 112px monospace';ctx.textAlign='center';ctx.fillText(String(mph).padStart(3,'0'),235,166);
-    ctx.font='bold 28px sans-serif';ctx.textAlign='left';ctx.fillText('MPH',365,160);
-    ctx.fillStyle='#182d3b';ctx.fillRect(26,195,460,18);
-    ctx.fillStyle=red?'#ff3048':'#36d5ec';ctx.fillRect(26,195,460*THREE.MathUtils.clamp(rpm,0,1),18);
-    ctx.font='bold 17px sans-serif';ctx.fillStyle='#a9c8d8';ctx.fillText('ENGINE RPM',27,233);
-    if(red){ctx.fillStyle='#ff3048';ctx.textAlign='right';ctx.fillText('LIMIT',485,233);}
+    ctx.strokeStyle='#31556a';ctx.lineWidth=5;ctx.strokeRect(4,4,248,120);
+    ctx.fillStyle=accent;ctx.font='bold 16px sans-serif';ctx.textAlign='left';ctx.fillText('TNR  /  MX',12,22);
+    ctx.font='bold 12px monospace';ctx.textAlign='right';ctx.fillText('GEAR '+gear,243,22);
+    ctx.font='bold 56px monospace';ctx.textAlign='center';ctx.fillText(String(mph).padStart(3,'0'),117,83);
+    ctx.font='bold 14px sans-serif';ctx.textAlign='left';ctx.fillText('MPH',183,80);
+    ctx.fillStyle='#182d3b';ctx.fillRect(13,97,230,9);
+    ctx.fillStyle=red?'#ff3048':'#36d5ec';ctx.fillRect(13,97,230*THREE.MathUtils.clamp(rpm,0,1),9);
+    ctx.font='bold 9px sans-serif';ctx.fillStyle='#a9c8d8';ctx.fillText('ENGINE RPM',13,117);
+    if(red){ctx.fillStyle='#ff3048';ctx.textAlign='right';ctx.fillText('LIMIT',242,117);}
     displayTexture.needsUpdate=true;
   }
   return {root,wheels,frontWheel,rearWheel,cockpit,wheeliePivot,rider,state,update,setFirstPerson,setOutfit,drawDisplay};
