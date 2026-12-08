@@ -145,15 +145,16 @@ try {
   const visiblePixels = decodeScreenshotPng(shopStageScreenshot);
   const hiddenPixels = decodeScreenshotPng(noPreviewCanvasScreenshot);
   if (visiblePixels.width !== hiddenPixels.width || visiblePixels.height !== hiddenPixels.height) throw new Error('Shop preview screenshot dimensions changed during the canvas visibility comparison.');
-  let changedPixels = 0, saturatedNeonPixels = 0;
+  let changedPixels = 0, changedNeonPixels = 0;
   for (let i = 0; i < visiblePixels.pixels.length; i += visiblePixels.channels) {
     const r = visiblePixels.pixels[i], g = visiblePixels.pixels[i+1], b = visiblePixels.pixels[i+2];
     const hr = hiddenPixels.pixels[i], hg = hiddenPixels.pixels[i+1], hb = hiddenPixels.pixels[i+2];
-    if (Math.abs(r-hr)+Math.abs(g-hg)+Math.abs(b-hb) > 36) changedPixels++;
-    if (Math.max(r,g,b) > 72 && Math.max(r,g,b)-Math.min(r,g,b) > 38) saturatedNeonPixels++;
+    const changed = Math.abs(r-hr)+Math.abs(g-hg)+Math.abs(b-hb) > 36;
+    const neon = Math.max(r,g,b) > 72 && Math.max(r,g,b)-Math.min(r,g,b) > 38;
+    if (changed) { changedPixels++; if (neon) changedNeonPixels++; }
   }
-  console.log('Shop preview visual pixel validation: ' + JSON.stringify({width:visiblePixels.width,height:visiblePixels.height,changedPixels,saturatedNeonPixels}));
-  if (changedPixels < 300 || saturatedNeonPixels < 80) throw new Error('The live 3D wheel preview is not visibly contributing neon-lit pixels to the shop stage: ' + JSON.stringify({changedPixels,saturatedNeonPixels,width:visiblePixels.width,height:visiblePixels.height}));
+  console.log('Shop preview visual pixel validation: ' + JSON.stringify({width:visiblePixels.width,height:visiblePixels.height,changedPixels,changedNeonPixels}));
+  if (changedPixels < 300 || changedNeonPixels < 80) throw new Error('The live 3D wheel preview is not visibly contributing neon-lit pixels to the shop stage: ' + JSON.stringify({changedPixels,changedNeonPixels,width:visiblePixels.width,height:visiblePixels.height}));
   const marketLobbyBackdrop = await page.evaluate(() => ({lobby:getComputedStyle(document.querySelector('#lobbyScreen')).display,modal:getComputedStyle(document.querySelector('#undergroundModal')).backgroundColor}));
   if (marketLobbyBackdrop.lobby !== 'block' || !marketLobbyBackdrop.modal.includes('0.38')) throw new Error('Parts exchange must retain the neon showroom behind its translucent menu: '+JSON.stringify(marketLobbyBackdrop));
   await fastClick('#undergroundClose');
