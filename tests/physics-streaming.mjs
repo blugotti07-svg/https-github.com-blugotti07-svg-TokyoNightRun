@@ -80,6 +80,14 @@ assert.ok(replacementHit && Math.abs(replacementHit.height - 7) < 1e-5, 'replaci
 assert.equal(replacementHit.surface, 'replacement-ramp');
 assert.equal(terrain.removeTriangleMesh('ramp'), true);
 assert.equal(terrain.sample(22, 2, { minHeight: 4, maxHeight: 9 }), null, 'removing a mesh should remove its shared-index references');
+let transformedVertexCount=0;
+terrain.addTriangleMesh('shared-vertex-cache',{
+  positions:new Float32Array([0,0,0,1,0,0,1,0,1,0,0,1]),
+  indices:new Uint16Array([0,1,2,0,2,3]),
+  transform:vertex=>{transformedVertexCount++;return vertex;}
+});
+assert.equal(transformedVertexCount,4,'indexed terrain vertices should be transformed once and shared across adjacent triangles');
+terrain.removeTriangleMesh('shared-vertex-cache');
 
 // Missing terrain contacts must not be treated as invisible ground.
 const physicsChassis = new THREE.Group();
