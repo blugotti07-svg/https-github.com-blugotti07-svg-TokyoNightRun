@@ -1220,7 +1220,7 @@ function tickStreetHustle(dt,travel){
  if(!dirtbikeMode&&keys.KeyE&&!pendingTheft){theftHold+=dt;if(theftHold>1.15){theftHold=0;doWheelTheft();keys.KeyE=false}}else if(!pendingTheft)theftHold=0;
  const near=nearestParked();document.querySelector('#interact').textContent=near?'STEAL WHEEL [E]':'ACTION [E]';
  if(taxiTrip>0){taxiTrip-=travel;if(taxiTrip<=0){taxiTrip=0;addPoints(400,'TAXI SIDE JOB');setActivity('Taxi side job complete · back to street racing')}}
- if(raceRun>0){raceRun+=travel;if(raceRun>1150){raceRun=0;addPoints(750,'RACE VICTORY');setActivity('Race won · free roam')}}
+ if(raceRun>0){raceRun=Math.max(0,raceRun+travel);if(raceRun>1150){raceRun=0;addPoints(750,'RACE VICTORY');setActivity('Race won · free roam')}}
  if(policeState==='pursuit'){
   policeTimer+=dt;policeCar.visible=true;
   policeCar.position.x=THREE.MathUtils.damp(policeCar.position.x,car.position.x,1.6,dt);
@@ -1962,7 +1962,7 @@ function animate(){
  // Normalized lateral slip is consumed by the tire-mark and wear system below.
  const slip=THREE.MathUtils.clamp(Math.abs(driftVelocity)/Math.max(5,speed),0,1);
  const grip=surfaceGrip*(1-Math.min(.45,driftAngle/95));
- const travel=freeRoam?0:speed*dt*.72;score+=speed*dt*.72;
+ const travel=freeRoam?0:speed*dt*.72;score=Math.max(0,score+travel);
   // Carry elapsed time and distance across adaptive half-rate updates so traffic never slows down.
   trafficSimulationAccumulator+=dt;trafficTravelAccumulator+=travel;
  tickStreetHustle(dt,travel);if(!freeRoam){physicsAccumulator+=dt;physicsTravelAccumulator+=travel;const physicsInterval=1/adaptiveSimulationHz;if(physicsAccumulator>=physicsInterval){updateWorldPhysics(physicsAccumulator,physicsTravelAccumulator);physicsAccumulator=0;physicsTravelAccumulator=0}}updateSkids(dt,hand,slip,travel);updateMeet(dt);
