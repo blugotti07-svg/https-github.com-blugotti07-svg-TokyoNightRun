@@ -18,6 +18,7 @@ assert.match(main,/function returnToLobby\(\)[\s\S]*?lobbyActive=true[\s\S]*?lob
 assert.match(main,/document\.querySelector\('#lobbyMarket'\)[\s\S]*?addEventListener\('click',\(\)=>openUnderground\('market'\)\)/,'lobby parts exchange must open the existing store');
 assert.match(main,/lobbyFloorMaterial\.envMapIntensity=q\.reflections/,'showroom reflections must track graphics presets');
 assert.match(main,/const texturesReady=textureWarmupQueue\.length===0&&lobbyShaderWarmupReady/,'first playable screen must wait for showroom texture and shader warmup');
+assert.match(main,/worldReady=textureWarmupQueue\.length===0&&lobbyShaderWarmupReady&&freeRoamNetwork\.diagnostics\(\)\.roadSegments>0/,'ROAD ENTRY must wait for the real street network and showroom textures to be ready');
 assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(1,1,1\),lobbyTowerMat,22\)/,'showroom skyline towers must use instanced rendering');
 assert.match(main,/lobbyWindowInstances=lobbyWindowMats\.map\(material=>new THREE\.InstancedMesh/,'repeated neon windows must use instanced rendering rather than one draw call per window');
 assert.match(main,/lobbyRoadReflection\.visible=!isMobileDevice&&!isSoftwareRenderer&&qualityLevel!=='LOW'/,'expensive planar car reflection must be capped on low-end and mobile devices while the environment map remains active');
