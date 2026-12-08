@@ -18,6 +18,7 @@ assert.ok(main.includes('let captureComplete=false;'),'world reflection capture 
 assert.ok(main.includes('}finally{\n   scene.environment=captureComplete&&worldReflectionFace===0?worldReflectionTarget.texture:oldEnvironment;'),'world reflection state must always be restored');
 assert.ok(main.includes('}finally{car.visible=wasVisible}'),'player visibility must be restored after reflection capture errors');
 assert.ok(main.includes('paint.envMap=playerReflectionTarget.texture')&&main.includes('glass.envMap=playerReflectionTarget.texture'),'completed local cubemap must feed car paint and glass reflections');
+assert.ok(main.includes('reflectionHeadroom=smoothedFrameMs<17'),'reflection probes must still make progress at a stable 60Hz frame cadence');
 assert.ok(main.includes('playerReflectionReady=false;playerReflectionFace=0;worldReflectionFace=0'),'WebGL context restoration must rebuild reflection probe faces before reusing local cubemaps');
 
 // Per-frame exhaust animation must be deterministic and avoid repeated random-number work.
