@@ -418,7 +418,7 @@ function drawMiniMap(){
   c.fillStyle='#d5dce6';for(const x of freeRoamNetwork.axes)for(const z of freeRoamNetwork.axes){const px=X(x),py=Y(z);if(px>-5&&px<w+5&&py>-5&&py<h+5){c.beginPath();c.arc(px,py,2.4,0,Math.PI*2);c.fill()}}
   c.save();c.translate(w/2,h/2);c.rotate(-car.rotation.y);c.fillStyle='#ff526d';c.beginPath();c.moveTo(0,-10);c.lineTo(-6,7);c.lineTo(6,7);c.closePath();c.fill();c.restore();
   c.fillStyle='#ffd4e7';c.font='bold 10px sans-serif';const wantedTarget=traffic.find(t=>t.group.userData.wanted);if(wantedTarget){const dx=wantedTarget.group.position.x-car.position.x,dz=wantedTarget.group.position.z-car.position.z;if(Math.abs(dx)<220&&Math.abs(dz)<220){c.fillStyle='#ffdf28';c.beginPath();c.arc(X(dx),Y(dz),6,0,Math.PI*2);c.fill();c.strokeStyle='#fff4a6';c.lineWidth=2;c.stroke()}}
-  c.fillText('TOKYO STREET GRID',12,18);return;
+  if(npcMeetGroup.visible){const mx=npcMeetGroup.position.x-car.position.x,mz=npcMeetGroup.position.z-car.position.z;if(Math.abs(mx)<220&&Math.abs(mz)<220){c.fillStyle='#ff9d55';c.fillRect(X(mx)-5,Y(mz)-5,10,10)}}c.fillText('TOKYO STREET GRID',12,18);return;
  }
  // local window: 160 m across and 430 m ahead of the player
  const X=x=>w/2+(x/160)*w, Y=z=>22+((z+420)/450)*(h-36);
@@ -864,12 +864,20 @@ function spawnTraffic(z,lane){
 // Put visible traffic close enough to the starting camera to be unmistakable.
 for(let i=0;i<24;i++)spawnTraffic(-24-i*25,[-7.2,-2.4,2.4,7.2][i%4]);
 // Six original street crews are active in traffic, not spawned only when a menu opens.
-for(let i=0;i<6;i++){const npc=traffic[i],crew=streetActivities.assignCrew(i);npc.group.userData.driftCrew=crew.id;npc.group.userData.driftProfile=crew;npc.group.userData.driftPhase=i*1.7;npc.group.userData.driftBaseX=npc.group.position.x;}
+for(let i=0;i<6;i++){const npc=traffic[i],crew=streetActivities.assignCrew(i);npc.group.userData.driftCrew=crew.id;npc.group.userData.driftProfile=crew;npc.group.userData.driftPhase=i*1.7;npc.group.userData.driftBaseX=npc.group.position.x;npc.body.material.color.setHex(crew.color);npc.group.scale.multiply(new THREE.Vector3(1.02+(i%3)*.035,.92+(i%2)*.045,1.04+(i%4)*.025));npc.group.traverse(o=>{if(o.userData.paintSurface&&o.material?.color)o.material.color.setHex(crew.color)})}
 const wantedNpc=traffic[2];wantedNpc.group.userData.wanted=true;
 const wantedArrow=new THREE.Group(),wantedArrowMat=new THREE.MeshBasicMaterial({color:0xffdf28,toneMapped:false});
 const wantedArrowHead=new THREE.Mesh(new THREE.ConeGeometry(.48,1.05,5),wantedArrowMat);wantedArrowHead.rotation.x=Math.PI;wantedArrowHead.position.y=3.9;wantedArrow.add(wantedArrowHead);
 const wantedArrowStem=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.85,6),wantedArrowMat);wantedArrowStem.position.y=4.55;wantedArrow.add(wantedArrowStem);wantedNpc.group.add(wantedArrow);wantedNpc.group.userData.wantedArrow=wantedArrow;
 streetActivities.startWanted('street-npc-2',0);
+// An ambient, curbside meet is staged at a nearby free-roam intersection. These are
+// lightweight clones of existing traffic meshes, so no new vehicle geometry is allocated.
+const npcMeetGroup=new THREE.Group();scene.add(npcMeetGroup);npcMeetGroup.visible=false;
+for(let i=0;i<4;i++){const displayCar=traffic[i].group.clone(true);const arrow=displayCar.userData.wantedArrow;if(arrow)arrow.visible=false;displayCar.position.set((i%2?1:-1)*4.8,0,(i<2?-1:1)*5.2);displayCar.rotation.y=(i%2?Math.PI:0)+(i>1?Math.PI/2:0);displayCar.scale.multiplyScalar(.94);npcMeetGroup.add(displayCar)}
+const meetSignCanvas=document.createElement('canvas');meetSignCanvas.width=384;meetSignCanvas.height=96;const meetSignCtx=meetSignCanvas.getContext('2d');meetSignCtx.fillStyle='#07101ddd';meetSignCtx.fillRect(0,0,384,96);meetSignCtx.strokeStyle='#ff9d55';meetSignCtx.lineWidth=4;meetSignCtx.strokeRect(3,3,378,90);meetSignCtx.fillStyle='#ffe0bb';meetSignCtx.font='900 35px sans-serif';meetSignCtx.textAlign='center';meetSignCtx.fillText('TONIGHT · LIVE MEET',192,60);
+const meetSignTexture=new THREE.CanvasTexture(meetSignCanvas);meetSignTexture.colorSpace=THREE.SRGBColorSpace;const meetSign=new THREE.Sprite(new THREE.SpriteMaterial({map:meetSignTexture,transparent:true,depthWrite:false}));meetSign.scale.set(12,3,1);meetSign.position.set(0,5.5,0);npcMeetGroup.add(meetSign);
+let npcMeetSiteClock=0;function updateNpcMeetSite(){const axes=freeRoamNetwork.axes;const nearest=value=>axes.reduce((best,axis)=>Math.abs(axis-value)<Math.abs(best-value)?axis:best,axes[0]??0);npcMeetGroup.position.set(nearest(car.position.x)+10,0,nearest(car.position.z)+10);npcMeetGroup.visible=freeRoam}
+updateNpcMeetSite();
 const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.BufferGeometry();const rainCount=850;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*38;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=-Math.random()*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bcfff,size:.075,transparent:true,opacity:.58}));rainGeo.setDrawRange(0,rainCount);let activeRainCount=rainCount;rainGroup.add(rain);
 // Three distinct procedural snowflake stamps keep flakes visually varied rather than identical dots.
 function makeSnowflakeTexture(style){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.translate(32,32);x.strokeStyle='rgba(255,255,255,.96)';x.lineWidth=style===1?2.1:1.6;x.lineCap='round';for(let a=0;a<6;a++){x.save();x.rotate(a*Math.PI/3);x.beginPath();x.moveTo(0,2);x.lineTo(0,-27);x.stroke();if(style!==2){for(const y of [-10,-17,-23]){x.beginPath();x.moveTo(0,y);x.lineTo(style===0?-5:-4,y-5);x.moveTo(0,y);x.lineTo(style===0?5:4,y-5);x.stroke()}}else{x.beginPath();x.arc(0,-19,4,0,Math.PI*2);x.stroke()}x.restore()}if(style===1){x.fillStyle='#fff';x.beginPath();x.arc(0,0,3,0,Math.PI*2);x.fill()}return new THREE.CanvasTexture(c)}
@@ -1792,6 +1800,7 @@ function animate(){
  animationFrameId=requestAnimationFrame(animate);
  try{
  const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(30,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;updateDayNight(dt);
+ npcMeetGroup.visible=freeRoam;npcMeetSiteClock+=dt;if(freeRoam&&npcMeetSiteClock>=12){updateNpcMeetSite();npcMeetSiteClock=0}
  const wantedDriver=traffic.find(t=>t.group.userData.wanted);if(wantedDriver){wantedPoliceUnit.visible=true;wantedPoliceUnit.position.x=THREE.MathUtils.damp(wantedPoliceUnit.position.x,wantedDriver.group.position.x,1.25,dt);wantedPoliceUnit.position.z=THREE.MathUtils.damp(wantedPoliceUnit.position.z,wantedDriver.group.position.z+8,1.25,dt);wantedPoliceUnit.rotation.y=THREE.MathUtils.damp(wantedPoliceUnit.rotation.y,wantedDriver.group.rotation.y,2,dt)}else wantedPoliceUnit.visible=false;
  if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  // Reflection probes add extra scene renders. Drop them automatically when the main
