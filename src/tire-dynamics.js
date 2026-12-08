@@ -25,7 +25,7 @@ export function createTireDynamics({
     const omega = Number.isFinite(input.angularVelocity) ? input.angularVelocity : 0;
     const radius = Math.max(.05, finite(input.radius, .34));
     const load = Math.max(0, finite(input.normalLoad, 0));
-    const grip = clamp(finite(input.surfaceGrip, 1), .05, 1.5);
+    const grip = clamp(finite(input.surfaceGrip, 1), 0, 1.5);
     const steer = clamp(finite(input.steerAngle, 0), -maxSteerAngle, maxSteerAngle);
     const cos = Math.cos(steer), sin = Math.sin(steer);
     const wheelVx = vx * cos + vy * sin;
