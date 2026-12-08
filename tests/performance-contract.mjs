@@ -125,7 +125,7 @@ assert.ok(main.includes('textureWarmupEnqueued++')&&main.includes('texturesEnque
 
 // Automotive glass and architectural glazing must use environment reflections and faceted breakable shards.
 assert.ok(main.includes('envMapIntensity:2.8,reflectivity:1,ior:1.48'),'vehicle glass must have high-quality environment reflection response');
-assert.ok(main.includes('isMobileDevice?64:256')&&main.includes('isMobileDevice?90:36'),'world cubemap reflections must be clear enough on mobile and refreshed incrementally without six-face frame spikes');
+assert.ok(main.includes('isMobileDevice?64:256')&&main.includes('isMobileDevice?72:30')&&main.includes('reflectionCpuBudgetMs=isMobileDevice?12.0:13.5')&&main.includes('gpuTimerLastMs<12.5'),'world cubemap reflections must be clear enough on mobile and refreshed incrementally without six-face frame spikes');
 assert.ok(main.includes('glassShardGeometry.computeBoundingSphere()')&&main.includes('glassShardGeometry.computeVertexNormals()'),'glass shards must be volumetric, faceted geometry');
 assert.ok(main.includes('multiply(glassShardLocalRotation.setFromAxisAngle(glassShardLocalAxis,a))'),'glass shards must retain the impacted window orientation when receiving local spin');
 assert.ok(main.includes('const shardLimit=isMobileDevice?14:28'),'glass debris must be capped per platform');
