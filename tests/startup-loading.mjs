@@ -19,8 +19,9 @@ assert.match(main,/window\.__tnrStartupProgress=\(\)=>/,'Game must expose textur
 assert.match(main,/tnr-game-ready/,'Game must announce readiness after successful initialization');
 assert.match(main,/ambientFill/,'Global illumination must include ambient fill');
 assert.match(main,/hemisphereLight\.intensity=\(\.16\+daylight\*1\.48\)/,'Sky/ground bounce must preserve strong day/night contrast');
-assert.match(main,/scene\.fog=new THREE\.FogExp2\(0x101b2c,0\.000055\)/,'World fog must not wash out visibility');
-assert.match(main,/fog:\.000075/,'Lowest graphics tier must retain near-clear visibility');
+assert.match(main,/scene\.fog=new THREE\.FogExp2\(0x101b2c,0\)/,'World fog must be fully disabled to preserve clear driving visibility');
+assert.match(main,/fog:\.000075/,'Quality presets retain their fog metadata while the rendered scene remains clear');
+assert.match(main,/scene\.fog\.density=0/,'Quality and weather changes must never reintroduce atmospheric fog');
 assert.match(main,/snowFlakes\.forEach\(layer=>layer\.points\.visible=snowOn\)/,'Snowfall particles must remain enabled independently of fog density');
 assert.match(main,/scene\.fog\.density=qualityPresets\[qualityLevel\]\.fog/,'Weather updates must preserve the selected clear-visibility fog preset');
 assert.match(main,/night\*\.86/,'Night sky must be visibly darker than daytime');
