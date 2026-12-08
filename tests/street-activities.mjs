@@ -17,6 +17,7 @@ const challenge=system.beginChallenge({crewId:STREET_DRIFT_CREWS[0].id,wager:300
 const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(main.includes('const wantedNpc=traffic[2]'),'a live wanted NPC must be assigned');
+assert.ok(main.includes("i<6?'drift-coupe':null"),'crew traffic must use the drift-coupe vehicle profile');
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
 assert.ok(main.includes('GOOD CITIZEN REWARD')&&main.includes('intercepted=true'),'successful wanted-driver intercept must award tokens and stop the NPC vehicle');
 assert.ok(main.includes('wantedPoliceUnit'),'wanted driver needs an independent patrol vehicle');
