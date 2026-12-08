@@ -233,7 +233,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   root.add(wheeliePivot);
   const state={wheelie:0,wheelieVelocity:0,emoteCooldown:0,emote:0,firstPerson:false,mph:0};
   function update(dt,options={}) {
-    const {wheelie=false,emote=false,mph=0,steer=0,roadHeight=0}=options&&typeof options==='object'?options:{};
+    const {wheelie=false,emote=false,mph=0,steer=0,roadHeight=0,reflectionHeadroom=true}=options&&typeof options==='object'?options:{};
     const safeDt=Number.isFinite(dt)?THREE.MathUtils.clamp(dt,0,.0333):0;
     const safeMph=Number.isFinite(mph)?Math.max(0,mph):0;
     const safeSteer=Number.isFinite(steer)?THREE.MathUtils.clamp(steer,-1,1):0;
@@ -241,7 +241,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     const groundedWheelY=.5125+safeRoadHeight;
     mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.35;
     rearWheel.position.y=groundedWheelY;
-    if(root.visible&&renderer&&++mirrorRefreshFrames>=(performanceProfile().platform==='web'?8:12)){
+    if(root.visible&&renderer&&reflectionHeadroom&&++mirrorRefreshFrames>=(performanceProfile().platform==='web'?8:12)){
       mirrorRefreshFrames=0;
       const wasVisible=root.visible,previousTarget=renderer.getRenderTarget(),xrEnabled=renderer.xr.enabled;
       root.visible=false;
