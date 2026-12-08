@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { createDistrictAssetStreamer } from '../src/district-asset-streamer.js';
+import * as THREE from 'three';
 
 function makeHarness(maxResidentBytes, assetIds) {
-  const disposed = { geometries: 0, materials: 0 };
+  const disposed = { geometries: 0, materials: 0, textures: 0 };
   const errors = [];
   const makeScene = () => {
     const geometry = {
@@ -56,6 +57,7 @@ function makeHarness(maxResidentBytes, assetIds) {
   assert.equal(d.cacheEntries,0);
   assert.equal(h.disposed.geometries,2,'over-budget GLB mesh and line geometry must be disposed');
   assert.equal(h.disposed.materials,2,'over-budget GLB mesh and line materials must be disposed');
+  assert.equal(h.disposed.textures,1,'shared GLB textures must be disposed once even when referenced by multiple materials');
   assert.match(h.errors[0].message,/resident-memory budget/);
   h.streamer.dispose();
 }
@@ -72,6 +74,42 @@ function makeHarness(maxResidentBytes, assetIds) {
   assert.ok(d.residentBytes<=100);
   assert.equal(h.disposed.geometries,2,'only the rejected second GLB mesh and line geometries should be disposed');
   assert.equal(h.disposed.materials,2,'only the rejected second GLB mesh and line materials should be disposed');
+  assert.equal(h.disposed.textures,1,'only the rejected second GLB shared texture should be disposed');
   h.streamer.dispose();
 }
-console.log('DISTRICT STREAMER OVERSIZE AND MEMORY-PRESSURE DISPOSAL TESTS PASSED');
+
+// A late completion after district unload must dispose its unreferenced GLTF
+// resources, then allow a fresh generation of the same URL to attach.
+{
+  const pending=[];
+  const disposed={geometry:0,material:0,texture:0};
+  const makeGltfScene=()=>{
+    const root=new THREE.Group();
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
+    geometry.addEventListener('dispose',()=>disposed.geometry++);
+    const texture=new THREE.DataTexture(new Uint8Array(4),1,1);
+    texture.addEventListener('dispose',()=>disposed.texture++);
+    const material=new THREE.MeshBasicMaterial({map:texture});
+    material.addEventListener('dispose',()=>disposed.material++);
+    root.add(new THREE.Mesh(geometry,material));
+    return root;
+  };
+  const lateStreamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
+    loader:{load(url,onLoad){pending.push(onLoad)}},maxConcurrent:1,maxResidentBytes:1024*1024
+  });
+  lateStreamer.registerDistrict('late',{assets:[{id:'block',url:'/late/block.glb'}]});
+  lateStreamer.update({x:0,z:0},['late']);
+  assert.equal(pending.length,1);
+  lateStreamer.unloadDistrict('late');
+  pending[0]({scene:makeGltfScene()});
+  assert.equal(lateStreamer.diagnostics().residentBytes,0,'late stale completion must never enter the cache');
+  assert.deepEqual(disposed,{geometry:1,material:1,texture:1},'late stale GLTF resources must all be disposed');
+  assert.equal(pending.length,2,'re-entered district should launch a fresh request after stale completion');
+  pending[1]({scene:makeGltfScene()});
+  assert.equal(lateStreamer.diagnostics().loadedAssets,1,'fresh generation should attach after stale request is released');
+  lateStreamer.dispose();
+  assert.deepEqual(disposed,{geometry:2,material:2,texture:2},'final cache disposal must release the fresh generation resources');
+}
+
+console.log('DISTRICT STREAMER OVERSIZE, SHARED TEXTURE AND STALE-LIFECYCLE TESTS PASSED');
