@@ -1495,6 +1495,7 @@ glassShardGeometry.setAttribute('position',new THREE.Float32BufferAttribute([
   .22,1,.035, 1,0,-.018, .22,1,-.035
 ],3));
 glassShardGeometry.computeVertexNormals();glassShardGeometry.computeBoundingSphere();
+const glassShardLocalAxis=new THREE.Vector3(0,0,1),glassShardLocalRotation=new THREE.Quaternion();
 const glassCrackGeometry=new THREE.BufferGeometry();{
  const points=[];
  for(let i=0;i<12;i++){
@@ -1545,7 +1546,7 @@ function updateGlassBreaks(dt){
    if(!record&&glassShardPool.length<MAX_DEBRIS_PIECES){const mesh=new THREE.Mesh(glassShardGeometry,glassShardMaterial);record={mesh,velocity:new THREE.Vector3(),spin:new THREE.Vector3(),life:0,maxLife:7,bounces:0,pooled:true,active:false};glassShardPool.push(record)}
    if(!record)continue;
    const shard=record.mesh,localCenter=new THREE.Vector3(cx,cy,0).multiply(g.worldScale).applyQuaternion(g.worldQuaternion);
-   shard.position.copy(g.worldPosition).add(localCenter);shard.quaternion.copy(g.worldQuaternion);shard.scale.set(g.worldScale.x*r,g.worldScale.y*r,g.worldScale.z);shard.rotation.z=a;shard.visible=true;scene.add(shard);
+   shard.position.copy(g.worldPosition).add(localCenter);shard.quaternion.copy(g.worldQuaternion).multiply(glassShardLocalRotation.setFromAxisAngle(glassShardLocalAxis,a));shard.scale.set(g.worldScale.x*r,g.worldScale.y*r,g.worldScale.z);shard.visible=true;scene.add(shard);
    const direction=new THREE.Vector3(cx-g.center.x,cy-g.center.y,.08).applyQuaternion(g.worldQuaternion).normalize();
    record.velocity.copy(direction).multiplyScalar(.75+g.force*.24).add(new THREE.Vector3((Math.random()-.5)*.65,.35+g.force*.1,(Math.random()-.5)*.65));
    record.spin.set((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*20);record.life=0;record.maxLife=isMobileDevice?4.2:6.5;record.bounces=0;record.active=true;
