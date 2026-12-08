@@ -14,12 +14,19 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
     lineGeometry.addEventListener('dispose', () => disposed.geometries++);
     const sharedTexture = new THREE.Texture(textureImage);
     sharedTexture.addEventListener('dispose', () => disposed.textures++);
+    const uniformTexture = new THREE.Texture(textureImage);
+    uniformTexture.addEventListener('dispose', () => disposed.textures++);
+    const boneTexture = new THREE.Texture(textureImage);
+    boneTexture.addEventListener('dispose', () => disposed.textures++);
     const material = new THREE.MeshBasicMaterial({ map: sharedTexture });
+    material.uniforms = { uAtlas: { value: uniformTexture } };
     material.addEventListener('dispose', () => disposed.materials++);
     const lineMaterial = new THREE.LineBasicMaterial({ map: sharedTexture });
     lineMaterial.addEventListener('dispose', () => disposed.materials++);
     const root = new THREE.Group();
-    root.add(new THREE.Mesh(geometry, material));
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.skeleton = { boneTexture };
+    root.add(mesh);
     root.add(new THREE.Line(lineGeometry, lineMaterial));
     return root;
   };
@@ -46,7 +53,7 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
   assert.equal(d.cacheEntries,0);
   assert.equal(h.disposed.geometries,2,'over-budget GLB mesh and line geometry must be disposed');
   assert.equal(h.disposed.materials,2,'over-budget GLB mesh and line materials must be disposed');
-  assert.equal(h.disposed.textures,1,'shared GLB textures must be disposed once even when referenced by multiple materials');
+  assert.equal(h.disposed.textures,3,'shared map, shader-uniform and skeleton bone textures must each be disposed exactly once');
   assert.match(h.errors[0].message,/resident-memory budget/);
   h.streamer.dispose();
 }
@@ -63,7 +70,7 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
   assert.ok(d.residentBytes<=100);
   assert.equal(h.disposed.geometries,2,'only the rejected second GLB mesh and line geometries should be disposed');
   assert.equal(h.disposed.materials,2,'only the rejected second GLB mesh and line materials should be disposed');
-  assert.equal(h.disposed.textures,1,'only the rejected second GLB shared texture should be disposed');
+  assert.equal(h.disposed.textures,3,'only the rejected second GLB map, uniform and skeleton textures should be disposed');
   h.streamer.dispose();
 }
 
@@ -74,7 +81,7 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
   const d=h.streamer.diagnostics();
   assert.equal(d.failedCount,1,'an unresolved 4 MiB texture must be rejected by a 2 MiB budget');
   assert.equal(d.residentBytes,0);
-  assert.equal(h.disposed.textures,1,'the rejected unresolved texture must be disposed');
+  assert.equal(h.disposed.textures,3,'all rejected unresolved map, uniform and skeleton textures must be disposed');
   h.streamer.dispose();
 }
 
