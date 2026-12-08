@@ -447,6 +447,15 @@ try {
   await fastClick('#reset');
   await fastClick('#streetChallengeBtn');
   const activeStreetChallenge = await page.evaluate(() => window.__tnrDiagnostics().streetActivity);
+  await page.evaluate(() => {
+    window.startTaxi?.();
+    window.startDirtbikeRace?.();
+    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM',bubbles:true}));
+  });
+  const activeEventGuards = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!activeEventGuards.freeRoam || activeEventGuards.taxiActive || activeEventGuards.raceActive || activeEventGuards.dirtbikeRaceActive || activeEventGuards.dirtbikeMode) {
+    throw new Error('An unrelated event or mode switch interrupted an active crew wager: ' + JSON.stringify(activeEventGuards));
+  }
   const activeWagerState = await page.evaluate(() => ({wallet:window.__tnrDiagnostics().wallet,escrow:Number(localStorage.getItem('tnr-street-wager-escrow'))}));
   if (!activeStreetChallenge?.challenge || activeStreetChallenge.meetMode !== 'drift' || activeWagerState.wallet !== 7200 || activeWagerState.escrow !== 250) {
     throw new Error('Nearby live drift crew did not start and escrow the selected wager: ' + JSON.stringify({challenge:activeStreetChallenge,wallet:activeWagerState}));
