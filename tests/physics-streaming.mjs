@@ -16,6 +16,10 @@ assert.equal(sweptCircleIntersectsAabb(-3, -3, -2, -2, 0, 0, 1, 1, 3), true,
   'larger swept footprint should contact the rounded corner');
 assert.equal(sweptCircleIntersectsAabb(0.5, 0.5, 0.5, 0.5, 0, 0, 1, 1, 0), true,
   'stationary overlap should remain a collision');
+assert.equal(sweptCircleIntersectsAabb(-5, -0.4, 5, -0.4, -1, 0, 1, 2, 0.5), true,
+  'a fast sweep parallel to a wall must hit when its circular footprint reaches the edge');
+assert.equal(sweptCircleIntersectsAabb(-5, -0.6, 5, -0.6, -1, 0, 1, 2, 0.5), false,
+  'a parallel sweep outside the circular edge radius must not collide');
 assert.equal(sweptCircleIntersectsAabb(NaN, 0, 1, 1, 0, 0, 2, 2, 1), false,
   'invalid coordinates should fail closed');
 
@@ -74,6 +78,24 @@ assert.ok(physicsWheels.every(w => w.userData.suspension.normalLoad === 0),
 assert.ok(physicsChassis.position.y >= 3 && physicsChassis.position.y < 3.01, 'unsupported samples must not pull the chassis down to a phantom floor');
 assert.ok(physicsWheels.every((w, i) => w.position.distanceTo(wheelStart[i]) < 1e-8),
   'wheels without contact must keep their last valid positions');
+
+const nullSampleChassis = new THREE.Group();
+nullSampleChassis.position.y = 3;
+const nullSampleWheels = physicsWheels.map((source, i) => {
+  const wheel = new THREE.Group();
+  wheel.position.copy(source.position);
+  nullSampleChassis.add(wheel);
+  return wheel;
+});
+const nullSamplePhysics = createVehiclePhysics(THREE, {
+  chassis: nullSampleChassis, wheels: nullSampleWheels,
+  sampleSurface: () => null
+});
+const nullSampleFrame = nullSamplePhysics.step(1 / 60);
+assert.equal(nullSampleFrame.groundedWheels, 0,
+  'a terrain sampler returning null must mean no contact, not a fallback ground plane');
+assert.ok(nullSampleWheels.every(w => w.userData.suspension.normalLoad === 0),
+  'null terrain samples must not generate phantom tire load');
 
 // Suspension hot-path records, normals and step summary are stable across frames.
 const suspensionSummaryRef = unsupportedFrame;
