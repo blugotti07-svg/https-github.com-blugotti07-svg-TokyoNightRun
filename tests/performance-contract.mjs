@@ -99,6 +99,11 @@ assert.ok(main.includes('glassShardPool.find(item=>!item.active)'),'glass shards
 assert.ok(main.includes('glassCrackPool.find(item=>!item.userData.tnrActive)'),'glass crack overlays must be pooled');
 assert.ok(main.includes('collisionScuffPoolCursor'),'collision scuffs must reuse a bounded mesh pool');
 assert.ok(districtStreamer.includes('residentTextureBytes')&&districtStreamer.includes('loadLatencyStats()'),'district streamer must expose texture residency and load latency estimates');
+assert.ok(districtStreamer.includes('inFlightUrls.has(asset.url)'),'duplicate district asset URLs must share a single active request');
+assert.ok(districtStreamer.includes('loadedTextureCount = Math.max(0, loadedTextureCount - Math.max(0,(entry.textureCount || 0)-(entry.unresolvedTextureCount || 0)))'),'resident texture counts must decrease when LRU entries are evicted');
+assert.ok(districtStreamer.includes('function reportError(error, asset)'),'throwing asset error callbacks must not break the streaming pump');
+const terrainCollision=await readFile(new URL('../src/terrain-collision.js',import.meta.url),'utf8');
+assert.ok(terrainCollision.includes('maxCellsPerTriangle = 4096')&&terrainCollision.includes('Triangle mesh vertices and transformed coordinates must be finite'),'terrain spatial indexing must reject unbounded or non-finite triangle data');
 assert.ok(openWorld.includes('districtTransitionCount')&&openWorld.includes('maxTransitionMs'),'district transition refresh spikes must be measured');
 assert.ok(streetEffects.includes('flagNormalUpdateInterval=mobile?3:2')&&streetEffects.includes('if(refreshFlagNormals)geo.computeVertexNormals()'),'cloth normal recomputation must be throttled below the full render cadence');
 assert.ok(climateSystem.includes('Math.sin(nowMs*.0006+i)'),'mist particles must reuse a single frame timestamp instead of querying the clock per particle');
