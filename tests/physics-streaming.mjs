@@ -202,6 +202,29 @@ assert.equal(synchronousFailureStreamer.diagnostics().activeLoads,0,'synchronous
 assert.equal(synchronousFailureStreamer.diagnostics().failedCount,1);
 synchronousFailureStreamer.dispose();
 
+// A collision-registration failure while reattaching a cached GLB must not abort later district loads.
+const cachedCollisionRoot=new THREE.Group();
+cachedCollisionRoot.add(new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([
+ new THREE.Vector3(0,0,0),new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,1)
+]),new THREE.MeshBasicMaterial()));
+const cachedLoadErrors=[];
+const cachedAttachStreamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
+ loader:{load(url,onLoad){onLoad({scene:url==='/shared.glb'?cachedCollisionRoot:new THREE.Group()})}},
+ maxConcurrent:1,maxResidentBytes:1024*1024,
+ terrainCollision:{addTriangleMesh(){throw new Error('collision budget exceeded')},removeTriangleMesh(){}},
+ onError(error,asset){cachedLoadErrors.push(asset.id)}
+});
+cachedAttachStreamer.registerDistrict('cached-attach',{assets:[
+ {id:'first',url:'/shared.glb'},
+ {id:'collision-failure',url:'/shared.glb',collision:true},
+ {id:'after-failure',url:'/after.glb'}
+]});
+cachedAttachStreamer.update({x:0,z:0},['cached-attach']);
+assert.deepEqual(cachedLoadErrors,['cached-attach:collision-failure']);
+assert.equal(cachedAttachStreamer.diagnostics().loadedAssets,2,'cached attachment failure must not prevent following assets from loading');
+assert.equal(cachedAttachStreamer.diagnostics().failedCount,1);
+cachedAttachStreamer.dispose();
+
 // Texture-ready diagnostics must describe currently resident cache entries, not cumulative lifetime loads.
 const textureSceneA=new THREE.Group();
 const textureData=new THREE.DataTexture(new Uint8Array(4*4*4),4,4);
