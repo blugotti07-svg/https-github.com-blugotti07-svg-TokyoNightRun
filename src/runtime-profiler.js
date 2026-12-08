@@ -5,6 +5,7 @@ export function createRuntimeProfiler(capacity = 300) {
   const phases = Object.fromEntries(PHASES.map(name => [name, { lastMs: 0, emaMs: 0, maxMs: 0, samples: 0 }]));
   const counters = Object.assign(Object.create(null), {
     trafficVehiclesUpdated: 0,
+    trafficCollisionCandidates: 0,
     trafficCollisionTests: 0,
     trafficCollisionHits: 0,
     playerSweepQueries: 0,
