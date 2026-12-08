@@ -50,6 +50,10 @@ Published console specifications describe capabilities, not guaranteed game perf
 7. Profile repeatable worst-case routes: dense traffic, rain, snow, collisions, district boundaries and car meets.
 8. Require sustained frame-time captures and thermal soak tests before raising a platform's quality settings.
 
+## Native profiling handoff
+
+The Unreal-specific capture procedure and native equivalents for suspension reuse, traffic broad phase and streaming budgets are documented in [PROFILING_AND_OPTIMIZATION.md](PROFILING_AND_OPTIMIZATION.md). These steps are separate from the shared JavaScript browser/Capacitor runtime.
+
 ## Build entry point
 
 Once the required approvals, SDKs, UE 5.7 platform extensions and playable map are present, use `Build-ConsoleTarget.bat Switch2`, `Build-ConsoleTarget.bat PS5` or `Build-ConsoleTarget.bat Xbox`. The Xbox target cooks the shared XSX platform; Series S and Series X require separate runtime device-profile budgets. The script checks for the corresponding platform extension and stops rather than pretending to package when it is missing. These are development packages only.
