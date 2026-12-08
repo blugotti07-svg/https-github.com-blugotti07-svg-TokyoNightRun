@@ -75,6 +75,20 @@ assert.ok(physicsChassis.position.y >= 3 && physicsChassis.position.y < 3.01, 'u
 assert.ok(physicsWheels.every((w, i) => w.position.distanceTo(wheelStart[i]) < 1e-8),
   'wheels without contact must keep their last valid positions');
 
+// Suspension hot-path records, normals and step summary are stable across frames.
+const suspensionSummaryRef = unsupportedFrame;
+const suspensionNormalRef = physicsWheels[0].userData.suspension.surfaceNormal;
+const suspensionStateRef = physicsWheels[0].userData.suspension;
+const secondSuspensionFrame = unsupportedPhysics.step(1 / 60);
+assert.equal(secondSuspensionFrame, suspensionSummaryRef,
+  'suspension step summary should be reused rather than allocated each frame');
+assert.equal(physicsWheels[0].userData.suspension, suspensionStateRef,
+  'suspension wheel state should remain stable');
+assert.equal(physicsWheels[0].userData.suspension.surfaceNormal, suspensionNormalRef,
+  'surface normal record should be mutated in place rather than reallocated');
+assert.equal(secondSuspensionFrame.groundedWheels, 0);
+
+
 const tires = createTireDynamics();
 const tire = tires.solveWheel('front-left', {
   longitudinalVelocity: 18, lateralVelocity: 4, angularVelocity: 70,
