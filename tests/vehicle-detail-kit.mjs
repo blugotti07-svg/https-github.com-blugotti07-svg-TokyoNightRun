@@ -19,10 +19,10 @@ const meshes = [];
 kit.traverse(object => {
   if (object.isMesh) meshes.push(object);
 });
-assert.ok(meshes.length >= 25, `expected a complete cabin and underbody, received ${meshes.length} meshes`);
+assert.equal(meshes.length, 8, 'vehicle details should be merged into eight material batches to protect draw-call budgets');
 assert.ok(meshes.every(mesh => mesh.userData.lodDetail && mesh.userData.vehicleDetail), 'all added detail must participate in vehicle LOD');
-assert.ok(meshes.some(mesh => mesh.position.y < 0.35), 'structural underbody should exist below the cabin floor');
-assert.ok(meshes.some(mesh => mesh.position.y > 1.05), 'upper cabin details should be visible through the glass');
+assert.ok(meshes.some(mesh => mesh.geometry.boundingBox.min.y < 0.35), 'structural underbody should exist below the cabin floor');
+assert.ok(meshes.some(mesh => mesh.geometry.boundingBox.max.y > 1.05), 'upper cabin details should be visible through the glass');
 assert.equal(addVehicleDetailKit(THREE, vehicle), kit, 'repeated initialization must be idempotent');
 assert.equal(vehicle.children.filter(child => child.userData.vehicleDetailKit).length, 1, 'only one detail kit may be attached');
 const clone = vehicle.clone(true);
