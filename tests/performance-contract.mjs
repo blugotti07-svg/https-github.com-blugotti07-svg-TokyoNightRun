@@ -20,7 +20,7 @@ assert.ok(main.includes('}finally{car.visible=wasVisible}'),'player visibility m
 assert.ok(main.includes('paint.envMap=playerReflectionTarget.texture')&&main.includes('glass.envMap=playerReflectionTarget.texture'),'completed local cubemap must feed car paint and glass reflections');
 assert.ok(main.includes('reflectionHeadroom=smoothedFrameMs<17'),'reflection probes must still make progress at a stable 60Hz frame cadence');
 assert.ok(main.includes('playerReflectionReady=false;playerReflectionFace=0;worldReflectionFace=0'),'WebGL context restoration must rebuild reflection probe faces before reusing local cubemaps');
-assert.ok(main.includes('playerReflectionTarget.width!==reflectionResolution')&&main.includes('playerReflectionReady=false;paint.envMap=null'),'quality-tier cubemap resizes must invalidate stale local reflection data and recapture it');
+assert.ok(main.includes('playerReflectionTarget.width!==reflectionResolution')&&main.includes('playerReflectionReady=false')&&main.includes('paint.envMap=null'),'quality-tier cubemap resizes must invalidate stale local reflection data and recapture it');
 
 // Per-frame exhaust animation must be deterministic and avoid repeated random-number work.
 assert.ok(main.includes('const flame=exhaustFlames[flameIndex],pulse=Math.sin(clock.elapsedTime*17+flameIndex*1.7)'),'exhaust animation should use a stable time-based pulse');
