@@ -51,6 +51,7 @@ async function integrateAndroid() {
   }
 
   if (source.includes('registerPlugin(TNRDevicePerformancePlugin')) {
+    await writeFile(activity, source);
     console.log('Android native performance plugin already registered');
     return;
   }
