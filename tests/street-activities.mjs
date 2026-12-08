@@ -34,6 +34,7 @@ assert.ok(!main.includes('wallet-=')&&!main.includes('wallet+='),'wallet must no
 assert.ok(main.includes('window.__tnrTestSetWallet=value=>setWallet(value)'),'browser smoke test must be able to verify wallet persistence');
 assert.ok(main.includes('liveMeetDistance<=STREET_EVENT_RULES.challengeRadius')&&main.includes('nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.challengeRadius'),'wager challenges must require close physical proximity, not merely being in the wider meet district');
 assert.ok(main.includes('npcMeetRotation%4'),'relocated meet sites must rotate featured crews rather than repeatedly selecting one crew');
+assert.ok(html.includes('body[data-device="desktop"] #miniMap{left:26px;bottom:160px;right:auto;top:auto') ,'desktop map must stay in the lower-left peripheral zone, not the upper-right corner');
 assert.ok(html.includes('body[data-device="touch"] #miniMap'),'large touch tablets must receive mobile HUD placement even above the narrow-screen breakpoint');
 assert.ok(main.includes('GOOD CITIZEN REWARD')&&main.includes('intercepted=true'),'successful wanted-driver intercept must award tokens and stop the NPC vehicle');
 assert.ok(main.includes('wantedPoliceUnit'),'wanted driver needs an independent patrol vehicle');
