@@ -36,6 +36,7 @@ assert.ok(main.includes('const tireFrame=tireDynamics.step(tireFrameInputs)'),
   'hot loop should pass preallocated tire samples');
 
 // Suspension hot path reuses per-wheel contacts and mutable summary state.
+assert.ok(main.includes('input.normalLoad=(Number.isFinite(suspension?.normalLoad)?suspension.normalLoad:1)*3500'),'zero-load airborne wheels must not receive a fabricated tire normal force');
 assert.ok(vehiclePhysics.includes('const contacts = (wheels || []).map(wheel => ({'));
 assert.ok(vehiclePhysics.includes('const lastStepSummary = {'));
 assert.ok(vehiclePhysics.includes('contact.normal.copy(normal)'));
@@ -43,6 +44,9 @@ assert.ok(vehiclePhysics.includes('surfaceNormal.x = normal.x'));
 assert.ok(!vehiclePhysics.includes('contacts.filter('));
 assert.ok(!vehiclePhysics.includes('contacts.push('));
 assert.ok(!vehiclePhysics.includes('normal.clone()'));
+const tireDynamics=await readFile(new URL('../src/tire-dynamics.js',import.meta.url),'utf8');
+assert.ok(tireDynamics.includes('state.saturated=load>0&&finalMagnitude>=limit*.995'),'zero-load wheels must not be treated as tire-force saturation');
+assert.ok(tireDynamics.includes('finite(input.normalLoad, 0)'),'non-finite tire inputs must be sanitized before force calculations');
 assert.ok(!vehiclePhysics.includes('contacts.map(c => c.state.surface).sort()'));
 
 // Keep the inventory presentation out of the render loop and preserve purchase guards.
