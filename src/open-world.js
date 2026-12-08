@@ -384,20 +384,40 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const parkedCarMaterials=[0x243d58,0x8d3048,0x276b72,0xb5b9bf,0x292d37,0x9b7441].map(color=>new T.MeshStandardMaterial({color,metalness:.58,roughness:.3}));
   const parkedGlass=new T.MeshPhysicalMaterial({color:0x14283a,metalness:.28,roughness:.12,clearcoat:1});
   const parkedLamp=new T.MeshBasicMaterial({color:0xffe4ad});
+  const parkedRubber=new T.MeshStandardMaterial({color:0x101419,roughness:.96});
+  const parkedPlate=new T.MeshStandardMaterial({color:0xe5e0d1,roughness:.72});
+  const parkedGrille=new T.MeshStandardMaterial({color:0x101820,metalness:.42,roughness:.55});
   function makeParkedCar(parent,x,z,side,slot){
     const g=new T.Group();g.position.set(x,.18,z);g.rotation.y=side<0?Math.PI:0;parent.add(g);
-    const paint=parkedCarMaterials[slot%parkedCarMaterials.length];
-    box(g,2.05,.62,4.35,paint,0,.62,0);
-    box(g,1.72,.68,2.15,parkedGlass,0,1.22,-.08,false);
-    box(g,1.9,.12,1.35,paint,0,1.55,-.06,false);
-    box(g,1.98,.12,.12,parkedLamp,0,.78,2.19,false);
-    box(g,1.98,.12,.12,signalRed,0,.78,-2.19,false);
-    const wheelGeo=new T.CylinderGeometry(.34,.34,.18,12),rimGeo=new T.CylinderGeometry(.18,.18,.19,10);
-    for(const wx of [-1.02,1.02])for(const wz of [-1.38,1.38]){
-      const tire=new T.Mesh(wheelGeo,shopTrim);tire.rotation.z=Math.PI/2;tire.position.set(wx,.36,wz);g.add(tire);
-      const rim=new T.Mesh(rimGeo,steel);rim.rotation.z=Math.PI/2;rim.position.set(wx*1.01,.36,wz);g.add(rim);
+    const paint=parkedCarMaterials[slot%parkedCarMaterials.length],variant=slot%3;
+    // Kei hatchback, low compact sedan and taller city wagon share materials/geometries.
+    const length=variant===1?4.65:4.25,width=variant===2?2.12:1.96,roofHeight=variant===2?1.55:1.38;
+    box(g,width,.58,length,paint,0,.62,0);
+    box(g,width*.84,.18,length*.78,paint,0,.92,-.03,false);
+    const cabin=new T.Mesh(new T.BoxGeometry(width*.82,roofHeight*.48,length*.49),parkedGlass);
+    cabin.position.set(0,1.22,-.12);g.add(cabin);
+    box(g,width*.84,.12,length*.18,paint,0,1.53,-.12,false);
+    // Front/rear bumpers, dark grille, registration plate and distinct lamp clusters.
+    box(g,width*.96,.16,.22,steel,0,.48,length*.5,false);
+    box(g,width*.96,.16,.22,steel,0,.48,-length*.5,false);
+    box(g,width*.34,.2,.035,parkedGrille,0,.72,length*.5+.012,false);
+    box(g,.62,.16,.045,parkedPlate,0,.55,length*.5+.025,false);
+    box(g,.62,.16,.045,parkedPlate,0,.55,-length*.5-.025,false);
+    for(const sx of [-1,1]){
+      box(g,.34,.16,.08,parkedLamp,sx*width*.34,.83,length*.5+.02,false);
+      box(g,.32,.15,.08,signalRed,sx*width*.34,.83,-length*.5-.02,false);
+      // Side mirrors and door handles provide scale cues at street level.
+      box(g,.22,.12,.2,paint,sx*(width*.5+.1),1.2,.48,false);
+      box(g,.045,.12,length*.34,shopTrim,sx*width*.5,.72,-.05,false);
+      box(g,.13,.055,.055,steel,sx*width*.5,.98,-.35,false);
     }
-    g.userData.worldAsset='parked-city-car';return g;
+    const wheelGeo=new T.CylinderGeometry(.34,.34,.2,16),rimGeo=new T.CylinderGeometry(.2,.2,.205,12);
+    for(const wx of [-width*.51,width*.51])for(const wz of [-length*.31,length*.31]){
+      const tire=new T.Mesh(wheelGeo,parkedRubber);tire.rotation.z=Math.PI/2;tire.position.set(wx,.36,wz);g.add(tire);
+      const rim=new T.Mesh(rimGeo,steel);rim.rotation.z=Math.PI/2;rim.position.set(wx*1.005,.36,wz);g.add(rim);
+      const hub=new T.Mesh(new T.CylinderGeometry(.055,.055,.21,10),shopTrim);hub.rotation.z=Math.PI/2;hub.position.set(wx*1.01,.36,wz);g.add(hub);
+    }
+    g.userData.worldAsset='parked-city-car';g.userData.vehicleVariant=['kei-hatchback','compact-sedan','city-wagon'][variant];return g;
   }
   function makeAmbientPedestrian(parent,x,z,side,slot){
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=side<0?Math.PI:0;parent.add(g);
