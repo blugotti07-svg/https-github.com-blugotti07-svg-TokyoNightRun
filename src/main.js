@@ -2051,7 +2051,6 @@ function animate(){
   // Carry elapsed time and distance across adaptive half-rate updates so traffic never slows down.
   trafficSimulationAccumulator+=dt;trafficTravelAccumulator+=travel;
  tickStreetHustle(dt,travel);if(!freeRoam){physicsAccumulator+=dt;physicsTravelAccumulator+=travel;const physicsInterval=1/adaptiveSimulationHz;if(physicsAccumulator>=physicsInterval){updateWorldPhysics(physicsAccumulator,physicsTravelAccumulator);physicsAccumulator=0;physicsTravelAccumulator=0}}updateSkids(dt,hand,slip,travel);updateMeet(dt);
- for(let wi=0;wi<carWheels.length;wi++){const spin=carWheels[wi].userData.spinPivot;if(spin)spin.rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:(freeRoam?speed*dt*.72:travel)*1.8;}
  updateBurnoutSmoke(dt);
  if(!freeRoam){
   for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
