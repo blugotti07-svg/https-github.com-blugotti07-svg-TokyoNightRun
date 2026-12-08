@@ -149,7 +149,7 @@ const rendererName=String((debugRendererInfo&&glContext.getParameter(debugRender
 devicePerformance.setGpuRenderer(rendererName);
 const isSoftwareRenderer=/swiftshader|llvmpipe|softpipe|software rasterizer|software renderer/i.test(rendererName);
 const isAutomatedBrowser=navigator.webdriver===true;
-const gpuTimer=createGpuTimer(glContext,{enabled:!isSoftwareRenderer&&!isAutomatedBrowser});
+const gpuTimer=createGpuTimer(glContext,{enabled:!isSoftwareRenderer&&!isAutomatedBrowser,disabledReason:isSoftwareRenderer?'disabled-for-software-renderer':'disabled-for-automated-browser'});
 // Avoid a high-DPI framebuffer spike during startup; adaptive quality can raise this
 // only after the frame-time monitor confirms sustained headroom.
 renderer.setPixelRatio(Math.min(devicePixelRatio,isMobileDevice?.9:isSoftwareRenderer?.5:1.15));
