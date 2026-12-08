@@ -35,7 +35,10 @@ async function integrateAndroid() {
   const pluginPackage = packageMatch[1] + '.performance';
   const pluginDir = join(javaRoot, ...pluginPackage.split('.'));
   await mkdir(pluginDir, { recursive: true });
-  await copyFile(resolve('native/android/TNRDevicePerformancePlugin.java'), join(pluginDir, 'TNRDevicePerformancePlugin.java'));
+  const pluginSource = await readFile(resolve('native/android/TNRDevicePerformancePlugin.java'), 'utf8');
+  if (!/^package\\s+[\\w.]+\\s*;/m.test(pluginSource)) throw new Error('Android performance plugin is missing its package declaration');
+  const configuredPluginSource = pluginSource.replace(/^package\\s+[\\w.]+\\s*;/m, 'package ' + pluginPackage + ';');
+  await writeFile(join(pluginDir, 'TNRDevicePerformancePlugin.java'), configuredPluginSource);
 
   const imports = isKotlin
     ? ['import android.os.Bundle', 'import ' + pluginPackage + '.TNRDevicePerformancePlugin']
