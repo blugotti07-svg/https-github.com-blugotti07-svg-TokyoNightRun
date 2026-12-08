@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createDistrictAssetStreamer } from '../src/district-asset-streamer.js';
 import * as THREE from 'three';
 
-function makeHarness(maxResidentBytes, assetIds) {
+function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}) {
   const disposed = { geometries: 0, materials: 0, textures: 0 };
   const errors = [];
   const makeScene = () => {
@@ -10,7 +10,7 @@ function makeHarness(maxResidentBytes, assetIds) {
       attributes: { position: { array: new Float32Array([0,0,0, 1,0,0, 0,1,0]) } },
       dispose() { disposed.geometries++; }
     };
-    const sharedTexture = { isTexture:true, dispose() { disposed.textures++; } };
+    const sharedTexture = { isTexture:true, image:textureImage, dispose() { disposed.textures++; } };
     const material = { map:sharedTexture, dispose() { disposed.materials++; } };
     const lineGeometry = {
       attributes: { position: { array: new Float32Array([0,0,0, 1,0,0, 0,1,0]) } },
@@ -76,6 +76,17 @@ function makeHarness(maxResidentBytes, assetIds) {
   assert.equal(h.disposed.geometries,2,'only the rejected second GLB mesh and line geometries should be disposed');
   assert.equal(h.disposed.materials,2,'only the rejected second GLB mesh and line materials should be disposed');
   assert.equal(h.disposed.textures,1,'only the rejected second GLB shared texture should be disposed');
+  h.streamer.dispose();
+}
+
+// Unknown image dimensions receive a conservative resident-memory estimate instead
+// of silently counting the texture as zero bytes.
+{
+  const h=makeHarness(2*1024*1024, ['unknown-texture-size'], {});
+  const d=h.streamer.diagnostics();
+  assert.equal(d.failedCount,1,'an unresolved 4 MiB texture must be rejected by a 2 MiB budget');
+  assert.equal(d.residentBytes,0);
+  assert.equal(h.disposed.textures,1,'the rejected unresolved texture must be disposed');
   h.streamer.dispose();
 }
 
