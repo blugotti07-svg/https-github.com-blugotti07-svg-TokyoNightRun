@@ -24,12 +24,31 @@ async function gpuBenchmark(){
   }
   const vs=webgl2?'#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}':'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
   const fs=webgl2?'#version 300 es\nprecision highp float;out vec4 c;void main(){vec2 uv=gl_FragCoord.xy/160.0;float v=uv.x+uv.y;for(int i=0;i<5;i++){v=sin(v*1.37+float(i));}c=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}':'precision highp float;void main(){vec2 uv=gl_FragCoord.xy/160.0;float v=uv.x+uv.y;for(int i=0;i<5;i++){v=sin(v*1.37+float(i));}gl_FragColor=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}';
-  const compile=(type,source)=>{const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader)||'shader compile failed');return shader};
+  const compile=(type,source)=>{
+    const shader=gl.createShader(type);
+    if(!shader)throw new Error('shader allocation failed');
+    gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+      const message=gl.getShaderInfoLog(shader)||'shader compile failed';
+      gl.deleteShader(shader);
+      throw new Error(message);
+    }
+    return shader;
+  };
+  let program=null,buffer=null,vertexShader=null,fragmentShader=null;
   try{
-    const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vs));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);
+    program=gl.createProgram();
+    if(!program)throw new Error('program allocation failed');
+    vertexShader=compile(gl.VERTEX_SHADER,vs);
+    fragmentShader=compile(gl.FRAGMENT_SHADER,fs);
+    gl.attachShader(program,vertexShader);gl.attachShader(program,fragmentShader);gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'program link failed');
-    gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-    const location=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0);gl.viewport(0,0,160,160);gl.disable(gl.DITHER);
+    gl.useProgram(program);buffer=gl.createBuffer();
+    if(!buffer)throw new Error('benchmark buffer allocation failed');
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const location=gl.getAttribLocation(program,'p');
+    if(location<0)throw new Error('benchmark vertex attribute is unavailable');
+    gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0);gl.viewport(0,0,160,160);gl.disable(gl.DITHER);
     gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();
     // Split the benchmark into short batches so a rescan never freezes input or the game loop.
     let gpuMs=0;
@@ -37,11 +56,15 @@ async function gpuBenchmark(){
       const batchStart=performance.now();for(let draw=0;draw<2;draw++)gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();gpuMs+=performance.now()-batchStart;
       await new Promise(resolve=>setTimeout(resolve,0));
     }
-    gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();
     return {gpuMs:Number(gpuMs.toFixed(2)),webgl:true,webgl2,softwareRenderer:false,rendererName,measurement:'gl.finish-wall-time-including-driver-overhead'};
   }catch(error){
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
     return {gpuMs:null,webgl:true,webgl2,softwareRenderer:false,rendererName,benchmarkError:String(error)}
+  }finally{
+    if(buffer)gl.deleteBuffer(buffer);
+    if(program)gl.deleteProgram(program);
+    if(vertexShader)gl.deleteShader(vertexShader);
+    if(fragmentShader)gl.deleteShader(fragmentShader);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }
 async function cpuBenchmark(){
