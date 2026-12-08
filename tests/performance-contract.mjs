@@ -133,11 +133,11 @@ assert.ok(main.includes('record.maxLife=isMobileDevice?4.2:6.5'),'mobile glass d
 assert.ok(main.includes('ior:1.5,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.4'),'shards must retain reflective glass facets');
 const streetNetwork=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
 const districtWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
-assert.ok(streetNetwork.includes('new T.MeshPhysicalMaterial({ color: 0x596477, roughness: .24')&&streetNetwork.includes('envMapIntensity:2.0')&&streetNetwork.includes('mat.roughness=index===0?.24'),'street curtain-wall glass must be reflective');
+assert.ok(streetNetwork.includes('new T.MeshPhysicalMaterial({ color: 0x7895b2, roughness: .34')&&streetNetwork.includes('envMapIntensity:1.75')&&streetNetwork.includes('mat.roughness=index===0?.24'),'street curtain-wall glass must be reflective');
 assert.ok(districtWorld.includes('roughness:.045, metalness:.2, clearcoat:1')&&districtWorld.includes('envMapIntensity:3.5')&&districtWorld.includes('emissiveIntensity:.3'),'district storefront glass must be reflective');
 assert.ok(districtWorld.includes('shopGlass.envMapIntensity=3.5+wet*1.05'),'wet storefront glass must retain the strengthened reflection response');
 assert.ok(districtWorld.includes('asphalt.envMapIntensity=.8+wet*1.75')&&districtWorld.includes('sidewalk.envMapIntensity=.62+wet*1.35'),'district asphalt and sidewalks must strengthen environment reflections in wet weather');
-assert.ok(districtWorld.includes('districtPuddleMaterial.envMapIntensity=1.5+wet*3.0')&&districtWorld.includes('roughness: .24, metalness: .32, clearcoat:1'),'puddles and tower curtain walls must retain sharper reflections');
+assert.ok(districtWorld.includes('districtPuddleMaterial.envMapIntensity=1.5+wet*3.0')&&districtWorld.includes('roughness: .38, metalness: .24, clearcoat:.62'),'puddles and tower curtain walls must retain sharper reflections');
 assert.ok(streetNetwork.includes('roadMat.envMapIntensity=1.1+wet*2.35')&&streetNetwork.includes('envMapIntensity:4.4'),'street-grid asphalt and puddle films must intensify wet reflections');
 assert.ok(surfaceLibrary.includes('const surfaceLibraryCache=new WeakMap()')&&surfaceLibrary.includes('if(cache?.has(cacheKey))return cache.get(cacheKey)')&&surfaceLibrary.includes('cache.set(cacheKey,library)'),'procedural PBR texture atlases must be reused across repeated scene initialization');
 
