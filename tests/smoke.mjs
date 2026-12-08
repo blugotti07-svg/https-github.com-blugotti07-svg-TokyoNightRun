@@ -443,6 +443,13 @@ try {
   if (!modalDismissed) throw new Error('Modal close buttons left an overlay rendered after transition completion.');
   await page.waitForTimeout(280);
   await captureAuditScreenshot('09-all-menus-dismissed');
+  const desktopHudLayout=await page.evaluate(()=>{
+    if(document.body.dataset.device!=='desktop')return {skipped:true};
+    const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right}};
+    const actions=rect('#actions'),speed=rect('#speedbox');
+    return {actions,speed,verticalGap:speed.top-actions.bottom};
+  });
+  if(!desktopHudLayout.skipped&&desktopHudLayout.verticalGap<8)throw new Error('Desktop action controls overlap the speed cluster: '+JSON.stringify(desktopHudLayout));
   const toastState=await page.evaluate(()=>({opacity:getComputedStyle(document.querySelector('#toast')).opacity,text:document.querySelector('#toast').textContent}));
   if(Number(toastState.opacity)>.05) console.log('Transient notification still fading after menu dismissal:',toastState);
   console.log('Testing 360 orbit hold button');
