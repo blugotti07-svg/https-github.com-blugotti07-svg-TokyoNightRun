@@ -845,6 +845,10 @@ try{const lobbyCompile=typeof renderer.compileAsync==='function'?renderer.compil
 // The Underground Exchange has its own real-time 3D import display. It is rendered
 // into a scissored region of the existing WebGL canvas, avoiding a second GPU context.
 const marketReflectionStage=document.getElementById('marketReflectionStage');
+const marketReflectionLabel=document.getElementById('marketReflectionLabel');
+const shopPreviewOverlayLabel=document.createElement('div');shopPreviewOverlayLabel.textContent='LIVE IMPORT PREVIEW · DYNAMIC NEON REFLECTIONS';
+Object.assign(shopPreviewOverlayLabel.style,{position:'fixed',zIndex:'1302',display:'none',pointerEvents:'none',fontSize:'8px',fontWeight:'900',letterSpacing:'.2em',color:'#d8eaff',textShadow:'0 1px 8px #000'});document.body.appendChild(shopPreviewOverlayLabel);
+if(marketReflectionLabel)marketReflectionLabel.style.display='none';
 const shopPreviewScene=new THREE.Scene();shopPreviewScene.background=new THREE.Color(0x070b14);shopPreviewScene.environment=skyEnvironment;
 const shopPreviewCamera=new THREE.PerspectiveCamera(34,2,.1,45);shopPreviewCamera.position.set(2.35,1.35,4.2);shopPreviewCamera.lookAt(0,.05,0);
 shopPreviewScene.add(new THREE.HemisphereLight(0x9ecfff,0x090b15,1.45));
@@ -894,13 +898,16 @@ function updateShopReflectionProbe(){
   shopWheel.visible=wheelVisible;shopPreviewFloor.visible=floorVisible;
  }
 }
+function resetShopPreviewCanvasOverlay(){Object.assign(renderer.domElement.style,{position:'',left:'',top:'',zIndex:'',pointerEvents:'',clipPath:''});shopPreviewOverlayLabel.style.display='none'}
 function renderShopPreviewOverlay(){
-  const layout=refreshShopPreviewLayout();if(!layout.visible)return;
+  const layout=refreshShopPreviewLayout();if(!layout.visible){resetShopPreviewCanvasOverlay();return;}
   const rect=layout.rect,canvasRect=renderer.domElement.getBoundingClientRect(),pixelRatio=renderer.getPixelRatio();
-  // WebGL viewport/scissor coordinates are drawing-buffer pixels, while DOMRects are CSS pixels.
-  // Scale all four values or the preview is drawn into the wrong region whenever DPR != 1.
-  const x=Math.round((rect.left-canvasRect.left)*pixelRatio),y=Math.round((canvasRect.bottom-rect.bottom)*pixelRatio),w=Math.max(1,Math.round(rect.width*pixelRatio)),h=Math.max(1,Math.round(rect.height*pixelRatio));
-  shopPreviewLastLayout={stage:{left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom,width:rect.width,height:rect.height},canvas:{left:canvasRect.left,top:canvasRect.top,width:canvasRect.width,height:canvasRect.height,bottom:canvasRect.bottom},pixelRatio,viewport:{x,y,w,h},canvasZIndex:getComputedStyle(renderer.domElement).zIndex};
+  // Three.js setViewport/setScissor accept logical CSS pixels and apply the renderer pixel ratio internally.
+  const x=rect.left-canvasRect.left,y=canvasRect.bottom-rect.bottom,w=rect.width,h=rect.height;
+  const clipTop=Math.max(0,rect.top-canvasRect.top),clipRight=Math.max(0,canvasRect.right-rect.right),clipBottom=Math.max(0,canvasRect.bottom-rect.bottom),clipLeft=Math.max(0,rect.left-canvasRect.left);
+  Object.assign(renderer.domElement.style,{position:'fixed',left:'0px',top:'0px',zIndex:'1301',pointerEvents:'none',clipPath:`inset(${clipTop}px ${clipRight}px ${clipBottom}px ${clipLeft}px round 12px)`});
+  Object.assign(shopPreviewOverlayLabel.style,{display:'block',left:(rect.left+12)+'px',top:(rect.top+10)+'px'});
+  shopPreviewLastLayout={stage:{left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom,width:rect.width,height:rect.height},canvas:{left:canvasRect.left,top:canvasRect.top,width:canvasRect.width,height:canvasRect.height,bottom:canvasRect.bottom},pixelRatio,viewport:{x,y,w,h},canvasZIndex:getComputedStyle(renderer.domElement).zIndex,clipPath:renderer.domElement.style.clipPath};
   const previousViewport=renderer.getViewport(new THREE.Vector4()),previousScissor=renderer.getScissor(new THREE.Vector4()),previousScissorTest=renderer.getScissorTest(),previousTarget=renderer.getRenderTarget();
   try{
    renderer.setRenderTarget(null);renderer.setScissorTest(true);renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);
