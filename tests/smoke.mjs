@@ -100,6 +100,7 @@ try {
   console.log('Shop preview render diagnostics: ' + JSON.stringify(shopPreviewMetrics));
   await page.locator('canvas[data-engine]').screenshot({ path: 'reflection-canvas.png' });
   await page.screenshot({ path: 'reflection-shop.png' });
+  await page.locator('#marketReflectionStage').screenshot({ path: 'reflection-shop-stage.png' });
   const marketLobbyBackdrop = await page.evaluate(() => ({lobby:getComputedStyle(document.querySelector('#lobbyScreen')).display,modal:getComputedStyle(document.querySelector('#undergroundModal')).backgroundColor}));
   if (marketLobbyBackdrop.lobby !== 'block' || !marketLobbyBackdrop.modal.includes('0.38')) throw new Error('Parts exchange must retain the neon showroom behind its translucent menu: '+JSON.stringify(marketLobbyBackdrop));
   await fastClick('#undergroundClose');
@@ -557,6 +558,8 @@ try {
   console.log('Hardware rescan button reran the local benchmark');
   await scanPage.locator('#hardwareContinue').click();
   await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');
+  await scanPage.locator('#lobbyRoadEntry').click();
+  await scanPage.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'none' && document.querySelector('#hud')?.style.display !== 'none', null, {timeout:30000});
   await scanPage.locator('#hardwareScanOpen').click();
   await scanPage.waitForFunction(() => window.__tnrHardwareRescanResult?.cached === false || !!window.__tnrHardwareRescanError, null, { timeout: 30000 });
   const inGameRescan = await scanPage.evaluate(() => ({result:window.__tnrHardwareRescanResult||null,error:window.__tnrHardwareRescanError||null,status:document.querySelector('#hardwareScanStatus')?.textContent||''}));
