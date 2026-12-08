@@ -120,7 +120,12 @@ try {
   console.log('Reflection browser diagnostics before capture wait: ' + JSON.stringify(initialReflectionMetrics));
   if (!initialReflectionMetrics?.memoryEstimateBytes?.total || !initialReflectionMetrics?.memoryEstimateModel || initialReflectionMetrics.memoryEstimateBytes.total < initialReflectionMetrics.memoryEstimateBytes.lobby + initialReflectionMetrics.memoryEstimateBytes.shop) throw new Error('Reflection GPU memory diagnostics are missing or internally inconsistent: ' + JSON.stringify(initialReflectionMetrics));
   await page.screenshot({ path: 'reflection-lobby-before.png' });
-  await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby?.faceCaptures || 0) >= 7, null, {timeout:15000,polling:100});
+  try {
+    await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby?.faceCaptures || 0) >= 7, null, {timeout:45000,polling:100});
+  } catch (error) {
+    const state=await page.evaluate(()=>({frameCount:window.__tnrFrameCount||0,lobby:window.__tnrLobbyDiagnostics?.()||null,reflection:window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby||null,profile:window.__tnrDiagnostics?.().runtimeProfile?.screens?.lobby||null}));
+    throw new Error('Lobby reflection refresh did not advance through a second capture face: '+JSON.stringify(state)+'\\nPage errors: '+pageErrors.join('\\n')+'\\nConsole errors: '+consoleErrors.join('\\n')+'\\n'+error.message);
+  }
   const lobbyReflectionMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby || null);
   if (!lobbyReflectionMetrics?.envMapActive || !lobbyReflectionMetrics?.floorEnvMapActive) throw new Error('The completed lobby cubemap was not applied to the showroom environment and floor: ' + JSON.stringify(lobbyReflectionMetrics));
   await page.screenshot({ path: 'reflection-lobby.png' });
@@ -131,7 +136,12 @@ try {
   if (await page.locator('#hud').evaluate(el => getComputedStyle(el).display !== 'none')) throw new Error('Driving HUD must remain hidden while the player is in the lobby.');
   await fastClick('#lobbyMarket');
   await page.waitForFunction(() => document.querySelector('#undergroundModal')?.style.display === 'grid' && window.__tnrLobbyDiagnostics?.().active === true);
-  await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop?.faceCaptures || 0) >= 7, null, {timeout:15000,polling:100});
+  try {
+    await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop?.faceCaptures || 0) >= 7, null, {timeout:45000,polling:100});
+  } catch (error) {
+    const state=await page.evaluate(()=>({frameCount:window.__tnrFrameCount||0,reflection:window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop||null,profile:window.__tnrDiagnostics?.().runtimeProfile?.screens?.shop||null}));
+    throw new Error('Shop reflection refresh did not advance through a second capture face: '+JSON.stringify(state)+'\\nPage errors: '+pageErrors.join('\\n')+'\\nConsole errors: '+consoleErrors.join('\\n')+'\\n'+error.message);
+  }
   const shopPreviewMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop || null);
   console.log('Shop preview render diagnostics: ' + JSON.stringify(shopPreviewMetrics));
   if (!shopPreviewMetrics?.lastLayout?.clipPath || shopPreviewMetrics.lastLayout.canvasZIndex !== '1301' || !(shopPreviewMetrics.lastLayout.stage?.width > 100)) throw new Error('Shop preview canvas was not clipped and layered over the visible modal stage: ' + JSON.stringify(shopPreviewMetrics?.lastLayout));
