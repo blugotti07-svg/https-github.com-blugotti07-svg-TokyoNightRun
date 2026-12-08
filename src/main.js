@@ -815,8 +815,8 @@ function makeTrafficGlass(g,z,tag){
  const pane=new THREE.Mesh(trafficPlane(1.28,.49),trafficGlassMat);
  pane.position.set(0,1.22,z);pane.rotation.y=z<0?Math.PI:0;pane.userData.glassPanel=tag;g.add(pane);return pane;
 }
-function spawnTraffic(z,lane){
- const type=['sedan','suv','drift-coupe','hatchback'][traffic.length%4];
+function spawnTraffic(z,lane,typeOverride=null){
+ const type=typeOverride||['sedan','suv','drift-coupe','hatchback'][traffic.length%4];
  const spec=type==='suv'?{scale:[1.1,1.22,1.12],roof:[1.34,.62,1.55],roofY:1.57,underglow:false}
   :type==='drift-coupe'?{scale:[1.04,.91,1.08],roof:[1.3,.43,1.48],roofY:1.36,underglow:true}
   :type==='hatchback'?{scale:[1.02,1.04,.96],roof:[1.35,.56,1.43],roofY:1.49,underglow:false}
@@ -863,7 +863,7 @@ function spawnTraffic(z,lane){
  g.userData.glassPanels={windshield,rearWindow};traffic.push({group:g,body:b,hood,deck,sidePanels,damagePanels:{body:b,hood,deck,sides:sidePanels},hitCooldown:0,bumpers,rearLamps,frontLamps,wheels,glassPanels:{windshield,rearWindow},damage:{bumperFront:false,bumperRear:false,frontLampBroken:[false,false],rearLampBroken:[false,false],wheels:0},type,underglow,routeAxis:'z',routeFixed:lane,routeDirection:1,routeSpeed:5+(traffic.length%5)});
 }
 // Put visible traffic close enough to the starting camera to be unmistakable.
-for(let i=0;i<24;i++)spawnTraffic(-24-i*25,[-7.2,-2.4,2.4,7.2][i%4]);
+for(let i=0;i<24;i++)spawnTraffic(-24-i*25,[-7.2,-2.4,2.4,7.2][i%4],i<6?'drift-coupe':null);
 // Six original street crews are active in traffic, not spawned only when a menu opens.
 for(let i=0;i<6;i++){const npc=traffic[i],crew=streetActivities.assignCrew(i);npc.group.userData.driftCrew=crew.id;npc.group.userData.driftProfile=crew;npc.group.userData.driftPhase=i*1.7;npc.group.userData.driftBaseX=npc.group.position.x;npc.body.material.color.setHex(crew.color);npc.group.scale.multiply(new THREE.Vector3(1.02+(i%3)*.035,.92+(i%2)*.045,1.04+(i%4)*.025));npc.group.traverse(o=>{if(o.userData.paintSurface&&o.material?.color)o.material.color.setHex(crew.color)})}
 const wantedNpc=traffic[2];wantedNpc.group.userData.wanted=true;
