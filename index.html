@@ -253,6 +253,27 @@ body[data-device="touch"] #goodCitizenNotice{left:12px;top:286px;font-size:7px}
 /* Keep every dialog above the interactive HUD layer (z-index:1000). */
 #profileScreen,#loadingScreen,#hardwareScanScreen,#textureModal,#meetModal,#garageModal,.utility-modal{z-index:1200}
 .utility-modal{display:none;position:fixed;inset:0;z-index:1200;place-items:center;padding:16px;background:#020711dd;backdrop-filter:blur(9px)}.utility-card{width:min(560px,96vw);max-height:92vh;overflow:auto;padding:24px;border:1px solid #5b8bab88;border-radius:16px;background:linear-gradient(145deg,#101e31,#080d18);box-shadow:0 25px 80px #000d}.utility-card h2{margin:0 0 10px;font-size:19px;letter-spacing:.1em}.utility-card p{font-size:12px;line-height:1.6;color:#aebfd0}.mapping-grid{display:grid;grid-template-columns:1fr auto;gap:9px 14px;align-items:center;margin:18px 0}.mapping-grid div{font-size:11px;letter-spacing:.12em;color:#b7c9d9}.mapping-grid button,.utility-actions button{min-width:112px;padding:10px;border:1px solid #4d8eaf88;border-radius:8px;background:#0b2438;color:#e7f8ff;font-weight:800}.utility-actions{display:flex;justify-content:flex-end;gap:8px}.systems-card{width:min(760px,96vw)}.systems-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}.systems-grid div{padding:10px;border:1px solid #ffffff1d;border-radius:9px;background:#ffffff08}.systems-grid b,.systems-grid span{display:block}.systems-grid b{font-size:11px;color:#e6f6ff}.systems-grid span{margin-top:5px;font-size:10px;line-height:1.4;color:#94aabe}@media(max-width:700px){#actions{right:8px;bottom:8px;max-width:94vw;gap:3px}#actions .ui-btn{padding:7px 8px;font-size:8px}.systems-grid{grid-template-columns:1fr}}
+/* Fluid shop, splash and loading presentation: animate compositor-friendly properties only. */
+#undergroundModal{opacity:0;transition:opacity .2s ease;overscroll-behavior:contain}
+#undergroundModal.is-open{opacity:1}
+.underground-card{transform:translate3d(0,16px,0) scale(.99);opacity:0;transition:transform .24s cubic-bezier(.2,.75,.25,1),opacity .2s ease;will-change:transform,opacity}
+#undergroundModal.is-open .underground-card{transform:translate3d(0,0,0) scale(1);opacity:1}
+#marketPanel{max-height:min(58vh,620px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+#marketPanel[hidden],#cratePanel[hidden],#makerPanel[hidden],#leaderPanel[hidden]{display:none}
+.market-grid{align-content:start;contain:layout style}
+.market-item{min-width:0;animation:marketCardEnter .3s cubic-bezier(.2,.75,.25,1) both;animation-delay:calc(var(--market-index,0)*28ms);backface-visibility:hidden}
+.market-item button,.underground-tabs button,.underground-action{transition:transform .16s ease,background-color .16s ease,border-color .16s ease,opacity .16s ease}
+.market-item button:not(:disabled):active,.underground-tabs button:active,.underground-action:active{transform:scale(.975)}
+.underground-tabs button:focus-visible,.market-item button:focus-visible,.underground-action:focus-visible{outline:2px solid #ffb49e;outline-offset:3px}
+#loadingScreen{opacity:1;transition:opacity .26s ease}
+#loadingScreen.is-finishing{opacity:0;pointer-events:none}
+.loading-fill{width:100%;transform:scaleX(0);transform-origin:left center;transition:transform .1s linear;will-change:transform}
+.loading-card{animation:loadingCardEnter .48s cubic-bezier(.2,.75,.25,1) both}
+.profile-card{animation:profileCardEnter .42s cubic-bezier(.2,.75,.25,1) both}
+@keyframes marketCardEnter{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes loadingCardEnter{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes profileCardEnter{from{opacity:0;transform:translate3d(0,14px,0) scale(.99)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#undergroundModal,.underground-card,.market-item,.market-item button,.underground-tabs button,.underground-action,#loadingScreen,.loading-card,.profile-card{animation:none!important;transition:none!important;transform:none!important}}
 </style>
 </head>
 <body>
@@ -403,45 +424,66 @@ body[data-device="touch"] #goodCitizenNotice{left:12px;top:286px;font-size:7px}
  ];
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem("tnr-driver-profile")||"null")}catch{}
- let loading=false,editing=false,ready=!!window.__tnrGameReady,progress=0,timer=null,watchdog=null;
+ let loading=false,editing=false,ready=!!window.__tnrGameReady,progress=0,loadingFrameId=0,lastLoadingFrame=0,watchdog=null,hideLoadingTimer=null;
  const progressTrack=loadingScreen.querySelector('[role="progressbar"]');
  function paintProgress(value){
-  progress=Math.max(0,Math.min(100,Math.round(value)));
-  if(percent)percent.textContent=String(progress);
-  if(fill)fill.style.width=progress+"%";
-  if(progressTrack)progressTrack.setAttribute("aria-valuenow",String(progress));
+  progress=Math.max(0,Math.min(100,Number(value)||0));
+  if(percent)percent.textContent=String(Math.floor(progress));
+  if(fill)fill.style.transform='scaleX('+(progress/100).toFixed(4)+')';
+  if(progressTrack)progressTrack.setAttribute("aria-valuenow",String(Math.floor(progress)));
  }
+ function stopLoadingAnimation(){if(loadingFrameId)cancelAnimationFrame(loadingFrameId);loadingFrameId=0;lastLoadingFrame=0;}
  function finishLoading(){
-  if(timer){clearInterval(timer);timer=null;}
+  stopLoadingAnimation();
   if(watchdog){clearTimeout(watchdog);watchdog=null;}
   paintProgress(100);
   if(tip)tip.textContent=tips[tips.length-1];
-  loadingScreen.style.display="none";
+  loadingScreen.classList.add('is-finishing');
+  if(hideLoadingTimer)clearTimeout(hideLoadingTimer);
+  hideLoadingTimer=setTimeout(()=>{loadingScreen.style.display="none";loadingScreen.classList.remove('is-finishing');hideLoadingTimer=null;},280);
+ }
+ function updateLoadingFrame(now){
+  if(!loading)return;
+  if(ready){finishLoading();return;}
+  const elapsed=lastLoadingFrame?Math.min(.05,Math.max(0,(now-lastLoadingFrame)/1000)):0;
+  lastLoadingFrame=now;
+  const state=window.__tnrStartupProgress?.();
+  const total=Math.max(0,Number(state?.texturesEnqueued)||0);
+  const prepared=Math.max(0,Number(state?.texturesPrepared)||0);
+  const pending=Math.max(0,Number(state?.texturesPending)||0);
+  const measured=total>0?Math.min(1,prepared/total):0;
+  const target=total>0?Math.min(90,8+measured*82):8;
+  const smoothing=1-Math.exp(-elapsed*7);
+  progress=Math.min(92,Math.max(progress,progress+(target-progress)*smoothing));
+  paintProgress(progress);
+  if(tip){
+   if(total===0)tip.textContent=tips[0];
+   else if(pending>0)tip.textContent=measured<.34?tips[1]:measured<.72?tips[2]:tips[3];
+   else tip.textContent="FINALIZING THE FIRST 3D FRAME…";
+  }
+  loadingFrameId=requestAnimationFrame(updateLoadingFrame);
  }
  function beginLoading(){
   if(loading)return;
   loading=true;profileScreen.style.display="none";
   if(ready){loadingScreen.style.display="none";return;}
+  if(hideLoadingTimer){clearTimeout(hideLoadingTimer);hideLoadingTimer=null;}
+  loadingScreen.classList.remove('is-finishing');
   loadingScreen.style.display="grid";
-  paintProgress(0);
-  if(timer)clearInterval(timer);
-  // This is a staged startup indicator, not a fabricated asset-load percentage.
-  // It deliberately stops at 92% until the renderer reports a successful first frame.
-  timer=setInterval(()=>{
-   if(ready){finishLoading();return;}
-   paintProgress(Math.min(92,progress+1));
-   if(tip)tip.textContent=progress<20?tips[0]:progress<40?tips[1]:progress<60?tips[2]:progress<82?tips[3]:"FINALIZING THE FIRST 3D FRAME…";
-  },120);
+  paintProgress(4);
+  stopLoadingAnimation();
+  loadingFrameId=requestAnimationFrame(updateLoadingFrame);
   watchdog=setTimeout(()=>{
    if(ready){finishLoading();return;}
-   if(timer){clearInterval(timer);timer=null;}
+   stopLoadingAnimation();
    if(tip)tip.textContent="STARTUP TIMED OUT · CHECK THE ERROR PANEL";
    const panel=document.getElementById("gameError");
    if(panel&&panel.style.display!=="block"){
     panel.style.display="block";
     panel.textContent="THE 3D ENGINE DID NOT REPORT A SUCCESSFUL FRAME WITHIN 60 SECONDS. CHECK WEBGL SUPPORT, GRAPHICS DRIVERS AND THE CONSOLE LOG, THEN RELOAD.";
    }
-   setTimeout(()=>{loadingScreen.style.display="none";watchdog=null;},900);
+   loadingScreen.classList.add('is-finishing');
+   setTimeout(()=>{loadingScreen.style.display="none";loadingScreen.classList.remove('is-finishing');watchdog=null;},900);
   },60000);
  }
  document.addEventListener("click",event=>{if(event.target&&event.target.id==="editDriverBtn"){editing=true;form.querySelector(".profile-create").textContent="SAVE DRIVER";profileScreen.style.display="grid";}});
