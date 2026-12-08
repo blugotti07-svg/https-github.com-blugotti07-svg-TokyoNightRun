@@ -32,6 +32,7 @@ assert.ok(main.includes('streetActivities.getChallenge()&&!!enabled!==dirtbikeMo
 assert.ok(main.includes('function setWallet(value)')&&main.includes('setWallet(wallet-v.price)')&&main.includes('setWallet(wallet-1000)'),'all purchases and police fines must pass through the persistent wallet setter');
 assert.ok(!main.includes('wallet-=')&&!main.includes('wallet+='),'wallet must not be mutated through unpersisted compound assignments');
 assert.ok(main.includes('window.__tnrTestSetWallet=value=>setWallet(value)'),'browser smoke test must be able to verify wallet persistence');
+assert.ok(main.includes('liveMeetDistance<=STREET_EVENT_RULES.challengeRadius')&&main.includes('nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.challengeRadius'),'wager challenges must require close physical proximity, not merely being in the wider meet district');
 assert.ok(main.includes('npcMeetRotation%4'),'relocated meet sites must rotate featured crews rather than repeatedly selecting one crew');
 assert.ok(html.includes('body[data-device="touch"] #miniMap'),'large touch tablets must receive mobile HUD placement even above the narrow-screen breakpoint');
 assert.ok(main.includes('GOOD CITIZEN REWARD')&&main.includes('intercepted=true'),'successful wanted-driver intercept must award tokens and stop the NPC vehicle');
