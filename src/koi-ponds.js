@@ -99,7 +99,7 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
     const safeTravel=Number.isFinite(travel)?travel:0;
     for(const pond of ponds){
       pond.group.visible=pond.expressway?!freeRoam:freeRoam;
-      if(pond.expressway){pond.group.position.z+=safeTravel;while(pond.group.position.z>35)pond.group.position.z-=1200;while(pond.group.position.z< -1165)pond.group.position.z+=1200}
+      if(pond.expressway){const nextZ=pond.group.position.z+safeTravel;pond.group.position.z=((nextZ+1165)%1200+1200)%1200-1165}
       // Hidden or distant ponds do not spend CPU updating fish and ripples.
       if(!pond.group.visible)continue;
       if(player&&pond.group.position.distanceToSquared(player)>190*190)continue;
