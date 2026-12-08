@@ -48,6 +48,8 @@ export function createTireDynamics({
     fx -= wheelVx * rollingResistance * load;
     const finalMagnitude = Math.hypot(fx, fy);
     if (finalMagnitude > limit && finalMagnitude > 0) { const scale = limit / finalMagnitude; fx *= scale; fy *= scale; }
+    if (Object.is(fx,-0)) fx=0;
+    if (Object.is(fy,-0)) fy=0;
     let state=states.get(id);
     if(!state){state={};states.set(id,state)}
     state.slipRatio=slipRatio;state.slipAngle=slipAngle;state.frictionCoefficient=mu;
