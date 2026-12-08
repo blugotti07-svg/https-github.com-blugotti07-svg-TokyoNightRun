@@ -102,6 +102,7 @@ try {
   await fastClick('#garageClose');
   console.log('Lobby parts exchange and garage preserve the live neon showroom backdrop');
   await fastClick('#lobbyRoadEntry');
+  await page.waitForFunction(() => document.querySelector('#loadStage')?.textContent === 'ROAD ENTRY' && document.querySelector('#loadingScreen')?.style.display === 'grid', null, { timeout: 5000 });
   await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'none' && document.querySelector('#hud')?.style.display !== 'none', null, { timeout: 10000 });
   console.log('3D showroom lobby, reflective floor, neon lighting and ROAD ENTRY loading transition passed');
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
@@ -455,6 +456,7 @@ try {
   await fastClick('#lobbyReturn');
   await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'block' && window.__tnrLobbyDiagnostics?.().active === true, null, {timeout:10000});
   await fastClick('#lobbyRoadEntry');
+  await page.waitForFunction(() => document.querySelector('#loadStage')?.textContent === 'ROAD ENTRY' && document.querySelector('#loadingScreen')?.style.display === 'grid', null, {timeout:5000});
   await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'none' && document.querySelector('#hud')?.style.display !== 'none', null, {timeout:10000});
   console.log('Return-to-lobby and second road-entry transition passed');
 
