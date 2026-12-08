@@ -409,7 +409,14 @@ try {
   await fastClick('#meetBtn');
   await page.waitForFunction(() => document.querySelector('#meetModal')?.style.display === 'grid');
   await captureAuditScreenshot('05-car-meet-menu');
-  await fastClick('#meetClose');
+  await fastClick('[data-meet="street"]');
+  await page.waitForFunction(() => document.querySelector('#meetModal')?.style.display === 'none');
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent.includes('LOCAL MEET'));
+  const meetStartState=await page.evaluate(()=>({status:document.querySelector('#status')?.textContent,meetStatus:document.querySelector('#meetStatus')?.textContent,lotVisible:window.__tnrDiagnostics?.().scene?.meetLotVisible}));
+  if(!meetStartState.status?.includes('LOCAL MEET')||!meetStartState.meetStatus?.includes('MEET LIVE')) throw new Error('Selecting a car-meet event did not enter active gameplay: '+JSON.stringify(meetStartState));
+  await page.waitForTimeout(700);
+  if(!(await page.locator('#status').textContent()).includes('LOCAL MEET')) throw new Error('Car-meet timer/HUD did not remain active after closing the meet menu.');
+  console.log('Street meet button starts a live timed event and keeps its HUD active');
   console.log('Testing garage modal');
   await page.evaluate(() => window.__tnrTestSetWallet?.(10000));
   await fastClick('#garageBtn');
