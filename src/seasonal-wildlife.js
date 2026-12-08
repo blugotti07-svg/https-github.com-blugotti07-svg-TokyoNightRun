@@ -58,6 +58,9 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
     bead.visible = droplets[i].active;
   }
   let dropletClock = 0, splashCooldown = 0, cleanTimer = 0, leafClock = 0, hitCount = 0, runoverCount = 0;
+  const forwardScratch = new T.Vector3(0, 0, -1);
+  const frontScratch = new T.Vector3();
+  const leafOffsetScratch = new T.Vector3();
   const leaves = [];
   const leafMat = new T.MeshStandardMaterial({ color: 0xe5a44b, roughness: .88, side: T.DoubleSide });
   const leafGeo = new T.PlaneGeometry(.13, .08);
@@ -85,6 +88,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
   }
   function update(dt, { player, speed = 0, travel = 0, freeRoam = false, rainOn = false, snowOn = false, wiperSweep = 0, wetness = 0 } = {}) {
     if (!player) return;
+    const nowMs = performance.now();
     dropletRoot.position.copy(player.position); dropletRoot.rotation.y = player.rotation.y;
     dropletClock -= dt; splashCooldown = Math.max(0, splashCooldown - dt); leafClock += dt; cleanTimer = Math.max(0, cleanTimer - dt);
     if (rainOn && dropletClock <= 0) { seedDroplets(mobile ? 1 : 2); dropletClock = .16 + Math.random() * .2; }
@@ -120,9 +124,9 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
     }
     if (cleanTimer <= 0) sparkleMat.opacity = Math.max(0, sparkleMat.opacity - dt * 1.2);
 
-    for (const leaf of leaves) if (leaf.visible && leaf.userData.localOffset) { leaf.position.copy(player.localToWorld(leaf.userData.localOffset.clone())); leaf.rotation.y = player.rotation.y; }
-    const forward = new T.Vector3(0, 0, -1).applyQuaternion(player.quaternion);
-    const front = player.position.clone().add(forward.clone().multiplyScalar(1.8));
+    for (const leaf of leaves) if (leaf.visible && leaf.userData.localOffset) { leaf.position.copy(player.localToWorld(leafOffsetScratch.copy(leaf.userData.localOffset))); leaf.rotation.y = player.rotation.y; }
+    const forward = forwardScratch.set(0, 0, -1).applyQuaternion(player.quaternion);
+    const front = frontScratch.copy(player.position).addScaledVector(forward, 1.8);
     for (const p of birds) {
       const b = p.bird;
       if (p.cooldown > 0) p.cooldown -= dt;
@@ -133,7 +137,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
       }
       if (!b.visible) continue;
       if (!freeRoam) b.position.z += travel;
-      else if (!p.flying) { b.position.x += Math.sin(p.phase + performance.now() * .0004) * dt * .22; b.position.z += Math.cos(p.phase) * dt * .18; }
+      else if (!p.flying) { b.position.x += Math.sin(p.phase + nowMs * .0004) * dt * .22; b.position.z += Math.cos(p.phase) * dt * .18; }
       if (freeRoam && !p.flying && Math.hypot(b.position.x-player.position.x,b.position.z-player.position.z)>95) {
         b.position.set(player.position.x+(Math.random()-.5)*18,.22,player.position.z-18-Math.random()*58);
       }
@@ -149,13 +153,13 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
         continue;
       }
       if (p.flying) {
-        b.position.x += p.vx * dt; b.position.y = Math.max(.45, b.position.y + Math.sin(performance.now() * .009 + p.phase) * dt * .65);
+        b.position.x += p.vx * dt; b.position.y = Math.max(.45, b.position.y + Math.sin(nowMs * .009 + p.phase) * dt * .65);
         b.position.z += p.vz * dt + (freeRoam ? 0 : travel);
         p.vx *= Math.pow(.985, dt * 60); p.vz *= Math.pow(.985, dt * 60);
-        for (const w of p.wings) w.pivot.rotation.z = Math.sin(performance.now() * .035 + p.phase) * .62 * w.side;
+        for (const w of p.wings) w.pivot.rotation.z = Math.sin(nowMs * .035 + p.phase) * .62 * w.side;
         if (distance > 24) { p.flying = false; b.position.y = .22; }
       } else {
-        b.position.y = .22 + Math.sin(performance.now() * .003 + p.phase) * .018;
+        b.position.y = .22 + Math.sin(nowMs * .003 + p.phase) * .018;
         for (const w of p.wings) w.pivot.rotation.z = 0;
       }
       b.rotation.y = Math.atan2(p.vx, -Math.max(.1, p.vz)) + (p.flying ? 0 : Math.sin(p.phase) * .15);
