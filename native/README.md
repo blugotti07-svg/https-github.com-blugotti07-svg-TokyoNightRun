@@ -1,6 +1,6 @@
 # Native mobile performance bridge
 
-The Capacitor iOS and Android projects are generated locally. These source adapters live outside generated projects so regenerating a platform does not overwrite them. The current browser build does not itself contain a generated Xcode or Android Studio project; the bridge becomes active only after it is added to and registered in those native projects.
+The Capacitor iOS and Android projects are generated locally. The Android bridge is copied into the generated app and registered automatically by `npm run build:android` and the Android CI build. The iOS adapter remains a source file that must be added to the generated Xcode target and registered manually; it is not yet wired into the iOS build script.
 
 ## iOS — Apple A-series / Metal capability profile
 
@@ -28,22 +28,11 @@ The plugin probes Metal GPU families through `MTLDevice.supportsFamily`, process
 
 ## Android — SoC and thermal profile
 
-1. Run `npm install`, `npm run build`, then `npx cap add android`.
-2. Add `native/android/TNRDevicePerformancePlugin.kt` to the Android app source set.
-3. Register the plugin in `MainActivity.kt` using the Capacitor custom-plugin hook:
+1. Run `npm install`, then `npx cap add android` once for a new project.
+2. Run `npm run build:android`. The build syncs Capacitor, copies `native/android/TNRDevicePerformancePlugin.java` into the generated app source set, and registers it in `MainActivity.java` (or `MainActivity.kt`) automatically.
+3. For an existing generated project, run `node scripts/integrate-native-performance.mjs android` after `npx cap sync android`. The integration script is idempotent.
 
-```kotlin
-import android.os.Bundle
-import com.getcapacitor.BridgeActivity
-import com.tokyonightrun.game.performance.TNRDevicePerformancePlugin
-
-class MainActivity : BridgeActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        registerPlugin(TNRDevicePerformancePlugin::class.java)
-        super.onCreate(savedInstanceState)
-    }
-}
-```
+The Android plugin is Java so the generated Capacitor project does not need an additional Kotlin Gradle plugin.
 
 4. Run `npx cap sync android`, build in Android Studio and test on physical Tensor and Snapdragon devices.
 
