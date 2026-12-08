@@ -89,7 +89,7 @@ assert.ok(html.includes('aria-valuenow'),'startup progress must expose accessibl
 assert.ok(html.includes('aria-label="Startup indicator; completion waits for the first rendered frame"') && html.includes('id="loadPercent">0</span>% <span id="loadStage">STARTUP</span>'),'startup indicator must remain generic until the first rendered frame rather than claim an asset-load percentage');
 // Runtime profiler keeps a bounded frame window and exposes real subsystem samples.
 assert.ok(main.includes("import { createRuntimeProfiler } from './runtime-profiler.js'"));
-assert.ok(main.includes("runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web')"));
+assert.ok(main.includes("runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web',getRuntimeScreenName())"));
 assert.ok(main.includes("runtimeProfiler.recordPhase('traffic'"));
 assert.ok(main.includes("runtimeProfiler.recordPhase('collision'"));
 assert.ok(main.includes("runtimeProfiler.recordPhase('streaming'"));
@@ -118,7 +118,7 @@ assert.ok(main.includes('while(trafficLimit>maxTraffic)'));
 assert.ok(main.includes('trafficBudget:maxTraffic'));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionTests')"));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionHits')"));
-assert.ok(main.includes("runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web')"),'frame samples must be attributed to the active platform');
+assert.ok(main.includes("runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web',getRuntimeScreenName())"),'frame samples must be attributed to the active platform');
 assert.ok(main.includes("const trafficInterval=1/Math.max(30,adaptiveSimulationHz)"),'traffic cadence must follow the adaptive simulation rate');
 assert.ok(main.includes("const crowdInterval=1/Math.max(15,Math.min(20,Math.floor(adaptiveSimulationHz*.5)))"),'pedestrian crowd updates must use an adaptive cadence');
 assert.ok(main.includes("runtimeProfiler.recordPhase('pedestrian'"),'crowd update time must be measured');
