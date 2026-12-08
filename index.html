@@ -228,6 +228,13 @@ body[data-device="touch"] #streetChallengeControls{right:12px;top:74px;grid-temp
 body[data-device="touch"] #streetChallengeBtn{font-size:8px;padding:7px}
 body[data-device="touch"] #wantedNotice{left:12px;top:258px;font-size:7px}
 body[data-device="touch"] #goodCitizenNotice{left:12px;top:286px;font-size:7px}
+
+#cameraTuning{position:fixed;right:24px;bottom:88px;z-index:1001;width:min(300px,calc(100vw - 32px));padding:10px 13px;border:1px solid #56cfff55;border-radius:10px;background:linear-gradient(135deg,#071525e8,#101a2de8);box-shadow:0 8px 30px #0008;backdrop-filter:blur(12px);color:#dff7ff;font-size:9px;letter-spacing:.12em;pointer-events:auto}
+.camera-tune-row{display:grid;grid-template-columns:74px 1fr 42px;gap:8px;align-items:center;margin:4px 0}
+.camera-tune-row input{width:100%;accent-color:#35cfff;cursor:pointer}
+.camera-tune-row output{text-align:right;color:#70e5ff;font-variant-numeric:tabular-nums}
+#cameraTuning small{display:block;color:#7897ad;font-size:8px;letter-spacing:.08em;margin-top:5px}
+@media(max-width:700px){#cameraTuning{right:12px;bottom:104px;width:230px;padding:8px 10px}.camera-tune-row{grid-template-columns:66px 1fr 36px;gap:5px}}
 </style>
 
 <style>
@@ -548,6 +555,7 @@ body[data-device="touch"] #goodCitizenNotice{left:12px;top:286px;font-size:7px}
  <div id="speedbox"><div id="speed">000</div><div id="unit">MPH</div><div id="gear">GEAR 1</div><div id="nitroMeter"><div id="nitroFill"></div></div><div id="nitroLabel">NITRO 100% · HOLD SHIFT</div></div>
  <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE · HOLD AFTER CONTACT TO REVERSE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE / BURNOUT<br><b>HOLD 360 ORBIT + DRAG</b> PAN AROUND YOUR CAR WHILE DRIVING · DRAG THE VIEW / RIGHT STICK ALSO WORKS · RESET CAM TO RECENTER<br><b>SHIFT</b> NITRO &nbsp; <b>M</b> FREE ROAM / EXPRESSWAY &nbsp; <b>R</b> RAIN &nbsp; <b>Z/X</b> SIGNALS &nbsp; <b>H</b> HAZARDS &nbsp; <b>HOLD V</b> + MOVE MOUSE: 360 ORBIT &nbsp; <b>F</b> FULLSCREEN &nbsp; <b>B</b> FRONT / 360 CAMERA<br><b>CONTROLLER</b> LEFT STICK STEER · RT / CROSS ACCELERATE · LT / CIRCLE BRAKE · HOLD S AFTER IMPACT TO REVERSE<br><b>LB / SQUARE</b> HANDBRAKE · <b>RB / TRIANGLE</b> NITRO &nbsp; <b>Q</b> WHEELIE &nbsp; <b>E</b> EMOTE &nbsp; <b>C</b> BIKE COCKPIT</div>
  <div id="actions"><button class="ui-btn" id="driveMode">EXPRESSWAY MODE [M]</button><button class="ui-btn" id="cameraReset">RESET CAM</button><button class="ui-btn" id="cameraOrbitHold" type="button" aria-label="Hold and drag to orbit camera 360 degrees">360 ORBIT · HOLD</button><button class="ui-btn" id="cameraFront" type="button" onclick="window.__tnrToggleFrontCamera?.()">FRONT / 360 CAM [B]</button><button class="ui-btn" id="controlsBtn">CONTROLS</button><button class="ui-btn" id="systemsBtn">SYSTEMS</button><button class="ui-btn" id="weather">RAIN: ON</button><button class="ui-btn" id="reset">RESET RUN</button></div>
+ <div id="cameraTuning" aria-label="Camera field of view and depth settings"><div class="camera-tune-row"><label for="fovControl">FIELD OF VIEW</label><input id="fovControl" type="range" min="60" max="92" step="1" value="76"><output id="fovValue">76°</output></div><div class="camera-tune-row"><label for="cameraDepthControl">CAMERA DEPTH</label><input id="cameraDepthControl" type="range" min="8" max="18" step="0.5" value="12.5"><output id="cameraDepthValue">12.5m</output></div><small>WIDER VIEW · LONGER CHASE · SETTINGS SAVED</small></div>
  <div id="mobile">
   <div class="pad"><button class="control" data-control="left">‹</button><button class="control" data-control="right">›</button></div>
   <div class="pedals"><button class="control wide" data-control="brake">BRAKE</button><button class="control wide" data-control="hand">HANDBRAKE</button><button class="control wide" data-control="gas">GAS</button><button id="nitroTouch">NITRO</button></div>
