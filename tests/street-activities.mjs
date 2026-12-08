@@ -16,7 +16,7 @@ const system=createStreetActivitySystem({random:()=>0});assert.equal(system.star
 const challenge=system.beginChallenge({crewId:STREET_DRIFT_CREWS[0].id,wager:300,wallet:1000});assert.equal(challenge.ok,true);assert.equal(system.getChallenge().wager,300);assert.ok(system.finishChallenge(10000));assert.equal(system.getChallenge(),null);
 const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
-assert.ok(main.includes('const wantedNpc=traffic[2]'),'a live wanted NPC must be assigned');
+assert.ok(main.includes('const wantedNpcIndex=Math.floor(Math.random()*6)')&&main.includes('wantedVehicleId'),'a random live crew NPC must be selected as the wanted driver');
 assert.ok(main.includes("i<6?'drift-coupe':null"),'crew traffic must use the drift-coupe vehicle profile');
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
 assert.ok(main.includes('GOOD CITIZEN REWARD')&&main.includes('intercepted=true'),'successful wanted-driver intercept must award tokens and stop the NPC vehicle');
