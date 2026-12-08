@@ -2039,7 +2039,7 @@ function animate(){
  });
  for(let wi=0;wi<carWheels.length;wi++){
   const wheel=carWheels[wi],s=wheel.userData.suspension;
-  s.spinAngle=Math.atan2(Math.sin((s.spinAngle||0)-speed*dt/.448),Math.cos((s.spinAngle||0)-speed*dt/.448));
+  const spinRate=burnoutActive&&wi>=2?wheelSpin:speed/.448;s.spinAngle=Math.atan2(Math.sin((s.spinAngle||0)-spinRate*dt),Math.cos((s.spinAngle||0)-spinRate*dt));
   wheel.userData.spinPivot.rotation.x=s.spinAngle;
  }
  if(dirtbikeMode){dirtbike.root.position.set(car.position.x,0,car.position.z);dirtbike.root.rotation.y=car.rotation.y;const bikeResult=dirtbike.update(dt,{wheelie:down('KeyQ')||touch.wheelie,emote:down('KeyE')||touch.emote,mph:Math.round(speed*2.236936),steer:steerInput,roadHeight:activeRoadHeight});if(bikeResult.combo)addPoints(50,'WHEELIE EMOTE COMBO');if(dirtbikeRaceActive){dirtbikeRaceDistance+=speed*dt*.72;dirtbikeRaceTimer-=dt;if(dirtbikeRaceDistance>=1100){dirtbikeRaceActive=false;addPoints(1400,'DIRTBIKE RACE VICTORY');setActivity('Dirtbike race won · '+Math.round(dirtbikeRaceDistance)+' m');toast('DIRTBIKE CHAMPION · +1,400 POINTS')}else if(dirtbikeRaceTimer<=0){dirtbikeRaceActive=false;const reward=Math.floor(dirtbikeRaceDistance*.65);if(reward>0)addPoints(reward,'DIRTBIKE RACE FINISH');setActivity('Dirtbike race complete · '+Math.round(dirtbikeRaceDistance)+' m');toast('RACE FINISHED · '+reward+' POINTS')}}bikeDashTimer+=dt;if(bikeDashTimer>.12){const mph=Math.round(speed*2.236936),rpm=THREE.MathUtils.clamp((mph/Math.max(1,max*2.236936))*.92,0,1);dirtbike.drawDisplay(mph,rpm,speed<1?'N':String(Math.min(6,Math.floor(Math.abs(speed)/9)+1)));bikeDashTimer=0}}
