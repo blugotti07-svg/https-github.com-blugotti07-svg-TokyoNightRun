@@ -37,7 +37,7 @@ const hudMapLabelEl=document.querySelector('#miniMapLabel');
 let hudRefreshAccumulator=0,districtHudRefreshAccumulator=0;
 const scene=new THREE.Scene();
 const coarsePointer=matchMedia('(pointer:coarse)').matches;
-const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||coarsePointer||navigator.maxTouchPoints>1;
+const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||coarsePointer;
 const baseHudPlatform=detectHudPlatform({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints||0,coarsePointer});
 let connectedGamepads=0;
 function refreshHudDevice(){document.body.dataset.device=connectedGamepads>0&&baseHudPlatform==='desktop'?'console':baseHudPlatform}
