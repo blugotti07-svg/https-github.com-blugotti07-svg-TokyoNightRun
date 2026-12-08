@@ -14,4 +14,5 @@ assert.match(main,/if\(lobbyActive&&lobbyScene&&lobbyCamera\)[\s\S]*?renderer\.r
 assert.match(main,/document\.querySelector\('#lobbyGarage'\)[\s\S]*?addEventListener\('click',openGarage\)/,'lobby garage must open the existing garage');
 assert.match(main,/document\.querySelector\('#lobbyMarket'\)[\s\S]*?addEventListener\('click',\(\)=>openUnderground\('market'\)\)/,'lobby parts exchange must open the existing store');
 assert.match(main,/lobbyFloorMaterial\.envMapIntensity=q\.reflections/,'showroom reflections must track graphics presets');
+assert.match(main,/if\(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20\.5\)[\s\S]*?renderPass\.scene=lobbyScene[\s\S]*?postProcessingComposer\.render\(\)/,'the showroom must use the same adaptive bloom and FXAA pipeline when the hardware budget permits');
 console.log('Japanese neon lobby, live PBR showroom, store navigation and paused simulation contracts passed');
