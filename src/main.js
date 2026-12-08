@@ -274,6 +274,16 @@ function updateDayNight(dt){
  const twilight=1-THREE.MathUtils.smoothstep(Math.abs(elevation),.02,.48);
  daylightFactor=daylight;
  const focus=dirtbikeMode?dirtbike.root.position:car.position;
+ // District lighting uses restrained reflected fill rather than adding more
+ // point lights: old-town streets lean warm, waterfronts cool, and dense
+ // commercial districts stay close to neutral with only subtle color bounce.
+ const districtMood=(hudDistrictEl?.textContent||'').toLowerCase();
+ const oldTown=/asakusa|kyoto/.test(districtMood);
+ const waterfront=/bay|odaiba|yokohama|okinawa/.test(districtMood);
+ const greenDistrict=/ueno|hakone|hokkaido|fuji/.test(districtMood);
+ warmFill.color.setHex(oldTown?0xffbd86:waterfront?0xd4e5ef:0xffc69a);
+ coolUrbanFill.color.setHex(waterfront?0x79c6df:greenDistrict?0x9fc7ae:0x83b8d8);
+ coolUrbanFill.intensity=(waterfront?.23:greenDistrict?.12:.16)*qualityPresets[qualityLevel].lights;
  const nightLampFactor=(1-daylight)*(.42+twilight*.58);
  for(const light of streetLampLights)light.intensity=light.userData.tnrBaseIntensity*nightLampFactor*qualityPresets[qualityLevel].lights;
  sunLight.position.set(focus.x+Math.cos(angle)*58,focus.y+Math.sin(angle)*58,focus.z+18);
@@ -285,7 +295,7 @@ function updateDayNight(dt){
  hemisphereLight.intensity=.3+daylight*1.28;
  hemisphereLight.color.setRGB(.035+daylight*.48,.055+daylight*.58,.12+daylight*.72);
  hemisphereLight.groundColor.setRGB(.012+daylight*.075,.014+daylight*.085,.025+daylight*.11);
- warmFill.intensity=(.12+twilight*.38)*qualityPresets[qualityLevel].lights;
+ warmFill.intensity=(.12+twilight*.38)*(oldTown?1.12:waterfront?.72:1)*qualityPresets[qualityLevel].lights;
  scene.environmentIntensity=qualityPresets[qualityLevel].reflections*(.95+daylight*.85);
  scene.backgroundIntensity=.52+daylight*.58;
  scene.fog.color.setRGB(.012+daylight*.19,.018+daylight*.27,.04+daylight*.38);
