@@ -46,7 +46,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // texture only as a fallback for callers that do not supply the shared library.
   const districtAsphaltMap=surfaceTextures?.asphaltColor||makeDistrictAsphalt(1921);
   const districtAsphaltBump=surfaceTextures?.asphaltNormal?null:makeDistrictAsphalt(4219,true);
-  const asphalt = new T.MeshStandardMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.97, metalness:.015 });
+  const asphalt = new T.MeshPhysicalMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.97, metalness:.015, clearcoat:.025, clearcoatRoughness:.42, envMapIntensity:.45 });
   function makeConcreteTexture(seed, bump=false){
     const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
     const base=bump?142:91;ctx.fillStyle='rgb('+base+','+base+','+base+')';ctx.fillRect(0,0,1024,1024);
@@ -621,7 +621,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   function setWeather(wetness=0,raining=false){
     const wet=T.MathUtils.clamp(Number(wetness)||0,0,1);
-    asphalt.roughness=T.MathUtils.lerp(.97,.2,wet);asphalt.metalness=.015+wet*.075;
+    asphalt.roughness=T.MathUtils.lerp(.97,.34,wet);asphalt.metalness=.015+wet*.075;asphalt.clearcoat=T.MathUtils.lerp(.025,.88,wet);asphalt.clearcoatRoughness=T.MathUtils.lerp(.42,.055,wet);asphalt.envMapIntensity=.45+wet*1.35;
     sidewalk.roughness=T.MathUtils.lerp(.94,.42,wet);sidewalk.clearcoat=T.MathUtils.lerp(.02,.48,wet);
     sidewalk.clearcoatRoughness=T.MathUtils.lerp(.4,.11,wet);sidewalk.envMapIntensity=.45+wet*1.15;
     glass.envMapIntensity=2.8+wet*.75;shopGlass.envMapIntensity=3.1+wet*.9;
