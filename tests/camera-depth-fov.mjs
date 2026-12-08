@@ -29,3 +29,5 @@ assert.match(world,/districtPuddleMaterial\.opacity=wet\*\(raining\?\.3:\.19\)/,
 assert.match(world,/sidewalk\.clearcoat=T\.MathUtils\.lerp\(\.02,\.48,wet\)/,'wet sidewalks gain a clear reflective film');
 assert.match(world,/shopGlass\.envMapIntensity=3\.1\+wet\*\.9/,'shop windows strengthen environment reflections when wet');
 assert.match(world,/districtPuddleInstances:districtPuddleMeshes\.length\*26/,'district puddle batches are reported in diagnostics');
+
+assert.match(world,/puddleMesh\.visible=districtPuddleMaterial\.opacity>\.035/,'newly streamed puddle batches inherit current weather visibility');
