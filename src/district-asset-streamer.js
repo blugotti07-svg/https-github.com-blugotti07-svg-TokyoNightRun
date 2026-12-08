@@ -202,17 +202,15 @@ export function createDistrictAssetStreamer(T, scene, {
         pump();
       }, undefined, error => {
         active = Math.max(0,active-1); inFlightUrls.delete(asset.url);
-        failedCount++;
         recordLoadDuration(performance.now() - requestStartedAt);
-        if (asset.generation === requestGeneration && !disposed) { asset.loading = false; asset.failed = true; asset.error = error; reportError(error, asset); }
+        if (asset.generation === requestGeneration && !disposed) { failedCount++; asset.loading = false; asset.failed = true; asset.error = error; reportError(error, asset); }
         pump();
       });
       } catch (error) {
         inFlightUrls.delete(asset.url);
         active = Math.max(0, active - 1);
-        failedCount++;
         recordLoadDuration(performance.now() - requestStartedAt);
-        if (asset.generation === requestGeneration && !disposed) { asset.loading = false; asset.failed = true; asset.error = error; reportError(error, asset); }
+        if (asset.generation === requestGeneration && !disposed) { failedCount++; asset.loading = false; asset.failed = true; asset.error = error; reportError(error, asset); }
         pump();
       }
     }
