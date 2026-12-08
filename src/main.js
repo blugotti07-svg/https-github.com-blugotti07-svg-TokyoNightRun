@@ -2101,7 +2101,7 @@ function animate(){
   if(t.group.userData.hypeTimer>0){t.group.userData.hypeTimer-=trafficDt;const target=t.group.userData.hypeTarget;if(target&&target.group.parent){const side=t.group.userData.hypeSide||1;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,target.group.position.x+side*2.35,2.2,trafficDt);target.group.position.x=THREE.MathUtils.damp(target.group.position.x,side>0?7.4:-7.4,1.25,trafficDt);if(Math.abs(t.group.position.z-target.group.position.z)<3){target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+side*1.3,-8,8);target.group.position.z-=1.8;t.group.userData.hypeTimer=0}}}
    if(t.group.position.z>12){t.group.position.z=-520-Math.random()*180;t.group.position.x=[-7.2,-2.4,2.4,7.2][Math.floor(Math.random()*4)]}
   }
-  const wheelTravel=freeRoam?(t.group.userData.intercepted?0:t.routeDirection*t.routeSpeed*trafficDt):trafficTravel*(t.group.userData.wanted?1.28:.88);for(const wheel of t.wheels)wheel.rotation.x+=wheelTravel/.295;
+  const wheelTravel=t.group.userData.intercepted?0:(freeRoam?t.routeDirection*t.routeSpeed*trafficDt:trafficTravel*(t.group.userData.wanted?1.28:.88));for(const wheel of t.wheels)wheel.rotation.x+=wheelTravel/.295;
   let segmentX=t.group.position.x-previousTrafficX,segmentZ=t.group.position.z-previousTrafficZ;
   if(segmentX*segmentX+segmentZ*segmentZ>10000){previousTrafficX=t.group.position.x;previousTrafficZ=t.group.position.z;segmentX=0;segmentZ=0}
   const segmentLengthSq=segmentX*segmentX+segmentZ*segmentZ;
