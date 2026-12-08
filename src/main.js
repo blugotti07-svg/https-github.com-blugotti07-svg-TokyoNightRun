@@ -1981,18 +1981,24 @@ function animate(){
   const projection=segmentLengthSq>1e-6?THREE.MathUtils.clamp(((car.position.x-previousTrafficX)*segmentX+(car.position.z-previousTrafficZ)*segmentZ)/segmentLengthSq,0,1):1;
   const closestTrafficX=previousTrafficX+segmentX*projection,closestTrafficZ=previousTrafficZ+segmentZ*projection;
   const dx=closestTrafficX-car.position.x,dz=closestTrafficZ-car.position.z;
-  runtimeProfiler.increment('trafficCollisionTests');
-  if(Math.hypot(dx,dz)<2.55&&t.hitCooldown<=0&&speed>2){
-   runtimeProfiler.increment('trafficCollisionHits');
-   const collisionDamageStart=performance.now();
-   const impact=new THREE.Vector3((car.position.x+closestTrafficX)*.5,.86,(car.position.z+closestTrafficZ)*.5);
-   const force=Math.max(.8,Math.abs(speed)*.085+Math.hypot(dx,dz)*.12);
-   damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(!freeRoam)hypeRetaliation(t);
-   runtimeProfiler.recordPhase('collision',performance.now()-collisionDamageStart);
-   speed*=.58;
-   if(freeRoam){t.group.position.x+=t.routeAxis==='z'?(dx<0?-4:4):0;t.group.position.z+=t.routeAxis==='x'?(dz<0?-4:4):0}
-   else t.group.position.z-=5;
-   t.hitCooldown=1.2;toast('IMPACT DAMAGE · BODY PANELS, LIGHTS AND GLASS');
+  runtimeProfiler.increment('trafficCollisionCandidates');
+  // Cheap axis-aligned broad phase rejects distant traffic before the radial
+  // narrow-phase test. Cooldown/low-speed candidates also skip the square root.
+  if(t.hitCooldown<=0&&speed>2&&Math.abs(dx)<2.55&&Math.abs(dz)<2.55){
+   runtimeProfiler.increment('trafficCollisionTests');
+   const distanceSq=dx*dx+dz*dz;
+   if(distanceSq<6.5025){
+    runtimeProfiler.increment('trafficCollisionHits');
+    const collisionDamageStart=performance.now();
+    const impact=new THREE.Vector3((car.position.x+closestTrafficX)*.5,.86,(car.position.z+closestTrafficZ)*.5);
+    const force=Math.max(.8,Math.abs(speed)*.085+Math.sqrt(distanceSq)*.12);
+    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(!freeRoam)hypeRetaliation(t);
+    runtimeProfiler.recordPhase('collision',performance.now()-collisionDamageStart);
+    speed*=.58;
+    if(freeRoam){t.group.position.x+=t.routeAxis==='z'?(dx<0?-4:4):0;t.group.position.z+=t.routeAxis==='x'?(dz<0?-4:4):0}
+    else t.group.position.z-=5;
+    t.hitCooldown=1.2;toast('IMPACT DAMAGE · BODY PANELS, LIGHTS AND GLASS');
+   }
   }
   t.hitCooldown=Math.max(0,t.hitCooldown-trafficDt);
   }
