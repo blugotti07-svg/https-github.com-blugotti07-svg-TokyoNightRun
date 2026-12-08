@@ -262,7 +262,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     for(const p of puddles){
       if(Math.abs(p.mesh.position.z-playerPos.z)<2.2&&Math.abs(p.mesh.position.x-playerPos.x)<2.4)overWater=true;
     }
-    if(overWater&&speed>4&&splashCooldown<=0){spray(playerPos,mobile?12:24,Math.min(11,speed*.28),.9);splashCooldown=.22}
+    if(overWater&&Math.abs(speed)>4&&splashCooldown<=0){spray(playerPos,mobile?12:24,Math.min(11,Math.abs(speed)*.28),.9);splashCooldown=.22}
     if(burnout&&wetness>.18&&(overWater||rainOn)&&splashCooldown<=0){if(bike){const rear=player.localToWorld(new THREE.Vector3(0,.35,.12));spray(rear,mobile?14:28,4.4,1.15)}else{const leftRear=player.localToWorld(new THREE.Vector3(-.92,.32,1.18)),rightRear=player.localToWorld(new THREE.Vector3(.92,.32,1.18));spray(leftRear,mobile?7:14,4.4,1.15);spray(rightRear,mobile?7:14,4.4,1.15)}splashCooldown=.16}
     for(let i=0;i<dropPool.length;i++){
       const d=dropPool[i];
@@ -293,7 +293,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
         if(!bit.settled){
           bit.v.y-=9.81*dt;bit.p.addScaledVector(bit.v,dt);
           if(bit.p.y<=.12){bit.p.y=.12;bit.v.y*= -.24;if(Math.abs(bit.v.y)<.8){bit.v.y=0;bit.settled=true;bit.v.x*=.2;bit.v.z=0}}
-        }else if(!freeRoam&&speed>7&&Math.abs(bit.p.z-playerPos.z)<2.4&&Math.abs(bit.p.x-playerPos.x)<2.1){
+        }else if(!freeRoam&&Math.abs(speed)>7&&Math.abs(bit.p.z-playerPos.z)<2.4&&Math.abs(bit.p.x-playerPos.x)<2.1){
           bit.settled=false;bit.v.set((bit.p.x-playerPos.x)*2+(Math.random()-.5)*6,3+Math.random()*5,1+Math.random()*4);bit.p.y+=.06;
           if(Math.random()<.28)spray(bit.p,mobile?3:6,3,.6);
         }else if(Math.abs(bit.p.z-playerPos.z)>280||bit.p.z>playerPos.z+22){bit.active=false}
