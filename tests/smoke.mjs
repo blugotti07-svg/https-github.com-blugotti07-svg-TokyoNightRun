@@ -2,6 +2,39 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { readFile, readdir } from 'node:fs/promises';
 import { SourceMapConsumer } from 'source-map';
+import { inflateSync } from 'node:zlib';
+
+function decodeScreenshotPng(buffer) {
+  let offset=8,width=0,height=0,bitDepth=0,colorType=0,interlace=0;
+  const compressed=[];
+  while(offset<buffer.length){
+    const length=buffer.readUInt32BE(offset);offset+=4;
+    const type=buffer.toString('ascii',offset,offset+4);offset+=4;
+    const data=buffer.subarray(offset,offset+length);offset+=length+4;
+    if(type==='IHDR'){width=data.readUInt32BE(0);height=data.readUInt32BE(4);bitDepth=data[8];colorType=data[9];interlace=data[12];}
+    else if(type==='IDAT')compressed.push(data);
+    else if(type==='IEND')break;
+  }
+  const channels=colorType===6?4:colorType===2?3:0;
+  if(!width||!height||bitDepth!==8||!channels||interlace!==0)throw new Error('Unsupported browser screenshot PNG encoding.');
+  const stride=width*channels,raw=inflateSync(Buffer.concat(compressed));
+  const pixels=Buffer.alloc(height*stride);
+  const paeth=(a,b,c)=>{const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);return pa<=pb&&pa<=pc?a:pb<=pc?b:c};
+  for(let y=0;y<height;y++){
+    const rowStart=y*(stride+1),filter=raw[rowStart],row=y*stride,previous=(y-1)*stride;
+    for(let x=0;x<stride;x++){
+      const value=raw[rowStart+1+x],left=x>=channels?pixels[row+x-channels]:0,up=y?pixels[previous+x]:0,upperLeft=y&&x>=channels?pixels[previous+x-channels]:0;
+      let predictor=0;
+      if(filter===1)predictor=left;
+      else if(filter===2)predictor=up;
+      else if(filter===3)predictor=Math.floor((left+up)/2);
+      else if(filter===4)predictor=paeth(left,up,upperLeft);
+      else if(filter!==0)throw new Error('Unknown PNG row filter '+filter);
+      pixels[row+x]=(value+predictor)&255;
+    }
+  }
+  return {width,height,channels,pixels};
+}
 
 const port = 4173;
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
@@ -104,7 +137,23 @@ try {
   await page.screenshot({ path: 'reflection-shop.png' });
   const shopStageBounds = await page.locator('#marketReflectionStage').boundingBox();
   if (!shopStageBounds) throw new Error('Shop reflection stage has no visible browser bounds.');
-  await page.screenshot({ path: 'reflection-shop-stage.png', clip: shopStageBounds });
+  const shopStageScreenshot = await page.screenshot({ path: 'reflection-shop-stage.png', clip: shopStageBounds });
+  const canvasVisibility = await page.locator('canvas[data-engine]').evaluate(el => el.style.visibility);
+  await page.locator('canvas[data-engine]').evaluate(el => { el.style.visibility = 'hidden'; });
+  const noPreviewCanvasScreenshot = await page.screenshot({ clip: shopStageBounds });
+  await page.locator('canvas[data-engine]').evaluate((el, visibility) => { el.style.visibility = visibility; }, canvasVisibility);
+  const visiblePixels = decodeScreenshotPng(shopStageScreenshot);
+  const hiddenPixels = decodeScreenshotPng(noPreviewCanvasScreenshot);
+  if (visiblePixels.width !== hiddenPixels.width || visiblePixels.height !== hiddenPixels.height) throw new Error('Shop preview screenshot dimensions changed during the canvas visibility comparison.');
+  let changedPixels = 0, saturatedNeonPixels = 0;
+  for (let i = 0; i < visiblePixels.pixels.length; i += visiblePixels.channels) {
+    const r = visiblePixels.pixels[i], g = visiblePixels.pixels[i+1], b = visiblePixels.pixels[i+2];
+    const hr = hiddenPixels.pixels[i], hg = hiddenPixels.pixels[i+1], hb = hiddenPixels.pixels[i+2];
+    if (Math.abs(r-hr)+Math.abs(g-hg)+Math.abs(b-hb) > 36) changedPixels++;
+    if (Math.max(r,g,b) > 72 && Math.max(r,g,b)-Math.min(r,g,b) > 38) saturatedNeonPixels++;
+  }
+  console.log('Shop preview visual pixel validation: ' + JSON.stringify({width:visiblePixels.width,height:visiblePixels.height,changedPixels,saturatedNeonPixels}));
+  if (changedPixels < 300 || saturatedNeonPixels < 80) throw new Error('The live 3D wheel preview is not visibly contributing neon-lit pixels to the shop stage: ' + JSON.stringify({changedPixels,saturatedNeonPixels,width:visiblePixels.width,height:visiblePixels.height}));
   const marketLobbyBackdrop = await page.evaluate(() => ({lobby:getComputedStyle(document.querySelector('#lobbyScreen')).display,modal:getComputedStyle(document.querySelector('#undergroundModal')).backgroundColor}));
   if (marketLobbyBackdrop.lobby !== 'block' || !marketLobbyBackdrop.modal.includes('0.38')) throw new Error('Parts exchange must retain the neon showroom behind its translucent menu: '+JSON.stringify(marketLobbyBackdrop));
   await fastClick('#undergroundClose');
