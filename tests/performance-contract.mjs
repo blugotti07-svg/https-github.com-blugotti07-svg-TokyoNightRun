@@ -62,7 +62,7 @@ assert.ok(html.includes('aria-valuenow'),'startup progress must expose accessibl
 assert.ok(html.includes('% STARTUP'),'startup indicator must not claim a measured asset-load percentage');
 // Runtime profiler keeps a bounded frame window and exposes real subsystem samples.
 assert.ok(main.includes("import { createRuntimeProfiler } from './runtime-profiler.js'"));
-assert.ok(main.includes('runtimeProfiler.recordFrame(frameMs)'));
+assert.ok(main.includes("runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web')"));
 assert.ok(main.includes("runtimeProfiler.recordPhase('traffic'"));
 assert.ok(main.includes("runtimeProfiler.recordPhase('collision'"));
 assert.ok(main.includes("runtimeProfiler.recordPhase('streaming'"));
