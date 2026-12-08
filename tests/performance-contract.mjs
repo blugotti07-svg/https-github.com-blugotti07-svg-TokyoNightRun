@@ -119,6 +119,7 @@ const devicePolicy=await readFile(new URL('../src/device-profile-policy.js',impo
 const androidProfileTests=await readFile(new URL('../tests/android-device-profiles.mjs',import.meta.url),'utf8');
 const androidMatrixDocs=await readFile(new URL('../docs/ANDROID_DEVICE_COMPATIBILITY.md',import.meta.url),'utf8');
 assert.ok(devicePerformance.includes('setGpuRenderer(value)'),'native profile must incorporate the active GL renderer');
+assert.ok(main.includes('lastAppliedDeviceProfileKey')&&main.includes('if(key===lastAppliedDeviceProfileKey)return'),'unchanged five-second thermal polls must not rebuild all scene quality state');
 assert.ok(main.includes('devicePerformance.setGpuRenderer(rendererName)'),'renderer identification must reach adaptive device policy');
 assert.ok(main.includes('enabled:!isSoftwareRenderer&&!isAutomatedBrowser'),'GPU timer queries must be disabled for automated/headless browser runs');
 assert.ok(main.includes('fpsBenchmarkEligible:!isSoftwareRenderer&&!isAutomatedBrowser'),'headless frame rates must never be presented as physical GPU benchmark eligibility');
