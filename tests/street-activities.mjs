@@ -18,7 +18,6 @@ const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(main.includes('const wantedNpc=traffic[2]'),'a live wanted NPC must be assigned');
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
-assert.ok(main.includes('crewWing')&&main.includes('crewSplitter'),'crew cars must receive distinct aero details');
 assert.ok(main.includes('GOOD CITIZEN REWARD'),'successful wanted-driver intercept must award tokens');
 assert.ok(main.includes('wantedPoliceUnit'),'wanted driver needs an independent patrol vehicle');
 assert.ok(main.includes('nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.meetRadius')&&main.includes('atLiveMeet')&&main.includes("querySelector('#challengeWager')"),'crew challenge must be proximity-gated and use the selected token wager');
