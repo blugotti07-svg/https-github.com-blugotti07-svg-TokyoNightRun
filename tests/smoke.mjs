@@ -34,6 +34,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(30000);
   const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
+  await mkdir('artifacts', { recursive: true });
+  const captureAuditScreenshot = async name => {
+    await page.screenshot({path:'artifacts/'+name+'.png',animations:'disabled',caret:'hide',timeout:0});
+  };
   const pageErrors = [];
   const consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
@@ -52,6 +56,7 @@ try {
   }
   console.log('Dave Ramblez creator identity and cinematic loading artwork passed');
   console.log('Browser page loaded');
+  await captureAuditScreenshot('01-first-boot-lobby');
   await page.locator('#driverName').fill('SmokeTester');
   await page.locator('#driverAge').fill('25');
   await fastClick('#profileForm button[type="submit"]');
@@ -81,6 +86,7 @@ try {
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
+  await captureAuditScreenshot('02-first-playable-frame');
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
@@ -346,6 +352,7 @@ try {
   console.log('Opening controls modal');
   await fastClick('#controlsBtn');
   await page.waitForFunction(() => document.querySelector('#controlsModal')?.style.display === 'grid');
+  await captureAuditScreenshot('03-controls-menu');
   console.log('Testing control remapping');
   await fastClick('[data-bind-action="accelerate"]');
   await page.keyboard.press('i');
@@ -357,12 +364,20 @@ try {
   console.log('Closing controls modal');
   await fastClick('#controlsClose');
   console.log('Testing systems modal');
-  await fastClick('#systemsBtn');await fastClick('#systemsClose');
+  await fastClick('#systemsBtn');
+  await page.waitForFunction(() => document.querySelector('#systemsModal')?.style.display === 'grid');
+  await captureAuditScreenshot('04-systems-menu');
+  await fastClick('#systemsClose');
   console.log('Testing meet modal');
-  await fastClick('#meetBtn');await fastClick('#meetClose');
+  await fastClick('#meetBtn');
+  await page.waitForFunction(() => document.querySelector('#meetModal')?.style.display === 'grid');
+  await captureAuditScreenshot('05-car-meet-menu');
+  await fastClick('#meetClose');
   console.log('Testing garage modal');
   await page.evaluate(() => window.__tnrTestSetWallet?.(10000));
   await fastClick('#garageBtn');
+  await page.waitForFunction(() => document.querySelector('#garageModal')?.style.display === 'grid');
+  await captureAuditScreenshot('06-garage-menu');
   await fastClick('#buyGarageKey');
   await fastClick('[data-car="violet"]');
   await fastClick('#buyNitro');
@@ -380,6 +395,7 @@ try {
   console.log('Testing underground exchange tabs');
   await fastClick('#marketBtn');
   await page.waitForFunction(() => document.querySelector('#undergroundModal')?.classList.contains('is-open'),null,{timeout:15000});
+  await captureAuditScreenshot('07-underground-market');
   const storefrontPresentation=await page.evaluate(()=>({
     worldSimulationPaused:window.__tnrDiagnostics?.().uiPerformance?.worldSimulationPausedWhenModal,
     worldRenderHz:window.__tnrDiagnostics?.().uiPerformance?.worldRenderHz,
@@ -406,8 +422,19 @@ try {
   if(!(await page.locator('#regionalTitle').innerText()).includes('KANSAI'))throw new Error('Regional crown board did not switch region');
   await fastClick('#undergroundClose');
   console.log('Testing texture modal');
-  await fastClick('#texturePackBtn');await fastClick('#textureCancel');
-  await page.waitForFunction(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'),null,{timeout:5000});
+  await fastClick('#texturePackBtn');
+  await page.waitForFunction(() => document.querySelector('#textureModal')?.style.display === 'grid');
+  await captureAuditScreenshot('08-texture-pack-dialog');
+  const textureMotion = await page.evaluate(() => {
+    const modal=document.querySelector('#textureModal'),card=modal.querySelector('.texture-card');
+    return {modalDisplay:getComputedStyle(modal).display,modalOpacity:getComputedStyle(modal).opacity,modalTransition:getComputedStyle(modal).transition,cardOpacity:getComputedStyle(card).opacity,cardTransform:getComputedStyle(card).transform,cardTransition:getComputedStyle(card).transition};
+  });
+  if(textureMotion.modalDisplay!=='grid'||textureMotion.modalTransition==='all 0s ease 0s'||textureMotion.cardTransition==='all 0s ease 0s') throw new Error('Texture dialog did not reach its visible transition state: '+JSON.stringify(textureMotion));
+  await fastClick('#textureCancel');
+  await page.waitForFunction(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => document.getElementById(id).style.display === 'none' || getComputedStyle(document.getElementById(id)).display === 'none'),null,{timeout:12000}).catch(async error => {
+    const state=await page.evaluate(()=>Object.fromEntries(['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].map(id=>{const el=document.getElementById(id);return [id,{inline:el.style.display,computed:getComputedStyle(el).display,opacity:getComputedStyle(el).opacity,classes:el.className}]})));
+    throw new Error('Modal close transition did not settle: '+JSON.stringify(state)+'; '+error.message);
+  });
   const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
   if (!modalDismissed) throw new Error('One or more modal close buttons did not dismiss their overlay.');
   console.log('Testing 360 orbit hold button');
