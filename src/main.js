@@ -1681,9 +1681,9 @@ function updateWorldPhysics(dt,travel){
   else{
    p.velocity.y-=9.8*dt;g.position.addScaledVector(p.velocity,dt);g.rotation.z+=p.velocity.x*dt;
    if(g.position.y<0){g.position.y=0;p.velocity.y=0;p.velocity.x*=.82;p.velocity.z*=.82}
-   p.cooldown-=dt;if(p.cooldown<=0){g.position.set(g.position.x<0?-7.25:7.25,0,-620-Math.random()*80);p.state='walking';g.rotation.set(0,0,0)}
+   p.cooldown-=dt;if(p.cooldown<=0){g.position.set(g.position.x<0?-7.25:7.25,0,travel<0?14+Math.random()*80:-620-Math.random()*80);p.state='walking';g.rotation.set(0,0,0)}
   }
-  if(g.position.z>14){g.position.z-=650}
+  if(travel>=0&&g.position.z>14)g.position.z-=650;else if(travel<0&&g.position.z< -636)g.position.z+=650;
   if(p.state==='walking'&&Math.abs(g.position.z-car.position.z)<1.8&&Math.abs(g.position.x-car.position.x)<1.35&&Math.abs(speed)>5){
    p.state='stumble';p.velocity.set((g.position.x-car.position.x)*2.4,3.2,3+speed*.07);p.cooldown=3.4;
    speed*=.68;toast('PEDESTRIAN COLLISION · SLOW DOWN');
@@ -1693,7 +1693,7 @@ function updateWorldPhysics(dt,travel){
  for(const o of streetProps){
   const g=o.group;
   if(!o.hit)g.position.z+=travel;
-  if(g.position.z>18&&!o.hit)g.position.z-=650;
+  if(!o.hit){if(travel>=0&&g.position.z>18)g.position.z-=650;else if(travel<0&&g.position.z< -632)g.position.z+=650;}
   if(!o.hit&&Math.abs(g.position.z-car.position.z)<2.2&&Math.abs(g.position.x-car.position.x)<1.45&&Math.abs(speed)>4){
    o.hit=true;o.velocity.set((g.position.x-car.position.x)*2,3.8,2+speed*.08);
    const impact=new THREE.Vector3((car.position.x+g.position.x)*.5,.82,(car.position.z+g.position.z)*.5);damagePlayerCar(impact,Math.max(.8,speed*.085));
@@ -1703,7 +1703,7 @@ function updateWorldPhysics(dt,travel){
    o.velocity.y-=9.8*dt;g.position.addScaledVector(o.velocity,dt);
    if(o.kind==='lamp'){g.rotation.z=THREE.MathUtils.damp(g.rotation.z,Math.sign(o.velocity.x||1)*1.15,2.5,dt)}
    else {g.rotation.x+=o.velocity.z*dt;g.rotation.z+=o.velocity.x*dt}
-   if(g.position.y<-.1||Math.abs(g.position.x)>15){g.position.set(g.position.x<0?-7.65:7.65,0,-650-Math.random()*100);g.rotation.set(0,0,0);o.velocity.set(0,0,0);o.hit=false}
+   if(g.position.y<-.1||Math.abs(g.position.x)>15){g.position.set(g.position.x<0?-7.65:7.65,0,travel<0?18+Math.random()*100:-650-Math.random()*100);g.rotation.set(0,0,0);o.velocity.set(0,0,0);o.hit=false}
   }
  }
 }
