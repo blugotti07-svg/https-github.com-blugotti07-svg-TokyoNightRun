@@ -2,6 +2,8 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const STORAGE_KEY='tnr-hardware-scan-v1';
 
 async function gpuBenchmark(){
+  if(navigator.webdriver===true)
+    return {gpuMs:null,webgl:false,webgl2:false,softwareRenderer:true,rendererName:'Automated/headless browser; physical GPU performance is not representative',measurement:'skipped-automated-browser'};
   try{
     const live=window.__tnrDiagnostics?.().performanceSystems;
     const liveRenderer=String(live?.rendererName||'');
@@ -15,7 +17,7 @@ async function gpuBenchmark(){
   // Software rasterizers (SwiftShader/llvmpipe) make a synthetic GPU score misleading
   // and can stall when the game already owns a busy WebGL context. Detect and skip them.
   const debugInfo=gl.getExtension('WEBGL_debug_renderer_info');
-  const rendererName=debugInfo?String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)||''):'';
+  const rendererName=String((debugInfo&&gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL))||gl.getParameter(gl.RENDERER)||'');
   if(/swiftshader|llvmpipe|software rasterizer|software renderer/i.test(rendererName)){
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     return {gpuMs:null,webgl:true,webgl2,softwareRenderer:true,rendererName};
@@ -36,7 +38,7 @@ async function gpuBenchmark(){
       await new Promise(resolve=>setTimeout(resolve,0));
     }
     gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return {gpuMs:Number(gpuMs.toFixed(2)),webgl:true,webgl2,softwareRenderer:false,rendererName};
+    return {gpuMs:Number(gpuMs.toFixed(2)),webgl:true,webgl2,softwareRenderer:false,rendererName,measurement:'gl.finish-wall-time-including-driver-overhead'};
   }catch(error){
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     return {gpuMs:null,webgl:true,webgl2,softwareRenderer:false,rendererName,benchmarkError:String(error)}
@@ -93,7 +95,7 @@ async function performHardwareScan({devicePerformance,force=false}={}){
     metrics:{gpuMs:gl.gpuMs,cpuOpsPerSecond:cpu.cpuOpsPerSecond,memoryGb:memoryGb||null,logicalCores:cores,
       screen:screen.width+'×'+screen.height,devicePixelRatio:Number(devicePixelRatio.toFixed(2)),
       webgl:gl.webgl,webgl2:gl.webgl2,lowPowerMode:lowPower,thermalState:thermal,
-      elapsedMs:Math.round(performance.now()-started),benchmarkNote:gl.softwareRenderer?'Software renderer detected; GPU benchmark skipped to avoid misleading results':gl.gpuMs==null?'GPU benchmark unavailable; conservative fallback used':'Short local GPU/CPU capability test',gpuRenderer:gl.rendererName||'Not exposed',softwareRenderer:!!gl.softwareRenderer}
+      elapsedMs:Math.round(performance.now()-started),benchmarkNote:gl.softwareRenderer?'Software or automated renderer detected; GPU benchmark skipped to avoid misleading results':gl.gpuMs==null?'GPU benchmark unavailable; conservative fallback used':'Short GPU workload completion wall-time; includes driver/CPU overhead and is not isolated GPU execution time',gpuMeasurement:gl.measurement||'unavailable',gpuRenderer:gl.rendererName||'Not exposed',softwareRenderer:!!gl.softwareRenderer}
   };
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(result))}catch{}
   return result;
