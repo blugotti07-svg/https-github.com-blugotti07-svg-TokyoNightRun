@@ -43,6 +43,33 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
   return { streamer, disposed, errors, requests:() => requestIndex };
 }
 
+// An asset removed from the wanted set must leave the priority queue immediately.
+// Re-entering before an unrelated request completes must enqueue it exactly once.
+{
+  const pending=[];
+  let requests=0;
+  const streamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
+    maxConcurrent:1,maxResidentBytes:1024,
+    loader:{load(url,onLoad){requests++;pending.push({url,onLoad})}}
+  });
+  streamer.registerDistrict('first',{assets:[{id:'block',url:'/first/block.glb',estimatedBytes:1}]});
+  streamer.registerDistrict('second',{assets:[{id:'block',url:'/second/block.glb',estimatedBytes:1}]});
+  streamer.update({x:0,z:0},['first','second']);
+  assert.equal(requests,1,'the concurrency limit should leave the second district queued');
+  assert.equal(streamer.diagnostics().queuedAssets,1);
+  streamer.update({x:0,z:0},['first']);
+  assert.equal(streamer.diagnostics().queuedAssets,0,'an unwanted queued district must be removed, not left as a stale queue reference');
+  streamer.update({x:0,z:0},['first','second']);
+  assert.equal(streamer.diagnostics().queuedAssets,1,'rapid re-entry must enqueue the district once rather than duplicating its queue entry');
+  pending[0].onLoad({scene:new THREE.Group()});
+  assert.equal(requests,2,'the queued district should start exactly one request when the active slot frees');
+  assert.equal(streamer.diagnostics().queuedAssets,0);
+  assert.equal(streamer.diagnostics().activeLoads,1);
+  pending[1].onLoad({scene:new THREE.Group()});
+  assert.equal(streamer.diagnostics().loadedAssets,2,'both district assets should attach after their requests complete');
+  streamer.dispose();
+}
+
 // A single asset larger than the entire budget must be disposed immediately.
 {
   const h=makeHarness(1, ['oversized']);
