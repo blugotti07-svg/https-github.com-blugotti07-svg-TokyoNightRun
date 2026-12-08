@@ -185,6 +185,32 @@ assert.equal(streamer.diagnostics().loadedAssets, 0, 'district unload should det
 streamer.update({ x: 0, z: 0 }, ['shinjuku']);
 await new Promise(resolve => setTimeout(resolve, 10));
 assert.equal(streamer.diagnostics().loadedAssets, 1, 'district should be able to stream back in after unloading');
+streamer.dispose();
+
+// Streamed assets must inherit their owning chunk transform when the chunk recycles.
+const parentScene = new THREE.Scene();
+const chunkParent = new THREE.Group();
+chunkParent.position.z = -200;
+parentScene.add(chunkParent);
+const parentStreamer = createDistrictAssetStreamer(THREE, parentScene, {
+  loader: mockLoader, maxConcurrent: 1, maxResidentBytes: 1024 * 1024
+});
+parentStreamer.registerDistrict('rail', { assets: [
+  { id: 'station', url: '/districts/rail/station.glb', parent: chunkParent, position: { x: 0, y: 0, z: 0 }, estimatedBytes: 64 * 1024 }
+] });
+parentStreamer.update({ x: 0, z: -200 }, ['rail']);
+await new Promise(resolve => setTimeout(resolve, 10));
+const attachedAssetRoot = chunkParent.children.find(child => child.name === 'DistrictAsset:rail:station');
+assert.ok(attachedAssetRoot, 'streamed asset root must be attached to its district chunk');
+const worldBeforeRecycle = new THREE.Vector3();
+attachedAssetRoot.getWorldPosition(worldBeforeRecycle);
+assert.equal(worldBeforeRecycle.z, -200);
+chunkParent.position.z = -400;
+chunkParent.updateMatrixWorld(true);
+const worldAfterRecycle = new THREE.Vector3();
+attachedAssetRoot.getWorldPosition(worldAfterRecycle);
+assert.equal(worldAfterRecycle.z, -400, 'streamed district asset must move with its recycled chunk');
+parentStreamer.dispose();
 // Explicit loadDistrict must make a preloaded hidden asset visible.
 const explicitScene = new THREE.Scene();
 const explicitStreamer = createDistrictAssetStreamer(THREE, explicitScene, {
