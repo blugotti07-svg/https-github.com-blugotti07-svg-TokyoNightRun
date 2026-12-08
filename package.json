@@ -15,7 +15,8 @@
     "test:unreal-source": "node tests/unreal-source.mjs",
     "test:policy": "node tests/release-policy.mjs",
     "test:culture": "node tests/underground-culture.mjs && node tests/street-activities.mjs",
-    "test:street": "node tests/street-activities.mjs",\n    "test:console": "node tests/console-platforms.mjs",
+    "test:street": "node tests/street-activities.mjs",
+    "test:console": "node tests/console-platforms.mjs",
     "test:performance": "node tests/performance-contract.mjs"
   },
   "dependencies": {
