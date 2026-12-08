@@ -263,7 +263,7 @@ export function createDistrictAssetStreamer(T, scene, {
     asset.cancelled = true;
     asset.generation++;
     asset.queued = false;
-    if (asset.root) { asset.root.parent?.remove(asset.root); asset.root.clear(); asset.root = null; }
+    if (asset.root) { asset.root.userData.tnrStreamVisible = false; asset.root.visible = false; asset.root.parent?.remove(asset.root); asset.root.clear(); asset.root = null; }
     for(const id of asset.collisionIds||[])terrainCollision?.removeTriangleMesh?.(id);
     asset.collisionIds=[];
     if (asset.cacheUrl) {
