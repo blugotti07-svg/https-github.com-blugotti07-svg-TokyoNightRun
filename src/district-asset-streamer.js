@@ -23,17 +23,25 @@ export function createDistrictAssetStreamer(T, scene, {
   let active = 0, residentBytes = 0, residentTextureBytes = 0, residentGeometryBytes = 0, peakResidentBytes = 0, peakTextureBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0, failedCount = 0, loadedTextureCount = 0, unresolvedTextureCount = 0;
   const loadDurations = new Float32Array(120); let loadDurationCount = 0, loadDurationIndex = 0, lastLoadMs = 0, maxLoadMs = 0;
   function estimateSceneMemory(root) {
-    const geometries = new Set(), textures = new Set();
+    const geometries = new Set(), textures = new Set(), geometryBuffers = new Set();
     root?.traverse?.(object => {
       if (object.geometry) geometries.add(object.geometry);
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) if (material) for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
     });
     let geometryBytes = 0, textureBytes = 0, unresolvedTextures = 0;
+    const countAttributeStorage = attribute => {
+      const array = attribute?.data?.array || attribute?.array;
+      if (!array) return;
+      const storage = array.buffer || array;
+      if (geometryBuffers.has(storage)) return;
+      geometryBuffers.add(storage);
+      geometryBytes += Number(storage.byteLength || array.byteLength || 0);
+    };
     for (const geometry of geometries) {
-      for (const attribute of Object.values(geometry.attributes || {})) geometryBytes += attribute.array?.byteLength || 0;
-      if (geometry.index) geometryBytes += geometry.index.array?.byteLength || 0;
-      for (const attribute of Object.values(geometry.morphAttributes || {}).flat()) geometryBytes += attribute.array?.byteLength || 0;
+      for (const attribute of Object.values(geometry.attributes || {})) countAttributeStorage(attribute);
+      if (geometry.index) countAttributeStorage(geometry.index);
+      for (const attribute of Object.values(geometry.morphAttributes || {}).flat()) countAttributeStorage(attribute);
     }
     for (const texture of textures) {
       const image = texture.image || texture.source?.data;
