@@ -17,7 +17,7 @@ export function createDistrictAssetStreamer(T, scene, {
   const assets = new Map();
   const queue = [];
   const cache = new Map();
-  let active = 0, residentBytes = 0, residentTextureBytes = 0, residentGeometryBytes = 0, peakResidentBytes = 0, peakTextureBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0, failedCount = 0;
+  let active = 0, residentBytes = 0, residentTextureBytes = 0, residentGeometryBytes = 0, peakResidentBytes = 0, peakTextureBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0, failedCount = 0, loadedTextureCount = 0, unresolvedTextureCount = 0;
   const loadDurations = new Float32Array(120); let loadDurationCount = 0, loadDurationIndex = 0, lastLoadMs = 0, maxLoadMs = 0;
   function estimateSceneMemory(root) {
     const geometries = new Set(), textures = new Set();
@@ -26,7 +26,7 @@ export function createDistrictAssetStreamer(T, scene, {
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) if (material) for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
     });
-    let geometryBytes = 0, textureBytes = 0;
+    let geometryBytes = 0, textureBytes = 0, unresolvedTextures = 0;
     for (const geometry of geometries) {
       for (const attribute of Object.values(geometry.attributes || {})) geometryBytes += attribute.array?.byteLength || 0;
       if (geometry.index) geometryBytes += geometry.index.array?.byteLength || 0;
@@ -35,9 +35,9 @@ export function createDistrictAssetStreamer(T, scene, {
     for (const texture of textures) {
       const image = texture.image || texture.source?.data;
       const width = Number(image?.width || image?.videoWidth || 0), height = Number(image?.height || image?.videoHeight || 0);
-      if (width && height) textureBytes += width * height * 4 * (texture.generateMipmaps === false ? 1 : 1.34);
+      if (width && height) textureBytes += width * height * 4 * (texture.generateMipmaps === false ? 1 : 1.34); else unresolvedTextures++;
     }
-    return { geometryBytes, textureBytes, textureCount: textures.size, geometryCount: geometries.size };
+    return { geometryBytes, textureBytes, textureCount: textures.size, unresolvedTextureCount: unresolvedTextures, geometryCount: geometries.size };
   }
   function recordLoadDuration(ms) {
     lastLoadMs = Math.max(0, ms); maxLoadMs = Math.max(maxLoadMs, lastLoadMs);
@@ -128,7 +128,6 @@ export function createDistrictAssetStreamer(T, scene, {
           pump();
           return;
         }
-        try{onAssetLoaded?.(gltf?.scene,asset)}catch(error){console.warn('District asset preparation callback failed:',asset.id,error)}
         const memory = estimateSceneMemory(gltf?.scene);
         const bytes = Math.max(1, asset.estimatedBytes || 0, memory.geometryBytes + memory.textureBytes);
         evictUntilBudget(bytes);
@@ -143,6 +142,8 @@ export function createDistrictAssetStreamer(T, scene, {
         residentBytes += bytes; residentTextureBytes += memory.textureBytes; residentGeometryBytes += memory.geometryBytes;
         peakResidentBytes = Math.max(peakResidentBytes, residentBytes);
         peakTextureBytes = Math.max(peakTextureBytes, residentTextureBytes);
+        loadedTextureCount += Math.max(0,memory.textureCount-memory.unresolvedTextureCount); unresolvedTextureCount += memory.unresolvedTextureCount;
+        try{onAssetLoaded?.(gltf?.scene,asset)}catch(error){console.warn('District asset preparation callback failed:',asset.id,error)}
         attach(asset, entry);
         pump();
       }, undefined, error => {
@@ -214,6 +215,6 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   return {
     registerDistrict, update, loadDistrict, unloadDistrict, dispose, setConcurrency,
-    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: queue.length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadLatency:loadLatencyStats(), boundedConcurrency: concurrency, boundedMemory: residentBytes <= maxResidentBytes })
+    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: queue.length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadedTextureCount, unresolvedTextureCount, loadLatency:loadLatencyStats(), boundedConcurrency: concurrency, boundedMemory: residentBytes <= maxResidentBytes })
   };
 }
