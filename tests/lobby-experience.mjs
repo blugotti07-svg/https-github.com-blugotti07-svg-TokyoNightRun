@@ -35,7 +35,7 @@ assert.match(main,/const texturesReady=textureWarmupQueue\.length===0&&lobbyShad
 assert.match(main,/worldReady=textureWarmupQueue\.length===0&&lobbyShaderWarmupReady&&freeRoamNetwork\.diagnostics\(\)\.roadSegments>0/,'ROAD ENTRY must wait for the real street network and showroom textures to be ready');
 assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(1,1,1\),lobbyTowerMat,22\)/,'showroom skyline towers must use instanced rendering');
 assert.match(main,/lobbyWindowInstances=lobbyWindowMats\.map\(material=>new THREE\.InstancedMesh/,'repeated neon windows must use instanced rendering rather than one draw call per window');
-assert.match(main,/new THREE\.WebGLCubeRenderTarget\(isMobileDevice\?32:128/,'showroom reflections must use a real-time cube-map capture sized for the device');
+assert.match(main,/new THREE\.WebGLCubeRenderTarget\(isMobileDevice\|\|isSoftwareRenderer\?32:128/,'showroom reflections must use a real-time cube-map capture sized for the device');
 assert.match(main,/function updateLobbyReflectionProbe\(\)[\s\S]*?renderReflectionFace\(lobbyReflectionCamera,lobbyReflectionTarget,lobbyReflectionFace,lobbyScene\)[\s\S]*?lobbyFloorMaterial\.envMap=lobbyReflectionTarget\.texture/,'the lobby floor must receive live reflections of the showroom car and neon architecture');
 assert.doesNotMatch(main,/lobbyRoadReflection=lobbyCar\.clone\(true\)/,'the lobby must not fake a reflection with a vertically mirrored duplicate car');
 assert.match(main,/lobbyFrameSampleTime[\s\S]*?runtimeProfiler\.recordFrame\(frameMs[\s\S]*?getQualityPixelCap\(\)[\s\S]*?renderer\.setPixelRatio\(adaptivePixelRatio\)/,'lobby frame times must be profiled and resolution must adapt independently to protect frame pacing');
