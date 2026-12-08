@@ -98,9 +98,12 @@ try {
   await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop?.faceCaptures || 0) >= 6, null, {timeout:15000,polling:100});
   const shopPreviewMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop || null);
   console.log('Shop preview render diagnostics: ' + JSON.stringify(shopPreviewMetrics));
+  if (!shopPreviewMetrics?.lastLayout?.clipPath || shopPreviewMetrics.lastLayout.canvasZIndex !== '1301' || !(shopPreviewMetrics.lastLayout.stage?.width > 100)) throw new Error('Shop preview canvas was not clipped and layered over the visible modal stage: ' + JSON.stringify(shopPreviewMetrics?.lastLayout));
   await page.locator('canvas[data-engine]').screenshot({ path: 'reflection-canvas.png' });
   await page.screenshot({ path: 'reflection-shop.png' });
-  await page.locator('#marketReflectionStage').screenshot({ path: 'reflection-shop-stage.png' });
+  const shopStageBounds = await page.locator('#marketReflectionStage').boundingBox();
+  if (!shopStageBounds) throw new Error('Shop reflection stage has no visible browser bounds.');
+  await page.screenshot({ path: 'reflection-shop-stage.png', clip: shopStageBounds });
   const marketLobbyBackdrop = await page.evaluate(() => ({lobby:getComputedStyle(document.querySelector('#lobbyScreen')).display,modal:getComputedStyle(document.querySelector('#undergroundModal')).backgroundColor}));
   if (marketLobbyBackdrop.lobby !== 'block' || !marketLobbyBackdrop.modal.includes('0.38')) throw new Error('Parts exchange must retain the neon showroom behind its translucent menu: '+JSON.stringify(marketLobbyBackdrop));
   await fastClick('#undergroundClose');
