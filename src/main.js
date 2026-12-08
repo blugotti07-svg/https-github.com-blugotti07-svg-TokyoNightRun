@@ -137,9 +137,9 @@ const surfaceTextures=createSurfaceTextureLibrary(THREE,{anisotropy:isMobileDevi
 
 scene.fog=new THREE.FogExp2(0x081020,0.0032);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1200);
-const cameraOrbit={yaw:0,pitch:.18,distance:10.5,dragging:false,lastX:0,lastY:0};let cameraOrbitTargetYaw=0,cameraOrbitTargetPitch=.18,cameraFollowYaw=0,cameraFrontView=false,cameraLastFollowPosition=null,cameraFrontToggleCount=0,cameraLookInitialized=false;
-function resetCameraOrbit(){cameraFrontView=false;cameraOrbit.yaw=0;cameraOrbitTargetYaw=0;cameraOrbit.pitch=.18;cameraOrbitTargetPitch=.18;cameraOrbit.distance=10.5;cameraFollowYaw=car?.rotation?.y||0;cameraLastFollowPosition=null;cameraLookInitialized=false;}
-function toggleFrontCamera(){cameraFrontToggleCount++;cameraFrontView=!cameraFrontView;cameraOrbitTargetYaw=cameraFrontView?Math.PI:0;cameraOrbitTargetPitch=.12;toast(cameraFrontView?'FRONT CAMERA · 360° VIEW':'REAR CHASE CAMERA');}
+const cameraOrbit={yaw:0,pitch:.18,distance:10.5,dragging:false,lastX:0,lastY:0};let cameraOrbitTargetYaw=0,cameraOrbitTargetPitch=.18,cameraFollowYaw=0,cameraFrontView=false,cameraLastFollowPosition=null,cameraFrontToggleCount=0,cameraLookInitialized=false,cameraOrbitPinned=false;
+function resetCameraOrbit(){cameraFrontView=false;cameraOrbitPinned=false;cameraOrbit.yaw=0;cameraOrbitTargetYaw=0;cameraOrbit.pitch=.18;cameraOrbitTargetPitch=.18;cameraOrbit.distance=10.5;cameraFollowYaw=car?.rotation?.y||0;cameraLastFollowPosition=null;cameraLookInitialized=false;}
+function toggleFrontCamera(){cameraFrontToggleCount++;cameraFrontView=!cameraFrontView;cameraOrbitPinned=false;cameraOrbitTargetYaw=cameraFrontView?Math.PI:0;cameraOrbitTargetPitch=.12;toast(cameraFrontView?'FRONT CAMERA · 360° VIEW':'REAR CHASE CAMERA');}
 camera.position.set(0,5.5,12);camera.lookAt(0,1,-7);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobileDevice,powerPreference:'high-performance'});
 const glContext=renderer.getContext();
@@ -246,7 +246,7 @@ function ensurePostProcessing(){
 }
 
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0)return;cameraOrbit.dragging=true;cameraOrbit.lastX=e.clientX;cameraOrbit.lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)});
-renderer.domElement.addEventListener('pointermove',e=>{if(!cameraOrbit.dragging)return;const dx=e.clientX-cameraOrbit.lastX,dy=e.clientY-cameraOrbit.lastY;cameraOrbit.lastX=e.clientX;cameraOrbit.lastY=e.clientY;cameraOrbitTargetYaw-=dx*.008;cameraOrbitTargetYaw=Math.atan2(Math.sin(cameraOrbitTargetYaw),Math.cos(cameraOrbitTargetYaw));cameraFrontView=false;cameraOrbitTargetPitch=THREE.MathUtils.clamp(cameraOrbitTargetPitch+dy*.004,-.12,.82)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!cameraOrbit.dragging)return;const dx=e.clientX-cameraOrbit.lastX,dy=e.clientY-cameraOrbit.lastY;cameraOrbit.lastX=e.clientX;cameraOrbit.lastY=e.clientY;cameraOrbitTargetYaw-=dx*.008;cameraOrbitTargetYaw=Math.atan2(Math.sin(cameraOrbitTargetYaw),Math.cos(cameraOrbitTargetYaw));cameraFrontView=false;cameraOrbitPinned=true;cameraOrbitTargetPitch=THREE.MathUtils.clamp(cameraOrbitTargetPitch+dy*.004,-.12,.82)});
 const stopCameraDrag=()=>{cameraOrbit.dragging=false};window.addEventListener('mousemove',e=>{if(!keys['KeyV'])return;cameraOrbitTargetYaw-=e.movementX*.008;cameraOrbitTargetYaw=Math.atan2(Math.sin(cameraOrbitTargetYaw),Math.cos(cameraOrbitTargetYaw));cameraOrbitTargetPitch=THREE.MathUtils.clamp(cameraOrbitTargetPitch+e.movementY*.004,-.12,.82);cameraFrontView=false});renderer.domElement.addEventListener('pointerup',stopCameraDrag);renderer.domElement.addEventListener('pointercancel',stopCameraDrag);renderer.domElement.addEventListener('lostpointercapture',stopCameraDrag);
 renderer.domElement.addEventListener('wheel',e=>{cameraOrbit.distance=THREE.MathUtils.clamp(cameraOrbit.distance+Math.sign(e.deltaY)*.85,5.5,22);e.preventDefault()},{passive:false});
 // Render directly through WebGLRenderer. Avoid post-processing startup failures on mobile and browser GPUs.
@@ -2022,7 +2022,7 @@ function animate(){
  const lookAroundHeld=!!keys['KeyV']||gamepadState.look||!!touch.look;
  if(dirtbikeMode&&bikeFirstPerson&&!lookAroundHeld){bikeCameraEye.copy(dirtbike.rider.localToWorld(bikeCameraEye.set(0,2.43,-.43)));bikeCameraTarget.copy(dirtbike.rider.localToWorld(bikeCameraTarget.set(0,2.31,-15)));camera.position.copy(bikeCameraEye);camera.lookAt(bikeCameraTarget)}
  else{
-  if(!lookAroundHeld&&!cameraOrbit.dragging&&!cameraFrontView){cameraOrbitTargetYaw=THREE.MathUtils.damp(cameraOrbitTargetYaw,0,4.2,dt);cameraOrbitTargetPitch=THREE.MathUtils.damp(cameraOrbitTargetPitch,.18,4.2,dt)}
+  if(!lookAroundHeld&&!cameraOrbit.dragging&&!cameraFrontView&&!cameraOrbitPinned){cameraOrbitTargetYaw=THREE.MathUtils.damp(cameraOrbitTargetYaw,0,4.2,dt);cameraOrbitTargetPitch=THREE.MathUtils.damp(cameraOrbitTargetPitch,.18,4.2,dt)}
   const yawDelta=Math.atan2(Math.sin(cameraOrbitTargetYaw-cameraOrbit.yaw),Math.cos(cameraOrbitTargetYaw-cameraOrbit.yaw));cameraOrbit.yaw+=yawDelta*(1-Math.exp(-18*dt));cameraOrbit.pitch=THREE.MathUtils.damp(cameraOrbit.pitch,cameraOrbitTargetPitch,18,dt);
   const followTarget=dirtbikeMode?dirtbike.root:car;const heading=followTarget.rotation.y;cameraFollowYaw+=Math.atan2(Math.sin(heading-cameraFollowYaw),Math.cos(heading-cameraFollowYaw))*Math.min(1,dt*7);
   const orbitYaw=cameraFrontView?Math.PI:cameraOrbit.yaw;
