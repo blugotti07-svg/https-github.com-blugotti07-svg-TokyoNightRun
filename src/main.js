@@ -212,13 +212,14 @@ function setDiagnosticsOverlayVisible(visible){
 function updatePerformanceOverlay(){
  if(!diagnosticsOverlayVisible||!diagnosticsOverlay)return;
  const now=performance.now();if(now-diagnosticsOverlayUpdatedAt<500)return;diagnosticsOverlayUpdatedAt=now;
- const fps=1000/Math.max(1,smoothedFrameMs),memory=renderer.info.memory,render=renderer.info.render,heap=performance.memory?.usedJSHeapSize,profile=runtimeProfiler.snapshot(),worldStats=openWorld.diagnostics(),assetStats=worldStats.districtAssets;
+ const fps=1000/Math.max(1,smoothedFrameMs),memory=renderer.info.memory,render=renderer.info.render,heap=performance.memory?.usedJSHeapSize,profile=runtimeProfiler.snapshot(),gpu= gpuTimer.snapshot(),worldStats=openWorld.diagnostics(),assetStats=worldStats.districtAssets;
  diagnosticsOverlay.textContent=[
   'TOKYO NIGHT RUN · F10 TO HIDE',
   (isSoftwareRenderer?'CI FPS   ':'FPS       ')+fps.toFixed(1)+'  | FRAME '+smoothedFrameMs.toFixed(1)+' ms'+(isSoftwareRenderer?' | SOFTWARE RENDERER - NOT GPU BENCHMARK':''),
   'FRAME P95 '+profile.frames.p95Ms.toFixed(1)+' ms · P99 '+profile.frames.p99Ms.toFixed(1)+' ms · MAX '+maxObservedFrameMs.toFixed(1)+' ms',
   'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(2)+' / '+profile.phases.collision.emaMs.toFixed(2)+' / '+profile.phases.streaming.emaMs.toFixed(2)+' / '+profile.phases.render.emaMs.toFixed(2),
   'CPU ms P/E '+profile.phases.pedestrian.emaMs.toFixed(2)+' / '+profile.phases.effects.emaMs.toFixed(2),
+  'GPU P95 '+(gpu.supported?gpu.p95Ms.toFixed(2)+' ms · P99 '+gpu.p99Ms.toFixed(2)+' ms':gpu.reason||'UNAVAILABLE'),
   'LONG '+longFrameCount+' · TRAFFIC CANDIDATES '+(profile.counters.trafficCollisionCandidates||0)+' · NARROW '+(profile.counters.trafficCollisionTests||0)+' · HITS '+(profile.counters.trafficCollisionHits||0),
   'P95 WEB/ANDROID/IOS '+profile.platforms.web.p95Ms.toFixed(1)+' / '+profile.platforms.android.p95Ms.toFixed(1)+' / '+profile.platforms.ios.p95Ms.toFixed(1)+' ms',
   'DISTRICT TRANSITIONS '+worldStats.districtTransitionCount+' · LAST/MAX '+worldStats.lastTransitionMs.toFixed(1)+' / '+worldStats.maxTransitionMs.toFixed(1)+' ms',
