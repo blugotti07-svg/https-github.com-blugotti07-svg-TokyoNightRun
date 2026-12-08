@@ -99,6 +99,7 @@ try {
   const shopPreviewMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop || null);
   console.log('Shop preview render diagnostics: ' + JSON.stringify(shopPreviewMetrics));
   if (!shopPreviewMetrics?.lastLayout?.clipPath || shopPreviewMetrics.lastLayout.canvasZIndex !== '1301' || !(shopPreviewMetrics.lastLayout.stage?.width > 100)) throw new Error('Shop preview canvas was not clipped and layered over the visible modal stage: ' + JSON.stringify(shopPreviewMetrics?.lastLayout));
+  if (shopPreviewMetrics.instancedSpokes !== 10 || shopPreviewMetrics.instancedLugNuts !== 10 || shopPreviewMetrics.wheelRenderObjects !== 8 || shopPreviewMetrics.previewRenderFrames < 1) throw new Error('Shop forged-wheel preview did not retain its instanced detail and render path: ' + JSON.stringify(shopPreviewMetrics));
   await page.locator('canvas[data-engine]').screenshot({ path: 'reflection-canvas.png' });
   await page.screenshot({ path: 'reflection-shop.png' });
   const shopStageBounds = await page.locator('#marketReflectionStage').boundingBox();
