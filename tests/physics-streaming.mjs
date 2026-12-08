@@ -141,6 +141,10 @@ const zeroLoadTire=tires.solveWheel('zero-load',{longitudinalVelocity:20,angular
 assert.equal(zeroLoadTire.longitudinalForce,0);
 assert.equal(zeroLoadTire.lateralForce,0);
 assert.equal(zeroLoadTire.saturated,false,'unsupported wheels with zero normal load must not be marked saturated');
+const zeroGripTire=tires.solveWheel('zero-grip',{longitudinalVelocity:20,lateralVelocity:5,angularVelocity:60,radius:.34,normalLoad:3500,surfaceGrip:0,driveTorque:900,brake:1});
+assert.equal(zeroGripTire.frictionCoefficient,0);
+assert.equal(zeroGripTire.longitudinalForce,0);
+assert.equal(zeroGripTire.lateralForce,0,'zero-grip ice must not produce lateral tire force');
 const sanitizedTire=tires.solveWheel('invalid-inputs',{
  longitudinalVelocity:Infinity,lateralVelocity:NaN,angularVelocity:Infinity,
  radius:Infinity,normalLoad:Infinity,surfaceGrip:NaN,driveTorque:Infinity,brake:NaN
