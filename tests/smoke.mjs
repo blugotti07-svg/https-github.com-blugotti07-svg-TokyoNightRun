@@ -438,6 +438,11 @@ try {
   if (!(bikeDiagnostics.wheelieAngle > 0)) throw new Error('Dirtbike hold control did not raise the front wheel: ' + JSON.stringify(bikeDiagnostics));
   await fastClick('#bikeMode');
   console.log('Dirtbike mode, first-person cockpit and wheelie controls passed');
+  await fastClick('#lobbyReturn');
+  await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'block' && window.__tnrLobbyDiagnostics?.().active === true, null, {timeout:10000});
+  await fastClick('#lobbyRoadEntry');
+  await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'none' && document.querySelector('#hud')?.style.display !== 'none', null, {timeout:10000});
+  console.log('Return-to-lobby and second road-entry transition passed');
 
   await fastClick('#taxi');
   const taxiStarted = await page.evaluate(() => window.__tnrDiagnostics().taxiActive);
