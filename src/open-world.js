@@ -327,6 +327,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const signalRed = new T.MeshStandardMaterial({ color:0x4b2028, emissive:0xff253d, emissiveIntensity:1.5 });
   const signalGreen = new T.MeshStandardMaterial({ color:0x174a38, emissive:0x35ff9a, emissiveIntensity:1.35 });
   const crosswalkMat = new T.MeshStandardMaterial({ color:0xc8cbd0, roughness:.86 });
+  const roadLineMat = new T.MeshStandardMaterial({color:0xd8d3bd,roughness:.9,metalness:0});
   // Street-level Japanese infrastructure: tactile guidance paving, cast-iron
   // utility covers and storm drains share compact materials and geometry.
   const tactilePavingMat = new T.MeshStandardMaterial({color:0xc5a85c,roughness:.94});
@@ -568,14 +569,20 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         walk.rotation.x = -Math.PI / 2; walk.position.set(x + edge, -.015, -100); root.add(walk);
         const rail = box(root, .22, .18, CHUNK_LENGTH, curb, x + edge * 1.45, .05, -100, false);
         rail.userData.worldAsset = 'sidewalk-curb';
+        const tactile = new T.Mesh(new T.PlaneGeometry(.62,CHUNK_LENGTH),tactilePavingMat);
+        tactile.rotation.x=-Math.PI/2;tactile.position.set(x+edge*.72,.006,-100);root.add(tactile);
+        for(let seam=-92;seam<=92;seam+=8)box(root,3.7,.012,.035,concrete,x+edge,-.002,seam,false);
+        // Storm-water grates sit beside the curb at regular maintenance intervals.
+        for(const drainZ of [-24,-72,-120,-168]){
+          box(root,.72,.025,1.35,drainMat,x+edge*1.38,.105,drainZ,false);
+          for(let slot=0;slot<5;slot++)box(root,.035,.012,1.08,steel,x+edge*1.38-.25+slot*.125,.122,drainZ,false);
+        }
       }
-      const tactile = new T.Mesh(new T.PlaneGeometry(.62,CHUNK_LENGTH),tactilePavingMat);
-      tactile.rotation.x=-Math.PI/2;tactile.position.set(x+edge*.72,.006,-100);root.add(tactile);
-      for(let seam=-92;seam<=92;seam+=8)box(root,3.7,.012,.035,concrete,x+edge,-.002,seam,false);
-      // Storm-water grates sit beside the curb at regular maintenance intervals.
-      for(const drainZ of [-24,-72,-120,-168]){
-        box(root,.72,.025,1.35,drainMat,x+edge*1.38,.105,drainZ,false);
-        for(let slot=0;slot<5;slot++)box(root,.035,.012,1.08,steel,x+edge*1.38-.25+slot*.125,.122,drainZ,false);
+      // Restrained broken center markings and edge guides on each narrow street.
+      const centerLine=box(root,.11,.012,CHUNK_LENGTH,roadLineMat,x,-.008,-100,false);
+      centerLine.userData.worldAsset='street-centerline';
+      for(let dash=-92;dash<=92;dash+=24){
+        box(root,.13,.014,10,roadLineMat,x,-.006,dash,false).userData.worldAsset='street-lane-dash';
       }
     }
     // Recessed manhole covers and concentric cast rings add recognizable
