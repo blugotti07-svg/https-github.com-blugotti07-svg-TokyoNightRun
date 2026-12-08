@@ -327,6 +327,15 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const signalRed = new T.MeshStandardMaterial({ color:0x4b2028, emissive:0xff253d, emissiveIntensity:1.5 });
   const signalGreen = new T.MeshStandardMaterial({ color:0x174a38, emissive:0x35ff9a, emissiveIntensity:1.35 });
   const crosswalkMat = new T.MeshStandardMaterial({ color:0xc8cbd0, roughness:.86 });
+  // Street-level Japanese infrastructure: tactile guidance paving, cast-iron
+  // utility covers and storm drains share compact materials and geometry.
+  const tactilePavingMat = new T.MeshStandardMaterial({color:0xc5a85c,roughness:.94});
+  const manholeMat = new T.MeshStandardMaterial({color:0x343b43,metalness:.72,roughness:.58});
+  const drainMat = new T.MeshStandardMaterial({color:0x252d35,metalness:.66,roughness:.62});
+  const manholeGeometry = new T.CylinderGeometry(.72,.72,.055,20);
+  const manholeRingGeometry = new T.TorusGeometry(.62,.045,5,24);
+  const tactileTileGeometry = new T.BoxGeometry(.52,.035,.52);
+
   const storefrontSignMaterials=new Map(),storefrontFacadeMaterials=new Map(),storefrontWindowMaterials=new Map();
   const utilityWireMaterial=new T.MeshStandardMaterial({color:0x111923,metalness:.58,roughness:.62});
   const signBracketMaterial=new T.MeshStandardMaterial({color:0x303943,metalness:.76,roughness:.38});
@@ -542,6 +551,25 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         walk.rotation.x = -Math.PI / 2; walk.position.set(x + edge, -.015, -100); root.add(walk);
         const rail = box(root, .22, .18, CHUNK_LENGTH, curb, x + edge * 1.45, .05, -100, false);
         rail.userData.worldAsset = 'sidewalk-curb';
+      }
+      const tactile = new T.Mesh(new T.PlaneGeometry(.62,CHUNK_LENGTH),tactilePavingMat);
+      tactile.rotation.x=-Math.PI/2;tactile.position.set(x+edge*.72,.006,-100);root.add(tactile);
+      for(let seam=-92;seam<=92;seam+=8)box(root,3.7,.012,.035,concrete,x+edge,-.002,seam,false);
+      // Storm-water grates sit beside the curb at regular maintenance intervals.
+      for(const drainZ of [-24,-72,-120,-168]){
+        box(root,.72,.025,1.35,drainMat,x+edge*1.38,.105,drainZ,false);
+        for(let slot=0;slot<5;slot++)box(root,.035,.012,1.08,steel,x+edge*1.38-.25+slot*.125,.122,drainZ,false);
+      }
+    }
+    // Recessed manhole covers and concentric cast rings add recognizable
+    // Japanese road hardware; positions stay deterministic per district chunk.
+    for(const side of [-1,1])for(const z of [-56,-136]){
+      const cover=new T.Mesh(manholeGeometry,manholeMat);cover.position.set(side*48.2,.012,z);root.add(cover);
+      const ring=new T.Mesh(manholeRingGeometry,steel);ring.rotation.x=Math.PI/2;ring.position.set(side*48.2,.044,z);root.add(ring);
+      for(let spoke=0;spoke<8;spoke++){
+        const angle=spoke*Math.PI/4;
+        const mark=box(root,.055,.012,.42,steel,side*48.2+Math.cos(angle)*.25,.047,z+Math.sin(angle)*.25,false);
+        mark.rotation.y=-angle;
       }
     }
     for (const z of [-38, -98, -158]) {
