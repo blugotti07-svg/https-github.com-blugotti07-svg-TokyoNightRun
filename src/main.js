@@ -313,7 +313,7 @@ const runtimeProfiler=createRuntimeProfiler(300);
 function getQualityPixelCap(q=qualityPresets[qualityLevel]){
  const profile=devicePerformance.getProfile();
  let cap=profile.maxPixelRatio||1.15;
- const visualOverride=graphicsPreference==='visual'&&!profile.lowPowerMode&&!/serious|critical|severe/.test(String(profile.thermalState));
+ const visualOverride=graphicsPreference==='visual'&&!profile.lowPowerMode&&!profile.lowMemory&&!/serious|critical|severe/.test(String(profile.thermalState));
  if(visualOverride&&!profile.native){
   const score=Number(profile.benchmarkScore)||50;
   const visualCap=score<30?.9:score<43?1:score<59?1.2:score<76?1.4:1.6;
@@ -341,7 +341,7 @@ function applyQuality(level){
  }
  const hardwareProfile=devicePerformance.getProfile();
  renderer.shadowMap.enabled=!isSoftwareRenderer&&qualityLevel!=='LOW'&&(!!hardwareProfile.shadows||(!isMobileDevice&&hardwareProfile.platform==='web'));
- renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;sunLight.castShadow=renderer.shadowMap.enabled;moon.castShadow=false;const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit,isMobileDevice?768:3072);sunLight.shadow.mapSize.set(shadowSize,shadowSize);
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;sunLight.castShadow=renderer.shadowMap.enabled;moon.castShadow=false;const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!hardwareProfile.lowMemory&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit,isMobileDevice?768:3072);sunLight.shadow.mapSize.set(shadowSize,shadowSize);
  const reflectionProfile=devicePerformance.getProfile();
  const reflectionResolution=isSoftwareRenderer?32:isMobileDevice?(reflectionProfile.maxPixelRatio>=1.4?96:64):qualityLevel==='ULTIMATE'?320:qualityLevel==='VERY HIGH'?256:qualityLevel==='HIGH'?192:128;
  if(playerReflectionTarget.width!==reflectionResolution||playerReflectionTarget.height!==reflectionResolution){
@@ -1715,7 +1715,7 @@ let adaptiveQualityStep=0,adaptiveSimulationHz=30,physicsAccumulator=0,physicsTr
 function applyHardwareBudget(){
  const profile=devicePerformance.getProfile();const tier=profile.tier||'mobile-balanced',q=qualityPresets[qualityLevel];
  const baseTierScale=isSoftwareRenderer?.28:profile.platform==='web'?1:/ultra/.test(tier)?1:/high/.test(tier)?.82:/efficient/.test(tier)?.34:.58;
- const visualOverride=graphicsPreference==='visual'&&!profile.lowPowerMode&&!/serious|critical|severe/.test(String(profile.thermalState));
+ const visualOverride=graphicsPreference==='visual'&&!profile.lowPowerMode&&!profile.lowMemory&&!/serious|critical|severe/.test(String(profile.thermalState));
  const tierScale=visualOverride?Math.max(baseTierScale,.78):baseTierScale;
  const pressure=adaptiveQualityStep<0?.72:adaptiveQualityStep>0?1.08:1;
  const scale=Math.max(.25,Math.min(isSoftwareRenderer?.42:profile.platform==='web'?1.25:1.15,tierScale*q.worldScale*pressure));
