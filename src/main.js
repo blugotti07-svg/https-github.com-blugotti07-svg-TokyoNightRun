@@ -1786,7 +1786,10 @@ let pageActive=!document.hidden;
 function animate(){
  if(!pageActive||webglContextLost)return;
  animationFrameId=requestAnimationFrame(animate);
+ let gpuQueryStarted=false;
  try{
+  // Cover the whole GPU workload: shadow refreshes, reflection faces, uploads and the final scene/composer render.
+  gpuQueryStarted=gpuTimer.beginFrame();
  const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(30,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;updateDayNight(dt);
  if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  // Reflection probes add extra scene renders. Drop them automatically when the main
@@ -2116,15 +2119,12 @@ function animate(){
  processTextureWarmup();
  const texturesReady=textureWarmupQueue.length===0;
  const renderProfileStart=performance.now();
- gpuTimer.beginFrame();
- try{
-  if(texturesReady){
+ if(texturesReady){
    if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
     try{postProcessingComposer.render(dt)}
     catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
    }else renderer.render(scene,camera);
-  }else{renderer.setRenderTarget(null);renderer.clear(true,true,true)}
- }finally{gpuTimer.endFrame()}
+ }else{renderer.setRenderTarget(null);renderer.clear(true,true,true)}
  runtimeProfiler.recordPhase('render',performance.now()-renderProfileStart);
  updatePerformanceOverlay();
  if(texturesReady){window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}}
@@ -2134,7 +2134,7 @@ function animate(){
    console.error('TOKYO NIGHT RUN frame recovered after runtime error',error);
    if(box){box.dataset.frameErrorReported='true';box.style.display='block';box.textContent='RECOVERED GAME FRAME ERROR\\n'+String(error?.stack||error?.message||error);}
   }
- }
+ }finally{if(gpuQueryStarted)gpuTimer.endFrame()}
 }
 document.addEventListener('visibilitychange',()=>{
  pageActive=!document.hidden;
