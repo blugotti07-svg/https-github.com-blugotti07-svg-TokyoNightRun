@@ -16,7 +16,7 @@ let browser;
 const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 540 seconds'); process.exit(1); }, 540000);
 let testPassed = false;
 try {
-  const base = 'http://127.0.0.1:' + port + '/?quality=LOW';
+  const base = 'http://127.0.0.1:' + port + '/?quality=LOW&tnrTest=1';
   let listening = false;
   for (let i = 0; i < 80; i++) {
     try {
@@ -83,6 +83,9 @@ try {
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
   await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'block' && window.__tnrLobbyDiagnostics?.().active === true, null, { timeout: 15000 });
+  const initialReflectionMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics || null);
+  console.log('Reflection browser diagnostics before capture wait: ' + JSON.stringify(initialReflectionMetrics));
+  await page.screenshot({ path: 'reflection-lobby-before.png' });
   await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby?.faceCaptures || 0) >= 6, null, {timeout:15000,polling:100});
   await page.screenshot({ path: 'reflection-lobby.png' });
   const lobbyDiagnostics = await page.evaluate(() => window.__tnrLobbyDiagnostics?.() || null);
