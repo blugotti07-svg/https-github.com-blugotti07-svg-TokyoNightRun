@@ -576,7 +576,7 @@ const worldReflectionFaceInterval=isSoftwareRenderer?Infinity:isMobileDevice?120
 function renderReflectionFace(cubeCamera,target,face){
  const previousTarget=renderer.getRenderTarget(),xrEnabled=renderer.xr.enabled;cubeCamera.updateMatrixWorld(true);
  try{renderer.xr.enabled=false;renderer.setRenderTarget(target,face,0);renderer.render(scene,cubeCamera.children[face]);}
- finally{renderer.setRenderTarget(previousTarget);renderer.xr.enabled=xrEnabled;}
+ finally{try{renderer.setRenderTarget(previousTarget)}finally{renderer.xr.enabled=xrEnabled}}
 }
 // Original TNR fastback coupe design specification.
 // The body is developed from independent proportion studies and custom station data.
