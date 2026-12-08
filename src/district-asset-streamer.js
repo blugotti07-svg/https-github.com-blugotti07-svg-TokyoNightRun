@@ -28,8 +28,16 @@ export function createDistrictAssetStreamer(T, scene, {
     const geometries = new Set(), textures = new Set(), geometryBuffers = new Set();
     root?.traverse?.(object => {
       if (object.geometry) geometries.add(object.geometry);
+      if (object.skeleton?.boneTexture?.isTexture) textures.add(object.skeleton.boneTexture);
       const materials = Array.isArray(object.material) ? object.material : [object.material];
-      for (const material of materials) if (material) for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+      for (const material of materials) if (material) {
+        for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+        for (const uniform of Object.values(material.uniforms || {})) {
+          const value = uniform?.value;
+          if (value?.isTexture) textures.add(value);
+          else if (Array.isArray(value)) for (const item of value) if (item?.isTexture) textures.add(item);
+        }
+      }
     });
     let geometryBytes = 0, textureBytes = 0, unresolvedTextures = 0;
     const countAttributeStorage = attribute => {
@@ -86,11 +94,17 @@ export function createDistrictAssetStreamer(T, scene, {
       // GLB scenes may contain Mesh, SkinnedMesh, Line, LineSegments or Points.
       // Dispose every renderable geometry/material type, not only Mesh objects.
       if (object.geometry) geometries.add(object.geometry);
+      if (object.skeleton?.boneTexture?.isTexture) textures.add(object.skeleton.boneTexture);
       const objectMaterials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of objectMaterials) {
         if (!material || materials.has(material)) continue;
         materials.add(material);
         for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+        for (const uniform of Object.values(material.uniforms || {})) {
+          const value = uniform?.value;
+          if (value?.isTexture) textures.add(value);
+          else if (Array.isArray(value)) for (const item of value) if (item?.isTexture) textures.add(item);
+        }
       }
     });
     for (const texture of textures) texture.dispose();
