@@ -26,7 +26,7 @@ Tokyo Night Run now has a first-pass adaptive renderer for its procedural browse
 ## Storefront, splash and loading presentation
 
 - The Underground Exchange uses transform/opacity transitions, staggered product-card entrance, scroll-contained inventory panels and reduced-motion support.
-- While the shop, garage, meet or utility modal is open, the expensive vehicle/crowd/particle simulation and reflection captures pause. On hardware-accelerated devices, the 3D scene remains as a 30 Hz backdrop; software renderers skip the 3D backdrop entirely so DOM scrolling and compositor animations are not blocked by expensive software rasterization.
+- While the driver-registration lobby is visible, world simulation and rendering pause completely. While the shop, garage, meet or utility modal is open, the expensive vehicle/crowd/particle simulation and reflection captures pause. On hardware-accelerated devices, the 3D scene remains as a 30 Hz backdrop; software renderers skip the 3D backdrop entirely so DOM scrolling and compositor animations are not blocked by expensive software rasterization.
 - Startup progress is driven by requestAnimationFrame and eased interpolation. The percentage is based on textures actually queued and prepared by the renderer; it deliberately stops below completion until the first successful 3D frame. The progress fill uses a compositor transform rather than repeated width/layout updates.
 - Splash and loading cards use short transform/opacity-only entrance and exit animations. Reduced-motion preferences disable decorative transitions.
 
