@@ -6,7 +6,7 @@ let p=make({socModel:'Qualcomm Snapdragon 865',gpuRenderer:'Adreno (TM) 650'});
 assert.equal(p.family,'android-adreno');assert.equal(p.tier,'mobile-balanced');assert.equal(p.maxPixelRatio,1.1);
 // Samsung Galaxy S20 Exynos variant: Mali-G77 should land in the balanced tier.
 p=make({socModel:'Exynos 990',gpuRenderer:'Mali-G77'});
-assert.equal(p.tier,'mobile-high');
+assert.equal(p.tier,'mobile-balanced');
 // Older Redmi hardware must not be classified as high solely because it is Qualcomm.
 p=make({manufacturer:'Xiaomi',model:'Redmi Note 10',socModel:'Snapdragon 678',gpuRenderer:'Adreno (TM) 612'});
 assert.equal(p.tier,'mobile-efficient');assert.equal(p.maxTraffic,10);
@@ -27,6 +27,8 @@ p=make({gpuRenderer:'Adreno (TM) 750',thermalStatus:'serious'});
 assert.equal(p.tier,'mobile-ultra');assert.equal(p.maxPixelRatio,.8);assert.equal(p.shadows,false);assert.equal(p.assetLoadConcurrency,1);
 p=make({gpuRenderer:'Adreno (TM) 750',powerSaveMode:true});
 assert.equal(p.lowPowerMode,true);assert.equal(p.maxPixelRatio,.85);assert.equal(p.shadows,false);
+p=profileFromNative({native:true,metalFamilies:[9],thermalState:'serious',lowPowerMode:true,processorCount:6,activeProcessorCount:4},'ios');
+assert.equal(p.maxPixelRatio,.8);assert.equal(p.shadows,false);assert.equal(p.assetLoadConcurrency,1);
 // Web/unknown profiles stay non-native and do not infer Android capability.
 p=profileFromNative({},'android');
 assert.equal(p.native,false);assert.equal(p.tier,'mobile-efficient');
