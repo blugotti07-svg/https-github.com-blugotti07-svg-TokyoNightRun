@@ -1334,7 +1334,7 @@ function updateSnowParticles(dt,travel){
  if(!snowOn)return;
  snowAccumulation=Math.min(1,snowAccumulation+dt*.006);
  snowRoad.material.opacity=.28+snowAccumulation*.25;snowPark.material.opacity=.68+snowAccumulation*.24;
- for(const layer of snowFlakes){const a=layer.geo.attributes.position;for(let i=0;i<layer.activeCount;i++){let x=a.array[i*3],y=a.array[i*3+1]-dt*(layer.style===2?2.8:4.1),z=a.array[i*3+2]+travel*.08+dt*(windStrength*2+Math.sin(weatherClock+i*.07)*.18);x+=Math.sin(weatherClock*.8+i*.19)*dt*(.35+layer.style*.3);if(y<0){y=22+Math.random()*4;z=travel<0?18+Math.random()*110:-Math.random()*110;x=(Math.random()-.5)*42}if(z>18)z=-100-Math.random()*20;else if(z< -120)z=18+Math.random()*4;a.array[i*3]=x;a.array[i*3+1]=y;a.array[i*3+2]=z}a.needsUpdate=true}
+ for(const layer of snowFlakes){const a=layer.geo.attributes.position;for(let i=0;i<layer.activeCount;i++){let x=a.array[i*3],y=a.array[i*3+1]-dt*(layer.style===2?2.8:4.1),z=a.array[i*3+2]+travel*.08+dt*(windStrength*2+Math.sin(weatherClock+i*.07)*.18);x+=Math.sin(weatherClock*.8+i*.19)*dt*(.35+layer.style*.3);if(y<0){y=22+Math.random()*4;z=travel<0?18+Math.random()*110:-Math.random()*110;x=(Math.random()-.5)*42}if(travel>=0&&z>18)z=-100-Math.random()*20;else if(travel<0&&z< -120)z=18+Math.random()*4;a.array[i*3]=x;a.array[i*3+1]=y;a.array[i*3+2]=z}a.needsUpdate=true}
 }
 function addSkidMark(x,z,intensity=1){
  const length=.7+Math.min(1.3,intensity*.035);
