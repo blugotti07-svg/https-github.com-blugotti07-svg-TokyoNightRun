@@ -199,7 +199,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #miniMap{position:absolute;left:22px;right:auto;top:auto;bottom:150px;width:166px;height:190px;opacity:.86;pointer-events:none}
 #miniMap canvas{width:166px;height:166px;border:1px solid #9bcfff55;border-radius:12px;background:#07111ddd}
 #miniMapLabel{font-size:8px;text-align:center;letter-spacing:.12em;color:#c7d9ea;margin-top:4px}
-#streetChallengeBtn{position:absolute;right:22px;top:350px;max-width:250px;pointer-events:auto;border-color:#ffb55b88;background:#23170ddd;color:#ffe3b3}
+#streetChallengeControls{position:absolute;right:22px;top:350px;display:grid;grid-template-columns:auto 112px;gap:5px 8px;align-items:center;pointer-events:auto}#streetChallengeControls label{font-size:8px;letter-spacing:.15em;color:#ffd9a5}#challengeWager{grid-column:2;grid-row:1;padding:7px;border:1px solid #ffb55b88;border-radius:6px;background:#17111a;color:#fff;font-size:10px}#streetChallengeBtn{grid-column:1/-1;pointer-events:auto;border-color:#ffb55b88;background:#23170ddd;color:#ffe3b3}
 #wantedNotice{position:absolute;left:22px;top:176px;padding:7px 10px;border:1px solid #ffdf2877;border-radius:7px;background:#211d08dd;color:#ffe86a;font-size:9px;letter-spacing:.1em;text-shadow:0 1px 5px #000}
 #goodCitizenNotice{position:absolute;left:22px;top:212px;padding:7px 10px;border:1px solid #72e3a577;border-radius:7px;background:#082217dd;color:#a9ffd0;font-size:9px;letter-spacing:.1em;opacity:.35}
 #goodCitizenNotice.earned{opacity:1;box-shadow:0 0 18px #4bdf9277}
@@ -207,15 +207,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 body[data-device="console"] #miniMap{left:26px;bottom:160px;width:190px;height:214px}
 body[data-device="console"] #miniMap canvas{width:190px;height:190px}body[data-device="console"] #help{display:none}
 body[data-device="console"] #speedbox{right:34px;bottom:28px}
-body[data-device="console"] #streetChallengeBtn{right:28px;top:350px}
+body[data-device="console"] #streetChallengeControls{right:28px;top:350px}
 body[data-device="ios"] #miniMap,body[data-device="android"] #miniMap{left:12px;top:112px;bottom:auto;width:116px;height:136px;opacity:.82}
 body[data-device="ios"] #miniMap canvas,body[data-device="android"] #miniMap canvas{width:116px;height:116px}
 body[data-device="ios"] #miniMapLabel,body[data-device="android"] #miniMapLabel{font-size:7px}
 body[data-device="ios"] #speedbox,body[data-device="android"] #speedbox{right:12px;bottom:168px;top:auto;padding:7px 9px}
-body[data-device="ios"] #streetChallengeBtn,body[data-device="android"] #streetChallengeBtn{right:12px;top:74px;max-width:180px;font-size:8px;padding:7px}
+body[data-device="ios"] #streetChallengeControls,body[data-device="android"] #streetChallengeControls{right:12px;top:74px;grid-template-columns:auto 90px}body[data-device="ios"] #streetChallengeBtn,body[data-device="android"] #streetChallengeBtn{font-size:8px;padding:7px}
 body[data-device="ios"] #wantedNotice,body[data-device="android"] #wantedNotice{left:12px;top:258px;font-size:7px}
 body[data-device="ios"] #goodCitizenNotice,body[data-device="android"] #goodCitizenNotice{left:12px;top:286px;font-size:7px}
-@media(max-width:700px){#miniMap{left:12px;top:112px;bottom:auto;width:116px;height:136px}#miniMap canvas{width:116px;height:116px}#speedbox{right:12px;bottom:168px;top:auto}#streetChallengeBtn{right:12px;top:74px;max-width:180px;font-size:8px;padding:7px}#wantedNotice{left:12px;top:258px;font-size:7px}#goodCitizenNotice{left:12px;top:286px;font-size:7px}}
+@media(max-width:700px){#miniMap{left:12px;top:112px;bottom:auto;width:116px;height:136px}#miniMap canvas{width:116px;height:116px}#speedbox{right:12px;bottom:168px;top:auto}#streetChallengeControls{right:12px;top:74px;grid-template-columns:auto 90px}#streetChallengeBtn{font-size:8px;padding:7px}#wantedNotice{left:12px;top:258px;font-size:7px}#goodCitizenNotice{left:12px;top:286px;font-size:7px}}
 </style>
 
 <style>
@@ -473,7 +473,7 @@ body[data-device="ios"] #goodCitizenNotice,body[data-device="android"] #goodCiti
  <div id="status">NIGHT DRIVE · WET ASPHALT · FREE RUN</div>
  <div id="districtName" aria-live="polite">SHINJUKU · NEON CORE</div>
  <div id="miniMap"><canvas id="miniMapCanvas" width="316" height="316"></canvas><div id="miniMapLabel">AREA MAP · SAKURA PARK</div></div>
- <button class="ui-btn" id="streetChallengeBtn">CHALLENGE NEAREST CREW · 250 TOKENS</button>
+ <div id="streetChallengeControls"><label for="challengeWager">WAGER TOKENS</label><select id="challengeWager"><option value="250">250</option><option value="500">500</option><option value="1000">1,000</option><option value="2500">2,500</option><option value="5000">5,000</option></select><button class="ui-btn" id="streetChallengeBtn">CHALLENGE NEAREST CREW</button></div>
  <div id="wantedNotice">WANTED DRIFT CAR · YELLOW ARROW / MAP DOT</div><div id="goodCitizenNotice">★ GOOD CITIZEN ACHIEVEMENT</div>
  <div id="profileBadge"></div><button class="ui-btn" id="editDriverBtn">EDIT DRIVER</button>
  <div id="gameClock" aria-live="off"><div id="gameClockDate">—</div><div id="gameClockTime">--:--:--</div><div id="gameClockZone">LOCAL TIME</div></div>
