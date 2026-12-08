@@ -258,6 +258,8 @@ body[data-device="touch"] #goodCitizenNotice{left:12px;top:286px;font-size:7px}
 #undergroundModal.is-open{opacity:1}
 .underground-card{transform:translate3d(0,16px,0) scale(.99);opacity:0;transition:transform .24s cubic-bezier(.2,.75,.25,1),opacity .2s ease;will-change:transform,opacity}
 #undergroundModal.is-open .underground-card{transform:translate3d(0,0,0) scale(1);opacity:1}
+.underground-card section:not([hidden]){animation:marketPanelEnter .18s ease both}
+@keyframes marketPanelEnter{from{opacity:0;transform:translate3d(0,5px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 #marketPanel{max-height:min(58vh,620px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
 #marketPanel[hidden],#cratePanel[hidden],#makerPanel[hidden],#leaderPanel[hidden]{display:none}
 .market-grid{align-content:start;contain:layout style}
