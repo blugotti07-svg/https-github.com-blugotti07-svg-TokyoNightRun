@@ -198,6 +198,7 @@ function updatePerformanceOverlay(){
   (isSoftwareRenderer?'CI FPS   ':'FPS       ')+fps.toFixed(1)+'  | FRAME '+smoothedFrameMs.toFixed(1)+' ms'+(isSoftwareRenderer?' | SOFTWARE RENDERER - NOT GPU BENCHMARK':''),
   'FRAME P95 '+profile.frames.p95Ms.toFixed(1)+' ms · P99 '+profile.frames.p99Ms.toFixed(1)+' ms · MAX '+maxObservedFrameMs.toFixed(1)+' ms',
   'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(2)+' / '+profile.phases.collision.emaMs.toFixed(2)+' / '+profile.phases.streaming.emaMs.toFixed(2)+' / '+profile.phases.render.emaMs.toFixed(2),
+  'CPU ms P/E '+profile.phases.pedestrian.emaMs.toFixed(2)+' / '+profile.phases.effects.emaMs.toFixed(2),
   'LONG '+longFrameCount+' · TRAFFIC CANDIDATES '+(profile.counters.trafficCollisionCandidates||0)+' · NARROW '+(profile.counters.trafficCollisionTests||0)+' · HITS '+(profile.counters.trafficCollisionHits||0),
   'P95 WEB/ANDROID/IOS '+profile.platforms.web.p95Ms.toFixed(1)+' / '+profile.platforms.android.p95Ms.toFixed(1)+' / '+profile.platforms.ios.p95Ms.toFixed(1)+' ms',
   'DISTRICT TRANSITIONS '+worldStats.districtTransitionCount+' · LAST/MAX '+worldStats.lastTransitionMs.toFixed(1)+' / '+worldStats.maxTransitionMs.toFixed(1)+' ms',
@@ -1770,7 +1771,7 @@ function animate(){
  if(!pageActive||webglContextLost)return;
  animationFrameId=requestAnimationFrame(animate);
  try{
- const dt=Math.min(clock.getDelta(),.0333);updateDayNight(dt);
+ const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(10,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;updateDayNight(dt);
  if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  // Reflection probes add extra scene renders. Drop them automatically when the main
  // frame budget is already missed, rather than making a slow frame even slower.
@@ -2070,7 +2071,7 @@ function animate(){
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
  updateCollisionDebris(dt,travel);
  const frameNow=performance.now();
- if(frameSampleTime){const frameMs=frameNow-frameSampleTime;runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web');maxObservedFrameMs=Math.max(maxObservedFrameMs,frameMs);if(frameMs>50)longFrameCount++;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;updateAdaptiveQuality(smoothedFrameMs,dt);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(10,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;
+ if(frameSampleTime){const frameMs=frameNow-frameSampleTime;runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web');maxObservedFrameMs=Math.max(maxObservedFrameMs,frameMs);if(frameMs>50)longFrameCount++;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;updateAdaptiveQuality(smoothedFrameMs,dt);
   if(adaptiveScaleTimer>2500&&frameSampleCount>45){
    // Keep software-rendered browsers under their hard 0.5 pixel-ratio ceiling.
    const targetRatio=Math.min(devicePixelRatio,getQualityPixelCap(),isSoftwareRenderer?.5:Infinity);
