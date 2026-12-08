@@ -259,8 +259,11 @@ cachedAttachStreamer.dispose();
 
 // An asset larger than the whole cache budget must be rejected without evicting reusable entries.
 const oversizedErrors=[];
+const oversizedKeepScene=new THREE.Group();
+const oversizedKeepTexture=new THREE.DataTexture(new Uint8Array(4*4*4),4,4);
+oversizedKeepScene.add(new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({map:oversizedKeepTexture})));
 const oversizedStreamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
- loader:{load(url,onLoad){onLoad({scene:url==='/keep.glb'?textureSceneA:new THREE.Group()})}},
+ loader:{load(url,onLoad){onLoad({scene:url==='/keep.glb'?oversizedKeepScene:new THREE.Group()})}},
  maxConcurrent:1,maxResidentBytes:1500,onError(error,asset){oversizedErrors.push(asset.id)}
 });
 oversizedStreamer.registerDistrict('keep',{assets:[{id:'keep-texture',url:'/keep.glb'}]});
