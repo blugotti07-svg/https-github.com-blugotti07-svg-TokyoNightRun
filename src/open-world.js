@@ -148,8 +148,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const w = 9 + random() * 13;
     const d = 10 + random() * 13;
     const h = (12 + random() * 35) * district.height;
-    const textureKey = district.id + (warm ? '-warm' : '-cool');
-    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97, warm, parent));
+    const styleIndex = facadeStyleByDistrict.get(district.id) ?? 0;
+    const textureKey = 'facade-style-' + styleIndex + (warm ? '-warm' : '-cool');
+    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + styleIndex * 97, warm, parent));
     const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
     const materialKey = textureKey + ':' + facadeColor;
     let mat = towerMaterials.get(materialKey);
