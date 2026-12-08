@@ -4,8 +4,8 @@
 
 - Six original, fictional drift crews have distinct districts, fictional vehicle IDs/names, paint colors, distinct body proportions, driving signatures and skill ratings.
 - Six existing traffic actors are assigned crew identities and forced onto the drift-coupe profile and use lateral/yaw motion to read as active drift traffic without allocating extra vehicle meshes. The actors remain part of the existing traffic collision and adaptive-LOD systems.
-- The nearest crew can be challenged only when a crew vehicle is within 92 world units. The current challenge is a 45-second drift session with selectable 250, 500, 1,000, 2,500 or 5,000-token wagers. The existing wallet is the token ledger; settlement is net +/- wager, with a 25% victory bonus.
-- A wanted NPC is marked with a yellow overhead arrow and yellow map dot. A separate patrol vehicle follows it independently from the player's own police-heat system. Colliding with the wanted NPC awards 500 tokens and persists the Good Citizen achievement flag locally.
+- The featured crew at a live meet, or a roaming crew car, can be challenged when the player is within 92 world units. The current challenge is a 45-second drift session with selectable 250, 500, 1,000, 2,500 or 5,000-token wagers. The existing wallet is the token ledger; settlement is net +/- wager, with a 25% victory bonus.
+- A wanted NPC is marked with a yellow overhead arrow and yellow map dot. A separate patrol vehicle follows it independently from the player's own police-heat system. A successful player collision stops the wanted NPC, awards 500 tokens and persists the Good Citizen achievement flag locally.
 - The map, speed readout and challenge controls use platform-specific CSS profiles. Desktop and console keep the map in the lower-left peripheral area; touch devices move it below the top-left header and keep speed near the lower-right thumb zone. A connected gamepad switches the HUD profile to console.
 
 ## Known scope boundaries
