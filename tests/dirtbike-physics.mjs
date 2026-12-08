@@ -36,6 +36,24 @@ try {
   assert.ok([bike.state.wheelie,bike.state.wheelieVelocity,bike.frontWheel.position.y,bike.frontWheel.position.z,bike.root.rotation.z].every(Number.isFinite));
   bike.drawDisplay(NaN,NaN,null);
   bike.setOutfit({bike:0x123456,helmet:0xabcdef});
+  const renderCalls=[];
+  const fakeRenderer={xr:{enabled:true},getRenderTarget(){return null},setRenderTarget(target,face){renderCalls.push({kind:'target',face,xr:this.xr.enabled})},render(scene,camera){renderCalls.push({kind:'render',camera,rootVisible:bike2.root.visible,xr:this.xr.enabled})}};
+  const bike2=createDirtbike(new THREE.Scene(),fakeRenderer,null,()=>({platform:'android'}));
+  bike2.root.visible=true;
+  for(let i=0;i<11;i++)bike2.update(1/60,{});
+  assert.equal(renderCalls.filter(call=>call.kind==='render').length,0,'mirror probe must not render all six faces on every frame');
+  bike2.update(1/60,{});
+  assert.equal(renderCalls.filter(call=>call.kind==='render').length,1,'one cubemap face should render on the scheduled frame');
+  assert.equal(renderCalls.find(call=>call.kind==='render').rootVisible,false,'bike must be hidden while capturing its own reflection');
+  assert.equal(renderCalls.find(call=>call.kind==='render').xr,false,'XR must be disabled during cubemap capture');
+  assert.equal(bike2.root.visible,true);assert.equal(fakeRenderer.xr.enabled,true);
+  const throwingRenderer={xr:{enabled:true},getRenderTarget(){return null},setRenderTarget(){},render(){throw new Error('simulated context loss')}};
+  const bike3=createDirtbike(new THREE.Scene(),throwingRenderer,null,()=>({platform:'android'}));
+  bike3.root.visible=true;
+  for(let i=0;i<11;i++)bike3.update(1/60,{});
+  assert.throws(()=>bike3.update(1/60,{}),/simulated context loss/);
+  assert.equal(bike3.root.visible,true,'bike visibility must be restored after reflection capture errors');
+  assert.equal(throwingRenderer.xr.enabled,true,'XR state must be restored after reflection capture errors');
   console.log('DIRTBIKE PIVOT, INSTANCED WHEELS AND INPUT SANITIZATION TESTS PASSED');
 } finally {
   if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;
