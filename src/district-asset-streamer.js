@@ -202,7 +202,7 @@ export function createDistrictAssetStreamer(T, scene, {
           attach(asset, entry);
         } catch (error) {
           if (asset.root) {
-            scene.remove(asset.root);
+            asset.root.parent?.remove(asset.root);
             asset.root.clear();
             asset.root = null;
           }
