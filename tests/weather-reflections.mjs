@@ -36,6 +36,9 @@ assert.match(main, /lobbyReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDe
 assert.match(main, /lobbyFloorMaterial\.envMap=lobbyReflectionTarget\.texture/);
 assert.match(main, /shopReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?18:12/);
 assert.match(main,/function claimLobbyShopReflectionCapture\(\)[\s\S]*?lobbyShopReflectionCaptureFrame===frame/,'lobby and shop cubemap captures must share a one-face-per-frame gate');
+assert.match(main,/if\(shopPreviewIsVisible\(\)\)\{shopPreviewClock\+=\.012/,'lobby rendering must not animate the hidden shop preview');
+assert.match(main,/if\(shopPreviewIsVisible\(\)\)\{shopPreviewClock\+=dt/,'gameplay rendering must not animate the hidden shop preview');
+assert.match(main,/canvasStyle\.clipPath!==clipPath/,'shop canvas clipping styles must update only when the stage bounds change');
 assert.match(main,/if\(!claimLobbyShopReflectionCapture\(\)\)\{shopReflectionFrames=shopReflectionFaceInterval-1;return\}/,'a deferred shop face must retry without losing its capture cadence');
 assert.match(main,/updateShopReflectionProbe\(\);updateLobbyReflectionProbe\(\)/,'the visible shop preview must receive capture priority over the lobby probe');
 assert.match(main,/reflectionCaptureMetrics:\{automatedBrowser:isAutomatedBrowser,softwareRenderer:isSoftwareRenderer,gpuFrameScope:'all-screen-frames-including-reflection-probe-faces-and-shop-preview'/);
