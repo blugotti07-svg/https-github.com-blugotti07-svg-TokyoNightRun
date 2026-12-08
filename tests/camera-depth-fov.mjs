@@ -17,7 +17,7 @@ assert.match(source,/glass\.envMap=playerReflectionTarget\.texture/,'live local 
 assert.match(source,/playerProbeAssignedToPaint:paint\.envMap===playerReflectionTarget\.texture/,'diagnostics verify paint reflection assignment');
 assert.match(source,/playerProbeAssignedToGlass:glass\.envMap===playerReflectionTarget\.texture/,'diagnostics verify glass reflection assignment');
 assert.match(source,/renderDistance:2200/,'ultimate preset extends camera draw distance');
-assert.match(source,/fog:\.00155/,'ultimate preset preserves distant atmospheric depth');
+assert.match(source,/fog:\.00105/,'ultimate preset preserves distant atmospheric depth');
 assert.match(source,/renderDistance:1550/,'high preset extends camera draw distance');
 assert.match(source,/worldProbeFacesCaptured:worldReflectionFace/,'diagnostics expose world reflection probe progress');
 console.log('Camera depth/FOV/reflection source contract passed');
