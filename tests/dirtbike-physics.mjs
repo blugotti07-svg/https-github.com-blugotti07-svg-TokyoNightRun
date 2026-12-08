@@ -38,7 +38,7 @@ try {
   bike.setOutfit({bike:0x123456,helmet:0xabcdef});
   const renderCalls=[];
   const fakeRenderer={xr:{enabled:true},getRenderTarget(){return null},setRenderTarget(target,face){renderCalls.push({kind:'target',face,xr:this.xr.enabled})},render(scene,camera){renderCalls.push({kind:'render',camera,rootVisible:bike2.root.visible,xr:this.xr.enabled})}};
-  const bike2=createDirtbike(new THREE.Scene(),fakeRenderer,null,()=>({platform:'android'}));
+  const bike2=createDirtbike(new THREE.Scene(),null,fakeRenderer,()=>({platform:'android'}));
   bike2.root.visible=true;
   for(let i=0;i<11;i++)bike2.update(1/60,{});
   assert.equal(renderCalls.filter(call=>call.kind==='render').length,0,'mirror probe must not render all six faces on every frame');
@@ -48,7 +48,7 @@ try {
   assert.equal(renderCalls.find(call=>call.kind==='render').xr,false,'XR must be disabled during cubemap capture');
   assert.equal(bike2.root.visible,true);assert.equal(fakeRenderer.xr.enabled,true);
   const throwingRenderer={xr:{enabled:true},getRenderTarget(){return null},setRenderTarget(){},render(){throw new Error('simulated context loss')}};
-  const bike3=createDirtbike(new THREE.Scene(),throwingRenderer,null,()=>({platform:'android'}));
+  const bike3=createDirtbike(new THREE.Scene(),null,throwingRenderer,()=>({platform:'android'}));
   bike3.root.visible=true;
   for(let i=0;i<11;i++)bike3.update(1/60,{});
   assert.throws(()=>bike3.update(1/60,{}),/simulated context loss/);
