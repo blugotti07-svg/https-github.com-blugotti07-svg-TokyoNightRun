@@ -1830,7 +1830,7 @@ let pageActive=!document.hidden;
 function animate(){
  if(!pageActive||webglContextLost)return;
  animationFrameId=requestAnimationFrame(animate);
- if(lobbyActive&&lobbyScene&&lobbyCamera){const t=lobbyClock.getElapsedTime();lobbyCar.rotation.y=.08+Math.sin(t*.22)*.075;lobbyAccentLight.intensity=22+Math.sin(t*1.6)*4;renderer.render(lobbyScene,lobbyCamera);window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;return;}
+ if(lobbyActive&&lobbyScene&&lobbyCamera){const t=lobbyClock.getElapsedTime();lobbyCar.rotation.y=.08+Math.sin(t*.22)*.075;lobbyAccentLight.intensity=22+Math.sin(t*1.6)*4;if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){const renderPass=postProcessingComposer.passes[0],previousScene=renderPass.scene,previousCamera=renderPass.camera;try{renderPass.scene=lobbyScene;renderPass.camera=lobbyCamera;postProcessingComposer.render()}catch(error){console.warn('TNR showroom post-processing fallback',error);renderer.setRenderTarget(null);renderer.render(lobbyScene,lobbyCamera)}finally{renderPass.scene=previousScene;renderPass.camera=previousCamera}}else renderer.render(lobbyScene,lobbyCamera);window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;return;}
  let gpuQueryStarted=false;
  try{
   // Cover the whole GPU workload: shadow refreshes, reflection faces, uploads and the final scene/composer render.
