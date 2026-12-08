@@ -24,7 +24,7 @@ export function createDevicePerformanceManager(){
    maxParticles:Math.min(base.maxParticles,Number(scan.maxParticles)||base.maxParticles),
    maxTraffic:Math.min(base.maxTraffic,Number(scan.maxTraffic)||base.maxTraffic),
    shadows:base.shadows&&scan.shadows!==false,
-   thermalState:base.thermalState,lowPowerMode:base.lowPowerMode,native:base.native,platform:base.platform
+   thermalState:base.thermalState,lowPowerMode:base.lowPowerMode,lowMemory:base.lowMemory,native:base.native,platform:base.platform
   });
  };
  const refresh=async()=>{
