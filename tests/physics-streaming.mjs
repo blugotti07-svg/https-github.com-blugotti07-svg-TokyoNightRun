@@ -155,7 +155,37 @@ assert.equal(streamer.diagnostics().loadedAssets, 0, 'district unload should det
 streamer.update({ x: 0, z: 0 }, ['shinjuku']);
 await new Promise(resolve => setTimeout(resolve, 10));
 assert.equal(streamer.diagnostics().loadedAssets, 1, 'district should be able to stream back in after unloading');
-streamer.dispose();
+// Explicit loadDistrict must make a preloaded hidden asset visible.
+const explicitScene = new THREE.Scene();
+const explicitStreamer = createDistrictAssetStreamer(THREE, explicitScene, {
+  loader: mockLoader, maxConcurrent: 1, maxResidentBytes: 1024 * 1024
+});
+explicitStreamer.registerDistrict('yokohama', { assets: [
+  { id: 'harbor', url: '/districts/yokohama/harbor.glb', estimatedBytes: 64 * 1024 }
+] });
+explicitStreamer.update({ x: 0, z: 0 }, [], ['yokohama']);
+await new Promise(resolve => setTimeout(resolve, 10));
+assert.equal(explicitStreamer.diagnostics().loadedAssets, 1);
+const explicitRoot = explicitScene.children.find(child => child.name === 'DistrictAsset:yokohama:harbor');
+assert.ok(explicitRoot && !explicitRoot.visible, 'preloaded assets should remain hidden');
+explicitStreamer.loadDistrict('yokohama');
+assert.equal(explicitRoot.visible, true, 'explicit loadDistrict should reveal a preloaded district');
+explicitStreamer.dispose();
+
+// A synchronous loader exception must release its concurrency slot and report failure.
+const throwingStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: { load() { throw new Error('synchronous loader failure'); } },
+  maxConcurrent: 1,
+  onError: () => { throw new Error('consumer callback failure'); }
+});
+throwingStreamer.registerDistrict('failure', { assets: [
+  { id: 'broken', url: '/broken.glb', estimatedBytes: 64 * 1024 }
+] });
+throwingStreamer.update({ x: 0, z: 0 }, ['failure']);
+assert.equal(throwingStreamer.diagnostics().activeLoads, 0,
+  'synchronous loader failures must not leak an active-load slot');
+assert.equal(throwingStreamer.diagnostics().failedCount, 1);
+throwingStreamer.dispose();
 
 
 const pendingLoads = [];
