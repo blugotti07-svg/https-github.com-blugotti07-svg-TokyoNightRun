@@ -16,6 +16,10 @@ assert.equal(sweptCircleIntersectsAabb(-3, -3, -2, -2, 0, 0, 1, 1, 3), true,
   'larger swept footprint should contact the rounded corner');
 assert.equal(sweptCircleIntersectsAabb(0.5, 0.5, 0.5, 0.5, 0, 0, 1, 1, 0), true,
   'stationary overlap should remain a collision');
+assert.equal(sweptCircleIntersectsAabb(-5, -1, 15, -1, 0, 0, 10, 10, 0.9), false,
+  'parallel sweep outside the rounded edge must not collide');
+assert.equal(sweptCircleIntersectsAabb(-5, -1, 15, -1, 0, 0, 10, 10, 1), true,
+  'parallel sweep within the rounded edge radius must collide');
 assert.equal(sweptCircleIntersectsAabb(NaN, 0, 1, 1, 0, 0, 2, 2, 1), false,
   'invalid coordinates should fail closed');
 
