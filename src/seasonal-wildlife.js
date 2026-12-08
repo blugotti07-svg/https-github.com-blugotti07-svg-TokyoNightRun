@@ -1,11 +1,30 @@
 import * as THREE from 'three';
 
+export function applyWetPaintState(paint, base, wetness) {
+  if (!paint || !base) return false;
+  const amount = Number.isFinite(Number(wetness)) ? Math.max(0, Math.min(1, Number(wetness))) : 0;
+  paint.roughness = base.roughness + (.105 - base.roughness) * amount;
+  paint.clearcoat = base.clearcoat + (1 - base.clearcoat) * amount;
+  paint.clearcoatRoughness = base.clearcoatRoughness + (.025 - base.clearcoatRoughness) * amount;
+  paint.envMapIntensity = base.envMapIntensity + (2.8 - base.envMapIntensity) * amount;
+  return true;
+}
+
 /**
  * Lightweight seasonal road wildlife and windshield surface simulation.
  * Uses pooled meshes and bounded counts so it scales down on mobile GPUs.
  */
 export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint = null, onWindshieldImpact = () => {} } = {}) {
   const T = THREERef || THREE;
+  const paintBase = paint ? {
+    roughness: Number.isFinite(paint.roughness) ? paint.roughness : .5,
+    clearcoat: Number.isFinite(paint.clearcoat) ? paint.clearcoat : 0,
+    clearcoatRoughness: Number.isFinite(paint.clearcoatRoughness) ? paint.clearcoatRoughness : .1,
+    envMapIntensity: Number.isFinite(paint.envMapIntensity) ? paint.envMapIntensity : 1
+  } : null;
+  const leafWorldScratch = new T.Vector3();
+  const forwardScratch = new T.Vector3();
+  const frontScratch = new T.Vector3();
   const root = new T.Group();
   root.name = 'TNR pigeons, windshield water and seasonal debris';
   scene.add(root);
@@ -110,7 +129,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
       splashCooldown = 8.5; cleanTimer = 2.8;
       for (const leaf of leaves) leaf.visible = false;
       for (const d of droplets) { d.active = false; d.mesh.visible = false; }
-      if (paint) { paint.roughness = .105; paint.clearcoat = 1; paint.clearcoatRoughness = .025; paint.envMapIntensity = 2.8; }
+
       for (let i = 0; i < sparkleCount; i++) {
         sparklePositions[i * 3] = player.position.x + (Math.random() - .5) * 2.8;
         sparklePositions[i * 3 + 1] = .5 + Math.random() * 1.5;
@@ -120,9 +139,18 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
     }
     if (cleanTimer <= 0) sparkleMat.opacity = Math.max(0, sparkleMat.opacity - dt * 1.2);
 
-    for (const leaf of leaves) if (leaf.visible && leaf.userData.localOffset) { leaf.position.copy(player.localToWorld(leaf.userData.localOffset.clone())); leaf.rotation.y = player.rotation.y; }
-    const forward = new T.Vector3(0, 0, -1).applyQuaternion(player.quaternion);
-    const front = player.position.clone().add(forward.clone().multiplyScalar(1.8));
+    const paintWetness = Math.max(
+      Number.isFinite(wetness) ? T.MathUtils.clamp(wetness, 0, 1) : 0,
+      T.MathUtils.clamp(cleanTimer / 2.8, 0, 1)
+    );
+    applyWetPaintState(paint, paintBase, paintWetness);
+    for (const leaf of leaves) if (leaf.visible && leaf.userData.localOffset) {
+      leafWorldScratch.copy(leaf.userData.localOffset);
+      leaf.position.copy(player.localToWorld(leafWorldScratch));
+      leaf.rotation.y = player.rotation.y;
+    }
+    forwardScratch.set(0, 0, -1).applyQuaternion(player.quaternion);
+    frontScratch.copy(player.position).addScaledVector(forwardScratch, 1.8);
     for (const p of birds) {
       const b = p.bird;
       if (p.cooldown > 0) p.cooldown -= dt;
@@ -137,7 +165,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
       if (freeRoam && !p.flying && Math.hypot(b.position.x-player.position.x,b.position.z-player.position.z)>95) {
         b.position.set(player.position.x+(Math.random()-.5)*18,.22,player.position.z-18-Math.random()*58);
       }
-      const dx = b.position.x - front.x, dz = b.position.z - front.z;
+      const dx = b.position.x - frontScratch.x, dz = b.position.z - frontScratch.z;
       const distance = Math.hypot(dx, dz);
       if (!p.flying && distance < 11 && speed > 2 && !p.bravery) {
         p.flying = true; p.vx = Math.sign(dx || (p.phase % 2 ? 1 : -1)) * (2.1 + Math.random() * 2.5); p.vz = 1.8 + Math.random() * 2.5; b.position.y = .8 + Math.random() * .35;
