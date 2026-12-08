@@ -12,7 +12,7 @@ export function createTireDynamics({
   maxSteerAngle = .58
 } = {}) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const finite = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+  const finite = (value, fallback) => value == null || !Number.isFinite(Number(value)) ? fallback : Number(value);
   peakFriction = clamp(finite(peakFriction, 1.12), .1, 2);
   longitudinalStiffness = clamp(finite(longitudinalStiffness, 10.5), .1, 50);
   corneringStiffness = clamp(finite(corneringStiffness, 7.8), .1, 50);
