@@ -328,6 +328,19 @@ try {
   await page.evaluate(() => Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]}));
   console.log('Standard-layout Xbox / PS4 / PS5 controller polling passed');
   console.log('Starting HUD/modal interaction checks');
+  const modalMotionContract = await page.evaluate(() => {
+    const selectors = ['#garageModal','#meetModal','#textureModal','.utility-modal'];
+    return selectors.map(selector => {
+      const element=document.querySelector(selector);
+      const style=getComputedStyle(element);
+      const card=element.querySelector('.garage-card,.meet-card,.texture-card,.utility-card');
+      const cardStyle=card?getComputedStyle(card):null;
+      return {selector,transition:style.transitionDuration,cardTransition:cardStyle?.transitionDuration||''};
+    });
+  });
+  if(modalMotionContract.some(item=>!item.transition.includes('0.18s')||!item.cardTransition.includes('0.2s'))) {
+    throw new Error('Lobby/game modal transitions are missing compositor-friendly motion: '+JSON.stringify(modalMotionContract));
+  }
   const overlayStack = await page.evaluate(() => ({hud:Number(getComputedStyle(document.querySelector('#hud')).zIndex),controls:Number(getComputedStyle(document.querySelector('#controlsModal')).zIndex),systems:Number(getComputedStyle(document.querySelector('#systemsModal')).zIndex),garage:Number(getComputedStyle(document.querySelector('#garageModal')).zIndex),meet:Number(getComputedStyle(document.querySelector('#meetModal')).zIndex),texture:Number(getComputedStyle(document.querySelector('#textureModal')).zIndex),hardware:Number(getComputedStyle(document.querySelector('#hardwareScanScreen')).zIndex)}));
   if (Object.entries(overlayStack).some(([name,z]) => name!=='hud' && z<=overlayStack.hud)) throw new Error('A modal is hidden beneath the interactive HUD: '+JSON.stringify(overlayStack));
   console.log('Opening controls modal');
