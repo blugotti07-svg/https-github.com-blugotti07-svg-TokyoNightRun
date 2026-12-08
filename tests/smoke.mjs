@@ -279,6 +279,26 @@ try {
   console.log('Procedural asphalt cracks, repair patches, faded abrasion and 320 instanced tire tread blocks passed');
   console.log('3D scene diagnostics passed: ' + JSON.stringify(diagnostics));
 
+  // Exercise the real PC driving inputs against the live simulation before other gameplay modes.
+  if(!diagnostics.realisticBurnoutMode)throw new Error('Realistic burnout mode should default to enabled for this gameplay test.');
+  await page.keyboard.down('w');await page.keyboard.down('Space');await page.waitForTimeout(950);
+  const burnoutState=await page.evaluate(()=>window.__tnrDiagnostics());
+  if(!burnoutState.burnoutActive||burnoutState.burnoutSmokePuffs<1||burnoutState.skidMarkCount<1||burnoutState.burnoutWheelSpin<=0||burnoutState.tireHeat<=24){
+    throw new Error('Live W+SPACE burnout failed to spin the rear tires, emit smoke, lay marks and heat the tires: '+JSON.stringify({active:burnoutState.burnoutActive,smoke:burnoutState.burnoutSmokePuffs,skids:burnoutState.skidMarkCount,spin:burnoutState.burnoutWheelSpin,heat:burnoutState.tireHeat}));
+  }
+  await page.keyboard.up('Space');await page.waitForTimeout(1500);
+  const launchState=await page.evaluate(()=>window.__tnrDiagnostics());
+  if(launchState.burnoutActive||launchState.speed<=0.5)throw new Error('Releasing SPACE with W held did not transition from burnout into forward acceleration: '+JSON.stringify({active:launchState.burnoutActive,speed:launchState.speed}));
+  await page.keyboard.up('w');await page.waitForTimeout(250);
+  await page.keyboard.down('s');await page.waitForTimeout(2200);
+  const reverseState=await page.evaluate(()=>window.__tnrDiagnostics());
+  if(!reverseState.reverseEngaged||!reverseState.reverseLightsActive||reverseState.speed>=-.5)throw new Error('Holding PC S did not brake, engage reverse and illuminate white reverse lamps: '+JSON.stringify({speed:reverseState.speed,reverse:reverseState.reverseEngaged,lamps:reverseState.reverseLightsActive}));
+  await page.keyboard.up('s');await page.keyboard.down('w');await page.waitForTimeout(1800);
+  const forwardAgain=await page.evaluate(()=>window.__tnrDiagnostics());
+  if(forwardAgain.speed<=0||forwardAgain.reverseEngaged||forwardAgain.reverseLightsActive)throw new Error('W did not smoothly cancel reverse and return to forward motion: '+JSON.stringify({speed:forwardAgain.speed,reverse:forwardAgain.reverseEngaged,lamps:forwardAgain.reverseLightsActive}));
+  await page.keyboard.up('w');
+  console.log('Live PC reverse, reverse lamps, rear-wheel burnout smoke/skids/heat and burnout-to-launch transition passed');
+
   // Exercise the two reported crash triggers immediately, before slower visual/UI checks.
   const sendModeKey = () => page.evaluate(() => {
     window.dispatchEvent(new KeyboardEvent('keydown', {key:'m', code:'KeyM', bubbles:true}));
