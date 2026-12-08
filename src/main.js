@@ -905,7 +905,9 @@ const snowTrackGeometry=new THREE.PlaneGeometry(1,1);
 const collisionScuffGeometry=new THREE.BoxGeometry(1,1,1);
 const collisionScuffMaterials=[new THREE.MeshBasicMaterial({color:0xb8c3ca,transparent:true,opacity:.78,depthWrite:false}),new THREE.MeshBasicMaterial({color:0x252b34,transparent:true,opacity:.68,depthWrite:false})];
 const burnoutSmokeGeometry=new THREE.SphereGeometry(1,7,6);
-let wallet=(()=>{try{const value=Number(localStorage.getItem('tnr-wallet')||0);return Number.isFinite(value)?Math.max(0,Math.floor(value)):0}catch{return 0}})(), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
+let wallet=(()=>{try{const value=Number(localStorage.getItem('tnr-wallet')||0);return Number.isFinite(value)?Math.max(0,Math.floor(value)):0}catch{return 0}})();
+try{const staleEscrow=Number(localStorage.getItem('tnr-street-wager-escrow')||0);if(Number.isFinite(staleEscrow)&&staleEscrow>0){wallet+=Math.min(5000,Math.floor(staleEscrow));localStorage.setItem('tnr-wallet',String(wallet))}localStorage.removeItem('tnr-street-wager-escrow')}catch{}
+let activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
 const toastEl=document.querySelector('#toast');
 function toast(message){toastEl.textContent=message;toastEl.style.opacity=1;toastTimer=2.4}
 function setActivity(message){activeActivity=message;document.querySelector('#activity').textContent=message}
@@ -918,6 +920,7 @@ function setWallet(value){
  for(const selector of ['#bank','#garageBank','#marketWallet']){const element=document.querySelector(selector);if(element)element.textContent=formatted}
  return true;
 }
+function clearStreetWagerEscrow(){try{localStorage.removeItem('tnr-street-wager-escrow')}catch{}}
 function addPoints(amount,reason){
  const delta=Number(amount);
  if(!Number.isFinite(delta))return false;
@@ -1152,7 +1155,7 @@ document.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
  const wager=Number(document.querySelector('#challengeWager')?.value||250);
  const started=streetActivities.beginChallenge({crewId:crew.id,wager,wallet});
  if(!started.ok){toast(started.reason);return}
- setWallet(wallet-started.wager);
+ setWallet(wallet-started.wager);try{localStorage.setItem('tnr-street-wager-escrow',String(started.wager))}catch{}
  meetMode='drift';meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;meetLot.visible=true;meetLot.position.set(car.position.x,0,car.position.z);resetCameraOrbit();
  document.querySelector('#streetChallengeBtn').textContent='CHALLENGE ACTIVE · '+crew.name.toUpperCase();setActivity('Crew challenge · '+crew.name);toast('CREW CHALLENGE · '+crew.name+' / '+crew.carName+' · '+wager+' TOKEN WAGER');
 });
@@ -1187,7 +1190,8 @@ function updateMeet(dt){
   if(activeChallenge){
    const result=streetActivities.finishChallenge(meetScore);
    if(result.won)addPoints(activeChallenge.wager*2+result.bonusTokens,'DRIFT CHALLENGE VICTORY');
-   else{refreshGarage();if(undergroundModal?.style.display==='grid')renderMarket();toast('DRIFT CHALLENGE DEFEAT · ESCROWED WAGER FORFEITED')}
+   clearStreetWagerEscrow();
+   if(!result.won){refreshGarage();if(undergroundModal?.style.display==='grid')renderMarket();toast('DRIFT CHALLENGE DEFEAT · ESCROWED WAGER FORFEITED')}
    document.querySelector('#streetChallengeBtn').textContent='CHALLENGE NEAREST CREW';
    setActivity('Crew challenge complete · '+(result.won?'victory':'defeat'));
    toast(result.won?'CREW CHALLENGE WON · TOKENS PAID OUT':'CREW CHALLENGE LOST · WAGER SETTLED');
@@ -1330,7 +1334,7 @@ document.querySelector('#weather').onclick=toggleRain;
 document.querySelector('#reset').onclick=()=>{
  speed=0;lateral=0;steer=0;yawRate=0;driftVelocity=0;score=0;crashed=0;
  raceRun=0;taxiTrip=0;dirtbikeRaceActive=false;dirtbikeRaceDistance=0;dirtbikeRaceTimer=0;
- const cancelledChallenge=streetActivities.getChallenge();if(cancelledChallenge)setWallet(wallet+cancelledChallenge.wager);
+ const cancelledChallenge=streetActivities.getChallenge();if(cancelledChallenge)setWallet(wallet+cancelledChallenge.wager);clearStreetWagerEscrow();
  meetMode='';meetTimer=0;meetScore=0;meetCombo=0;meetBestCombo=0;streetActivities.cancelChallenge();
  if(meetLot)meetLot.visible=false;
  const challengeButton=document.querySelector('#streetChallengeBtn');
