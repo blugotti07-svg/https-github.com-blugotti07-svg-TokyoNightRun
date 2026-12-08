@@ -32,9 +32,9 @@ assert.match(main, /function setPlayerReflectionEnvironment\(texture\)[\s\S]*?pa
 assert.match(main, /worldReflectionFaceInterval=isSoftwareRenderer\?Infinity:isMobileDevice\?120:90/);
 assert.match(main, /playerReflectionFaceInterval=isSoftwareRenderer\?Infinity:isMobileDevice\?30:24/);
 assert.match(main, /lobbyReflectionTarget\.texture\.mapping=THREE\.CubeReflectionMapping/);
-assert.match(main, /lobbyReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?24:16/);
+assert.match(main, /lobbyReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?36:24/);
 assert.match(main, /lobbyFloorMaterial\.envMap=lobbyReflectionTarget\.texture/);
-assert.match(main, /shopReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?18:12/);
+assert.match(main, /shopReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?30:18/);
 assert.match(main,/function claimLobbyShopReflectionCapture\(\)[\s\S]*?lobbyShopReflectionCaptureFrame===frame/,'lobby and shop cubemap captures must share a one-face-per-frame gate');
 assert.match(main,/if\(shopPreviewIsVisible\(\)\)\{shopPreviewClock\+=\.012/,'lobby rendering must not animate the hidden shop preview');
 assert.match(main,/if\(shopPreviewIsVisible\(\)\)\{shopPreviewClock\+=dt/,'gameplay rendering must not animate the hidden shop preview');
