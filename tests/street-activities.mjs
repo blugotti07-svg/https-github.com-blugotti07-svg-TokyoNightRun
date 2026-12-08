@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {STREET_DRIFT_CREWS,STREET_EVENT_RULES,getCrewById,getDriftWager,resolveDriftChallenge,getHudProfile,createStreetActivitySystem} from '../src/street-activities.js';
 assert.equal(STREET_DRIFT_CREWS.length,6);
+assert.equal(STREET_EVENT_RULES.minimumWager,50);assert.equal(STREET_EVENT_RULES.maximumWager,5000);
 assert.equal(new Set(STREET_DRIFT_CREWS.map(x=>x.id)).size,6);
 assert.ok(STREET_DRIFT_CREWS.every(x=>x.carName&&x.style&&x.district&&x.skill>=0&&x.skill<=100));
 assert.equal(getCrewById('unknown').id,STREET_DRIFT_CREWS[0].id);
