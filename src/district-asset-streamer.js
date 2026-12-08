@@ -60,7 +60,10 @@ export function createDistrictAssetStreamer(T, scene, {
   let disposed = false;
 
   function distanceTo(asset) {
-    const dx = (asset.position?.x || 0) - player.x, dz = (asset.position?.z || 0) - player.z;
+    const parentX = Number.isFinite(asset.parent?.position?.x) ? asset.parent.position.x : 0;
+    const parentZ = Number.isFinite(asset.parent?.position?.z) ? asset.parent.position.z : 0;
+    const dx = parentX + (asset.position?.x || 0) - player.x;
+    const dz = parentZ + (asset.position?.z || 0) - player.z;
     return Math.hypot(dx, dz);
   }
   function disposeObject(root) {
@@ -92,7 +95,17 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   function attach(asset, entry) {
     if (asset.cancelled || disposed) return;
-    if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; asset.root.position.set(asset.position?.x||0,asset.position?.y||0,asset.position?.z||0); scene.add(asset.root); }
+    const parent = asset.parent || scene;
+    if (!asset.root) {
+      asset.root = new T.Group();
+      asset.root.name = 'DistrictAsset:' + asset.id;
+      asset.root.position.set(asset.position?.x || 0, asset.position?.y || 0, asset.position?.z || 0);
+      parent.add(asset.root);
+    } else if (asset.root.parent !== parent) {
+      asset.root.parent?.remove(asset.root);
+      parent.add(asset.root);
+    }
+    parent.updateMatrixWorld?.(true);
     const instance=entry.scene.clone(true);
     asset.root.userData.tnrStreamVisible=!!asset.visibleWanted;
     asset.root.add(instance);
@@ -247,7 +260,7 @@ export function createDistrictAssetStreamer(T, scene, {
     asset.cancelled = true;
     asset.generation++;
     asset.queued = false;
-    if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
+    if (asset.root) { asset.root.parent?.remove(asset.root); asset.root.clear(); asset.root = null; }
     for(const id of asset.collisionIds||[])terrainCollision?.removeTriangleMesh?.(id);
     asset.collisionIds=[];
     if (asset.cacheUrl) {
