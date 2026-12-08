@@ -194,7 +194,7 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
     const m=mistGeo.attributes.position;
     for(let i=0;i<mistCount;i++){
       const ix=i*3,v=mistVel[i];
-      v.x+=(seasonWind*.22-v.x*.4)*dt;v.y+=(Math.sin(performance.now()*.0006+i)*.06-v.y*.3)*dt;
+      v.x+=(seasonWind*.22-v.x*.4)*dt;v.y+=(Math.sin(nowMs*.0006+i)*.06-v.y*.3)*dt;
       mistPos[ix]+=v.x*dt;mistPos[ix+1]+=v.y*dt;mistPos[ix+2]+=speed*dt*.008;
       if(mistPos[ix+2]>8){mistPos[ix+2]=-65-Math.random()*15;mistPos[ix]=(Math.random()-.5)*40;mistPos[ix+1]=.5+Math.random()*7;}
     }
