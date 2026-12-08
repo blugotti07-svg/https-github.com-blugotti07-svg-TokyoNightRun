@@ -366,6 +366,17 @@ try {
   console.log('Garage key, car, nitro and boost-pack purchases persist the wallet balance');
   console.log('Testing underground exchange tabs');
   await fastClick('#marketBtn');
+  await page.waitForFunction(() => document.querySelector('#undergroundModal')?.classList.contains('is-open'),null,{timeout:3000});
+  const storefrontPresentation=await page.evaluate(()=>({
+    worldSimulationPaused:window.__tnrDiagnostics?.().uiPerformance?.worldSimulationPausedWhenModal,
+    worldRenderHz:window.__tnrDiagnostics?.().uiPerformance?.worldRenderHz,
+    cardAnimation:getComputedStyle(document.querySelector('#marketItems .market-item')).animationName,
+    panelScroll:getComputedStyle(document.querySelector('#marketPanel')).overflowY,
+    reducedMotionSupported:matchMedia('(prefers-reduced-motion: reduce)').media!=='not all'
+  }));
+  if(!storefrontPresentation.worldSimulationPaused||storefrontPresentation.worldRenderHz!==30||storefrontPresentation.cardAnimation!=='marketCardEnter'||storefrontPresentation.panelScroll!=='auto'||!storefrontPresentation.reducedMotionSupported){
+    throw new Error('Storefront did not enter its low-cost animated UI mode: '+JSON.stringify(storefrontPresentation));
+  }
   if(await page.locator('#marketItems .market-item').count()!==6)throw new Error('Weekly limited-import rotation did not show six parts');
   await fastClick('#crateTab');
   if(await page.locator('#crateOdds > div').count()!==20)throw new Error('Hood crate must disclose every possible drop');
