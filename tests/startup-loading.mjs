@@ -27,6 +27,8 @@ assert.match(main,/scene\.environmentIntensity=qualityPresets\[qualityLevel\]\.r
 assert.match(main,/if\(brake\)\{if\(speed>\.12\)speed=Math\.max\(0,speed-8\.5\*dt\);else speed=Math\.max\(-5\.5,speed-3\.4\*dt\)\}/,'S must brake first and then engage a capped reverse speed');
 assert.match(main,/reverseEngaged=speed<-.18/,'Reverse gear state must follow signed vehicle speed');
 assert.match(main,/reverseLightsActive:reverseEngaged/,'White reverse lamps must illuminate while backing up');
+assert.doesNotMatch(main,/reverseEngaged=true;speed=-Math\.max\(4/,'Obstacle contacts must not force an instant reverse gear');
+
 
 assert.match(main,/realisticBurnoutMode&&hand&&gas&&Math\.abs\(speed\)<2\.2/,'Realistic burnout must require throttle and handbrake near standstill');
 assert.match(main,/input\.driveTorque=gas&&\(!burnoutActive\|\|!front\)/,'Burnout must spin the driven rear wheels rather than all four wheels');
