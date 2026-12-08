@@ -81,7 +81,7 @@ assert.ok(main.includes("'FRAME P95 '+profile.frames.p95Ms.toFixed(1)"));
 assert.ok(main.includes("'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(2)"));
 assert.ok(profiler.includes('const size = Math.max(30, Math.floor(capacity))')&&profiler.includes('new Float32Array(size)'));
 assert.ok(profiler.includes('p95Ms: Number(percentile(.95).toFixed(2))'));
-assert.ok(profilingDocs.includes('SwiftShader software rendering')&&profilingDocs.includes('GPU completion time is not measured'));
+assert.ok(profilingDocs.includes('SwiftShader software rendering')&&profilingDocs.includes('CI also does not provide an accurate GPU timestamp query'));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionCandidates')"));
 assert.ok(main.includes('distanceSq<6.5025'));
 assert.ok(main.includes('const maxTraffic=traffic.length'),'all authored traffic must remain active on every platform');
