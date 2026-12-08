@@ -161,4 +161,28 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
   streamer.dispose();
 }
 
-console.log('DISTRICT STREAMER OVERSIZE, SHARED TEXTURE AND STALE-LIFECYCLE TESTS PASSED');
+// Streamed district GLBs must remain children of the moving chunk root.
+{
+  const scene=new THREE.Scene(),chunkRoot=new THREE.Group();
+  chunkRoot.position.set(0,0,-200);scene.add(chunkRoot);
+  const root=new THREE.Group();
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
+  const material=new THREE.MeshBasicMaterial();root.add(new THREE.Mesh(geometry,material));
+  const streamer=createDistrictAssetStreamer(THREE,scene,{
+    loader:{load(url,onLoad){onLoad({scene:root})}},maxResidentBytes:1024*1024,
+    getParent:()=>chunkRoot,
+    getLocalPosition:(asset,parent)=>({x:(asset.position?.x||0)-parent.position.x,y:(asset.position?.y||0)-parent.position.y,z:(asset.position?.z||0)-parent.position.z})
+  });
+  streamer.registerDistrict('moving',{assets:[{id:'block',url:'/moving/block.glb',position:{x:0,y:0,z:-200}}]});
+  streamer.update({x:0,z:4},['moving']);
+  const streamedRoot=chunkRoot.children.find(child=>child.name==='DistrictAsset:moving:block');
+  assert.ok(streamedRoot,'streamed GLB root must be parented to its district chunk');
+  assert.equal(streamedRoot.position.z,0,'manifest world position must convert to chunk-local offset');
+  chunkRoot.position.z=-400;chunkRoot.updateMatrixWorld(true);streamedRoot.updateMatrixWorld(true);
+  assert.equal(streamedRoot.getWorldPosition(new THREE.Vector3()).z,-400,'streamed GLB must follow its district as the chunk recycles');
+  streamer.dispose();
+  assert.equal(chunkRoot.children.length,0,'unloading must detach the streamed GLB from its owning chunk');
+}
+
+console.log('DISTRICT STREAMER OVERSIZE, SHARED TEXTURE, STALE-LIFECYCLE AND MOVING-CHUNK TESTS PASSED');
