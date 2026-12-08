@@ -1152,6 +1152,7 @@ document.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
  const wager=Number(document.querySelector('#challengeWager')?.value||250);
  const started=streetActivities.beginChallenge({crewId:crew.id,wager,wallet});
  if(!started.ok){toast(started.reason);return}
+ setWallet(wallet-started.wager);
  meetMode='drift';meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;meetLot.visible=true;meetLot.position.set(car.position.x,0,car.position.z);resetCameraOrbit();
  document.querySelector('#streetChallengeBtn').textContent='CHALLENGE ACTIVE · '+crew.name.toUpperCase();setActivity('Crew challenge · '+crew.name);toast('CREW CHALLENGE · '+crew.name+' / '+crew.carName+' · '+wager+' TOKEN WAGER');
 });
@@ -1184,8 +1185,9 @@ function updateMeet(dt){
  if(meetTimer<=0){
   const activeChallenge=streetActivities.getChallenge();
   if(activeChallenge){
-   const result=streetActivities.finishChallenge(meetScore);const delta=result.tokenDelta+result.bonusTokens;
-   addPoints(delta,'DRIFT CHALLENGE '+(result.won?'VICTORY':'DEFEAT'));
+   const result=streetActivities.finishChallenge(meetScore);
+   if(result.won)addPoints(activeChallenge.wager*2+result.bonusTokens,'DRIFT CHALLENGE VICTORY');
+   else{refreshGarage();if(undergroundModal?.style.display==='grid')renderMarket();toast('DRIFT CHALLENGE DEFEAT · ESCROWED WAGER FORFEITED')}
    document.querySelector('#streetChallengeBtn').textContent='CHALLENGE NEAREST CREW';
    setActivity('Crew challenge complete · '+(result.won?'victory':'defeat'));
    toast(result.won?'CREW CHALLENGE WON · TOKENS PAID OUT':'CREW CHALLENGE LOST · WAGER SETTLED');
@@ -1328,6 +1330,7 @@ document.querySelector('#weather').onclick=toggleRain;
 document.querySelector('#reset').onclick=()=>{
  speed=0;lateral=0;steer=0;yawRate=0;driftVelocity=0;score=0;crashed=0;
  raceRun=0;taxiTrip=0;dirtbikeRaceActive=false;dirtbikeRaceDistance=0;dirtbikeRaceTimer=0;
+ const cancelledChallenge=streetActivities.getChallenge();if(cancelledChallenge)setWallet(wallet+cancelledChallenge.wager);
  meetMode='';meetTimer=0;meetScore=0;meetCombo=0;meetBestCombo=0;streetActivities.cancelChallenge();
  if(meetLot)meetLot.visible=false;
  const challengeButton=document.querySelector('#streetChallengeBtn');
