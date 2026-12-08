@@ -1806,7 +1806,7 @@ function animate(){
  animationFrameId=requestAnimationFrame(animate);
  try{
  const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(30,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;updateDayNight(dt);
- npcMeetGroup.visible=freeRoam;npcMeetSiteClock+=dt;if(freeRoam&&npcMeetSiteClock>=12){updateNpcMeetSite();npcMeetSiteClock=0}
+ npcMeetGroup.visible=freeRoam;npcMeetSiteClock+=dt;if(freeRoam&&npcMeetSiteClock>=90&&npcMeetGroup.position.distanceTo(car.position)>180){updateNpcMeetSite();npcMeetSiteClock=0}
  const wantedDriver=traffic.find(t=>t.group.userData.wanted);if(wantedDriver){wantedPoliceUnit.visible=true;wantedPoliceUnit.position.x=THREE.MathUtils.damp(wantedPoliceUnit.position.x,wantedDriver.group.position.x,1.25,dt);wantedPoliceUnit.position.z=THREE.MathUtils.damp(wantedPoliceUnit.position.z,wantedDriver.group.position.z+8,1.25,dt);wantedPoliceUnit.rotation.y=THREE.MathUtils.damp(wantedPoliceUnit.rotation.y,wantedDriver.group.rotation.y,2,dt)}else wantedPoliceUnit.visible=false;
  if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  // Reflection probes add extra scene renders. Drop them automatically when the main
