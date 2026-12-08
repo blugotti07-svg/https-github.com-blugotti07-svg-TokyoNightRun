@@ -401,6 +401,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         streak.addColorStop(0,'rgba(0,0,0,0)');streak.addColorStop(.45,'rgba(2,7,13,.2)');streak.addColorStop(1,'rgba(0,0,0,0)');
         ctx.fillStyle=streak;ctx.fillRect(x,0,2+rand()*3,len);
       }
+      // District-signature accent courses and framed wall panels give each
+      // neighborhood a recognizable material language without glowing walls.
+      const accent='#'+district.sign.toString(16).padStart(6,'0');
+      ctx.fillStyle=accent+'24';ctx.fillRect(0,218,256,7);
+      ctx.fillStyle='rgba(4,8,13,.28)';ctx.fillRect(0,226,256,2);
+      for(let panel=0;panel<4;panel++){
+        const px=12+panel*62,py=238+(panel%2)*3;
+        ctx.strokeStyle=accent+'38';ctx.lineWidth=1;ctx.strokeRect(px,py,48,12);
+        ctx.fillStyle='rgba(220,224,218,.10)';ctx.fillRect(px+4,py+4,40,2);
+      }
+      if(district.id==='asakusa'||district.id==='kyoto'){
+        ctx.fillStyle='rgba(91,55,37,.28)';ctx.fillRect(0,198,256,18);
+        for(let x=0;x<256;x+=32){ctx.fillStyle='rgba(20,13,10,.24)';ctx.fillRect(x,198,2,18)}
+      }else if(district.id==='bay'||district.id==='odaiba'||district.id==='yokohama'){
+        ctx.fillStyle='rgba(116,177,190,.13)';ctx.fillRect(0,198,256,5);
+        for(let x=16;x<256;x+=48){ctx.fillStyle='rgba(190,218,224,.16)';ctx.fillRect(x,202,1,14)}
+      }
       const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=options.mobile?4:8;
       const roughness=.62+(slot%4)*.07;
       storefrontFacadeMaterials.set(key,new T.MeshPhysicalMaterial({color:0xffffff,map:texture,roughness,metalness:.08+(slot%3)*.035,clearcoat:.12,clearcoatRoughness:.48,envMapIntensity:.8}));
