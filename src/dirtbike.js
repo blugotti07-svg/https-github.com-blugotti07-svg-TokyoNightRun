@@ -64,9 +64,12 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   const mirrorTarget=new THREE.WebGLCubeRenderTarget(reflectionSize,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
   const mirrorCamera=new THREE.CubeCamera(.1,180,mirrorTarget);
   scene.add(mirrorCamera);
-  // The same low-resolution local probe feeds bike plastics, visor and mirrors.
-  for(const material of [plastic,plasticLight,helmetMat,visorMat]){material.envMap=mirrorTarget.texture;material.needsUpdate=true}
-  let mirrorRefreshFrames=0,mirrorFace=0;
+  let mirrorRefreshFrames=0,mirrorFace=0,mirrorReady=false;
+  function setMirrorEnvironment(texture){
+    for(const material of [plastic,plasticLight,helmetMat,visorMat]){material.envMap=texture;material.needsUpdate=true}
+    for(const mesh of mirrorGlass){mesh.material.envMap=texture;mesh.material.needsUpdate=true}
+  }
+  function resetReflection(){mirrorRefreshFrames=0;mirrorFace=0;mirrorReady=false;setMirrorEnvironment(environment)}
   function makeWheel(z) {
     const wheel = new THREE.Group();
     // Grounded wheel radius includes the tread blocks: the bottom sits just above
@@ -162,7 +165,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     tube(root,[side*.36,1.59,-1.72],[side*.63,1.91,-1.88],.018,alloyMat,8);
     addMesh(root,new THREE.SphereGeometry(.105,20,12),darkMat,[side*.65,1.94,-1.9]);
     const mirrorMesh=addMesh(root,new THREE.BoxGeometry(.16,.12,.025),new THREE.MeshPhysicalMaterial({
-      color:0xa9bdca,metalness:1,roughness:.045,clearcoat:1,envMap:mirrorTarget.texture,envMapIntensity:2.7
+      color:0xa9bdca,metalness:1,roughness:.045,clearcoat:1,envMap:environment,envMapIntensity:2.7
     }),[side*.67,1.95,-1.93]);mirrorGlass.push(mirrorMesh);
   }
   // Compact LED headlight and rear tail.
@@ -248,6 +251,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
         renderer.setRenderTarget(mirrorTarget,mirrorFace,0);
         renderer.render(scene,mirrorCamera.children[mirrorFace]);
         mirrorFace=(mirrorFace+1)%6;
+        if(mirrorFace===0&&!mirrorReady){mirrorReady=true;setMirrorEnvironment(mirrorTarget.texture)}
       } finally {
         try{renderer.setRenderTarget(previousTarget)}
         finally{renderer.xr.enabled=xrEnabled;root.visible=wasVisible}
@@ -304,5 +308,5 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     if(red){ctx.fillStyle='#ff3048';ctx.textAlign='right';ctx.fillText('LIMIT',485,233);}
     displayTexture.needsUpdate=true;
   }
-  return {root,wheels,frontWheel,rearWheel,cockpit,wheeliePivot,rider,mirrorCamera,state,update,setFirstPerson,setOutfit,drawDisplay};
+  return {root,wheels,frontWheel,rearWheel,cockpit,wheeliePivot,rider,mirrorCamera,state,update,setFirstPerson,setOutfit,drawDisplay,resetReflection};
 }
