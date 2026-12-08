@@ -13,7 +13,8 @@ assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{#lobbyScreen[\s\S]*?
 assert.match(html,/tnr-show-lobby/,'first-frame flow must open the lobby after driver registration');
 assert.match(html,/tnr-show-lobby/,'returning drivers must also reach the lobby after startup');
 
-const roadEntrySource=main.slice(main.indexOf('function beginRoadEntry()'),main.indexOf("document.querySelector('#lobbyRoadEntry')"));
+const roadEntryStart=main.indexOf('function beginRoadEntry()');
+const roadEntrySource=main.slice(roadEntryStart,main.indexOf("document.querySelector('#lobbyRoadEntry')",roadEntryStart));
 assert.ok(roadEntrySource.indexOf("const tip=lobbyLoadingScreen?.querySelector('#loadingTip')") < roadEntrySource.indexOf('if(lobbyLoadingScreen){'),'ROAD ENTRY loading tip must be declared in the callback enclosing scope');
 assert.match(main,/function beginRoadEntry\(\)\{if\(!lobbyActive\)return;if\(!setFreeRoamMode\(true,false\)\)/,
   'ROAD ENTRY must explicitly switch to the open-world free-roam map before leaving the lobby');
