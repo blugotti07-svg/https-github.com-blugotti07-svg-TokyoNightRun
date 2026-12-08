@@ -7,6 +7,8 @@ assert.match(html,/<div id="lobbyScreen"/,'a dedicated lobby must exist');
 for(const id of ['lobbyRoadEntry','lobbyGarage','lobbyMarket','lobbyQuality','lobbyPreference','lobbyReturn'])assert.ok(html.includes('id="'+id+'"'),'lobby control missing: '+id);
 assert.match(html,/東京/,'lobby must carry Japanese-language identity');
 assert.match(html,/THE CITY<br>IS YOURS/,'lobby must present a distinct game identity');
+assert.match(html,/#undergroundModal\{background:rgba\(2,4,11,\.78\);backdrop-filter:blur\(14px\)\}/,'parts exchange must retain the showroom behind a translucent modal');
+assert.match(html,/#garageModal\{background:rgba\(3,4,11,\.78\);backdrop-filter:blur\(13px\)\}/,'garage must retain showroom ambience behind a translucent modal');
 assert.match(html,/tnr-show-lobby/,'first-frame flow must open the lobby after driver registration');
 assert.match(html,/tnr-show-lobby/,'returning drivers must also reach the lobby after startup');
 for(const token of ['lobbyScene=new THREE.Scene()','lobbyScene.environment=skyEnvironment','new THREE.HemisphereLight','new THREE.PointLight','new THREE.MeshPhysicalMaterial','lobbyRoadReflection','lobbyAccentCar','queueTextureWarmup(lobbyScene)','renderer.compileAsync(lobbyScene,lobbyCamera)','function beginRoadEntry()'])assert.ok(main.includes(token),'showroom feature missing: '+token);
