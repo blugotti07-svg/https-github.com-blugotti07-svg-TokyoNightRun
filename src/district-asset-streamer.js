@@ -83,7 +83,7 @@ export function createDistrictAssetStreamer(T, scene, {
       cache.delete(url); residentBytes = Math.max(0, residentBytes - entry.bytes);
       residentTextureBytes = Math.max(0, residentTextureBytes - (entry.textureBytes || 0));
       residentGeometryBytes = Math.max(0, residentGeometryBytes - (entry.geometryBytes || 0));
-      loadedTextureCount = Math.max(0, loadedTextureCount - (entry.textureCount || 0));
+      loadedTextureCount = Math.max(0, loadedTextureCount - Math.max(0,(entry.textureCount || 0)-(entry.unresolvedTextureCount || 0)));
       unresolvedTextureCount = Math.max(0, unresolvedTextureCount - (entry.unresolvedTextureCount || 0));
       disposeObject(entry.scene); evictedCount++;
     }
@@ -124,6 +124,7 @@ export function createDistrictAssetStreamer(T, scene, {
       if (cached) { attach(asset, cached); continue; }
       active++; requestCount++; asset.loading = true;
       const requestGeneration = asset.generation, requestStartedAt = performance.now();
+      try {
       loader.load(asset.url, gltf => {
         active--;
         recordLoadDuration(performance.now() - requestStartedAt);
@@ -158,7 +159,7 @@ export function createDistrictAssetStreamer(T, scene, {
           cache.delete(asset.url); residentBytes = Math.max(0,residentBytes-entry.bytes);
           residentTextureBytes = Math.max(0,residentTextureBytes-entry.textureBytes);
           residentGeometryBytes = Math.max(0,residentGeometryBytes-entry.geometryBytes);
-          loadedTextureCount = Math.max(0,loadedTextureCount-entry.textureCount);
+          loadedTextureCount = Math.max(0,loadedTextureCount-Math.max(0,entry.textureCount-entry.unresolvedTextureCount));
           unresolvedTextureCount = Math.max(0,unresolvedTextureCount-entry.unresolvedTextureCount);
           failedCount++; disposeObject(entry.scene); reportError(error,asset); pump(); return;
         }
