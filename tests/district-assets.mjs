@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { join } from 'node:path';
 const root=process.cwd(),manifest=JSON.parse(await readFile(join(root,'src/district-asset-manifest.json'),'utf8'));
+const openWorldSource=await readFile(join(root,'src/open-world.js'),'utf8');
+assert.match(openWorldSource,/const facadeStyleByDistrict = new Map\(districts\.map\(\(district,index\)=>\[district\.id,index%4\]\)\)/,'district facades must share four style groups to cap resident texture memory');
+assert.match(openWorldSource,/const textureKey = 'facade-style-' \+ styleIndex \+ \(warm \? '-warm' : '-cool'\)/,'warm/cool facade variants must be shared by style rather than duplicated for every district');
+assert.match(openWorldSource,/facadeAtlasVariantBudget:8/,'runtime diagnostics must expose the eight-atlas budget');
 const expected=["shinjuku","akihabara","asakusa","rail","bay","roppongi","ikebukuro","odaiba","ueno","yokohama","hakone","fuji","kyoto","osaka","hokkaido","okinawa"];
 assert.deepEqual(Object.keys(manifest.districts),expected,'all streamed districts must have local assets');
 for(const [district,entry] of Object.entries(manifest.districts)){
