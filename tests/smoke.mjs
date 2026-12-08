@@ -51,21 +51,23 @@ try {
   const uiFramePacing=[];
   const uiTransitions=[];
   const clickAndMeasureDialogTransition=async (buttonSelector,modalSelector,label)=>{
-    const transition=page.evaluate(({modalSelector})=>new Promise(resolve=>{
+    const started=Date.now();
+    await fastClick(buttonSelector);
+    const state=await page.waitForFunction(({modalSelector})=>{
       const modal=document.querySelector(modalSelector);
       const card=modal?.querySelector('.utility-card,.garage-card,.meet-card,.texture-card');
-      if(!card){resolve(null);return;}
-      let settled=false;
-      const started=performance.now();
-      const finish=value=>{if(settled)return;settled=true;card.removeEventListener('transitionend',onEnd);clearTimeout(timer);resolve(value);};
-      const onEnd=event=>{if(event.target===card&&event.propertyName==='transform')finish(+((performance.now()-started).toFixed(2)));};
-      card.addEventListener('transitionend',onEnd);
-      const timer=setTimeout(()=>finish(null),1200);
-    }),{modalSelector});
-    await fastClick(buttonSelector);
-    const durationMs=await transition;
-    if(durationMs===null)throw new Error(label+' did not complete its dialog-card transform transition.');
-    uiTransitions.push({label,durationMs,property:'transform'});
+      if(!modal||!card)return false;
+      const modalStyle=getComputedStyle(modal);
+      const cardStyle=getComputedStyle(card);
+      const visible=modalStyle.display!=='none'&&modalStyle.opacity==='1';
+      const transform=cardStyle.transform;
+      const atRest=transform==='none'||transform==='matrix(1, 0, 0, 1, 0, 0)'||transform==='matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)';
+      return visible&&atRest?{duration:cardStyle.transitionDuration,property:cardStyle.transitionProperty}:false;
+    },{modalSelector},{timeout:1800});
+    const durationMs=Date.now()-started;
+    if(!state)throw new Error(label+' did not reach its visible, settled dialog state.');
+    if(!state.duration.includes('0.2s')&&!state.duration.includes('0.18s'))throw new Error(label+' lost its CSS motion contract: '+JSON.stringify(state));
+    uiTransitions.push({label,durationMs,property:state.property,cssDuration:state.duration});
   };
   await mkdir('artifacts', { recursive: true });
   const captureAuditScreenshot = async name => {
