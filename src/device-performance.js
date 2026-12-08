@@ -2,7 +2,7 @@ import { registerPlugin } from '@capacitor/core';
 
 const NativePerformance = registerPlugin('TNRDevicePerformance');
 const BASE = Object.freeze({platform:'web',family:'unknown',tier:'mobile-balanced',maxPixelRatio:1.15,targetFps:60,headroomTarget:.15,shadows:false,maxParticles:180,maxTraffic:12,thermalState:'unknown',lowPowerMode:false,native:false});
-function browserPlatform(){const ua=navigator.userAgent||'';if(/iPhone|iPad|iPod/i.test(ua))return'ios';if(/Android/i.test(ua))return'android';return'web'}
+function browserPlatform(){const ua=navigator.userAgent||'';if(/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return'ios';if(/Android/i.test(ua))return'android';return'web'}
 function profileFromNative(info,platform){
  const p={...BASE,platform,native:true};
  if(platform==='ios'){
