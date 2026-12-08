@@ -16,6 +16,7 @@ import { createTerrainCollision } from './terrain-collision.js';
 import { createDevicePerformanceManager } from './device-performance.js';
 import { createSurfaceTextureLibrary } from './surface-library.js';
 import { createDirtbike } from './dirtbike.js';
+import { nonNegativeInteger, readStoredInteger, readStoredObject, safeInteger } from './persistence-utils.js';
 import { createStreetEffects } from './street-effects.js';
 import { createKoiPonds } from './koi-ponds.js';
 import { createSeasonalWildlife } from './seasonal-wildlife.js';
@@ -896,11 +897,11 @@ const snowTrackGeometry=new THREE.PlaneGeometry(1,1);
 const collisionScuffGeometry=new THREE.BoxGeometry(1,1,1);
 const collisionScuffMaterials=[new THREE.MeshBasicMaterial({color:0xb8c3ca,transparent:true,opacity:.78,depthWrite:false}),new THREE.MeshBasicMaterial({color:0x252b34,transparent:true,opacity:.68,depthWrite:false})];
 const burnoutSmokeGeometry=new THREE.SphereGeometry(1,7,6);
-let wallet=(()=>{try{return Number(localStorage.getItem('tnr-wallet')||0)}catch{return 0}})(), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
+let wallet=readStoredInteger(localStorage,'tnr-wallet'), activeActivity='Free roam', taxiTrip=0, raceRun=0, policeState='idle', policeTimer=0, stoppedTimer=0, arrested=false, arrestTimer=0, theftHold=0, toastTimer=0;
 const toastEl=document.querySelector('#toast');
 function toast(message){toastEl.textContent=message;toastEl.style.opacity=1;toastTimer=2.4}
 function setActivity(message){activeActivity=message;document.querySelector('#activity').textContent=message}
-function addPoints(amount,reason){wallet=Math.max(0,wallet+amount);try{localStorage.setItem('tnr-wallet',String(wallet))}catch{}document.querySelector('#bank').textContent=wallet.toLocaleString();if(amount>0)recordRegionalReputation(amount,reason);const marketBalance=document.querySelector('#marketWallet');if(marketBalance)marketBalance.textContent=wallet.toLocaleString();toast((amount>=0?'+':'')+amount+' COINS · '+reason);if(typeof refreshGarage==='function')refreshGarage();if(undergroundModal?.style.display==='grid')renderMarket()}
+function addPoints(amount,reason){const delta=safeInteger(amount);wallet=Math.max(0,wallet+delta);try{localStorage.setItem('tnr-wallet',String(wallet))}catch{}document.querySelector('#bank').textContent=wallet.toLocaleString();if(delta>0)recordRegionalReputation(delta,reason);const marketBalance=document.querySelector('#marketWallet');if(marketBalance)marketBalance.textContent=wallet.toLocaleString();toast((delta>=0?'+':'')+delta+' COINS · '+reason);if(typeof refreshGarage==='function')refreshGarage();if(undergroundModal?.style.display==='grid')renderMarket();if(riderStoreModal?.style.display==='grid')renderRiderStore()}
 
 /* Garage progression/store. Virtual currency only; real app-store billing is not wired. */
 const garageCatalog=[
@@ -913,12 +914,12 @@ const garageCatalog=[
  {id:'emerald',name:'MIDORI WORKS',makerId:'tetsukaze',price:5200,color:0x087d69,top:1.26,desc:'Deep emerald metallic with forged-racing character.'},
  {id:'ice',name:'ICE CIRCUIT',makerId:'yoruha',price:6000,color:0x9be5f4,top:1.28,desc:'Ice-blue pearl finish for winter street circuits.'}
 ];
-const garageState=(()=>{try{return JSON.parse(localStorage.getItem('tnr-garage')||'{}')}catch{return {}}})();
-let garageUnlocked=!!garageState.unlocked;
-let garageOwned=new Set(['starter',...(Array.isArray(garageState.owned)?garageState.owned:[])]);
+const garageState=readStoredObject(localStorage,'tnr-garage');
+let garageUnlocked=garageState.unlocked===true;
+let garageOwned=new Set(['starter',...(Array.isArray(garageState.owned)?garageState.owned.filter(id=>garageCatalog.some(item=>item.id===id)):[])]);
 let selectedCarId=garageState.selected||'starter';
-let garageKeys=Math.max(0,Number(garageState.keys)||0);
-let garageBoosts=Math.max(0,Number(garageState.boosts)||0);
+let garageKeys=nonNegativeInteger(garageState.keys);
+let garageBoosts=nonNegativeInteger(garageState.boosts);
 function saveGarage(){try{localStorage.setItem('tnr-garage',JSON.stringify({unlocked:garageUnlocked,owned:[...garageOwned],selected:selectedCarId,keys:garageKeys,boosts:garageBoosts}))}catch{}}
 function refreshGarage(){
  const bank=document.querySelector('#garageBank'),keysEl=document.querySelector('#garageKeys');
@@ -942,9 +943,9 @@ refreshGarage();
 
 /* Underground exchange, original fictional marques and regional offline championship.
    This is a client-only prototype economy: never attach real-money billing or prize value. */
-const cultureSaved=(()=>{try{const saved=JSON.parse(localStorage.getItem('tnr-culture-v1')||'{}');return saved&&typeof saved==='object'?saved:{}}catch{return {}}})();
-let ownedPartIds=new Set(Array.isArray(cultureSaved.ownedParts)?cultureSaved.ownedParts:[]);
-let regionReputation=Object.fromEntries(Object.entries(cultureSaved.regionReputation||{}).map(([key,value])=>[key,Math.max(0,Number(value)||0)]));
+const cultureSaved=readStoredObject(localStorage,'tnr-culture-v1');
+let ownedPartIds=new Set(Array.isArray(cultureSaved.ownedParts)?cultureSaved.ownedParts.filter(id=>IMPORT_PARTS.some(part=>part.id===id)):[]);
+let regionReputation=Object.fromEntries(Object.entries(cultureSaved.regionReputation&&typeof cultureSaved.regionReputation==='object'&&!Array.isArray(cultureSaved.regionReputation)?cultureSaved.regionReputation:{}).map(([key,value])=>[key,nonNegativeInteger(value)]));
 let activeRegionId=JAPAN_REGIONS.some(region=>region.id===cultureSaved.activeRegionId)?cultureSaved.activeRegionId:'kanto';
 const undergroundModal=document.querySelector('#undergroundModal');
 const marketItemsEl=document.querySelector('#marketItems');
@@ -1061,8 +1062,8 @@ const riderOutfitCatalog=[
  {id:'crimson',name:'CRIMSON TRACK',price:1600,desc:'Professional red and graphite leathers.',jersey:0x521b27,helmet:0x25151c,accent:0xff394e,gloves:0x100b10,bike:0xb32337},
  {id:'emerald',name:'MIDORI WORKS',price:1900,desc:'Forest-green technical riding gear.',jersey:0x143c32,helmet:0x173b31,accent:0x78d6a0,gloves:0x0a1713,bike:0x16785b}
 ];
-const riderOutfitSave=(()=>{try{return JSON.parse(localStorage.getItem('tnr-rider-outfits-v1')||'{}')}catch{return {}}})();
-const riderOutfitOwned=new Set(['street',...(Array.isArray(riderOutfitSave.owned)?riderOutfitSave.owned:[])]);
+const riderOutfitSave=readStoredObject(localStorage,'tnr-rider-outfits-v1');
+const riderOutfitOwned=new Set(['street',...(Array.isArray(riderOutfitSave.owned)?riderOutfitSave.owned.filter(id=>riderOutfitCatalog.some(item=>item.id===id)):[])]);
 let selectedRiderOutfit=riderOutfitOwned.has(riderOutfitSave.selected)?riderOutfitSave.selected:'street';
 function saveRiderOutfits(){try{localStorage.setItem('tnr-rider-outfits-v1',JSON.stringify({owned:[...riderOutfitOwned],selected:selectedRiderOutfit}))}catch{}}
 function applyRiderOutfit(id=selectedRiderOutfit){const outfit=riderOutfitCatalog.find(item=>item.id===id);if(!outfit)return;selectedRiderOutfit=outfit.id;dirtbike.setOutfit(outfit);saveRiderOutfits()}
