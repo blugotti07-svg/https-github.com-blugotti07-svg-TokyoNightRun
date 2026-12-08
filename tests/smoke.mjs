@@ -485,8 +485,19 @@ try {
   if (!firstRunScan || firstRunScan.version !== 1 || !firstRunScan.profile || !['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'].includes(firstRunScan.recommendedPreset)) {
     throw new Error('First-launch hardware scan did not return a valid preset: ' + JSON.stringify(firstRunScan));
   }
-  if (!firstRunScan.metrics || typeof firstRunScan.metrics.cpuOpsPerSecond !== 'number' || !firstRunScan.metrics.webgl) {
-    throw new Error('Hardware scan did not measure CPU and WebGL capabilities: ' + JSON.stringify(firstRunScan));
+  if (!firstRunScan.metrics || typeof firstRunScan.metrics.cpuOpsPerSecond !== 'number' ||
+      typeof firstRunScan.metrics.webgl !== 'boolean' || typeof firstRunScan.metrics.softwareRenderer !== 'boolean') {
+    throw new Error('Hardware scan did not return CPU and explicit graphics-capability status: ' + JSON.stringify(firstRunScan));
+  }
+  // Headless CI intentionally disables the synthetic GPU benchmark. Do not
+  // mistake that safe skip for a missing WebGL context or a physical-GPU result.
+  if (firstRunScan.metrics.softwareRenderer &&
+      (firstRunScan.metrics.gpuMs !== null || !String(firstRunScan.metrics.gpuMeasurement || '').startsWith('skipped-'))) {
+    throw new Error('Software/automated browser reported a misleading GPU benchmark result: ' + JSON.stringify(firstRunScan.metrics));
+  }
+  if (!firstRunScan.metrics.softwareRenderer && firstRunScan.metrics.webgl && firstRunScan.metrics.gpuMs === null &&
+      !String(firstRunScan.metrics.benchmarkNote || '').includes('unavailable')) {
+    throw new Error('Hardware scan omitted both a GPU result and an explicit unavailable explanation: ' + JSON.stringify(firstRunScan.metrics));
   }
   await scanPage.locator('#hardwareRescan').click();
   await scanPage.waitForFunction(() => window.__tnrHardwareScanResult?.cached === false && document.querySelector('#hardwareScanStatus')?.textContent.includes('SCAN COMPLETE'), null, { timeout: 30000 });
