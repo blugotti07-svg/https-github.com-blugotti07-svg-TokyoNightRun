@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {STREET_DRIFT_CREWS,STREET_EVENT_RULES,getCrewById,getDriftWager,resolveDriftChallenge,getHudProfile,createStreetActivitySystem} from '../src/street-activities.js';
+assert.equal(STREET_DRIFT_CREWS.length,6);
+assert.equal(new Set(STREET_DRIFT_CREWS.map(x=>x.id)).size,6);
+assert.ok(STREET_DRIFT_CREWS.every(x=>x.carName&&x.style&&x.district&&x.skill>=0&&x.skill<=100));
+assert.equal(getCrewById('unknown').id,STREET_DRIFT_CREWS[0].id);
+assert.deepEqual(getDriftWager(500,1000),{ok:true,amount:500});
+assert.equal(getDriftWager(49,1000).ok,false);assert.equal(getDriftWager(500,100).ok,false);assert.equal(getDriftWager(5001,10000).ok,false);
+assert.deepEqual(getHudProfile('desktop'),{map:'bottom-left',speed:'bottom-right',actions:'bottom-right-stack',missions:'top-left-stack',compact:false});
+assert.equal(getHudProfile('ios').map,'top-left');assert.equal(getHudProfile('android').speed,'bottom-right');assert.equal(getHudProfile('console').map,'bottom-left');
+const win=resolveDriftChallenge({playerScore:5000,opponentSkill:50,wager:200,random:()=>0});assert.equal(win.won,true);assert.equal(win.tokenDelta,200);assert.equal(win.bonusTokens,50);
+const loss=resolveDriftChallenge({playerScore:0,opponentSkill:99,wager:200,random:()=>.99});assert.equal(loss.won,false);assert.equal(loss.tokenDelta,-200);
+const system=createStreetActivitySystem({random:()=>0});assert.equal(system.startWanted('npc-1',0),true);assert.equal(system.startWanted('npc-2',1),false);assert.equal(system.interceptWanted('npc-2'),false);assert.equal(system.interceptWanted('npc-1'),true);assert.equal(system.getGoodCitizen(),true);
+const challenge=system.beginChallenge({crewId:STREET_DRIFT_CREWS[0].id,wager:300,wallet:1000});assert.equal(challenge.ok,true);assert.equal(system.getChallenge().wager,300);assert.ok(system.finishChallenge(10000));assert.equal(system.getChallenge(),null);
+console.log('STREET CREWS, WAGERS, POLICE INTERCEPTS AND PLATFORM HUD CONTRACTS PASSED');
