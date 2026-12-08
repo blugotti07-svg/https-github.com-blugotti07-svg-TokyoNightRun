@@ -8,7 +8,7 @@ async function gpuBenchmark(){
     const live=window.__tnrDiagnostics?.().performanceSystems;
     const liveRenderer=String(live?.rendererName||'');
     if(live?.softwareRenderer||/swiftshader|llvmpipe|software rasterizer|software renderer/i.test(liveRenderer))
-      return {gpuMs:null,webgl:true,webgl2:false,softwareRenderer:true,rendererName:liveRenderer||'Software renderer reported by the game'};
+      return {gpuMs:null,webgl:true,webgl2:false,softwareRenderer:true,rendererName:liveRenderer||'Software renderer reported by the game',measurement:'skipped-software-renderer'};
   }catch{}
   const canvas=document.createElement('canvas');canvas.width=160;canvas.height=160;
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})||canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
@@ -20,7 +20,7 @@ async function gpuBenchmark(){
   const rendererName=String((debugInfo&&gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL))||gl.getParameter(gl.RENDERER)||'');
   if(/swiftshader|llvmpipe|software rasterizer|software renderer/i.test(rendererName)){
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return {gpuMs:null,webgl:true,webgl2,softwareRenderer:true,rendererName};
+    return {gpuMs:null,webgl:true,webgl2,softwareRenderer:true,rendererName,measurement:'skipped-software-renderer'};
   }
   const vs=webgl2?'#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}':'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
   const fs=webgl2?'#version 300 es\nprecision highp float;out vec4 c;void main(){vec2 uv=gl_FragCoord.xy/160.0;float v=uv.x+uv.y;for(int i=0;i<5;i++){v=sin(v*1.37+float(i));}c=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}':'precision highp float;void main(){vec2 uv=gl_FragCoord.xy/160.0;float v=uv.x+uv.y;for(int i=0;i<5;i++){v=sin(v*1.37+float(i));}gl_FragColor=vec4(abs(v)*0.25+0.15,0.35,0.7,1.0);}';
@@ -66,12 +66,12 @@ async function performHardwareScan({devicePerformance,force=false}={}){
   const gl=await gpuBenchmark(),cpu=await cpuBenchmark();
   const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
   const memoryGb=Number(navigator.deviceMemory)||(Number(nativeProfile.memoryBytes)>0?Number(nativeProfile.memoryBytes)/1e9:0),cores=Number(nativeProfile.processorCount)||Number(navigator.hardwareConcurrency)||2;
-  const gpuScore=gl.gpuMs==null?35:clamp(100*Math.pow(16/(gl.gpuMs+8),.65),12,100);
+  const gpuScore=gl.gpuMs==null?null:clamp(100*Math.pow(16/(gl.gpuMs+8),.65),12,100);
   const cpuScore=clamp(18+Math.log2(cpu.cpuOpsPerSecond/350000+1)*12,18,100);
   const memoryScore=memoryGb?clamp(memoryGb*10,20,100):55;
   const recognizedNative=!!nativeProfile.native&&!/(unknown|generic|legacy)/i.test(String(nativeProfile.family||''));
   const nativeScore=recognizedNative?({'mobile-ultra':96,'mobile-high':80,'mobile-balanced':62,'mobile-efficient':38}[nativeProfile.tier]??null):null;
-  const measuredScore=gpuScore*.68+cpuScore*.24+memoryScore*.08;
+  // Never substitute a made-up GPU score when automation, software rendering,\n  // or missing timer support prevents a real benchmark. Reweight only the\n  // available CPU/memory signals and label the resulting profile accordingly.\n  const measuredScore=gpuScore==null?cpuScore*.8+memoryScore*.2:gpuScore*.68+cpuScore*.24+memoryScore*.08;
   const score=clamp(nativeScore==null?measuredScore:measuredScore*.72+nativeScore*.28,10,100);
   const recommendedPreset=classify(score),lowPower=!!nativeProfile.lowPowerMode;
   const thermal=String(nativeProfile.thermalState||'unknown').toLowerCase();
