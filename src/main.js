@@ -868,7 +868,7 @@ const shopHub=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.09,32),shopDark
 for(let bolt=0;bolt<10;bolt++){const a=bolt*Math.PI/5,head=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.035,10),shopAccentMaterial);head.rotation.x=Math.PI/2;head.position.set(Math.cos(a)*.34,Math.sin(a)*.34,.23);shopWheel.add(head)}
 const shopCaliper=new THREE.Mesh(new THREE.BoxGeometry(.13,.32,.13),shopAccentMaterial);shopCaliper.position.set(.39,.02,.12);shopWheel.add(shopCaliper);
 shopWheel.position.set(0,.02,0);
-const shopReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?32:128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
+const shopReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice||isSoftwareRenderer?32:128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
 shopReflectionTarget.texture.mapping=THREE.CubeReflectionMapping;
 const shopReflectionCamera=new THREE.CubeCamera(.1,35,shopReflectionTarget);shopReflectionCamera.position.set(0,.1,0);shopPreviewScene.add(shopReflectionCamera);
 let shopReflectionFace=0,shopReflectionFrames=0,shopPreviewClock=0,shopReflectionFaceCaptures=0,shopReflectionLastCpuMs=0;
