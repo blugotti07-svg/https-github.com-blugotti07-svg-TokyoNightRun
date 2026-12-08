@@ -37,6 +37,8 @@ assert.ok(main.includes('t.group.rotation.set(0,Math.PI,0)'),'expressway traffic
 assert.ok(main.includes('wheel.rotation.x+=wheelTravel/.295'),'NPC traffic wheels must rotate with vehicle travel');
 assert.ok(main.includes('t.routeBaseSpeed=5+(i%6);t.routeSpeed=t.routeBaseSpeed*(t.group.userData.wanted?1.35:1)'),'wanted crew cars must retain their escape speed after mode changes');
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
+assert.ok(main.includes('PEDESTRIAN_WORLD_CAP=64')&&main.includes('for(let i=0;i<64;i++){const lane=i%4'),'free-roam street scene must populate denser four-lane sidewalk pedestrian groups');
+assert.ok(main.includes('0xd05b85')&&main.includes('0x45a9a1'),'pedestrian wardrobe palette must include brighter varied streetwear colors');
 assert.ok(main.includes('navigator.getGamepads?.()')&&main.includes('connectedGamepadIds'),'controller HUD detection must include controllers connected before page load');
 assert.ok(main.includes('if(requested===false&&dirtbikeMode)')&&main.includes('if(enabled&&!freeRoam)')&&main.includes('if(dirtbikeMode){toast(\'SWITCH BACK TO YOUR STREET CAR TO START THIS RACE\')'),'vehicle modes must not start races or expressway driving with an incompatible active vehicle');
 assert.ok(main.includes('streetActivities.getChallenge()&&!!enabled!==dirtbikeMode')&&main.includes('function startTaxi(){if(streetActivities.getChallenge())')&&main.includes('function startRace(){if(streetActivities.getChallenge())')&&main.includes('function startDirtbikeRace(){if(streetActivities.getChallenge())'),'active wager challenges must prevent unrelated mode and event transitions');
@@ -53,3 +55,8 @@ assert.ok(main.includes('nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.challen
 assert.ok(html.includes('id="challengeWager"'),'player must be able to select a token wager');
 assert.ok(html.includes('body[data-device="console"]')&&html.includes('body[data-device="ios"]')&&html.includes('body[data-device="android"]'),'HUD must have device-specific placement');
 console.log('STREET CREWS, WAGERS, POLICE INTERCEPTS AND PLATFORM HUD CONTRACTS PASSED');
+
+assert.ok(main.includes("const requestedMode=btn.dataset.meet")&&main.includes("!['street','drift','donut'].includes(requestedMode)"),'car meet buttons must validate and start one of the three supported event modes');
+assert.ok(main.includes("LOCAL MEET · 45s · STYLE 0"),'car meet start must immediately publish an active event HUD state');
+assert.ok(main.includes('speed>4.5&&(driftAngle>7||Math.abs(yawRate)>.42)'),'meet scoring must accept attainable drift/yaw input instead of requiring a narrow high-speed drift state');
+assert.ok(main.includes('scene.fog=new THREE.FogExp2(0x101b2c,0.000055)')&&main.includes('fog:.000035')&&main.includes('scene.fog.density=qualityPresets[qualityLevel].fog'),'all quality tiers must use near-clear fog density without weather multipliers washing out driving visibility');

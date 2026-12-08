@@ -37,7 +37,10 @@ export function createTireDynamics({
     const slipRatio = (wheelSurfaceSpeed - wheelVx) / Math.max(2.5, Math.abs(wheelVx), Math.abs(wheelSurfaceSpeed));
     const slipAngle = Math.atan2(wheelVy, Math.max(1.5, Math.abs(wheelVx)));
     const normalizedLoad = clamp(load / 3500, .12, 2.2);
-    const mu = peakFriction * grip * (1 - loadSensitivity * Math.max(0, normalizedLoad - 1));
+    // Load sensitivity reduces peak grip as load rises, but must never turn
+    // the friction coefficient negative (custom presets may use 0.5 sensitivity).
+    const loadFactor = clamp(1 - loadSensitivity * Math.max(0, normalizedLoad - 1), .2, 1);
+    const mu = peakFriction * grip * loadFactor;
     let fx = longitudinalStiffness * slipRatio * load;
     let fy = -corneringStiffness * Math.tan(slipAngle) * load;
     const requested = Math.hypot(fx, fy);

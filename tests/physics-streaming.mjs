@@ -167,6 +167,37 @@ assert.equal(nullDefaults.radius,.34,'null wheel radius must use the default tir
 assert.equal(nullDefaults.surfaceGrip,1,'null surface grip must use normal road grip');
 assert.equal(nullDefaults.normalLoad,0);
 
+ 
+// Stress the full tire input envelope: grip must remain positive, forces finite,
+// and the combined longitudinal/lateral result must never exceed the friction circle.
+let seed = 0x5eed1234;
+const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 0x100000000; };
+const stressTires = createTireDynamics({ peakFriction: 1.8, loadSensitivity: .5 });
+for (let i = 0; i < 2500; i++) {
+  const load = random() * 9000;
+  const state = stressTires.solveWheel('stress-' + (i % 4), {
+    longitudinalVelocity: (random() - .5) * 90,
+    lateralVelocity: (random() - .5) * 35,
+    angularVelocity: (random() - .5) * 260,
+    radius: .2 + random() * .35,
+    normalLoad: load,
+    surfaceGrip: .05 + random() * 1.45,
+    steerAngle: (random() - .5) * 1.16,
+    brake: random(),
+    driveTorque: (random() - .5) * 4200
+  });
+  assert.ok(Number.isFinite(state.longitudinalForce) && Number.isFinite(state.lateralForce),
+    'stress tire forces must remain finite');
+  assert.ok(state.frictionCoefficient > 0, 'load-sensitive friction must stay physically positive');
+  assert.ok(Math.hypot(state.longitudinalForce, state.lateralForce) <= state.frictionCoefficient * state.normalLoad + 1e-5,
+    'stress tire forces must remain within the combined-grip limit');
+}
+const zeroLoad = stressTires.solveWheel('zero-load', {
+  longitudinalVelocity: 20, angularVelocity: 80, normalLoad: 0, driveTorque: 5000, brake: 1
+});
+assert.ok(Math.abs(zeroLoad.longitudinalForce) < 1e-9, 'an airborne tire must not generate drive or brake force');
+assert.ok(Math.abs(zeroLoad.lateralForce) < 1e-9, 'an airborne tire must not generate cornering force');
+
 
 const scene = new THREE.Scene();
 const mockLoader = {

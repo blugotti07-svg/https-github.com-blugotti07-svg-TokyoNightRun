@@ -14,22 +14,22 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const LOOP_LENGTH = CHUNK_LENGTH * 16;
   const chunks = [];
   const districts = [
-    { id: 'shinjuku', name: 'SHINJUKU · NEON CORE', palette: [0x18233a, 0x25304a, 0x111a2c], sign: 0xff397d, height: 1.45 },
-    { id: 'akihabara', name: 'AKIHABARA · ELECTRIC CITY', palette: [0x25203b, 0x30243d, 0x171d32], sign: 0x24c9ff, height: 1.05 },
-    { id: 'asakusa', name: 'ASAKUSA · OLD TOKYO', palette: [0x49332d, 0x594137, 0x302a31], sign: 0xffb84d, height: .68 },
-    { id: 'rail', name: 'YAMANOTE · RAIL DISTRICT', palette: [0x202b37, 0x263746, 0x151e2a], sign: 0x70e0c1, height: 1.15 },
-    { id: 'bay', name: 'TOKYO BAY · WATERFRONT', palette: [0x1a2c3c, 0x253746, 0x14232f], sign: 0x62caff, height: .92 },
-    { id: 'roppongi', name: 'ROPPONGI · SKYLINE', palette: [0x25233a, 0x342744, 0x171b2d], sign: 0xb88aff, height: 1.65 },
-    { id: 'ikebukuro', name: 'IKEBUKURO · URBAN CROSSROADS', palette: [0x202d43, 0x33445a, 0x182337], sign: 0x36c8e8, height: 1.32 },
-    { id: 'odaiba', name: 'ODAIBA · BAY PROMENADE', palette: [0x1b3445, 0x31536a, 0x162b3b], sign: 0x57d6c5, height: 1.08 },
-    { id: 'ueno', name: 'UENO · PARK AND CULTURE', palette: [0x354337, 0x4a4c3d, 0x252f2d], sign: 0xd7b56d, height: .88 },
-    { id: 'yokohama', name: 'YOKOHAMA · HARBOR AND BAY', palette: [0x1c3b50, 0x2d5268, 0x172c40], sign: 0x55d9ff, height: 1.08 },
-    { id: 'hakone', name: 'HAKONE · MOUNTAIN PASS', palette: [0x304438, 0x465d49, 0x1c302a], sign: 0x8bd69a, height: .72 },
-    { id: 'fuji', name: 'FUJI FIVE LAKES · ALPINE ROUTE', palette: [0x344c65, 0x516a83, 0x24364b], sign: 0x9edcff, height: 1.22 },
-    { id: 'kyoto', name: 'KYOTO · HIGASHIYAMA', palette: [0x503b34, 0x685044, 0x332b2c], sign: 0xffbd72, height: .78 },
-    { id: 'osaka', name: 'OSAKA · DOTONBORI NIGHT', palette: [0x322342, 0x453050, 0x211d35], sign: 0xff4e9b, height: 1.18 },
-    { id: 'hokkaido', name: 'HOKKAIDO · SNOW COUNTRY', palette: [0x3e5267, 0x607487, 0x26394e], sign: 0xa9eaff, height: .92 },
-    { id: 'okinawa', name: 'OKINAWA · ISLAND COAST', palette: [0x2c5960, 0x3b7472, 0x1b414c], sign: 0x7ef2d2, height: .76 }
+    { id: 'shinjuku', name: 'SHINJUKU · NEON CORE', palette: [0x76506f, 0x8c405f, 0x315c76], sign: 0xff397d, height: 1.45 },
+    { id: 'akihabara', name: 'AKIHABARA · ELECTRIC CITY', palette: [0x744c83, 0x914f78, 0x326b8a], sign: 0x24c9ff, height: 1.05 },
+    { id: 'asakusa', name: 'ASAKUSA · OLD TOKYO', palette: [0x79513e, 0x936344, 0x59434a], sign: 0xffb84d, height: .68 },
+    { id: 'rail', name: 'YAMANOTE · RAIL DISTRICT', palette: [0x496e70, 0x63806d, 0x3b6177], sign: 0x70e0c1, height: 1.15 },
+    { id: 'bay', name: 'TOKYO BAY · WATERFRONT', palette: [0x315c78, 0x3d7189, 0x28465d], sign: 0x62caff, height: .92 },
+    { id: 'roppongi', name: 'ROPPONGI · SKYLINE', palette: [0x51446e, 0x67467c, 0x343c60], sign: 0xb88aff, height: 1.65 },
+    { id: 'ikebukuro', name: 'IKEBUKURO · URBAN CROSSROADS', palette: [0x365c7a, 0x456c8b, 0x294765], sign: 0x36c8e8, height: 1.32 },
+    { id: 'odaiba', name: 'ODAIBA · BAY PROMENADE', palette: [0x327080, 0x438d91, 0x285467], sign: 0x57d6c5, height: 1.08 },
+    { id: 'ueno', name: 'UENO · PARK AND CULTURE', palette: [0x536e4b, 0x748052, 0x3b5744], sign: 0xd7b56d, height: .88 },
+    { id: 'yokohama', name: 'YOKOHAMA · HARBOR AND BAY', palette: [0x32647f, 0x477f98, 0x284d6d], sign: 0x55d9ff, height: 1.08 },
+    { id: 'hakone', name: 'HAKONE · MOUNTAIN PASS', palette: [0x527b56, 0x6e925e, 0x345a43], sign: 0x8bd69a, height: .72 },
+    { id: 'fuji', name: 'FUJI FIVE LAKES · ALPINE ROUTE', palette: [0x52769a, 0x6d91b1, 0x3c5e80], sign: 0x9edcff, height: 1.22 },
+    { id: 'kyoto', name: 'KYOTO · HIGASHIYAMA', palette: [0x825c48, 0x9b7055, 0x5d4440], sign: 0xffbd72, height: .78 },
+    { id: 'osaka', name: 'OSAKA · DOTONBORI NIGHT', palette: [0x68416f, 0x85518a, 0x49355e], sign: 0xff4e9b, height: 1.18 },
+    { id: 'hokkaido', name: 'HOKKAIDO · SNOW COUNTRY', palette: [0x58738c, 0x7592a5, 0x3d5874], sign: 0xa9eaff, height: .92 },
+    { id: 'okinawa', name: 'OKINAWA · ISLAND COAST', palette: [0x3e7c77, 0x5a9a86, 0x2d5b60], sign: 0x7ef2d2, height: .76 }
   ];
 
   // Shared worn asphalt maps carry over to side streets and expressway district connectors.
@@ -46,7 +46,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // texture only as a fallback for callers that do not supply the shared library.
   const districtAsphaltMap=surfaceTextures?.asphaltColor||makeDistrictAsphalt(1921);
   const districtAsphaltBump=surfaceTextures?.asphaltNormal?null:makeDistrictAsphalt(4219,true);
-  const asphalt = new T.MeshStandardMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.97, metalness:.015 });
+  const asphalt = new T.MeshPhysicalMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.97, metalness:.025, clearcoat:.045, clearcoatRoughness:.38, envMapIntensity:.8 });
   function makeConcreteTexture(seed, bump=false){
     const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
     const base=bump?142:91;ctx.fillStyle='rgb('+base+','+base+','+base+')';ctx.fillRect(0,0,1024,1024);
@@ -58,11 +58,13 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // Reuse the same concrete PBR maps across district sidewalks and street-grid assets.
   const sidewalkMap=surfaceTextures?.concreteColor||makeConcreteTexture(7221);
   const sidewalkBump=surfaceTextures?.concreteNormal?null:makeConcreteTexture(7222,true);
-  const sidewalk = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94 });
+  const sidewalk = new T.MeshPhysicalMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94,metalness:.02,clearcoat:.035,clearcoatRoughness:.38,envMapIntensity:.62 });
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.16,.16), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.2,.2), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.85 });
   const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, metalness: .82, roughness: .3 });
   const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .2, roughness: .055, clearcoat: 1, clearcoatRoughness:.025, envMapIntensity:2.8, reflectivity:1, ior:1.48 });
+  const districtPuddleMaterial=new T.MeshPhysicalMaterial({color:0x718b9d,metalness:.34,roughness:.055,clearcoat:1,clearcoatRoughness:.018,envMapIntensity:2.6,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+  const districtPuddleMeshes=[];
   const neonMaterials = [0xff397d, 0x24c9ff, 0xa46cff, 0xffb84d, 0x70e0c1].map(color =>
     new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.8, roughness: .28 })
   );
@@ -92,7 +94,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const ctx = canvas.getContext('2d');
     ctx.scale(canvas.width / 512, canvas.height / 1024);
     const base = ctx.createLinearGradient(0, 0, 512, 0);
-    base.addColorStop(0, '#182432'); base.addColorStop(.5, '#344351'); base.addColorStop(1, '#131f2d');
+    base.addColorStop(0, warm ? '#593b3d' : '#244a67'); base.addColorStop(.5, warm ? '#95664e' : '#477b91'); base.addColorStop(1, warm ? '#3e2e3c' : '#24445e');
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 1024);
     const random = rng(seed);
     for (let floor = 0; floor < 18; floor++) {
@@ -117,6 +119,27 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     for(let x=0;x<canvas.width;x+=96){ctx.fillStyle='rgba(5,10,16,.32)';ctx.fillRect(x,0,3,canvas.height);ctx.fillStyle='rgba(180,198,211,.10)';ctx.fillRect(x+4,0,2,canvas.height)}
     for(let i=0;i<Math.round(canvas.width*canvas.height/4000);i++){const x=random()*canvas.width,y=random()*canvas.height,len=10+random()*Math.min(150,canvas.height*.12);const streak=ctx.createLinearGradient(x,y,x+random()*3,y+len);streak.addColorStop(0,'rgba(3,8,14,0)');streak.addColorStop(.55,'rgba(3,8,14,.18)');streak.addColorStop(1,'rgba(3,8,14,0)');ctx.fillStyle=streak;ctx.fillRect(x,y,1+random()*3,len)}
     for(let y=0;y<canvas.height;y+=84){ctx.fillStyle='rgba(175,190,204,.16)';ctx.fillRect(0,y,canvas.width,2);ctx.fillStyle='rgba(2,7,13,.35)';ctx.fillRect(0,y+2,canvas.width,2)}
+    // Japanese storefront character: lit vertical signboards, lanterns and tiled accents.
+    const signPalette=warm?['#b83b32','#e6a64b','#f1d7a5']:['#e33d79','#18a9c5','#f0b34d','#7252bd'];
+    const glyphs=warm?['和','食','茶','屋','酒','祭','店','京']:['東京','電','車','夜','街','光','店','道'];
+    for(let bay=0;bay<8;bay++){
+      const x=8+bay*63,signColor=signPalette[(bay+seed)%signPalette.length];
+      if((bay+seed)%3!==1){
+        ctx.fillStyle='rgba(4,8,15,.9)';ctx.fillRect(x+2,52,43,31);
+        ctx.fillStyle=signColor;ctx.fillRect(x+4,54,39,27);
+        ctx.fillStyle='#fff4df';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+        ctx.fillText(glyphs[(bay+seed)%glyphs.length],x+23,75);
+        ctx.fillStyle='rgba(255,255,255,.24)';ctx.fillRect(x+4,54,39,3);
+      }
+      if((bay+seed)%4===0){
+        ctx.fillStyle='#e9b66e';ctx.fillRect(x+5,94,36,8);
+        ctx.fillStyle='rgba(255,245,215,.88)';ctx.fillRect(x+8,95,2,6);ctx.fillRect(x+18,95,2,6);ctx.fillRect(x+28,95,2,6);
+      }
+    }
+    for(let x=0;x<canvas.width;x+=Math.round(canvas.width/16)){
+      ctx.fillStyle=warm?'rgba(173,104,62,.16)':'rgba(42,151,177,.10)';
+      ctx.fillRect(x,canvas.height*.62,Math.max(2,canvas.width/320),canvas.height*.38);
+    }
     const texture = new T.CanvasTexture(canvas);
     texture.colorSpace = T.SRGBColorSpace;
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
@@ -141,10 +164,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
-  function makeTower(parent, random, district, x, z, warm = false) {
-    const w = 9 + random() * 13;
-    const d = 10 + random() * 13;
-    const h = (12 + random() * 35) * district.height;
+  function makeTower(parent, random, district, x, z, warm = false, scale = 1) {
+    const w = (9 + random() * 13) * scale;
+    const d = (10 + random() * 13) * scale;
+    const h = (12 + random() * 35) * district.height * scale;
     const textureKey = district.id + (warm ? '-warm' : '-cool');
     if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97, warm, parent));
     const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
@@ -153,8 +176,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     if (!mat) {
       mat = new T.MeshPhysicalMaterial({
         color: facadeColor, map: facadeTextures.get(textureKey),
-        emissive: district.palette[0], emissiveIntensity: .12,
-        roughness: .3, metalness: .28, clearcoat:.9, clearcoatRoughness:.06, envMapIntensity:2.15, reflectivity:1, ior:1.48
+        emissive: district.palette[0], emissiveIntensity: .22,
+        roughness: .38, metalness: .24, clearcoat:.62, clearcoatRoughness:.12, envMapIntensity:1.95, reflectivity:1, ior:1.48,
+        normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.12,.12)
       });
       towerMaterials.set(materialKey, mat);
     }
@@ -270,13 +294,13 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // Reusable street-level assets: compact Japanese shopfronts, vending machines,
   // utility poles, pedestrian signals and layered zebra crossings.
   const shopConcrete = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.045,roughness:.88 });
-  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.18, roughness:.055, metalness:.18, clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.8,reflectivity:1,ior:1.48 });
+  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.3, roughness:.045, metalness:.2, clearcoat:1,clearcoatRoughness:.018,envMapIntensity:3.5,reflectivity:1,ior:1.48 });
   const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
   const norenMat = new T.MeshStandardMaterial({color:0x172a3c,roughness:.96,side:T.DoubleSide});
   const awningMat = new T.MeshStandardMaterial({color:0x9c273e,roughness:.78,side:T.DoubleSide});
-  const lanternMat = new T.MeshPhysicalMaterial({color:0xffb56c,emissive:0xff5a2b,emissiveIntensity:1.8,roughness:.32,clearcoat:.5});
+  const lanternMat = new T.MeshPhysicalMaterial({color:0xffb56c,emissive:0xff5a2b,emissiveIntensity:2.25,roughness:.32,clearcoat:.5});
   const vendingBody = new T.MeshStandardMaterial({ color:0xd9e0e5, metalness:.28, roughness:.42 });
-  const vendingGlow = new T.MeshStandardMaterial({ color:0x77dfff, emissive:0x36bce9, emissiveIntensity:1.25, roughness:.25 });
+  const vendingGlow = new T.MeshStandardMaterial({ color:0x77dfff, emissive:0x36bce9, emissiveIntensity:1.5, roughness:.25 });
   const signalRed = new T.MeshStandardMaterial({ color:0x4b2028, emissive:0xff253d, emissiveIntensity:1.5 });
   const signalGreen = new T.MeshStandardMaterial({ color:0x174a38, emissive:0x35ff9a, emissiveIntensity:1.35 });
   const crosswalkMat = new T.MeshStandardMaterial({ color:0xc8cbd0, roughness:.86 });
@@ -291,7 +315,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   }
   function getStorefrontFacadeMaterial(district,slot){
     const color=district.palette[slot%district.palette.length],key=district.id+':'+color;
-    if(!storefrontFacadeMaterials.has(key))storefrontFacadeMaterials.set(key,new T.MeshPhysicalMaterial({color,roughness:.68,metalness:.22,clearcoat:.28,clearcoatRoughness:.34,envMapIntensity:1.05}));
+    if(!storefrontFacadeMaterials.has(key))storefrontFacadeMaterials.set(key,new T.MeshPhysicalMaterial({color,emissive:district.sign,emissiveIntensity:.2,roughness:.54,metalness:.22,clearcoat:.38,clearcoatRoughness:.28,envMapIntensity:1.25}));
     return storefrontFacadeMaterials.get(key);
   }
   function makeStorefront(parent, x, z, side, random, district, slot) {
@@ -315,6 +339,18 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     // wall lantern, outdoor compressor, drainpipe and a handwritten menu board.
     const awning=new T.Mesh(new T.BoxGeometry(width*.94,.14,.82),slot%2?awningMat:shopTrim);
     awning.position.set(0,height*.58,depth/2+.46);awning.rotation.x=-.12;awning.castShadow=true;group.add(awning);
+    // Narrow alternating fabric panels make the awning read as cloth rather than a flat neon slab.
+    for(let stripe=0;stripe<7;stripe++){
+      const panel=new T.Mesh(new T.BoxGeometry(width*.135,.018,.78),stripe%2?awningMat:shopTrim);
+      panel.position.set(-width*.405+stripe*width*.135,height*.58+.078,depth/2+.46);panel.rotation.x=-.12;group.add(panel);
+    }
+    // Warm interior wall and counter silhouettes sit behind the reflective display glazing.
+    box(group,width*.62,height*.27,.08,lanternMat,0,height*.31,depth/2-.02,false);
+    box(group,width*.48,.16,.38,shopTrim,0,.72,depth/2-.28,false);
+    for(let displayItem=0;displayItem<3;displayItem++){
+      const product=new T.Mesh(new T.CylinderGeometry(.09,.1,.24,8),neonMaterials[(slot+displayItem)%neonMaterials.length]);
+      product.position.set(-width*.2+displayItem*width*.2,.94,depth/2-.12);group.add(product);
+    }
     for(let panel=0;panel<3;panel++){
       const noren=new T.Mesh(new T.PlaneGeometry(width*.22,.62),norenMat);
       noren.position.set((panel-1)*width*.235,height*.72,depth/2+.235);group.add(noren);
@@ -357,23 +393,93 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     box(parent,.22,.22,.08,signalGreen,x-side*.18,2.92,z+.14,false);
     caseBox.userData.worldAsset='pedestrian-signal';
   }
+  const parkedCarMaterials=[0x243d58,0x8d3048,0x276b72,0xb5b9bf,0x292d37,0x9b7441].map(color=>new T.MeshStandardMaterial({color,metalness:.58,roughness:.3}));
+  const parkedGlass=new T.MeshPhysicalMaterial({color:0x14283a,metalness:.28,roughness:.12,clearcoat:1});
+  const parkedLamp=new T.MeshBasicMaterial({color:0xffe4ad});
+  const parkedRubber=new T.MeshStandardMaterial({color:0x101419,roughness:.96});
+  const parkedPlate=new T.MeshStandardMaterial({color:0xe5e0d1,roughness:.72});
+  const parkedGrille=new T.MeshStandardMaterial({color:0x101820,metalness:.42,roughness:.55});
+  function makeParkedCar(parent,x,z,side,slot){
+    const g=new T.Group();g.position.set(x,.18,z);g.rotation.y=side<0?Math.PI:0;parent.add(g);
+    const paint=parkedCarMaterials[slot%parkedCarMaterials.length],variant=slot%3;
+    // Kei hatchback, low compact sedan and taller city wagon share materials/geometries.
+    const length=variant===1?4.65:4.25,width=variant===2?2.12:1.96,roofHeight=variant===2?1.55:1.38;
+    box(g,width,.58,length,paint,0,.62,0);
+    box(g,width*.84,.18,length*.78,paint,0,.92,-.03,false);
+    const cabin=new T.Mesh(new T.BoxGeometry(width*.82,roofHeight*.48,length*.49),parkedGlass);
+    cabin.position.set(0,1.22,-.12);g.add(cabin);
+    box(g,width*.84,.12,length*.18,paint,0,1.53,-.12,false);
+    // Front/rear bumpers, dark grille, registration plate and distinct lamp clusters.
+    box(g,width*.96,.16,.22,steel,0,.48,length*.5,false);
+    box(g,width*.96,.16,.22,steel,0,.48,-length*.5,false);
+    box(g,width*.34,.2,.035,parkedGrille,0,.72,length*.5+.012,false);
+    box(g,.62,.16,.045,parkedPlate,0,.55,length*.5+.025,false);
+    box(g,.62,.16,.045,parkedPlate,0,.55,-length*.5-.025,false);
+    for(const sx of [-1,1]){
+      box(g,.34,.16,.08,parkedLamp,sx*width*.34,.83,length*.5+.02,false);
+      box(g,.32,.15,.08,signalRed,sx*width*.34,.83,-length*.5-.02,false);
+      // Side mirrors and door handles provide scale cues at street level.
+      box(g,.22,.12,.2,paint,sx*(width*.5+.1),1.2,.48,false);
+      box(g,.045,.12,length*.34,shopTrim,sx*width*.5,.72,-.05,false);
+      box(g,.13,.055,.055,steel,sx*width*.5,.98,-.35,false);
+    }
+    const wheelGeo=new T.CylinderGeometry(.34,.34,.2,16),rimGeo=new T.CylinderGeometry(.2,.2,.205,12);
+    for(const wx of [-width*.51,width*.51])for(const wz of [-length*.31,length*.31]){
+      const tire=new T.Mesh(wheelGeo,parkedRubber);tire.rotation.z=Math.PI/2;tire.position.set(wx,.36,wz);g.add(tire);
+      const rim=new T.Mesh(rimGeo,steel);rim.rotation.z=Math.PI/2;rim.position.set(wx*1.005,.36,wz);g.add(rim);
+      const hub=new T.Mesh(new T.CylinderGeometry(.055,.055,.21,10),shopTrim);hub.rotation.z=Math.PI/2;hub.position.set(wx*1.01,.36,wz);g.add(hub);
+    }
+    g.userData.worldAsset='parked-city-car';g.userData.vehicleVariant=['kei-hatchback','compact-sedan','city-wagon'][variant];return g;
+  }
+  function makeAmbientPedestrian(parent,x,z,side,slot){
+    const g=new T.Group();g.position.set(x,0,z);g.rotation.y=side<0?Math.PI:0;parent.add(g);
+    const outfit=[0x315b83,0x9b435c,0x3b766d,0xb17a45,0x55466f,0xd1c6ad,0x263b4c,0x9b7658][slot%8];
+    const coat=new T.MeshStandardMaterial({color:outfit,roughness:.88});
+    const skin=new T.MeshStandardMaterial({color:[0xd8a27d,0xb8795c,0xe0b18e,0x986b55][slot%4],roughness:.9});
+    const hair=new T.MeshStandardMaterial({color:[0x17191e,0x332820,0x5a4536,0x292d38][slot%4],roughness:.94});
+    const trousers=new T.MeshStandardMaterial({color:slot%2?0x202b38:0x45434a,roughness:.94});
+    const shoes=new T.MeshStandardMaterial({color:slot%3?0x171a20:0xddd7c9,roughness:.86});
+    const torso=new T.Mesh(new T.CapsuleGeometry(.22,.62,3,6),coat);torso.position.y=1.18;g.add(torso);
+    const head=new T.Mesh(new T.SphereGeometry(.17,10,8),skin);head.position.y=1.72;g.add(head);
+    const hairstyle=new T.Mesh(new T.SphereGeometry(.176,8,6),hair);hairstyle.scale.set(1,.56,1);hairstyle.position.set(0,1.81,-.025);g.add(hairstyle);
+    const gait={legs:[],arms:[]};
+    for(const legSide of [-1,1]){
+      const pivot=new T.Group();pivot.position.set(legSide*.12,.72,0);g.add(pivot);
+      const leg=new T.Mesh(new T.BoxGeometry(.15,.68,.18),trousers);leg.position.y=-.34;pivot.add(leg);
+      const shoe=new T.Mesh(new T.BoxGeometry(.19,.1,.31),shoes);shoe.position.set(0,-.66,.055);pivot.add(shoe);
+      gait.legs.push(pivot);
+    }
+    for(const armSide of [-1,1]){
+      const pivot=new T.Group();pivot.position.set(armSide*.27,1.43,.015);g.add(pivot);
+      const arm=new T.Mesh(new T.CapsuleGeometry(.075,.48,2,5),coat);arm.position.y=-.27;pivot.add(arm);
+      gait.arms.push(pivot);
+    }
+    const bag=box(g,.25,.34,.12,parkedCarMaterials[slot%parkedCarMaterials.length],.28,1.08,.08,false);
+    if(slot%4===0){const cap=new T.Mesh(new T.CylinderGeometry(.16,.17,.09,8),neonMaterials[slot%neonMaterials.length]);cap.position.y=1.9;g.add(cap);}
+    g.userData.worldAsset='district-pedestrian';g.userData.outfitVariant=slot%8;g.userData.gait=gait;g.userData.gaitPhase=(slot*1.73)%Math.PI*2;return g;
+  }
   function addCityStreetDetail(root, district, random, index) {
     const urban = ['shinjuku','akihabara','asakusa','rail','roppongi','ikebukuro','ueno','osaka'].includes(district.id);
-    if (!urban) return { storefronts:0,vendingMachines:0,streetLamps:0,crosswalks:0 };
-    let storefronts=0,vendingMachines=0,streetLamps=0,crosswalks=0;
+    if (!urban) return { storefronts:0,vendingMachines:0,streetLamps:0,crosswalks:0,parkedCars:0,ambientPedestrians:0 };
+    let storefronts=0,vendingMachines=0,streetLamps=0,crosswalks=0,parkedCars=0,ambientPedestrians=0;
+    const pedestrianActors=[];
     for(const side of [-1,1]) {
-      // A continuous human-scale commercial strip beside each local street.
+      // Continuous mixed-use commercial frontage: compact shops, bars, cafes and narrow late-night entrances.
+      for(let i=0;i<6;i++) {
+        const z=-18-i*31+random()*5;
+        makeStorefront(root,side*(28+random()*2.5),z,side,random,district,i+index);storefronts++;
+      }
+      // Bright vending-machine islands and alternating warm/cool street-light pools.
       for(let i=0;i<4;i++) {
-        const z=-24-i*43;
-        makeStorefront(root,side*(28.5+random()*2),z+random()*8,side,random,district,i+index);storefronts++;
-      }
-      for(let i=0;i<3;i++) {
-        const z=-34-i*58;
+        const z=-28-i*47;
         makeVendingMachine(root,side*43,z,side,index+i);vendingMachines++;
-        makeStreetLamp(root,side*48,z-12,side,index+i);streetLamps++;
+        makeStreetLamp(root,side*(i%2?48:46),z-12,side,(index+i+(i%2?2:0))%neonMaterials.length);streetLamps++;
       }
+      // Parked kei cars and compact imports break up the otherwise empty curb line.
+      for(let i=0;i<3;i++){makeParkedCar(root,side*(39.5+(i%2)*2.1),-43-i*55,side,index+i+districts.indexOf(district));parkedCars++;}
+      // People are staged along the entire commercial strip, not in one central cluster.
+      for(let i=0;i<5;i++){pedestrianActors.push(makeAmbientPedestrian(root,side*(33.5+(i%2)*3.2),-20-i*37,side,index+i));ambientPedestrians++;}
       for(const z of [-38,-98,-158]) {
-        // Zebra crossing stripes across each side street, with a clear curbside signal.
         for(let stripe=0;stripe<7;stripe++) {
           const mark=box(root,.72,.025,7.4,crosswalkMat,side*52-3.6+stripe*1.2,.012,z,false);
           mark.userData.worldAsset='zebra-crossing';
@@ -383,13 +489,14 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     }
     // Overhead service wires and utility poles add a recognisable Japanese streetscape silhouette.
     for(const side of [-1,1]) {
-      for(let i=0;i<3;i++) {
-        const z=-22-i*72,x=side*58;
+      for(let i=0;i<4;i++) {
+        const z=-18-i*55,x=side*58;
         const pole=new T.Mesh(new T.CylinderGeometry(.13,.19,8.5,7),steel);pole.position.set(x,4.25,z);root.add(pole);
         box(root,1.7,.13,.13,steel,x,7.8,z,false);
       }
     }
-    return {storefronts,vendingMachines,streetLamps,crosswalks};
+    root.userData.ambientPedestrianActors=pedestrianActors;
+    return {storefronts,vendingMachines,streetLamps,crosswalks,parkedCars,ambientPedestrians};
   }
 
   // Create lightweight district shells immediately, then populate one district per
@@ -445,12 +552,31 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         box(root, 5.5, .035, .45, curb, x, .012, z, false);
       }
     }
+    // Irregular water films span carriageways and sidewalk edges in one instanced batch.
+    const puddleCount=26,puddleMesh=new T.InstancedMesh(new T.CircleGeometry(1,16),districtPuddleMaterial,puddleCount),puddleDummy=new T.Object3D();
+    puddleMesh.name='DistrictWetRoadAndSidewalkPuddles';puddleMesh.visible=districtPuddleMaterial.opacity>.035;
+    for(let p=0;p<puddleCount;p++){
+      const side=p%2===0?-1:1,sidewalkPatch=p%5===0;
+      const x=side*(sidewalkPatch?45.5+random()*13:48+random()*8),z=-184+random()*166;
+      puddleDummy.position.set(x,sidewalkPatch?-.006:-.026,z);
+      puddleDummy.rotation.set(-Math.PI/2,0,random()*Math.PI);
+      puddleDummy.scale.set(.65+random()*2.4,.35+random()*1.2,1);puddleDummy.updateMatrix();puddleMesh.setMatrixAt(p,puddleDummy.matrix);
+    }
+    puddleMesh.instanceMatrix.setUsage(T.StaticDrawUsage);puddleMesh.instanceMatrix.needsUpdate=true;root.add(puddleMesh);districtPuddleMeshes.push(puddleMesh);
+
     // Dense but bounded city blocks on both sides of the main expressway.
     for (let side = -1; side <= 1; side += 2) {
-      for (let b = 0; b < 9; b++) {
-        const x = side * (28 + random() * 72);
-        const z = -12 - random() * 174;
+      for (let b = 0; b < 10; b++) {
+        const x = side * (30 + random() * 74);
+        const z = -10 - random() * 180;
         makeTower(root, random, district, x, z, district.id === 'asakusa');
+      }
+      // Human-scale mid-rise blocks fill the gaps between major towers and the road.
+      // They reuse the same facade atlases, shared geometry and distance LOD tiers.
+      for (let b = 0; b < 2; b++) {
+        const x = side * (24 + random() * 17);
+        const z = -34 - b * 76 - random() * 16;
+        makeTower(root, random, district, x, z, district.id === 'asakusa', .62);
       }
       for (let b = 0; b < 4; b++) {
         const x = side * (24 + random() * 20);
@@ -605,6 +731,15 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     return visibleChunks;
   }
 
+  function setWeather(wetness=0,raining=false){
+    const wet=T.MathUtils.clamp(Number(wetness)||0,0,1);
+    asphalt.roughness=T.MathUtils.lerp(.97,.34,wet);asphalt.metalness=.015+wet*.075;asphalt.clearcoat=T.MathUtils.lerp(.025,.88,wet);asphalt.clearcoatRoughness=T.MathUtils.lerp(.42,.055,wet);asphalt.envMapIntensity=.8+wet*1.75;
+    sidewalk.roughness=T.MathUtils.lerp(.94,.42,wet);sidewalk.clearcoat=T.MathUtils.lerp(.02,.48,wet);
+    sidewalk.clearcoatRoughness=T.MathUtils.lerp(.4,.11,wet);sidewalk.envMapIntensity=.62+wet*1.35;
+    glass.envMapIntensity=3.1+wet*.85;shopGlass.envMapIntensity=3.5+wet*1.05;
+    districtPuddleMaterial.opacity=wet*(raining?.3:.19);districtPuddleMaterial.envMapIntensity=1.5+wet*3.0;
+    for(const mesh of districtPuddleMeshes)mesh.visible=wet>.035;
+  }
   function setActive(active, playerZ = 0) {
     streamingEnabled = !!active;
     streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : 0;
@@ -615,6 +750,20 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const delta = Number.isFinite(travel) ? travel : 0;
     distanceTravelled += Math.max(0, delta);
     streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
+    // Animate only pedestrians belonging to currently visible streamed chunks.
+    // Limb pivots share their geometry/materials and do not allocate per-frame objects.
+    const gaitTime=performance.now()*.001;
+    for(const chunk of chunks){
+      if(!chunk.root.visible)continue;
+      for(const actor of chunk.root.userData.ambientPedestrianActors||[]){
+        const gait=actor.userData.gait;if(!gait)continue;
+        const phase=gaitTime*2.35+(actor.userData.gaitPhase||0);
+        const swing=Math.sin(phase)*.34;
+        gait.legs[0].rotation.x=swing;gait.legs[1].rotation.x=-swing;
+        gait.arms[0].rotation.x=-swing*.72;gait.arms[1].rotation.x=swing*.72;
+        actor.position.y=.025+Math.abs(Math.sin(phase*2))*.025;
+      }
+    }
     if (Math.abs(delta) < 1e-6) return;
     let recycled = false;
     for (const chunk of chunks) {
@@ -639,11 +788,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     districts,
     update,
     setActive,
+    setWeather,
     getDistrictName,
     setAssetLoadConcurrency:value=>districtAssetStreamer.setConcurrency(value),
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,
-    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length,buildingMeshes:buildingLods.length,buildingDensityPerChunk:Number((buildingLods.length/Math.max(1,chunks.length)).toFixed(1)),buildingDensityTargetPerChunk:24,buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks','parkedCars','ambientPedestrians'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, districtPuddleBatches:districtPuddleMeshes.length,districtPuddleInstances:districtPuddleMeshes.length*26,wetReflectiveSidewalk:true,wetReflectiveStorefrontGlass:true,pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
   };
 }

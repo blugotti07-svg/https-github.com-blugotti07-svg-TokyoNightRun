@@ -40,4 +40,10 @@ assert.ok(network.includes('sweptCircleIntersectsAabb')&&main.includes('freeRoam
 assert.ok(main.includes('createVehiclePhysics'),'the suspension solver must be wired into the main game');
 assert.ok(main.includes('createTireDynamics'),'the tire solver must be wired into the main game');
 
+assert.ok(main.includes('Number.isFinite(suspension?.normalLoad)')&&!main.includes('(suspension?.normalLoad||1)'),'airborne wheel load must remain zero rather than falling back to full tire load');
+assert.ok(main.includes('wheelNormalLoad*3500'),'suspension normal load must directly scale tire force');
+const tireSource=await fs.readFile(path.join(root,'src/tire-dynamics.js'),'utf8');
+assert.ok(tireSource.includes('const loadFactor = clamp(')&&tireSource.includes('const mu = peakFriction * grip * loadFactor'),'load sensitivity must never produce negative tire friction');
+
+
 console.log(`STATIC SOURCE AUDIT PASSED: ${files.length} JavaScript modules parsed; ${ids.length} unique HTML IDs checked.`);

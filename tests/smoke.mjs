@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { SourceMapConsumer } from 'source-map';
 
 const port = 4173;
@@ -34,6 +34,45 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(30000);
   const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
+  const measureUiFramePacing = async label => page.evaluate(async label => {
+    const intervals=[];let previous=0;const start=performance.now();
+    await new Promise(resolve=>{
+      const tick=now=>{
+        if(previous)intervals.push(now-previous);
+        previous=now;
+        if(now-start<1200)requestAnimationFrame(tick);else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    const sorted=[...intervals].sort((a,b)=>a-b);
+    const percentile=p=>sorted[Math.min(sorted.length-1,Math.max(0,Math.ceil(sorted.length*p)-1))]||0;
+    return {label,samples:sorted.length,p50Ms:+percentile(.5).toFixed(2),p95Ms:+percentile(.95).toFixed(2),p99Ms:+percentile(.99).toFixed(2),maxMs:+(sorted.at(-1)||0).toFixed(2),over33Ms:intervals.filter(ms=>ms>33.33).length,over50Ms:intervals.filter(ms=>ms>50).length};
+  },label);
+  const uiFramePacing=[];
+  const uiTransitions=[];
+  const clickAndMeasureDialogTransition=async (buttonSelector,modalSelector,label)=>{
+    const started=Date.now();
+    await fastClick(buttonSelector);
+    const state=await page.waitForFunction(({modalSelector})=>{
+      const modal=document.querySelector(modalSelector);
+      const card=modal?.querySelector('.utility-card,.garage-card,.meet-card,.texture-card');
+      if(!modal||!card)return false;
+      const modalStyle=getComputedStyle(modal);
+      const cardStyle=getComputedStyle(card);
+      const visible=modalStyle.display!=='none'&&Number(modalStyle.opacity)>=0.99;
+      const matrix=new DOMMatrixReadOnly(cardStyle.transform==='none'?undefined:cardStyle.transform);
+      const atRest=Math.abs(matrix.m41)<0.1&&Math.abs(matrix.m42)<0.1&&Math.abs(matrix.a-1)<0.002&&Math.abs(matrix.d-1)<0.002;
+      return visible&&atRest?{duration:cardStyle.transitionDuration,property:cardStyle.transitionProperty}:false;
+    },{modalSelector},{timeout:12000,polling:100}).then(handle=>handle.jsonValue());
+    const durationMs=Date.now()-started;
+    if(!state)throw new Error(label+' did not reach its visible, settled dialog state.');
+    if(!state.duration.includes('0.2s')&&!state.duration.includes('0.18s'))throw new Error(label+' lost its CSS motion contract: '+JSON.stringify(state));
+    uiTransitions.push({label,durationMs,property:state.property,cssDuration:state.duration});
+  };
+  await mkdir('artifacts', { recursive: true });
+  const captureAuditScreenshot = async name => {
+    await page.screenshot({path:'artifacts/'+name+'.png',animations:'disabled',caret:'hide',timeout:0});
+  };
   const pageErrors = [];
   const consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
@@ -52,6 +91,8 @@ try {
   }
   console.log('Dave Ramblez creator identity and cinematic loading artwork passed');
   console.log('Browser page loaded');
+  await captureAuditScreenshot('01-first-boot-lobby');
+  uiFramePacing.push(await measureUiFramePacing('registration-lobby-visible'));
   await page.locator('#driverName').fill('SmokeTester');
   await page.locator('#driverAge').fill('25');
   await fastClick('#profileForm button[type="submit"]');
@@ -81,6 +122,7 @@ try {
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
+  await captureAuditScreenshot('02-first-playable-frame');
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
@@ -205,7 +247,7 @@ try {
   if (Object.values(diagnostics.trafficTypes||{}).reduce((sum,count)=>sum+count,0) !== 24 || !(diagnostics.trafficActive>0&&diagnostics.trafficActive<=24) || !diagnostics.trafficTypes?.sedan || !diagnostics.trafficTypes?.suv || !diagnostics.trafficTypes?.['drift-coupe'] || !diagnostics.trafficTypes?.hatchback || !diagnostics.underglowTraffic) {
     throw new Error('Original 24-vehicle sedan/SUV/drift/hatchback fleet or adaptive visible subset failed to initialize: ' + JSON.stringify(diagnostics.trafficTypes));
   }
-  if (!diagnostics.damageSystem || diagnostics.damageSystem.playerGlassPanels !== 2 || diagnostics.damageSystem.trafficGlassPanels !== 48 || diagnostics.damageSystem.trafficDamagePanels < 72 || diagnostics.damageSystem.playerBodyVertices < 100) {
+  if (!diagnostics.damageSystem || diagnostics.damageSystem.playerGlassPanels !== 3 || diagnostics.damageSystem.trafficGlassPanels !== 72 || diagnostics.damageSystem.trafficDamagePanels < 72 || diagnostics.damageSystem.playerBodyVertices < 100) {
     throw new Error('Vehicle dent, glass or panel damage systems failed to initialize: ' + JSON.stringify(diagnostics.damageSystem));
   }
   console.log('Koi ponds, expanded traffic fleet, vehicle glass and panel damage systems initialized');
@@ -236,6 +278,26 @@ try {
   }
   console.log('Procedural asphalt cracks, repair patches, faded abrasion and 320 instanced tire tread blocks passed');
   console.log('3D scene diagnostics passed: ' + JSON.stringify(diagnostics));
+
+  // Exercise the real PC driving inputs against the live simulation before other gameplay modes.
+  if(!diagnostics.realisticBurnoutMode)throw new Error('Realistic burnout mode should default to enabled for this gameplay test.');
+  await page.keyboard.down('w');await page.keyboard.down('Space');await page.waitForTimeout(950);
+  const burnoutState=await page.evaluate(()=>window.__tnrDiagnostics());
+  if(!burnoutState.burnoutActive||burnoutState.burnoutSmokePuffs<1||burnoutState.skidMarkCount<1||burnoutState.burnoutWheelSpin<=0||burnoutState.tireHeat<=24){
+    throw new Error('Live W+SPACE burnout failed to spin the rear tires, emit smoke, lay marks and heat the tires: '+JSON.stringify({active:burnoutState.burnoutActive,smoke:burnoutState.burnoutSmokePuffs,skids:burnoutState.skidMarkCount,spin:burnoutState.burnoutWheelSpin,heat:burnoutState.tireHeat}));
+  }
+  await page.keyboard.up('Space');await page.waitForTimeout(1500);
+  const launchState=await page.evaluate(()=>window.__tnrDiagnostics());
+  if(launchState.burnoutActive||launchState.speed<=0.5)throw new Error('Releasing SPACE with W held did not transition from burnout into forward acceleration: '+JSON.stringify({active:launchState.burnoutActive,speed:launchState.speed}));
+  await page.keyboard.up('w');await page.waitForTimeout(250);
+  await page.keyboard.down('s');await page.waitForTimeout(2200);
+  const reverseState=await page.evaluate(()=>window.__tnrDiagnostics());
+  if(!reverseState.reverseEngaged||!reverseState.reverseLightsActive||reverseState.speed>=-.5)throw new Error('Holding PC S did not brake, engage reverse and illuminate white reverse lamps: '+JSON.stringify({speed:reverseState.speed,reverse:reverseState.reverseEngaged,lamps:reverseState.reverseLightsActive}));
+  await page.keyboard.up('s');await page.keyboard.down('w');await page.waitForTimeout(1800);
+  const forwardAgain=await page.evaluate(()=>window.__tnrDiagnostics());
+  if(forwardAgain.speed<=0||forwardAgain.reverseEngaged||forwardAgain.reverseLightsActive)throw new Error('W did not smoothly cancel reverse and return to forward motion: '+JSON.stringify({speed:forwardAgain.speed,reverse:forwardAgain.reverseEngaged,lamps:forwardAgain.reverseLightsActive}));
+  await page.keyboard.up('w');
+  console.log('Live PC reverse, reverse lamps, rear-wheel burnout smoke/skids/heat and burnout-to-launch transition passed');
 
   // Exercise the two reported crash triggers immediately, before slower visual/UI checks.
   const sendModeKey = () => page.evaluate(() => {
@@ -328,11 +390,26 @@ try {
   await page.evaluate(() => Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]}));
   console.log('Standard-layout Xbox / PS4 / PS5 controller polling passed');
   console.log('Starting HUD/modal interaction checks');
+  const modalMotionContract = await page.evaluate(() => {
+    const selectors = ['#garageModal','#meetModal','#textureModal','.utility-modal'];
+    return selectors.map(selector => {
+      const element=document.querySelector(selector);
+      const style=getComputedStyle(element);
+      const card=element.querySelector('.garage-card,.meet-card,.texture-card,.utility-card');
+      const cardStyle=card?getComputedStyle(card):null;
+      return {selector,transition:style.transitionDuration,cardTransition:cardStyle?.transitionDuration||''};
+    });
+  });
+  if(modalMotionContract.some(item=>!item.transition.includes('0.18s')||!item.cardTransition.includes('0.2s'))) {
+    throw new Error('Lobby/game modal transitions are missing compositor-friendly motion: '+JSON.stringify(modalMotionContract));
+  }
   const overlayStack = await page.evaluate(() => ({hud:Number(getComputedStyle(document.querySelector('#hud')).zIndex),controls:Number(getComputedStyle(document.querySelector('#controlsModal')).zIndex),systems:Number(getComputedStyle(document.querySelector('#systemsModal')).zIndex),garage:Number(getComputedStyle(document.querySelector('#garageModal')).zIndex),meet:Number(getComputedStyle(document.querySelector('#meetModal')).zIndex),texture:Number(getComputedStyle(document.querySelector('#textureModal')).zIndex),hardware:Number(getComputedStyle(document.querySelector('#hardwareScanScreen')).zIndex)}));
   if (Object.entries(overlayStack).some(([name,z]) => name!=='hud' && z<=overlayStack.hud)) throw new Error('A modal is hidden beneath the interactive HUD: '+JSON.stringify(overlayStack));
   console.log('Opening controls modal');
-  await fastClick('#controlsBtn');
+  await clickAndMeasureDialogTransition('#controlsBtn','#controlsModal','controls-modal-open');
   await page.waitForFunction(() => document.querySelector('#controlsModal')?.style.display === 'grid');
+  await captureAuditScreenshot('03-controls-menu');
+  uiFramePacing.push(await measureUiFramePacing('controls-menu-steady-state'));
   console.log('Testing control remapping');
   await fastClick('[data-bind-action="accelerate"]');
   await page.keyboard.press('i');
@@ -342,14 +419,33 @@ try {
   await page.keyboard.up('i');
   if (!remappedThrottle) throw new Error('Remapped accelerator key did not drive the car.');
   console.log('Closing controls modal');
-  await fastClick('#controlsClose');
+  await clickAndMeasureDialogTransition('#controlsClose','#controlsModal','controls-modal-close');
   console.log('Testing systems modal');
-  await fastClick('#systemsBtn');await fastClick('#systemsClose');
+  await fastClick('#systemsBtn');
+  await page.waitForFunction(() => document.querySelector('#systemsModal')?.style.display === 'grid');
+  await captureAuditScreenshot('04-systems-menu');
+  await fastClick('#systemsClose');
   console.log('Testing meet modal');
-  await fastClick('#meetBtn');await fastClick('#meetClose');
+  await fastClick('#meetBtn');
+  await page.waitForFunction(() => document.querySelector('#meetModal')?.style.display === 'grid');
+  await captureAuditScreenshot('05-car-meet-menu');
+  await fastClick('[data-meet="street"]');
+  await page.waitForFunction(() => document.querySelector('#meetModal')?.style.display === 'none');
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent.includes('LOCAL MEET'));
+  const meetStartState=await page.evaluate(()=>({status:document.querySelector('#status')?.textContent,meetStatus:document.querySelector('#meetStatus')?.textContent,lotVisible:window.__tnrDiagnostics?.().streetActivity?.meetLotVisible,meetLotCars:window.__tnrDiagnostics?.().streetActivity?.meetLotCars}));
+  if(!meetStartState.status?.includes('LOCAL MEET')||!meetStartState.meetStatus?.includes('MEET LIVE')||meetStartState.lotVisible!==true||meetStartState.meetLotCars!==6) throw new Error('Selecting a car-meet event did not stage all six display cars and enter active gameplay: '+JSON.stringify(meetStartState));
+  const vehicleConstruction=await page.evaluate(()=>window.__tnrDiagnostics?.().vehicleConstruction);
+  if(!vehicleConstruction||vehicleConstruction.playerDetailMeshes!==8||vehicleConstruction.trafficWithDetail!==24||vehicleConstruction.parkedWithDetail!==10||vehicleConstruction.parkedWheelAssemblies!==40) throw new Error('Player, traffic and parked vehicles are missing complete detail assemblies: '+JSON.stringify(vehicleConstruction));
+  const trafficBody=await page.evaluate(()=>window.__tnrDiagnostics?.().trafficGeometryCache);
+  if(!trafficBody?.trafficBodyRoundedCrossSection||trafficBody.trafficBodyLongitudinalStations<10||trafficBody.trafficBodyVertices<2000||trafficBody.trafficBodyBounds?.minZ> -1.8||trafficBody.trafficBodyBounds?.maxZ<1.8) throw new Error('Traffic body shell is missing its rounded longitudinal aero geometry: '+JSON.stringify(trafficBody));
+  await page.waitForTimeout(700);
+  if(!(await page.locator('#status').textContent()).includes('LOCAL MEET')) throw new Error('Car-meet timer/HUD did not remain active after closing the meet menu.');
+  console.log('Street meet button starts a live timed event and keeps its HUD active');
   console.log('Testing garage modal');
   await page.evaluate(() => window.__tnrTestSetWallet?.(10000));
   await fastClick('#garageBtn');
+  await page.waitForFunction(() => document.querySelector('#garageModal')?.style.display === 'grid');
+  await captureAuditScreenshot('06-garage-menu');
   await fastClick('#buyGarageKey');
   await fastClick('[data-car="violet"]');
   await fastClick('#buyNitro');
@@ -367,6 +463,8 @@ try {
   console.log('Testing underground exchange tabs');
   await fastClick('#marketBtn');
   await page.waitForFunction(() => document.querySelector('#undergroundModal')?.classList.contains('is-open'),null,{timeout:15000});
+  await captureAuditScreenshot('07-underground-market');
+  uiFramePacing.push(await measureUiFramePacing('underground-market-steady-state'));
   const storefrontPresentation=await page.evaluate(()=>({
     worldSimulationPaused:window.__tnrDiagnostics?.().uiPerformance?.worldSimulationPausedWhenModal,
     worldRenderHz:window.__tnrDiagnostics?.().uiPerformance?.worldRenderHz,
@@ -393,10 +491,38 @@ try {
   if(!(await page.locator('#regionalTitle').innerText()).includes('KANSAI'))throw new Error('Regional crown board did not switch region');
   await fastClick('#undergroundClose');
   console.log('Testing texture modal');
-  await fastClick('#texturePackBtn');await fastClick('#textureCancel');
-  await page.waitForFunction(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'),null,{timeout:5000});
+  await fastClick('#texturePackBtn');
+  await page.waitForFunction(() => document.querySelector('#textureModal')?.style.display === 'grid');
+  await captureAuditScreenshot('08-texture-pack-dialog');
+  const textureMotion = await page.evaluate(() => {
+    const modal=document.querySelector('#textureModal'),card=modal.querySelector('.texture-card');
+    return {modalDisplay:getComputedStyle(modal).display,modalOpacity:getComputedStyle(modal).opacity,modalTransition:getComputedStyle(modal).transition,cardOpacity:getComputedStyle(card).opacity,cardTransform:getComputedStyle(card).transform,cardTransition:getComputedStyle(card).transition};
+  });
+  if(textureMotion.modalDisplay!=='grid'||textureMotion.modalTransition==='all 0s ease 0s'||textureMotion.cardTransition==='all 0s ease 0s') throw new Error('Texture dialog did not reach its visible transition state: '+JSON.stringify(textureMotion));
+  await fastClick('#textureCancel');
+  // Inline display:none is applied at close time, but CSS discrete display transitions
+  // intentionally keep the exiting overlay rendered until its opacity transition ends.
+  // Wait for the actual rendered state rather than treating the inline style as completion.
+  await page.waitForFunction(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display === 'none'),null,{timeout:12000}).catch(async error => {
+    const state=await page.evaluate(()=>Object.fromEntries(['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].map(id=>{const el=document.getElementById(id);return [id,{inline:el.style.display,computed:getComputedStyle(el).display,opacity:getComputedStyle(el).opacity,pointerEvents:getComputedStyle(el).pointerEvents,classes:el.className}]})));
+    await captureAuditScreenshot('09-failed-modal-dismissal');
+    throw new Error('Modal close transition did not finish rendering display:none: '+JSON.stringify(state)+'; '+error.message);
+  });
   const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
-  if (!modalDismissed) throw new Error('One or more modal close buttons did not dismiss their overlay.');
+  if (!modalDismissed) throw new Error('Modal close buttons left an overlay rendered after transition completion.');
+  await page.waitForTimeout(280);
+  await captureAuditScreenshot('09-all-menus-dismissed');
+  uiFramePacing.push(await measureUiFramePacing('gameplay-after-menu-dismissal'));
+  await writeFile('./artifacts/ui-frame-pacing.json',JSON.stringify({createdAt:new Date().toISOString(),browser:'Chromium Playwright',softwareRenderer:!!(await page.evaluate(()=>window.__tnrDiagnostics?.().performanceSystems?.softwareRenderer)),note:'requestAnimationFrame callback intervals include browser scheduling and software-renderer load; these are UI responsiveness diagnostics, not GPU frame-time or physical-device FPS claims.',measurements:uiFramePacing,transitions:uiTransitions},null,2));
+  const desktopHudLayout=await page.evaluate(()=>{
+    if(document.body.dataset.device!=='desktop')return {skipped:true};
+    const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right}};
+    const actions=rect('#actions'),speed=rect('#speedbox');
+    return {actions,speed,verticalGap:speed.top-actions.bottom};
+  });
+  if(!desktopHudLayout.skipped&&desktopHudLayout.verticalGap<8)throw new Error('Desktop action controls overlap the speed cluster: '+JSON.stringify(desktopHudLayout));
+  const toastState=await page.evaluate(()=>({opacity:getComputedStyle(document.querySelector('#toast')).opacity,text:document.querySelector('#toast').textContent}));
+  if(Number(toastState.opacity)>.05) console.log('Transient notification still fading after menu dismissal:',toastState);
   console.log('Testing 360 orbit hold button');
   const orbitButton=page.locator('#cameraOrbitHold');
   const orbitBefore=await page.evaluate(()=>window.__tnrDiagnostics().input.cameraOrbitYaw);
@@ -520,6 +646,25 @@ try {
     throw new Error('Runtime profiling did not collect frame, traffic, collision, streaming and render samples: ' + JSON.stringify(runtimeProfile));
   }
   console.log('RUNTIME PROFILE SNAPSHOT ' + JSON.stringify(runtimeProfile));
+  // Capture real browser frames and compare the five quality tiers in one Chromium session.
+  // CI may use SwiftShader; its frame times are not accepted as physical-GPU FPS results.
+  await mkdir('./artifacts',{recursive:true});
+  const qualityAudit=[];
+  for(const preset of ['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE']){
+    await page.locator('#qualitySelect').selectOption(preset);
+    await page.waitForTimeout(1800);
+    const sample=await page.evaluate(()=>{const d=window.__tnrDiagnostics?.();const software=!!d?.performanceSystems?.softwareRenderer;return {quality:d?.quality,frameP95Ms:software?null:d?.runtimeProfile?.frames?.p95Ms,frameP99Ms:software?null:d?.runtimeProfile?.frames?.p99Ms,renderCpuEmaMs:software?null:d?.runtimeProfile?.phases?.render?.emaMs,gpuTiming:software?null:d?.gpuTiming,drawCalls:d?.gpuResources?.drawCalls,triangles:d?.gpuResources?.triangles,geometries:d?.gpuResources?.geometries,textures:d?.gpuResources?.textures,pixelRatio:d?.pixelRatio,canvasWidth:d?.canvasWidth,canvasHeight:d?.canvasHeight,buildings:d?.openWorld?.buildingMeshes,buildingDensityPerChunk:d?.openWorld?.buildingDensityPerChunk,pedestrians:d?.streetGrid?.pedestrianCount,softwareRenderer:d?.performanceSystems?.softwareRenderer}});
+    if(sample.quality!==preset||!Number.isFinite(sample.drawCalls)||sample.drawCalls<1||!Number.isFinite(sample.triangles)||sample.triangles<1)throw new Error('Quality-tier browser audit returned incomplete render telemetry: '+JSON.stringify(sample));
+    qualityAudit.push(sample);
+    // Capture the canvas viewport directly. Locator.screenshot waits for a stable
+    // element box, which can time out while WebGL continuously repaints under SwiftShader.
+    // The page-level clipped capture avoids that stability wait and excludes HUD overlays.
+    const canvasBounds=await page.locator('canvas').first().boundingBox();
+    if(!canvasBounds||canvasBounds.width<1||canvasBounds.height<1)throw new Error('Gameplay canvas has no capturable bounds.');
+    await page.screenshot({path:'artifacts/tnr-'+preset.toLowerCase().replace(/[^a-z]+/g,'-')+'.png',clip:canvasBounds,animations:'disabled',caret:'hide',scale:'css',timeout:0});
+  }
+  await writeFile('./artifacts/quality-tier-benchmark.json',JSON.stringify({createdAt:new Date().toISOString(),browser:'Chromium Playwright',hardwareBenchmarkEligible:qualityAudit.every(x=>!x.softwareRenderer),captureTarget:'gameplay-canvas',note:'Software-rendered browser runs intentionally omit frame-time and GPU-time measurements; only draw calls, triangles, resources, dimensions and scene-density diagnostics are retained. Physical GPU timings require a hardware-accelerated browser.',targetFrameMs:16.67,qualityAudit},null,2));
+  console.log('QUALITY TIER BROWSER AUDIT '+JSON.stringify(qualityAudit));
 
   await page.close();
   const scanContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
