@@ -41,6 +41,7 @@ assert.match(main,/function refreshShopPreviewLayout\(\)[\s\S]*?shopPreviewLayou
 assert.match(main, /shopWheel=new THREE\.Group\(\)/);
 assert.match(main, /shopMetalMaterial=new THREE\.MeshPhysicalMaterial\(\{color:0x9aa9ba,metalness:.96,roughness:.14/);
 assert.match(main, /renderer\.setScissorTest\(true\);renderer\.setViewport\(x,y,w,h\);renderer\.setScissor\(x,y,w,h\)/);
+assert.match(main,/pixelRatio=renderer\.getPixelRatio\(\)[\s\S]*?x=Math\.round\(\(rect\.left-canvasRect\.left\)\*pixelRatio\),y=Math\.round\(\(canvasRect\.bottom-rect\.bottom\)\*pixelRatio\),w=Math\.max\(1,Math\.round\(rect\.width\*pixelRatio\)\),h=Math\.max\(1,Math\.round\(rect\.height\*pixelRatio\)\)/,'shop preview viewport and scissor must convert CSS pixels to WebGL drawing-buffer pixels');
 assert.ok((await readFile(new URL('../index.html', import.meta.url), 'utf8')).includes('id="marketReflectionStage"'));
 assert.match(main, /lobbyCar\.traverse\(object=>\{if\(!object\.isMesh\)return;const source=Array\.isArray\(object\.material\)\?object\.material:\[object\.material\],clones=source\.map\(material=>material\.clone\(\)\)/, 'showroom reflection materials must be independent from the player car materials');
 assert.match(main, /else lobbyScene\.environment=captured\?skyEnvironment:oldEnvironment/);
