@@ -118,6 +118,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'block' && window.__tnrLobbyDiagnostics?.().active === true, null, { timeout: 15000 });
   const initialReflectionMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics || null);
   console.log('Reflection browser diagnostics before capture wait: ' + JSON.stringify(initialReflectionMetrics));
+  if (!initialReflectionMetrics?.memoryEstimateBytes?.total || !initialReflectionMetrics?.memoryEstimateModel || initialReflectionMetrics.memoryEstimateBytes.total < initialReflectionMetrics.memoryEstimateBytes.lobby + initialReflectionMetrics.memoryEstimateBytes.shop) throw new Error('Reflection GPU memory diagnostics are missing or internally inconsistent: ' + JSON.stringify(initialReflectionMetrics));
   await page.screenshot({ path: 'reflection-lobby-before.png' });
   await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby?.faceCaptures || 0) >= 6, null, {timeout:15000,polling:100});
   await page.screenshot({ path: 'reflection-lobby.png' });
