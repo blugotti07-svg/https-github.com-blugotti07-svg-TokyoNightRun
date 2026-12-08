@@ -293,7 +293,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   }
   function getStorefrontFacadeMaterial(district,slot){
     const color=district.palette[slot%district.palette.length],key=district.id+':'+color;
-    if(!storefrontFacadeMaterials.has(key))storefrontFacadeMaterials.set(key,new T.MeshPhysicalMaterial({color,roughness:.68,metalness:.22,clearcoat:.28,clearcoatRoughness:.34,envMapIntensity:1.05}));
+    if(!storefrontFacadeMaterials.has(key))storefrontFacadeMaterials.set(key,new T.MeshPhysicalMaterial({color,emissive:0x13263d,emissiveIntensity:.12,roughness:.62,metalness:.22,clearcoat:.38,clearcoatRoughness:.28,envMapIntensity:1.25}));
     return storefrontFacadeMaterials.get(key);
   }
   function makeStorefront(parent, x, z, side, random, district, slot) {
