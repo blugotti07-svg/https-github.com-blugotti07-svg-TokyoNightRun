@@ -143,10 +143,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
-  function makeTower(parent, random, district, x, z, warm = false) {
-    const w = 9 + random() * 13;
-    const d = 10 + random() * 13;
-    const h = (12 + random() * 35) * district.height;
+  function makeTower(parent, random, district, x, z, warm = false, scale = 1) {
+    const w = (9 + random() * 13) * scale;
+    const d = (10 + random() * 13) * scale;
+    const h = (12 + random() * 35) * district.height * scale;
     const textureKey = district.id + (warm ? '-warm' : '-cool');
     if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97, warm, parent));
     const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
@@ -461,10 +461,17 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
     // Dense but bounded city blocks on both sides of the main expressway.
     for (let side = -1; side <= 1; side += 2) {
-      for (let b = 0; b < 9; b++) {
-        const x = side * (28 + random() * 72);
-        const z = -12 - random() * 174;
+      for (let b = 0; b < 10; b++) {
+        const x = side * (30 + random() * 74);
+        const z = -10 - random() * 180;
         makeTower(root, random, district, x, z, district.id === 'asakusa');
+      }
+      // Human-scale mid-rise blocks fill the gaps between major towers and the road.
+      // They reuse the same facade atlases, shared geometry and distance LOD tiers.
+      for (let b = 0; b < 2; b++) {
+        const x = side * (24 + random() * 17);
+        const z = -34 - b * 76 - random() * 16;
+        makeTower(root, random, district, x, z, district.id === 'asakusa', .62);
       }
       for (let b = 0; b < 4; b++) {
         const x = side * (24 + random() * 20);
@@ -668,6 +675,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,
-    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, districtPuddleBatches:districtPuddleMeshes.length,districtPuddleInstances:districtPuddleMeshes.length*26,wetReflectiveSidewalk:true,wetReflectiveStorefrontGlass:true,pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length,buildingMeshes:buildingLods.length,buildingDensityPerChunk:Number((buildingLods.length/Math.max(1,chunks.length)).toFixed(1)),buildingDensityTargetPerChunk:24,buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, districtPuddleBatches:districtPuddleMeshes.length,districtPuddleInstances:districtPuddleMeshes.length*26,wetReflectiveSidewalk:true,wetReflectiveStorefrontGlass:true,pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
   };
 }
