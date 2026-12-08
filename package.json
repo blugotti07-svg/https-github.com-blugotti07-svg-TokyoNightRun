@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:smoke": "node tests/static-source-audit.mjs && node tests/native-bridge-setup.mjs && node tests/seasonal-wildlife.mjs && node tests/runtime-profiler.mjs && node tests/physics-streaming.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/console-platforms.mjs && node tests/performance-contract.mjs && node tests/release-policy.mjs && node tests/underground-culture.mjs && node tests/street-activities.mjs && node tests/smoke.mjs",
+    "test:smoke": "node tests/camera-depth-fov.mjs && node tests/static-source-audit.mjs && node tests/native-bridge-setup.mjs && node tests/seasonal-wildlife.mjs && node tests/runtime-profiler.mjs && node tests/physics-streaming.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/console-platforms.mjs && node tests/performance-contract.mjs && node tests/release-policy.mjs && node tests/underground-culture.mjs && node tests/street-activities.mjs && node tests/smoke.mjs",
     "build:ios": "vite build && cap sync ios && npm run setup:native:ios",
     "build:android": "vite build && cap sync android && npm run setup:native:android",
     "test:physics": "node tests/physics-streaming.mjs",
@@ -19,7 +19,8 @@
     "test:console": "node tests/console-platforms.mjs",
     "test:performance": "node tests/performance-contract.mjs",
     "setup:native:android": "node scripts/setup-native-bridges.mjs android",
-    "setup:native:ios": "node scripts/setup-native-bridges.mjs ios"
+    "setup:native:ios": "node scripts/setup-native-bridges.mjs ios",
+    "test:camera": "node tests/camera-depth-fov.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
