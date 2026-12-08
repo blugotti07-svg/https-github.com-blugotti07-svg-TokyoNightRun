@@ -867,13 +867,13 @@ for(let i=0;i<24;i++)spawnTraffic(-24-i*25,[-7.2,-2.4,2.4,7.2][i%4]);
 for(let i=0;i<6;i++){const npc=traffic[i],crew=streetActivities.assignCrew(i);npc.group.userData.driftCrew=crew.id;npc.group.userData.driftProfile=crew;npc.group.userData.driftPhase=i*1.7;npc.group.userData.driftBaseX=npc.group.position.x;npc.body.material.color.setHex(crew.color);npc.group.scale.multiply(new THREE.Vector3(1.02+(i%3)*.035,.92+(i%2)*.045,1.04+(i%4)*.025));npc.group.traverse(o=>{if(o.userData.paintSurface&&o.material?.color)o.material.color.setHex(crew.color)})}
 const wantedNpc=traffic[2];wantedNpc.group.userData.wanted=true;
 const wantedArrow=new THREE.Group(),wantedArrowMat=new THREE.MeshBasicMaterial({color:0xffdf28,toneMapped:false});
-const wantedArrowHead=new THREE.Mesh(new THREE.ConeGeometry(.48,1.05,5),wantedArrowMat);wantedArrowHead.rotation.x=Math.PI;wantedArrowHead.position.y=3.9;wantedArrow.add(wantedArrowHead);
-const wantedArrowStem=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.85,6),wantedArrowMat);wantedArrowStem.position.y=4.55;wantedArrow.add(wantedArrowStem);wantedNpc.group.add(wantedArrow);wantedNpc.group.userData.wantedArrow=wantedArrow;
+const wantedArrowHead=new THREE.Mesh(new THREE.ConeGeometry(.48,1.05,5),wantedArrowMat);wantedArrowHead.rotation.x=Math.PI;wantedArrowHead.position.y=3.9;wantedArrow.name='wantedArrow';wantedArrow.add(wantedArrowHead);
+const wantedArrowStem=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.85,6),wantedArrowMat);wantedArrowStem.position.y=4.55;wantedArrow.add(wantedArrowStem);wantedNpc.group.add(wantedArrow);
 streetActivities.startWanted('street-npc-2',0);
 // An ambient, curbside meet is staged at a nearby free-roam intersection. These are
 // lightweight clones of existing traffic meshes, so no new vehicle geometry is allocated.
 const npcMeetGroup=new THREE.Group();scene.add(npcMeetGroup);npcMeetGroup.visible=false;
-for(let i=0;i<4;i++){const displayCar=traffic[i].group.clone(true);const arrow=displayCar.userData.wantedArrow;if(arrow)arrow.visible=false;displayCar.position.set((i%2?1:-1)*4.8,0,(i<2?-1:1)*5.2);displayCar.rotation.y=(i%2?Math.PI:0)+(i>1?Math.PI/2:0);displayCar.scale.multiplyScalar(.94);npcMeetGroup.add(displayCar)}
+for(let i=0;i<4;i++){const displayCar=traffic[i].group.clone(true);const clonedArrow=displayCar.getObjectByName('wantedArrow');if(clonedArrow)clonedArrow.visible=false;displayCar.position.set((i%2?1:-1)*4.8,0,(i<2?-1:1)*5.2);displayCar.rotation.y=(i%2?Math.PI:0)+(i>1?Math.PI/2:0);displayCar.scale.multiplyScalar(.94);npcMeetGroup.add(displayCar)}
 const meetSignCanvas=document.createElement('canvas');meetSignCanvas.width=384;meetSignCanvas.height=96;const meetSignCtx=meetSignCanvas.getContext('2d');meetSignCtx.fillStyle='#07101ddd';meetSignCtx.fillRect(0,0,384,96);meetSignCtx.strokeStyle='#ff9d55';meetSignCtx.lineWidth=4;meetSignCtx.strokeRect(3,3,378,90);meetSignCtx.fillStyle='#ffe0bb';meetSignCtx.font='900 35px sans-serif';meetSignCtx.textAlign='center';meetSignCtx.fillText('TONIGHT · LIVE MEET',192,60);
 const meetSignTexture=new THREE.CanvasTexture(meetSignCanvas);meetSignTexture.colorSpace=THREE.SRGBColorSpace;const meetSign=new THREE.Sprite(new THREE.SpriteMaterial({map:meetSignTexture,transparent:true,depthWrite:false}));meetSign.scale.set(12,3,1);meetSign.position.set(0,5.5,0);npcMeetGroup.add(meetSign);
 let npcMeetSiteClock=0;function updateNpcMeetSite(){const axes=freeRoamNetwork.axes;const nearest=value=>axes.reduce((best,axis)=>Math.abs(axis-value)<Math.abs(best-value)?axis:best,axes[0]??0);npcMeetGroup.position.set(nearest(car.position.x)+10,0,nearest(car.position.z)+10);npcMeetGroup.visible=freeRoam}
@@ -2041,7 +2041,7 @@ function animate(){
     const collisionDamageStart=performance.now();
     const impact=new THREE.Vector3((car.position.x+closestTrafficX)*.5,.86,(car.position.z+closestTrafficZ)*.5);
     const force=Math.max(.8,Math.abs(speed)*.085+Math.sqrt(distanceSq)*.12);
-    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(t.group.userData.wanted&&streetActivities.interceptWanted('street-npc-2')){t.group.userData.wanted=false;if(t.group.userData.wantedArrow)t.group.userData.wantedArrow.visible=false;addPoints(500,'GOOD CITIZEN REWARD');try{localStorage.setItem('tnr-achievement-good-citizen','1')}catch{}toast('GOOD CITIZEN · WANTED DRIVER STOPPED · +500 TOKENS');document.querySelector('#goodCitizenNotice')?.classList.add('earned')}if(!freeRoam)hypeRetaliation(t);
+    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(t.group.userData.wanted&&streetActivities.interceptWanted('street-npc-2')){t.group.userData.wanted=false;wantedArrow.visible=false;addPoints(500,'GOOD CITIZEN REWARD');try{localStorage.setItem('tnr-achievement-good-citizen','1')}catch{}toast('GOOD CITIZEN · WANTED DRIVER STOPPED · +500 TOKENS');document.querySelector('#goodCitizenNotice')?.classList.add('earned')}if(!freeRoam)hypeRetaliation(t);
     runtimeProfiler.recordPhase('collision',performance.now()-collisionDamageStart);
     speed*=.58;
     if(freeRoam){t.group.position.x+=t.routeAxis==='z'?(dx<0?-4:4):0;t.group.position.z+=t.routeAxis==='x'?(dz<0?-4:4):0}
