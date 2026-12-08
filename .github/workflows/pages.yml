@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - audit/android-device-matrix-20261208
   pull_request:
     branches:
       - main
@@ -47,7 +48,7 @@ jobs:
           path: ./dist
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     timeout-minutes: 5
     environment:
       name: github-pages
