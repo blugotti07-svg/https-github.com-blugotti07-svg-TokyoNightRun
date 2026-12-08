@@ -158,6 +158,10 @@ const malformedState=malformedTire.solveWheel('malformed',{longitudinalVelocity:
 assert.ok([malformedState.slipRatio,malformedState.slipAngle,malformedState.frictionCoefficient,malformedState.longitudinalForce,malformedState.lateralForce,malformedState.normalLoad].every(Number.isFinite),
   'malformed tire inputs and configuration must never propagate NaN or Infinity into forces');
 assert.equal(malformedTire.diagnostics().saturatedWheels,0);
+const nullDefaults=createTireDynamics().solveWheel('null-defaults',{surfaceGrip:null,radius:null,normalLoad:null});
+assert.equal(nullDefaults.radius,.34,'null wheel radius must use the default tire radius');
+assert.equal(nullDefaults.surfaceGrip,1,'null surface grip must use normal road grip');
+assert.equal(nullDefaults.normalLoad,0);
 
 
 const scene = new THREE.Scene();
