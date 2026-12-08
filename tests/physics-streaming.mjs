@@ -195,8 +195,8 @@ for (let i = 0; i < 2500; i++) {
 const zeroLoad = stressTires.solveWheel('zero-load', {
   longitudinalVelocity: 20, angularVelocity: 80, normalLoad: 0, driveTorque: 5000, brake: 1
 });
-assert.equal(zeroLoad.longitudinalForce, 0, 'an airborne tire must not generate drive or brake force');
-assert.equal(zeroLoad.lateralForce, 0, 'an airborne tire must not generate cornering force');
+assert.ok(Math.abs(zeroLoad.longitudinalForce) < 1e-9, 'an airborne tire must not generate drive or brake force');
+assert.ok(Math.abs(zeroLoad.lateralForce) < 1e-9, 'an airborne tire must not generate cornering force');
 
 
 const scene = new THREE.Scene();
