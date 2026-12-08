@@ -1253,7 +1253,7 @@ document.querySelectorAll('[data-meet]').forEach(btn=>btn.addEventListener('clic
  meetLot.position.set(car.position.x,0,car.position.z);meetLot.visible=true;
  document.querySelector('#meetStatus').textContent='MEET LIVE · 45 seconds · Use throttle + steering, then SPACE for a handbrake slide.';
  document.querySelector('#status').textContent='LOCAL MEET · 45s · STYLE 0';
- setActivity('Local car meet · '+meetMode.toUpperCase());closeMeets();resetCameraOrbit();
+ setActivity('Local car meet · '+meetMode.toUpperCase());document.querySelector('#status').textContent='LOCAL MEET · 45s · STYLE 0';closeMeets();resetCameraOrbit();
  toast('LOCAL CAR MEET STARTED · '+meetMode.toUpperCase()+' · 45 SECONDS');
 }));
 function updateMeet(dt){
