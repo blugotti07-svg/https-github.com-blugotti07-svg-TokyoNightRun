@@ -53,3 +53,8 @@ assert.ok(main.includes('nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.challen
 assert.ok(html.includes('id="challengeWager"'),'player must be able to select a token wager');
 assert.ok(html.includes('body[data-device="console"]')&&html.includes('body[data-device="ios"]')&&html.includes('body[data-device="android"]'),'HUD must have device-specific placement');
 console.log('STREET CREWS, WAGERS, POLICE INTERCEPTS AND PLATFORM HUD CONTRACTS PASSED');
+
+assert.ok(main.includes("const requestedMode=btn.dataset.meet")&&main.includes("!['street','drift','donut'].includes(requestedMode)"),'car meet buttons must validate and start one of the three supported event modes');
+assert.ok(main.includes("LOCAL MEET · 45s · STYLE 0"),'car meet start must immediately publish an active event HUD state');
+assert.ok(main.includes('speed>4.5&&(driftAngle>7||Math.abs(yawRate)>.42)'),'meet scoring must accept attainable drift/yaw input instead of requiring a narrow high-speed drift state');
+assert.ok(main.includes('scene.fog=new THREE.FogExp2(0x081020,0.00165)')&&main.includes('fog*.58'),'base and quality-tier fog must be reduced to prevent the washed-out haze look');
