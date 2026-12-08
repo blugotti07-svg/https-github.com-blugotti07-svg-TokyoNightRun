@@ -101,7 +101,7 @@ assert.ok(gpuTimer.includes('EXT_disjoint_timer_query_webgl2')&&gpuTimer.include
 assert.ok(profilingDocs.includes('asynchronous GPU execution time')&&profilingDocs.includes('EXT_disjoint_timer_query_webgl2'));
 assert.ok(main.includes("'FRAME P95 '+profile.frames.p95Ms.toFixed(1)"));
 assert.ok(main.includes("'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(2)"));
-assert.ok(profiler.includes('const size = Math.max(30, Math.floor(capacity))')&&profiler.includes('new Float32Array(size)'));
+assert.ok(profiler.includes('Math.min(3600')&&profiler.includes('Number.isFinite(requestedCapacity)')&&profiler.includes('new Float32Array(size)'),'runtime profiler storage must reject non-finite capacities and remain bounded');
 assert.ok(profiler.includes('p95Ms: Number(percentile(.95).toFixed(2))'));
 assert.ok(profilingDocs.includes('SwiftShader software rendering')&&profilingDocs.includes('CI also does not provide an accurate GPU timestamp query'));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionCandidates')"));
