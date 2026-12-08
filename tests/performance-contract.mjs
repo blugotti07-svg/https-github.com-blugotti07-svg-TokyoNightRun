@@ -142,3 +142,9 @@ assert.ok(streetNetwork.includes('roadMat.envMapIntensity=1.1+wet*2.35')&&street
 assert.ok(surfaceLibrary.includes('const surfaceLibraryCache=new WeakMap()')&&surfaceLibrary.includes('if(cache?.has(cacheKey))return cache.get(cacheKey)')&&surfaceLibrary.includes('cache.set(cacheKey,library)'),'procedural PBR texture atlases must be reused across repeated scene initialization');
 
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
+
+const mainSource=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+assert.match(mainSource,/const asphaltMap=surfaceTextures\.asphaltColor\.clone\(\)/,'main asphalt uses the shared cached PBR atlas');
+assert.match(mainSource,/const concreteMap=surfaceTextures\.concreteColor\.clone\(\)/,'main concrete reuses cached PBR atlas pixels');
+assert.match(mainSource,/const asphaltBump=surfaceTextures\.asphaltNormal\.clone\(\)/,'main asphalt normal map reuses cached atlas pixels');
+assert.match(mainSource,/const facadeBump=surfaceTextures\.concreteNormal\.clone\(\)/,'main facade bump map reuses cached concrete normal data');
