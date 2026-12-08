@@ -74,7 +74,7 @@ assert.ok(main.includes('gpuTimer.beginFrame()')&&main.includes('gpuTimer.endFra
 assert.ok(main.includes('gpuTiming:gpuTimer.snapshot()'));
 assert.ok(main.includes("'GPU P95 '+(gpu.supported?"),'F10 overlay must expose real GPU timer-query results or an explicit unavailable reason');
 assert.ok(gpuTimer.includes('EXT_disjoint_timer_query_webgl2')&&gpuTimer.includes('GPU_DISJOINT_EXT'));
-assert.ok(profilingDocs.includes('asynchronous GPU execution time')&&profilingDocs.includes('disjoint timer-query'));
+assert.ok(profilingDocs.includes('asynchronous GPU execution time')&&profilingDocs.includes('EXT_disjoint_timer_query_webgl2'));
 assert.ok(main.includes("'FRAME P95 '+profile.frames.p95Ms.toFixed(1)"));
 assert.ok(main.includes("'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(2)"));
 assert.ok(profiler.includes('const size = Math.max(30, Math.floor(capacity))')&&profiler.includes('new Float32Array(size)'));
