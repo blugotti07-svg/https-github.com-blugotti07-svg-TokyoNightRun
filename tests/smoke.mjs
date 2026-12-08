@@ -447,13 +447,15 @@ try {
   await fastClick('#reset');
   await fastClick('#streetChallengeBtn');
   const activeStreetChallenge = await page.evaluate(() => window.__tnrDiagnostics().streetActivity);
-  if (!activeStreetChallenge?.challenge || activeStreetChallenge.meetMode !== 'drift') {
-    throw new Error('Nearby live drift crew did not start a wager challenge: ' + JSON.stringify(activeStreetChallenge));
+  const activeWagerState = await page.evaluate(() => ({wallet:window.__tnrDiagnostics().wallet,escrow:Number(localStorage.getItem('tnr-street-wager-escrow'))}));
+  if (!activeStreetChallenge?.challenge || activeStreetChallenge.meetMode !== 'drift' || activeWagerState.wallet !== 7200 || activeWagerState.escrow !== 250) {
+    throw new Error('Nearby live drift crew did not start and escrow the selected wager: ' + JSON.stringify({challenge:activeStreetChallenge,wallet:activeWagerState}));
   }
   await fastClick('#reset');
   const resetStreetChallenge = await page.evaluate(() => window.__tnrDiagnostics().streetActivity);
-  if (resetStreetChallenge?.challenge || resetStreetChallenge?.meetMode || resetStreetChallenge?.meetTimer > 0) {
-    throw new Error('Run reset did not cancel the active crew challenge and release its wager: ' + JSON.stringify(resetStreetChallenge));
+  const refundedWagerState = await page.evaluate(() => ({wallet:window.__tnrDiagnostics().wallet,stored:Number(localStorage.getItem('tnr-wallet')),escrow:localStorage.getItem('tnr-street-wager-escrow')}));
+  if (resetStreetChallenge?.challenge || resetStreetChallenge?.meetMode || resetStreetChallenge?.meetTimer > 0 || refundedWagerState.wallet !== 7450 || refundedWagerState.stored !== 7450 || refundedWagerState.escrow !== null) {
+    throw new Error('Run reset did not cancel the challenge and refund its escrowed wager: ' + JSON.stringify({challenge:resetStreetChallenge,wallet:refundedWagerState}));
   }
   console.log('Live crew wager challenge and complete reset cancellation passed');
   if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\n'));
