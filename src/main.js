@@ -11,6 +11,7 @@ import districtAssetManifest from './district-asset-manifest.json';
 import { createFreeRoamNetwork } from './free-roam-network.js';
 import { createVehiclePhysics } from './vehicle-physics.js';
 import { createTireDynamics } from './tire-dynamics.js';
+import { addVehicleDetailKit } from './vehicle-detail-kit.js';
 import { createTerrainCollision } from './terrain-collision.js';
 import { createDevicePerformanceManager } from './device-performance.js';
 import { createSurfaceTextureLibrary } from './surface-library.js';
@@ -717,6 +718,7 @@ for(const side of [-1,1]){
 }
 
 
+addVehicleDetailKit(THREE,car,{width:1.92,length:4.45,floorY:.53,cabinY:.86,seatZ:.18});
 const carWheels=[];
 const tireMat=new THREE.MeshStandardMaterial({color:0x090b10,map:surfaceTextures.rubberColor,bumpMap:rubberMap,bumpScale:.035,normalMap:surfaceTextures.rubberNormal,normalScale:new THREE.Vector2(.2,.2),roughnessMap:surfaceTextures.rubberRoughness,roughness:.97,metalness:.01});
 const treadMat=new THREE.MeshStandardMaterial({color:0x252a32,roughness:1});
@@ -929,6 +931,7 @@ function spawnTraffic(z,lane,typeOverride=null){
   for(const side of [-1,1]){const strip=new THREE.Mesh(new THREE.BoxGeometry(.035,.025,2.65),stripMat);strip.position.set(side*.94,.17,0);g.add(strip)}
  }
  g.scale.set(...spec.scale);g.scale.multiply(new THREE.Vector3(1.035,1,1.06));
+ addVehicleDetailKit(THREE,g,{width:1.72,length:3.68,floorY:.5,cabinY:spec.roofY-.56+.12,seatZ:.16});
  g.position.set(lane,0,z);g.traverse(o=>{if(o.isMesh&&o!==b)o.userData.lodDetail=true});scene.add(g);
  g.userData.glassPanels={windshield,rearWindow};traffic.push({group:g,body:b,hood,deck,sidePanels,damagePanels:{body:b,hood,deck,sides:sidePanels},hitCooldown:0,bumpers,rearLamps,frontLamps,wheels,glassPanels:{windshield,rearWindow},damage:{bumperFront:false,bumperRear:false,frontLampBroken:[false,false],rearLampBroken:[false,false],wheels:0},type,underglow,routeAxis:'z',routeFixed:lane,routeDirection:1,routeSpeed:5+(traffic.length%5)});
 }
@@ -1315,7 +1318,8 @@ function makeParkedCar(x,z,index){
  for(const sx of [-1,1])for(const sz of [-1,1]){
   const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.25,16),dark);w.rotation.z=Math.PI/2;w.position.set(sx*1.05,.4,sz*1.35);g.add(w);wheels.push(w);
  }
- const supports=[];
+ addVehicleDetailKit(THREE,g,{width:1.72,length:3.68,floorY:.5,cabinY:.84,seatZ:.16});
+ const supports=[]
  for(const sx of [-1,1])for(const sz of [-1,1]){
   const block=new THREE.Mesh(new THREE.BoxGeometry(.48,.34,.48),new THREE.MeshStandardMaterial({color:0xaaa8a0,roughness:.95}));
   block.position.set(sx*1.02,.22,sz*1.35);block.visible=false;g.add(block);supports.push(block);
