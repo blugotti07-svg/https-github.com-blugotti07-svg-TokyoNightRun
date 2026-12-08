@@ -151,7 +151,7 @@ const rubberMap=surfaceTextures.rubberColor.clone();rubberMap.repeat.set(2,2);
 const asphaltBump=surfaceTextures.asphaltNormal.clone();asphaltBump.repeat.copy(asphaltMap.repeat);asphaltBump.colorSpace=THREE.NoColorSpace;
 const facadeBump=surfaceTextures.concreteNormal.clone();facadeBump.repeat.set(1,1);facadeBump.colorSpace=THREE.NoColorSpace;
 
-scene.fog=new THREE.FogExp2(0x101b2c,0.00032);
+scene.fog=new THREE.FogExp2(0x101b2c,0.000055);
 const camera=new THREE.PerspectiveCamera(isMobileDevice?74:78,innerWidth/innerHeight,.1,1200);
 const savedCameraView=(()=>{try{return JSON.parse(localStorage.getItem('tnr-camera-view-v1')||'null')||{}}catch{return {}}})();
 const cameraFovLimits={min:60,max:92,default:isMobileDevice?74:78};
@@ -345,19 +345,19 @@ function updateDayNight(dt){
  warmFill.intensity=(.12+twilight*.38)*qualityPresets[qualityLevel].lights;
  scene.environmentIntensity=qualityPresets[qualityLevel].reflections*(1.05+daylight*.9+twilight*.12);
  scene.backgroundIntensity=.24+daylight*.76;
- scene.fog.color.setRGB(.006+daylight*.105,.009+daylight*.145,.018+daylight*.22);
- scene.fog.density=qualityPresets[qualityLevel].fog*(1+wetness*.08)*(snowOn?1.04:1);
+ scene.fog.color.setRGB(.004+daylight*.045,.006+daylight*.065,.014+daylight*.11);
+ scene.fog.density=qualityPresets[qualityLevel].fog;
  renderer.toneMappingExposure=qualityPresets[qualityLevel].lights*(.78+daylight*.3);
  dayNightRefresh+=dt;
  if(dayNightRefresh>20){dayNightRefresh=0;updateSkyEnvironment(gameDayCycle,daylight)}
 }
 
 const qualityPresets={
- LOW:{pixel:.82,shadow:512,fog:.00048,renderDistance:1000,rain:false,lights:.72,anisotropy:1,particles:.45,worldScale:.62,reflections:.78,detail:.62},
- MEDIUM:{pixel:1,shadow:1024,fog:.00039,renderDistance:1250,rain:true,lights:.88,anisotropy:2,particles:.65,worldScale:.82,reflections:1.08,detail:.82},
- HIGH:{pixel:1.2,shadow:1536,fog:.00031,renderDistance:1550,rain:true,lights:1.04,anisotropy:4,particles:.85,worldScale:1,reflections:1.68,detail:1},
- 'VERY HIGH':{pixel:1.45,shadow:2048,fog:.00025,renderDistance:1850,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.18,detail:1.18},
- ULTIMATE:{pixel:2.1,shadow:3072,fog:.00021,renderDistance:2200,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.8,detail:1.38}
+ LOW:{pixel:.82,shadow:512,fog:.000075,renderDistance:1000,rain:false,lights:.72,anisotropy:1,particles:.45,worldScale:.62,reflections:.78,detail:.62},
+ MEDIUM:{pixel:1,shadow:1024,fog:.000065,renderDistance:1250,rain:true,lights:.88,anisotropy:2,particles:.65,worldScale:.82,reflections:1.08,detail:.82},
+ HIGH:{pixel:1.2,shadow:1536,fog:.000055,renderDistance:1550,rain:true,lights:1.04,anisotropy:4,particles:.85,worldScale:1,reflections:1.68,detail:1},
+ 'VERY HIGH':{pixel:1.45,shadow:2048,fog:.000045,renderDistance:1850,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.18,detail:1.18},
+ ULTIMATE:{pixel:2.1,shadow:3072,fog:.000035,renderDistance:2200,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.8,detail:1.38}
 };
 let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedGraphicsSettings?.quality||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
 let graphicsPreference=['balanced','smooth','visual'].includes(savedGraphicsSettings?.preference)?savedGraphicsSettings.preference:'balanced';
@@ -404,7 +404,7 @@ function applyQuality(level){
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
  const anisotropy=Math.min(q.anisotropy,maxAnisotropy);
  scene.traverse(object=>{const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);for(const material of materials){for(const key of ['map','bumpMap','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap']){const texture=material?.[key];if(texture?.isTexture){queueTextureWarmup(texture);if(texture.anisotropy!==anisotropy){texture.anisotropy=anisotropy;texture.needsUpdate=true;}}}}});sunLight.shadow.radius=qualityLevel==='ULTIMATE'?4:qualityLevel==='VERY HIGH'?3:2;
- scene.fog.density=q.fog*(1+wetness*.08);
+ scene.fog.density=q.fog;
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
  scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});sunLight.intensity=2.25*daylightFactor*q.lights;moon.intensity=.58*(1-daylightFactor)*q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=q.lights*(.78+daylightFactor*.3);
@@ -1860,8 +1860,8 @@ function applyDent(mesh,localPoint,force=1){
  mesh.userData.dentCount=(mesh.userData.dentCount||0)+1;
 }
 /* Sidewalk pedestrians and destructible roadside fixtures use lightweight impulse/gravity physics. */
-const pedestrians=[],streetProps=[];
-const pedestrianColors=[0x8b6cce,0x347f9b,0xb05a4e,0xc2a66a,0x3c9b70];
+const pedestrians=[],streetProps=[];const PEDESTRIAN_WORLD_CAP=64;
+const pedestrianColors=[0x8b6cce,0x347f9b,0xb05a4e,0xc2a66a,0x3c9b70,0xd05b85,0x3d83c9,0xd17a35,0x68a85d,0x9b6b42,0x45a9a1,0xc4c8d2];
 // Snowballs share immutable GPU resources and have a hard live-object ceiling. This avoids
 // creating/discarding geometry and materials during repeated winter crowd interactions.
 const snowballGeometry=new THREE.SphereGeometry(.13,10,8);
@@ -1910,7 +1910,7 @@ function makePedestrian(x,z,i){
  for(const leg of legs){const shoe=new THREE.Mesh(new THREE.BoxGeometry(.13,.075,.25),new THREE.MeshStandardMaterial({color:0x11151c,roughness:.8}));shoe.position.set(0,-.43,-.035);leg.add(shoe)}
  scene.add(g);pedestrians.push({group:g,torso,legs,arms,velocity:new THREE.Vector3(0,0,0),state:'walking',cooldown:0,phase:Math.random()*6,snowballCooldown:1+Math.random()*4,stun:0});
 }
-for(let i=0;i<28;i++)makePedestrian(i%2?7.25:-7.25,-45-i*22,i);
+for(let i=0;i<64;i++){const lane=i%4,side=lane<2?-1:1,curbLane=lane%2;makePedestrian(side*(curbLane?8.15:6.65),-28-Math.floor(i/4)*12-(i%3)*2.4,i)}
 function makeStreetProp(kind,x,z){
  const g=new THREE.Group();g.position.set(x,0,z);
  if(kind==='lamp'){
@@ -2360,7 +2360,7 @@ function animate(){
  const seasonalWind=seasonState.season==='autumn'?.5:seasonState.season==='spring'?.38:.28;
  windStrength=THREE.MathUtils.damp(windStrength,seasonalWind+(rainOn?.22:0)+seasonState.windGust*.12,.22,dt);
  wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);
- const effectsProfileStart=performance.now();streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});runtimeProfiler.recordPhase('effects',performance.now()-effectsProfileStart);freeRoamNetwork.setWeather(wetness,rainOn);openWorld.setWeather(wetness,rainOn);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadShoulderMat.roughness=THREE.MathUtils.lerp(.86,.48,wetness);roadShoulderMat.envMapIntensity=.35+wetness*.8;groundMaterial.roughness=THREE.MathUtils.lerp(.95,.62,wetness);groundMaterial.envMapIntensity=.18+wetness*.55;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
+ const effectsProfileStart=performance.now();streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});runtimeProfiler.recordPhase('effects',performance.now()-effectsProfileStart);freeRoamNetwork.setWeather(wetness,rainOn);openWorld.setWeather(wetness,rainOn);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadShoulderMat.roughness=THREE.MathUtils.lerp(.86,.48,wetness);roadShoulderMat.envMapIntensity=.35+wetness*.8;groundMaterial.roughness=THREE.MathUtils.lerp(.95,.62,wetness);groundMaterial.envMapIntensity=.18+wetness*.55;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog;const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
  const lookAroundHeld=!!keys['KeyV']||gamepadState.look||!!touch.look;
  if(dirtbikeMode&&bikeFirstPerson&&!lookAroundHeld){bikeCameraEye.copy(dirtbike.rider.localToWorld(bikeCameraEye.set(0,2.43,-.43)));bikeCameraTarget.copy(dirtbike.rider.localToWorld(bikeCameraTarget.set(0,2.31,-15)));camera.position.copy(bikeCameraEye);camera.lookAt(bikeCameraTarget)}
  else{
