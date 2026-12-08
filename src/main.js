@@ -511,6 +511,7 @@ function setFreeRoamMode(enabled,notify=true){
   if(notify)toast('FINISH OR RESET YOUR CURRENT EVENT BEFORE SWITCHING MODES');
   return false;
  }
+ if(requested===false&&dirtbikeMode){if(notify)toast('RETURN TO YOUR STREET CAR BEFORE ENTERING EXPRESSWAY MODE');return false}
  const changed=freeRoam!==requested;freeRoam=requested;freeRoamNetwork.root.visible=freeRoam;
  if(changed){speed=0;steer=0;lateral=0;driftVelocity=0;yawRate=0;car.position.set(0,car.position.y,4);car.rotation.set(0,0,0);resetCameraOrbit()}
  const showExpressway=!freeRoam;
