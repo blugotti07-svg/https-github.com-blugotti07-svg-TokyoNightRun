@@ -11,6 +11,7 @@ This profiler measures browser-side frame pacing, selected CPU phases, and (when
 - **Render CPU:** CPU time spent submitting the Three.js renderer or post-processing composer call. The Japanese neon lobby uses the same render phase profiler, a dedicated showroom scene, its own frame-time sampler and adaptive pixel-ratio governor. World simulation is paused while the lobby is active; showroom texture/shader warmup is included in the initial loading gate.
 - **Screen frame pacing:** each rendered frame is also assigned to a screen window (`gameplay`, `lobby`, `garage`, `shop`, `rider-store`, `car-meet`, `loading`, or `hardware-scan`). `runtimeProfile.screens` exposes independent rolling P50/P95/P99/mean/worst frame intervals, so overlays and non-driving screens can be compared without mixing their samples into a single screen bucket. The overall and platform frame windows remain available.
 - **GPU frame workload:** asynchronous `EXT_disjoint_timer_query_webgl2` time spanning the frame's GPU commands, including shadow refreshes, reflection-probe faces, texture uploads, the scene render and post-processing composer. Samples are discarded when the driver reports a disjoint event. Unsupported drivers and software-rendered CI report `supported: false`; they are never replaced with a CPU-time estimate.
+- **Reflection probes:** the lobby/shop cubemaps capture one face at a time and share a per-frame capture gate. Lobby intervals are 24 frames on desktop and 36 on mobile; shop intervals are 18 and 30 frames. Both yield when the smoothed frame time exceeds 16 ms. `reflectionCaptureMetrics.memoryEstimateBytes` estimates RGBA8 color storage for six faces plus a full mip chain: about 11 MiB across the four desktop probes (128/128/256/512) and 224 KiB on mobile (32/32/32/64). This excludes depth buffers, render-target overhead and driver allocations. Per-probe `lastCpuSubmitMs` measures JavaScript/driver submission time only; use `gpuTiming` for actual GPU frame time when the timer-query extension is supported.
 
 The snapshot also includes traffic vehicles updated, traffic collision tests/hits, player sweep queries, district stream updates and free-roam grid frames. GPU data is exposed separately as `window.__tnrDiagnostics().gpuTiming`, including support status, pending queries and P50/P95/P99/mean/worst GPU milliseconds. Frame windows are split by runtime platform (`web`, `android`, `ios`) so samples from one target do not contaminate another. Pedestrian/crowd and street-effect update phases are timed separately.
 
@@ -23,7 +24,7 @@ The snapshot also includes traffic vehicles updated, traffic collision tests/hit
 5. Press **M** to switch to the expressway/district-chunk world. Drive through several district transitions and capture another snapshot. Compare transition refresh max/P95 behavior, asset load latency, estimated resident texture bytes, geometry bytes, and cache budget.
 6. Repeat each scenario three times. On Android and iOS, collect snapshots from the actual native app separately; include device model, OS version, GPU, resolution, quality preset, battery/low-power state and thermal state. Do not infer mobile performance from desktop emulation or CI.
 
-The profile is session-local. Reloading the page resets its rolling samples and counters.
+CI also captures the shop stage with the shared WebGL canvas visible and hidden, decodes both screenshots, and requires a meaningful pixel difference plus neon-colored changed pixels. This proves that the live 3D preview is contributing visible pixels rather than only existing as a DOM/canvas element. Screenshot artifacts are uploaded as `reflection-browser-captures`.\n\nThe profile is session-local. Reloading the page resets its rolling samples and counters.
 
 ## Reading results
 
@@ -38,7 +39,7 @@ The profile is session-local. Reloading the page resets its rolling samples and 
 
 ## CI limitation
 
-GitHub Actions browser smoke tests use Chromium with SwiftShader software rendering. The recorded frame intervals from that environment are useful for startup/regression coverage only; they are **not** a GPU performance benchmark and must not be compared with the desktop RTX 5080 target. CI also does not provide an accurate GPU timestamp query for Three.js render completion.
+GitHub Actions browser smoke tests use Chromium with SwiftShader software rendering. The recorded frame intervals from that environment are useful for startup/regression coverage only; they are **not** a GPU performance benchmark and must not be compared with the desktop RTX 5080 target. CI also does not provide an accurate GPU timestamp query for Three.js render completion. One successful SwiftShader run showed a 2.8 s CPU submission for the first lobby cubemap face, likely dominated by software-renderer initialization; this is not GPU time and must not be extrapolated to physical devices.
 
 ## Historical CI-only sample (commit a37da7a)
 
