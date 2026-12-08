@@ -83,7 +83,7 @@ assert.ok(!frameLoop.includes("document.querySelector('#speed')"),'speed HUD sho
 
 // Loading is not complete until the first actual rendered frame, with a watchdog escape hatch.
 assert.ok(html.includes('paintProgress(Math.min(92,progress+1))'),'startup indicator must stop short of completion');
-assert.ok(html.includes('if(loading)finishLoading();'),'first-frame event must finish loading');
+assert.ok(html.includes('window.addEventListener("tnr-game-ready",()=>{') && html.includes('if(loading){finishLoading();window.dispatchEvent(new Event("tnr-show-lobby"));}'),'first-frame event must finish loading and enter the lobby');
 assert.ok(html.includes('},60000);'),'startup watchdog must prevent an infinite loading lock');
 assert.ok(html.includes('aria-valuenow'),'startup progress must expose accessible progress state');
 assert.ok(html.includes('% STARTUP'),'startup indicator must not claim a measured asset-load percentage');
