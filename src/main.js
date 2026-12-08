@@ -873,6 +873,7 @@ streetActivities.startWanted('street-npc-2',0);
 // An ambient, curbside meet is staged at a nearby free-roam intersection. These are
 // lightweight clones of existing traffic meshes, so no new vehicle geometry is allocated.
 const npcMeetGroup=new THREE.Group();scene.add(npcMeetGroup);npcMeetGroup.visible=false;
+npcMeetGroup.userData.meetCrew=traffic[0].group.userData.driftProfile;
 for(let i=0;i<4;i++){const sourceCar=traffic[i].group,sourceGlassPanels=sourceCar.userData.glassPanels;sourceCar.userData.glassPanels=null;const displayCar=sourceCar.clone(true);sourceCar.userData.glassPanels=sourceGlassPanels;const clonedArrow=displayCar.getObjectByName('wantedArrow');if(clonedArrow)clonedArrow.visible=false;displayCar.position.set((i%2?1:-1)*4.8,0,(i<2?-1:1)*5.2);displayCar.rotation.y=(i%2?Math.PI:0)+(i>1?Math.PI/2:0);displayCar.scale.multiplyScalar(.94);npcMeetGroup.add(displayCar)}
 const meetSignCanvas=document.createElement('canvas');meetSignCanvas.width=384;meetSignCanvas.height=96;const meetSignCtx=meetSignCanvas.getContext('2d');meetSignCtx.fillStyle='#07101ddd';meetSignCtx.fillRect(0,0,384,96);meetSignCtx.strokeStyle='#ff9d55';meetSignCtx.lineWidth=4;meetSignCtx.strokeRect(3,3,378,90);meetSignCtx.fillStyle='#ffe0bb';meetSignCtx.font='900 35px sans-serif';meetSignCtx.textAlign='center';meetSignCtx.fillText('TONIGHT · LIVE MEET',192,60);
 const meetSignTexture=new THREE.CanvasTexture(meetSignCanvas);meetSignTexture.colorSpace=THREE.SRGBColorSpace;const meetSign=new THREE.Sprite(new THREE.SpriteMaterial({map:meetSignTexture,transparent:true,depthWrite:false}));meetSign.scale.set(12,3,1);meetSign.position.set(0,5.5,0);npcMeetGroup.add(meetSign);
@@ -1122,8 +1123,9 @@ document.querySelector('#meetBtn').addEventListener('click',openMeets);
 document.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
  if(meetMode||taxiTrip>0||raceRun>0||policeState==='pursuit'){toast('FINISH YOUR CURRENT ACTIVITY FIRST');return}
  const nearbyCrewCars=traffic.filter(t=>t.group.userData.driftProfile).map(t=>({car:t,distance:t.group.position.distanceTo(car.position)})).sort((a,b)=>a.distance-b.distance);
- if(!nearbyCrewCars.length||nearbyCrewCars[0].distance>92){toast('NO DRIFT CREW NEARBY · FIND A LIVE STREET MEET');return}
- const crew=nearbyCrewCars[0].car.group.userData.driftProfile;const started=streetActivities.beginChallenge({crewId:crew.id,wager:250,wallet});
+ const atLiveMeet=npcMeetGroup.visible&&npcMeetGroup.position.distanceTo(car.position)<=92;
+ const crew=atLiveMeet?npcMeetGroup.userData.meetCrew:(nearbyCrewCars[0]?.distance<=92?nearbyCrewCars[0].car.group.userData.driftProfile:null);
+ if(!crew){toast('NO DRIFT CREW NEARBY · FIND A LIVE STREET MEET');return}const started=streetActivities.beginChallenge({crewId:crew.id,wager:250,wallet});
  if(!started.ok){toast(started.reason);return}
  meetMode='drift';meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;meetLot.visible=true;meetLot.position.set(car.position.x,0,car.position.z);resetCameraOrbit();
  document.querySelector('#streetChallengeBtn').textContent='CHALLENGE ACTIVE · '+crew.name.toUpperCase();setActivity('Crew challenge · '+crew.name);toast('CREW CHALLENGE · '+crew.name+' · 250 TOKEN WAGER');
