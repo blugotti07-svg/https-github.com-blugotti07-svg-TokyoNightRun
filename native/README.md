@@ -4,23 +4,9 @@ The Capacitor iOS and Android projects are generated locally. The Android and iO
 
 ## iOS — Apple A-series / Metal capability profile
 
-1. On macOS, run `npm install`, `npm run build`, then `npx cap add ios`.
-2. Add `native/ios/TNRDevicePerformancePlugin.swift` to the Xcode app target and ensure target membership is enabled.
-3. Register it from a custom Capacitor bridge view controller. For the standard Capacitor iOS template, create or update `BridgeViewController.swift`:
-
-```swift
-import Capacitor
-import UIKit
-
-class BridgeViewController: CAPBridgeViewController {
-    override func capacitorDidLoad() {
-        bridge?.registerPluginInstance(TNRDevicePerformancePlugin())
-    }
-}
-```
-
-4. Set the app storyboard's bridge view controller class to `BridgeViewController` if the template does not already instantiate it.
-5. Run `npx cap sync ios`, build in Xcode, and test on physical iPhones across the intended support range.
+1. On macOS, run `npm install`, then `npx cap add ios` once for a new project.
+2. Run `npm run build:ios`. This builds the web bundle, syncs Capacitor, copies the Swift plugin and bridge controller into the app target, updates the storyboard class, and adds both Swift files to the Xcode Sources build phase.
+3. Build and launch the generated app in Xcode, then test on physical iPhones across the intended support range. For an existing generated project, rerun `node scripts/integrate-native-performance.mjs ios` after `npx cap sync ios`.
 
 The plugin probes Metal GPU families through `MTLDevice.supportsFamily`, processor counts, physical memory, `ProcessInfo.thermalState` and Low Power Mode. The JavaScript renderer uses this profile to choose resolution, reflection, shadow, particle, traffic and simulation budgets. It deliberately does not pin CPU cores, force GPU clocks, bypass iOS scheduling or prevent thermal throttling.
 
