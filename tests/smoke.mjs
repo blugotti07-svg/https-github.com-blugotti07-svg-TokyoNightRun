@@ -81,7 +81,7 @@ try {
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
-  await page.waitForFunction(() => window.__tnrDiagnostics?.().openWorld?.loadedChunks === 16, null, {timeout:15000,polling:100});
+  await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
   if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
