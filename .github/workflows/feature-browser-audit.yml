@@ -1,0 +1,46 @@
+name: Tokyo Night Run browser render and density audit
+
+on:
+  push:
+    branches:
+      - feature/depth-fov-camera
+  pull_request:
+    branches:
+      - feature/live-drift-crews-police-hud
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tnr-browser-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-render-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build production bundle
+        run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run source, gameplay and five-tier browser audit
+        run: npm run test:smoke
+      - name: Upload browser screenshots and quality-tier metrics
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: tokyo-night-run-browser-render-audit
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
