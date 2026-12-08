@@ -25,7 +25,7 @@ assert.ok(main.includes('const wantedNpcIndex=Math.floor(Math.random()*6)')&&mai
 assert.ok(main.includes("i<6?'drift-coupe':null"),'crew traffic must use the drift-coupe vehicle profile');
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
 assert.ok(main.includes('function setWallet(value)')&&main.includes('setWallet(wallet-v.price)')&&main.includes('setWallet(wallet-1000)'),'all purchases and police fines must pass through the persistent wallet setter');
-assert.ok(!main.split('\\n').some(line=>/\\bwallet\\s*[-+]=/.test(line)),'wallet must not be mutated through unpersisted compound assignments');
+assert.ok(!main.includes('wallet-=')&&!main.includes('wallet+='),'wallet must not be mutated through unpersisted compound assignments');
 assert.ok(main.includes('window.__tnrTestSetWallet=value=>setWallet(value)'),'browser smoke test must be able to verify wallet persistence');
 assert.ok(main.includes('npcMeetRotation%4'),'relocated meet sites must rotate featured crews rather than repeatedly selecting one crew');
 assert.ok(html.includes('body[data-device="touch"] #miniMap'),'large touch tablets must receive mobile HUD placement even above the narrow-screen breakpoint');
