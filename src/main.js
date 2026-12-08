@@ -807,6 +807,7 @@ const lobbyShadow=new THREE.Mesh(new THREE.CircleGeometry(3.1,48),new THREE.Mesh
 const lobbyScreen=document.querySelector('#lobbyScreen'),lobbyHud=document.querySelector('#hud'),lobbyLoadingScreen=document.querySelector('#loadingScreen');
 function showLobby(){if(!lobbyScreen)return;lobbyActive=true;speed=0;steer=0;driftVelocity=0;yawRate=0;car.position.set(0,0,4);car.rotation.set(0,0,0);document.querySelector('#lobbyWelcome').textContent='WELCOME, '+(document.querySelector('#driverName')?.value||'DRIVER').toUpperCase();lobbyScreen.style.display='block';if(lobbyHud)lobbyHud.style.display='none';renderer.domElement.style.display='block';lobbyClock.start();lobbyCamera.aspect=innerWidth/innerHeight;lobbyCamera.updateProjectionMatrix()}
 window.addEventListener('tnr-show-lobby',showLobby);
+window.__tnrLobbyDiagnostics=()=>({active:lobbyActive,sceneObjects:lobbyScene?.children.length||0,showroomCars:2,reflectiveFloor:!!lobbyFloorMaterial,environmentReflections:!!lobbyScene?.environment,ambientLighting:!!lobbyScene?.children.some(object=>object.isHemisphereLight),neonLighting:!!lobbyAccentLight,roadEntry:!!document.querySelector('#lobbyRoadEntry')});
 function beginRoadEntry(){if(!lobbyActive)return;lobbyScreen.style.display='none';if(lobbyLoadingScreen){lobbyLoadingScreen.style.display='grid';const tip=lobbyLoadingScreen.querySelector('#loadingTip');if(tip)tip.textContent='OPENING THE SHINJUKU STREET NETWORK…'}const percent=document.querySelector('#loadPercent'),fill=document.querySelector('#loadingFill'),track=lobbyLoadingScreen?.querySelector('[role="progressbar"]'),started=performance.now(),minimum=900;const tick=now=>{const progress=Math.min(100,Math.round(((now-started)/minimum)*100));if(percent)percent.textContent=String(progress);if(fill)fill.style.width=progress+'%';if(track)track.setAttribute('aria-valuenow',String(progress));if(progress<100){requestAnimationFrame(tick);return}if(lobbyLoadingScreen)lobbyLoadingScreen.style.display='none';lobbyActive=false;if(lobbyHud)lobbyHud.style.display='block';renderer.domElement.style.display='block';resetCameraOrbit();speed=0;steer=0;driftVelocity=0;yawRate=0;camera.position.set(car.position.x,car.position.y+5.5,car.position.z+12);camera.lookAt(car.position.x,car.position.y+1,car.position.z-7);document.querySelector('#status').textContent='NIGHT DRIVE · WET ASPHALT · FREE RUN';window.dispatchEvent(new Event('tnr-road-entered'))};requestAnimationFrame(tick)}
 document.querySelector('#lobbyRoadEntry')?.addEventListener('click',beginRoadEntry);
 
@@ -1829,7 +1830,7 @@ let pageActive=!document.hidden;
 function animate(){
  if(!pageActive||webglContextLost)return;
  animationFrameId=requestAnimationFrame(animate);
- if(lobbyActive&&lobbyScene&&lobbyCamera){const t=lobbyClock.getElapsedTime();lobbyCar.rotation.y=.08+Math.sin(t*.22)*.075;lobbyAccentLight.intensity=22+Math.sin(t*1.6)*4;renderer.render(lobbyScene,lobbyCamera);return;}
+ if(lobbyActive&&lobbyScene&&lobbyCamera){const t=lobbyClock.getElapsedTime();lobbyCar.rotation.y=.08+Math.sin(t*.22)*.075;lobbyAccentLight.intensity=22+Math.sin(t*1.6)*4;renderer.render(lobbyScene,lobbyCamera);window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;return;}
  let gpuQueryStarted=false;
  try{
   // Cover the whole GPU workload: shadow refreshes, reflection faces, uploads and the final scene/composer render.
