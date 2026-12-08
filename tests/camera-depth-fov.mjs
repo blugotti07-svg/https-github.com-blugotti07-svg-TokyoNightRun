@@ -31,3 +31,5 @@ assert.match(world,/shopGlass\.envMapIntensity=3\.1\+wet\*\.9/,'shop windows str
 assert.match(world,/districtPuddleInstances:districtPuddleMeshes\.length\*26/,'district puddle batches are reported in diagnostics');
 
 assert.match(world,/puddleMesh\.visible=districtPuddleMaterial\.opacity>\.035/,'newly streamed puddle batches inherit current weather visibility');
+
+assert.match(world,/asphalt\.clearcoat=T\.MathUtils\.lerp\(\.025,\.88,wet\)/,'wet streamed asphalt gains clearcoat reflections');
