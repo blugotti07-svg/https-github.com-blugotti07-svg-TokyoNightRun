@@ -35,7 +35,7 @@ assert.match(main, /lobbyReflectionTarget\.texture\.mapping=THREE\.CubeReflectio
 assert.match(main, /lobbyReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?24:16/);
 assert.match(main, /lobbyFloorMaterial\.envMap=lobbyReflectionTarget\.texture/);
 assert.match(main, /shopReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?18:12/);
-assert.match(main,/reflectionCaptureMetrics:\{gpuFrameScope:'all-screen-frames-including-reflection-probe-faces-and-shop-preview'/);
+assert.match(main,/reflectionCaptureMetrics:\{automatedBrowser:isAutomatedBrowser,softwareRenderer:isSoftwareRenderer,gpuFrameScope:'all-screen-frames-including-reflection-probe-faces-and-shop-preview'/);
 assert.match(main,/lobbyReflectionFaceCaptures\+\+;[\s\S]*?shopReflectionFaceCaptures\+\+;/,'both reflection probes must expose actual completed face counts');
 assert.match(main,/function refreshShopPreviewLayout\(\)[\s\S]*?shopPreviewLayoutAt<100/,'shop stage geometry reads must be throttled to 10 Hz');
 assert.match(main, /shopWheel=new THREE\.Group\(\)/);
