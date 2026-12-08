@@ -138,7 +138,7 @@ export function createVehiclePhysics(T, {
     // sample must not become an invisible ground plane under a free wheel.
     const minimumRideHeight = Number.isFinite(supportHeight)
       ? supportHeight + wheelRadius + contactClearance + .002
-      : nominalSurfaceHeight + wheelRadius + contactClearance;
+      : -Infinity;
     chassis.position.y = Math.max(chassisRestY + bodyOffset, minimumRideHeight);
     chassis.updateMatrixWorld(true);
 
