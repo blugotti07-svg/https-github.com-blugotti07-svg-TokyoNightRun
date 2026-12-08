@@ -105,6 +105,7 @@ function makeHarness(maxResidentBytes, assetIds) {
   pending[0]({scene:makeGltfScene()});
   assert.equal(lateStreamer.diagnostics().residentBytes,0,'late stale completion must never enter the cache');
   assert.deepEqual(disposed,{geometry:1,material:1,texture:1},'late stale GLTF resources must all be disposed');
+  lateStreamer.update({x:0,z:0},['late']);
   assert.equal(pending.length,2,'re-entered district should launch a fresh request after stale completion');
   pending[1]({scene:makeGltfScene()});
   assert.equal(lateStreamer.diagnostics().loadedAssets,1,'fresh generation should attach after stale request is released');
