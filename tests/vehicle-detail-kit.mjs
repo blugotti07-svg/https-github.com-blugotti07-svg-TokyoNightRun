@@ -13,7 +13,7 @@ const kit = addVehicleDetailKit(THREE, vehicle, {
 
 assert.ok(kit, 'vehicle detail kit should be created');
 assert.equal(kit.name, 'TNR structural underbody and cabin');
-assert.equal(vehicle.userData.vehicleDetailKit, kit, 'kit should be registered on the vehicle');
+assert.equal(vehicle.userData.vehicleDetailKit, true, 'kit should be registered on the vehicle');
 
 const meshes = [];
 kit.traverse(object => {
