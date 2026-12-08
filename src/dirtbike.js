@@ -249,9 +249,8 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
         renderer.render(scene,mirrorCamera.children[mirrorFace]);
         mirrorFace=(mirrorFace+1)%6;
       } finally {
-        renderer.setRenderTarget(previousTarget);
-        renderer.xr.enabled=xrEnabled;
-        root.visible=wasVisible;
+        try{renderer.setRenderTarget(previousTarget)}
+        finally{renderer.xr.enabled=xrEnabled;root.visible=wasVisible}
       }
     }
     const target=wheelie?THREE.MathUtils.clamp(.16+Math.max(0,safeMph-2)*.004,.16,.48):0;
