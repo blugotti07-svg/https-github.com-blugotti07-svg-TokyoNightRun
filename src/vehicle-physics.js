@@ -78,7 +78,8 @@ export function createVehiclePhysics(T, {
       const state = contact.state;
       wheel.getWorldPosition(worldPosition);
       const sample = sampleSurface?.(worldPosition.x, worldPosition.z) || fallbackSample;
-      normal.set(Number.isFinite(sample.normal?.x) ? sample.normal.x : 0, Number.isFinite(sample.normal?.y) ? sample.normal.y : 1, Number.isFinite(sample.normal?.z) ? sample.normal.z : 0);\n      if (normal.lengthSq() < 1e-8) normal.set(0, 1, 0); else normal.normalize();
+      normal.set(Number.isFinite(sample.normal?.x) ? sample.normal.x : 0, Number.isFinite(sample.normal?.y) ? sample.normal.y : 1, Number.isFinite(sample.normal?.z) ? sample.normal.z : 0);
+      if (normal.lengthSq() < 1e-8) normal.set(0, 1, 0); else normal.normalize();
       if (normal.y < .25) normal.set(0, 1, 0);
 
       const frontTransfer = state.front ? -longitudinalAcceleration : longitudinalAcceleration;
