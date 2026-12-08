@@ -309,6 +309,8 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!cameraOrbit.dragging)
 const stopCameraDrag=()=>{cameraOrbit.dragging=false};window.addEventListener('mousemove',e=>{if(!keys['KeyV'])return;cameraOrbitTargetYaw-=e.movementX*.008;cameraOrbitTargetYaw=Math.atan2(Math.sin(cameraOrbitTargetYaw),Math.cos(cameraOrbitTargetYaw));cameraOrbitTargetPitch=THREE.MathUtils.clamp(cameraOrbitTargetPitch+e.movementY*.004,-.12,.82);cameraFrontView=false});renderer.domElement.addEventListener('pointerup',stopCameraDrag);renderer.domElement.addEventListener('pointercancel',stopCameraDrag);renderer.domElement.addEventListener('lostpointercapture',stopCameraDrag);
 renderer.domElement.addEventListener('wheel',e=>{cameraOrbit.distance=THREE.MathUtils.clamp(cameraOrbit.distance+Math.sign(e.deltaY)*.85,5.5,22);e.preventDefault()},{passive:false});
 // Render directly through WebGLRenderer. Avoid post-processing startup failures on mobile and browser GPUs.
+// A low-cost ambient term fills shadowed surfaces while the hemisphere supplies sky/ground bounce.
+const ambientFill=new THREE.AmbientLight(0x8da8ca,.16);scene.add(ambientFill);
 const hemisphereLight=new THREE.HemisphereLight(0x9ab8e6,0x100d18,1.25);scene.add(hemisphereLight);
 const sunLight=new THREE.DirectionalLight(0xffe3bd,1.8);sunLight.position.set(32,48,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-90;sunLight.shadow.camera.right=90;sunLight.shadow.camera.top=90;sunLight.shadow.camera.bottom=-90;sunLight.shadow.camera.near=.5;sunLight.shadow.camera.far=220;sunLight.shadow.camera.updateProjectionMatrix();sunLight.shadow.bias=-.00018;sunLight.shadow.normalBias=.025;scene.add(sunLight);scene.add(sunLight.target);
 const moon=new THREE.DirectionalLight(0x9abaff,.42);moon.position.set(-18,35,14);moon.castShadow=false;scene.add(moon);scene.add(moon.target);
@@ -330,13 +332,17 @@ function updateDayNight(dt){
  sunLight.target.position.copy(focus);
  moon.position.set(focus.x-Math.cos(angle)*58,focus.y-Math.sin(angle)*58,focus.z-18);
  moon.target.position.copy(focus);
- sunLight.intensity=daylight*2.25;
- moon.intensity=(1-daylight)*.58;
- hemisphereLight.intensity=.3+daylight*1.28;
+ sunLight.intensity=daylight*2.25*qualityPresets[qualityLevel].lights;
+ sunLight.color.setRGB(1,.78+daylight*.1,.62+daylight*.28);
+ moon.intensity=(1-daylight)*.58*qualityPresets[qualityLevel].lights;
+ moon.color.setRGB(.34,.48,.82);
+ hemisphereLight.intensity=(.34+daylight*1.3)*qualityPresets[qualityLevel].lights;
  hemisphereLight.color.setRGB(.035+daylight*.48,.055+daylight*.58,.12+daylight*.72);
  hemisphereLight.groundColor.setRGB(.012+daylight*.075,.014+daylight*.085,.025+daylight*.11);
+ ambientFill.intensity=(.12+daylight*.12+twilight*.08)*qualityPresets[qualityLevel].lights;
+ ambientFill.color.setRGB(.32+daylight*.42,.4+daylight*.38,.62+daylight*.24);
  warmFill.intensity=(.12+twilight*.38)*qualityPresets[qualityLevel].lights;
- scene.environmentIntensity=qualityPresets[qualityLevel].reflections*(.95+daylight*.85);
+ scene.environmentIntensity=qualityPresets[qualityLevel].reflections*(1.05+daylight*.9+twilight*.12);
  scene.backgroundIntensity=.52+daylight*.58;
  scene.fog.color.setRGB(.012+daylight*.19,.018+daylight*.27,.04+daylight*.38);
  scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18)*(1-daylight*.13);
