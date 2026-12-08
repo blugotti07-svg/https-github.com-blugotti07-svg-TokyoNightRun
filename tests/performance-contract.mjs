@@ -93,4 +93,15 @@ assert.ok(districtStreamer.includes('residentTextureBytes')&&districtStreamer.in
 assert.ok(openWorld.includes('districtTransitionCount')&&openWorld.includes('maxTransitionMs'),'district transition refresh spikes must be measured');
 assert.ok(profiler.includes('platforms, phases: phaseSnapshot'),'runtime snapshots must expose separate platform windows');
 
+
+const devicePerformance=await readFile(new URL('../src/device-performance.js',import.meta.url),'utf8');
+const surfaceLibrary=await readFile(new URL('../src/surface-library.js',import.meta.url),'utf8');
+assert.ok(main.includes('renderer.initTexture(texture)'),'textures must be explicitly prewarmed');
+assert.ok(main.includes('processTextureWarmup();'),'texture uploads must be spread across frames');
+assert.ok(main.includes('cameraOrbitTargetYaw')&&main.includes('Math.exp(-18*dt)')&&main.includes('cameraSmoothedLookTarget'),'360 camera orbit input and camera target must be smoothed');
+assert.ok(main.includes('const radial=64')&&main.includes('segments=5'),'player body must use denser Catmull-Rom tessellation');
+assert.ok(surfaceLibrary.includes('const size=mobile?512:1024'),'PBR atlas resolution must be upgraded');
+assert.ok(devicePerformance.includes('activeProcessorCount')&&devicePerformance.includes('assetLoadConcurrency'),'iOS CPU core telemetry must inform background preparation');
+assert.ok(districtStreamer.includes('setConcurrency')&&openWorld.includes('preloadDistricts'),'streamer must support CPU-aware concurrency and look-ahead preload');
+assert.ok(openWorld.includes('onTextureCreated?.(texture)')&&openWorld.includes('STREAM_RADIUS+CHUNK_LENGTH*1.5'),'district textures and adjacent districts must be prepared before visibility');
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');

@@ -13,13 +13,13 @@ Tokyo Night Run now has a first-pass adaptive renderer for its procedural browse
 | Reflections | The procedural environment map now includes a neon Tokyo skyline, window bands and horizon glow. Paint and glass environment intensity scale with the hardware budget. This is image-based environment reflection, not ray tracing or screen-space reflections. |
 | First-run hardware scan | A local WebGL shader benchmark, CPU throughput sample, browser memory/core/display hints and optional registered native telemetry recommend the first preset. The result is cached locally and never uploaded. |
 | Hardware-specific quality | The benchmark sets a measured render-pixel cap, shadow budget, traffic/particle limits and adaptive tier. Native thermal/low-power telemetry is used only when the Capacitor plugin is registered. |
-| Traffic | The number of active/visible traffic vehicles is capped by the platform profile and current frame-time pressure. |
+| Traffic | Full authored traffic remains active within the camera-visible range; AI cadence adapts to CPU headroom rather than reducing visible population. |
 | Adaptive AI density | Traffic updates can run every other frame under pressure; pedestrian simulation is reduced to a lower update cadence on lower budgets. |
 | Weather | Rain and snow particle draw ranges are reduced based on hardware tier and sustained frame time. |
 | Adaptive particle counts | Sakura petals, rain and snow use active draw/update counts instead of always processing their full particle sets. |
 | Shadows | Shadow maps are disabled on mobile profiles that do not advertise support and when the adaptive budget is under pressure. |
 | GPU-dependent resolution | Five presets make large changes to render scale, shadows, anisotropy, reflections, lighting, weather and detail distance. Adaptive pixel-ratio scaling steps down under sustained load and recovers cautiously. Visual preference tolerates lower FPS longer; smooth preference reduces resolution sooner. |
-| Textures | Anisotropic filtering targets 1×/2×/4×/8×/16× across LOW to ULTIMATE, capped by actual GPU support. Bump maps are disabled only at the lowest adaptive budget and restored when headroom returns. |
+| Textures | Procedural PBR atlases use 1024² desktop and 512² mobile maps, mipmaps and hardware-capped anisotropy. The renderer prewarms textures in small per-frame batches. Newly generated facade maps and streamed district maps are queued before their next visible draw, and adjacent districts are prefetched before the visibility boundary. |
 | Memory-aware streaming | The current build uses procedural textures and mipmapped textures with tier-based filtering. It does not yet stream a real high-resolution asset pack or unload texture pages by memory telemetry; the 5.2 GB Super Ultra Resolution pack is still not included. |
 | Physics | Pedestrian/roadside simulation is stepped at 20, 30 or 60 Hz according to the current hardware budget, while player vehicle controls and rendering remain frame-driven. |
 
@@ -46,6 +46,6 @@ Players can choose smoother driving, balanced behavior or visual quality. Visual
 - The reflection path is environment-map based. Real-time planar, screen-space or hardware ray-traced reflections are not enabled. The current assets are procedural prototypes; the high presets improve rendering quality but do not replace them with photorealistic authored PBR content.
 - Android's native bridge currently uses SoC/hardware heuristics; full GPU renderer/Vulkan feature probing and Android ADPF integration remain follow-up work.
 - Texture memory management currently adjusts filtering and detail budgets; true texture streaming/unloading needs authored external asset bundles and memory-pressure telemetry.
-- The browser/WebView scan cannot read exact GPU clocks or full physical memory. Native thermal and low-power readings require the native plugin to be registered in generated iOS/Android projects.
+- The browser/WebView scan cannot read exact GPU clocks or full physical memory. Native thermal and low-power readings require the native plugin to be registered in generated iOS/Android projects. iOS active processor counts select a bounded 2–4 lane asset-preparation budget and simulation ceiling; low-power or serious thermal states force serial preparation. Android uses a conservative 1–3 lane concurrency range based on available processors and GPU tier.
 - Run the browser smoke test and verify the GitHub Actions result before treating this commit as validated.
 - Test on physical iPhones and Android devices for at least 15 minutes, recording average FPS, 1% lows, CPU/GPU frame time, memory use and thermal state.
