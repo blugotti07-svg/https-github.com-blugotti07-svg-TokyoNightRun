@@ -257,7 +257,7 @@ renderer.domElement.addEventListener('wheel',e=>{cameraOrbit.distance=THREE.Math
 const hemisphereLight=new THREE.HemisphereLight(0x9ab8e6,0x100d18,1.25);scene.add(hemisphereLight);
 const sunLight=new THREE.DirectionalLight(0xffe3bd,1.8);sunLight.position.set(32,48,-20);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-90;sunLight.shadow.camera.right=90;sunLight.shadow.camera.top=90;sunLight.shadow.camera.bottom=-90;sunLight.shadow.camera.near=.5;sunLight.shadow.camera.far=220;sunLight.shadow.camera.updateProjectionMatrix();sunLight.shadow.bias=-.00018;sunLight.shadow.normalBias=.025;scene.add(sunLight);scene.add(sunLight.target);
 const moon=new THREE.DirectionalLight(0x9abaff,.42);moon.position.set(-18,35,14);moon.castShadow=false;scene.add(moon);scene.add(moon.target);
-const warmFill=new THREE.DirectionalLight(0xffb58a,.42);warmFill.position.set(24,12,-35);scene.add(warmFill);
+const warmFill=new THREE.DirectionalLight(0xffc69a,.28);warmFill.position.set(24,12,-35);scene.add(warmFill);\nconst coolUrbanFill=new THREE.DirectionalLight(0x83b8d8,.16);coolUrbanFill.position.set(-32,18,22);scene.add(coolUrbanFill);
 function updateDayNight(dt){
  japanTimeRefresh+=dt;
  if(japanTimeRefresh>=1){
@@ -353,9 +353,19 @@ function applyQuality(level){
 
 devicePerformance.onChange(()=>applyQuality(qualityLevel));
 
-const roadMat=new THREE.MeshPhysicalMaterial({color:0x292f3a,map:asphaltMap,bumpMap:asphaltBump,bumpScale:.075,normalMap:surfaceTextures.asphaltNormal,normalScale:new THREE.Vector2(.34,.34),roughnessMap:surfaceTextures.asphaltRoughness,roughness:.88,metalness:.12,clearcoat:.12,clearcoatRoughness:.42});
+const roadMat=new THREE.MeshPhysicalMaterial({color:0x292f3a,map:asphaltMap,bumpMap:asphaltBump,bumpScale:.09,normalMap:surfaceTextures.asphaltNormal,normalScale:new THREE.Vector2(.42,.42),roughnessMap:surfaceTextures.asphaltRoughness,roughness:.66,metalness:.2,clearcoat:.48,clearcoatRoughness:.16,envMapIntensity:1.7});
 // Broad, unmistakable asphalt ribbon centred on the playable start area.
 const road=new THREE.Mesh(new THREE.PlaneGeometry(22,900),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,0,-390);road.receiveShadow=true;scene.add(road);
+// Shallow irregular rain pools: low-profile physical surfaces catch nearby lamps and signs.
+const wetRoadMaterial=new THREE.MeshPhysicalMaterial({color:0x263b4b,metalness:.34,roughness:.12,clearcoat:1,clearcoatRoughness:.055,transparent:true,opacity:.48,depthWrite:false,envMapIntensity:2.2});
+const wetRoadGroup=new THREE.Group();scene.add(wetRoadGroup);
+for(let i=0;i<34;i++){
+ const x=-9.2+((i*37)%183)/10,z=-18-i*24.5+(i%3)*4;
+ const pool=new THREE.Mesh(new THREE.CircleGeometry(1,18),wetRoadMaterial);
+ pool.rotation.x=-Math.PI/2;pool.scale.set(.45+(i%4)*.22,1.4+(i%5)*.35,1);
+ pool.position.set(x,.009,z);pool.receiveShadow=true;wetRoadGroup.add(pool);
+}
+
 const roadShoulderMat=new THREE.MeshStandardMaterial({color:0x343b48,map:surfaceTextures.concreteColor,normalMap:surfaceTextures.concreteNormal,normalScale:new THREE.Vector2(.2,.2),roughnessMap:surfaceTextures.concreteRoughness,roughness:.86});
 const roadShoulders=[];
 for(const sx of [-11.25,11.25]){const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,900),roadShoulderMat);shoulder.position.set(sx,-.035,-390);scene.add(shoulder);roadShoulders.push(shoulder);}
