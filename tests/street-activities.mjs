@@ -27,6 +27,7 @@ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(main.includes('const wantedNpcIndex=Math.floor(Math.random()*6)')&&main.includes('wantedVehicleId'),'a random live crew NPC must be selected as the wanted driver');
 assert.ok(main.includes("i<6?'drift-coupe':null"),'crew traffic must use the drift-coupe vehicle profile');
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
+assert.ok(main.includes('navigator.getGamepads?.()')&&main.includes('connectedGamepadIds'),'controller HUD detection must include controllers connected before page load');
 assert.ok(main.includes('function setWallet(value)')&&main.includes('setWallet(wallet-v.price)')&&main.includes('setWallet(wallet-1000)'),'all purchases and police fines must pass through the persistent wallet setter');
 assert.ok(!main.includes('wallet-=')&&!main.includes('wallet+='),'wallet must not be mutated through unpersisted compound assignments');
 assert.ok(main.includes('window.__tnrTestSetWallet=value=>setWallet(value)'),'browser smoke test must be able to verify wallet persistence');
