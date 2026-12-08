@@ -39,7 +39,7 @@ const scene=new THREE.Scene();
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const hudPlatform=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'ios':/Android/i.test(navigator.userAgent)?'android':'desktop';
 document.body.dataset.device=hudPlatform;
-if(localStorage.getItem('tnr-achievement-good-citizen')==='1')document.querySelector('#goodCitizenNotice')?.classList.add('earned');
+try{if(localStorage.getItem('tnr-achievement-good-citizen')==='1')document.querySelector('#goodCitizenNotice')?.classList.add('earned')}catch{}
 window.addEventListener('gamepadconnected',()=>{document.body.dataset.device='console';});
 window.addEventListener('gamepaddisconnected',()=>{if(document.body.dataset.device==='console')document.body.dataset.device='desktop';});
 const streetActivities=createStreetActivitySystem();
