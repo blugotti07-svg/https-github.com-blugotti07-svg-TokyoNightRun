@@ -579,8 +579,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         }
       }
       // Restrained broken center markings and edge guides on each narrow street.
-      const centerLine=box(root,.11,.012,CHUNK_LENGTH,roadLineMat,x,-.008,-100,false);
-      centerLine.userData.worldAsset='street-centerline';
+      for(const edgeLine of [-5.65,5.65]){
+        const edgeMark=box(root,.075,.012,CHUNK_LENGTH,roadLineMat,x+edgeLine,-.008,-100,false);
+        edgeMark.userData.worldAsset='street-edge-line';
+      }
       for(let dash=-92;dash<=92;dash+=24){
         box(root,.13,.014,10,roadLineMat,x,-.006,dash,false).userData.worldAsset='street-lane-dash';
       }
@@ -601,6 +603,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       cross.rotation.x = -Math.PI / 2; cross.position.set(0, -.025, z); root.add(cross);
       for (let x = -95; x < 100; x += 13) {
         box(root, 5.5, .035, .45, curb, x, .012, z, false);
+      }
+      // Stop bars and short approach guides make intersections read correctly
+      // from a driving camera, with lightly worn off-white road paint.
+      for(const side of [-1,1]){
+        box(root,5.2,.018,.22,roadLineMat,side*52,.008,z+7.2,false).userData.worldAsset='intersection-stop-line';
+        for(let dash=0;dash<3;dash++)box(root,.09,.012,3.4,roadLineMat,side*52+(dash-1)*1.8,.006,z+15+dash*5,false);
       }
     }
     // Dense but bounded city blocks on both sides of the main expressway.
