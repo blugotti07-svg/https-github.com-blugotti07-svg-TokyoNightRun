@@ -43,7 +43,7 @@ Record median, 95th percentile and worst frame time; CPU and GPU frame time wher
 
 ## Native mobile traffic budgets
 
-The existing iOS/Android device profile's `maxTraffic` value is now enforced when selecting active traffic: the closest vehicles stay active and distant vehicles are hidden and skipped by simulation. A preallocated distance buffer avoids allocating candidate objects during a budget refresh. Desktop browser keeps its full authored traffic population. This is a simulation/render budget, not a reduction of the total authored traffic assets, and it is shared with both Capacitor mobile builds.
+The full authored traffic population remains active and visible across desktop, Android and iOS; native device profiles no longer hide vehicles to meet a `maxTraffic` cap. Traffic AI/collision updates instead follow an elapsed-time cadence with a 30 Hz floor and the adaptive simulation target above it, while accumulated time and travel are applied on each update. Pedestrian/crowd updates use a 10–20 Hz cadence without reducing the authored pedestrian count. A preallocated distance buffer remains available for budget refresh and LOD selection.
 
 ## Traffic collision broad phase
 

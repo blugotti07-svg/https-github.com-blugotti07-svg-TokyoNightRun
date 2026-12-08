@@ -31,7 +31,7 @@ The profile is session-local. Reloading the page resets its rolling samples and 
 - Platform windows are separate rolling 300-frame samples. A zero-sample platform means that platform has not been run in this page session; web samples do not stand in for Android or iOS.
 - Texture residency is an estimate from unique GLTF geometry buffers and image dimensions (RGBA bytes with a mip overhead approximation). It is not a driver-reported GPU allocation measurement; browser tooling or platform GPU profilers are required for exact residency.
 - If render CPU time is low but frame intervals are high, investigate GPU-bound work with browser GPU tooling or Unreal Insights after migration.
-- If traffic time rises with active vehicles, inspect update cadence, candidate counts and geometry/animation work before reducing world population.
+- If traffic time rises with active vehicles, inspect update cadence, candidate counts and geometry/animation work before reducing world population. The current cadence optimization retains the full authored traffic population; its CPU budget comes from fewer AI/collision updates, not hidden cars.
 - If streaming time spikes at district boundaries, inspect asset load queue depth, resident bytes, chunk visibility refreshes and recycled chunk counts.
 
 ## CI limitation
