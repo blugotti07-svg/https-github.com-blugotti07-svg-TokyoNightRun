@@ -17,6 +17,7 @@ export function createDistrictAssetStreamer(T, scene, {
   const assets = new Map();
   const queue = [];
   const cache = new Map();
+  const inFlightUrls = new Set();
   let active = 0, residentBytes = 0, residentTextureBytes = 0, residentGeometryBytes = 0, peakResidentBytes = 0, peakTextureBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0, failedCount = 0, loadedTextureCount = 0, unresolvedTextureCount = 0;
   const loadDurations = new Float32Array(120); let loadDurationCount = 0, loadDurationIndex = 0, lastLoadMs = 0, maxLoadMs = 0;
   function estimateSceneMemory(root) {
@@ -131,11 +132,16 @@ export function createDistrictAssetStreamer(T, scene, {
         }
         continue;
       }
+      if (inFlightUrls.has(asset.url)) {
+        asset.queued = true; queue.push(asset);
+        break;
+      }
+      inFlightUrls.add(asset.url);
       active++; requestCount++; asset.loading = true;
       const requestGeneration = asset.generation, requestStartedAt = performance.now();
       try {
       loader.load(asset.url, gltf => {
-        active--;
+        active = Math.max(0,active-1); inFlightUrls.delete(asset.url);
         recordLoadDuration(performance.now() - requestStartedAt);
         // A district may have streamed out (or the scene may have been
         // disposed) while this request was in flight. Never cache stale
@@ -174,13 +180,14 @@ export function createDistrictAssetStreamer(T, scene, {
         }
         pump();
       }, undefined, error => {
-        active--;
+        active = Math.max(0,active-1); inFlightUrls.delete(asset.url);
         failedCount++;
         recordLoadDuration(performance.now() - requestStartedAt);
         if (asset.generation === requestGeneration && !disposed) { asset.loading = false; asset.error = error; reportError(error, asset); }
         pump();
       });
       } catch (error) {
+        inFlightUrls.delete(asset.url);
         active = Math.max(0, active - 1);
         failedCount++;
         recordLoadDuration(performance.now() - requestStartedAt);
