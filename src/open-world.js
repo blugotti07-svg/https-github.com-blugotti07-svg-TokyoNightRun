@@ -368,7 +368,34 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   }
   function getStorefrontFacadeMaterial(district,slot){
     const color=district.palette[slot%district.palette.length],key=district.id+':'+color;
-    if(!storefrontFacadeMaterials.has(key))storefrontFacadeMaterials.set(key,new T.MeshPhysicalMaterial({color,roughness:.68,metalness:.22,clearcoat:.28,clearcoatRoughness:.34,envMapIntensity:1.05}));
+    if(!storefrontFacadeMaterials.has(key)){
+      // Shared district-specific atlas: painted plaster, tile joints and rain wear.
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.fillRect(0,0,256,256);
+      let state=(slot*2654435761+district.id.length*7919)>>>0;
+      const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+      for(let i=0;i<5200;i++){
+        const alpha=.025+rand()*.12;
+        ctx.fillStyle=rand()>.5?'rgba(225,211,190,'+alpha+')':'rgba(5,9,15,'+alpha+')';
+        ctx.fillRect(rand()*256,rand()*256,1+rand()*3,1+rand()*3);
+      }
+      for(let y=32;y<256;y+=32){ctx.fillStyle='rgba(4,8,14,.22)';ctx.fillRect(0,y,256,2);ctx.fillStyle='rgba(225,215,197,.09)';ctx.fillRect(0,y+2,256,1)}
+      if(slot%3===1){
+        for(let y=12;y<256;y+=18)for(let x=(Math.floor(y/18)%2)*22;x<256;x+=44){ctx.strokeStyle='rgba(8,12,17,.22)';ctx.lineWidth=1;ctx.strokeRect(x,y,42,16)}
+      } else {
+        for(let x=18;x<256;x+=48){ctx.fillStyle='rgba(4,9,15,.15)';ctx.fillRect(x,0,1,256)}
+      }
+      for(let i=0;i<18;i++){
+        const x=rand()*256,len=24+rand()*190;
+        const streak=ctx.createLinearGradient(x,0,x+rand()*5,len);
+        streak.addColorStop(0,'rgba(0,0,0,0)');streak.addColorStop(.45,'rgba(2,7,13,.2)');streak.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=streak;ctx.fillRect(x,0,2+rand()*3,len);
+      }
+      const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=options.mobile?4:8;
+      const roughness=.62+(slot%4)*.07;
+      storefrontFacadeMaterials.set(key,new T.MeshPhysicalMaterial({color:0xffffff,map:texture,roughness,metalness:.08+(slot%3)*.035,clearcoat:.12,clearcoatRoughness:.48,envMapIntensity:.8}));
+    }
     return storefrontFacadeMaterials.get(key);
   }
   function makeStorefront(parent, x, z, side, random, district, slot) {
