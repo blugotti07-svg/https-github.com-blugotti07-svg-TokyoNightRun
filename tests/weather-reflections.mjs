@@ -39,7 +39,11 @@ assert.match(main, /shopWheel=new THREE\.Group\(\)/);
 assert.match(main, /shopMetalMaterial=new THREE\.MeshPhysicalMaterial\(\{color:0x9aa9ba,metalness:.96,roughness:.14/);
 assert.match(main, /renderer\.setScissorTest\(true\);renderer\.setViewport\(x,y,w,h\);renderer\.setScissor\(x,y,w,h\)/);
 assert.ok((await readFile(new URL('../index.html', import.meta.url), 'utf8')).includes('id="marketReflectionStage"'));
-assert.match(main, /lobbyRoadReflection\.visible=!isMobileDevice&&!isSoftwareRenderer&&qualityLevel!=='LOW'/);
+assert.match(main, /lobbyCar\.traverse\(object=>\{if\(!object\.isMesh\)return;const source=Array\.isArray\(object\.material\)\?object\.material:\[object\.material\],clones=source\.map\(material=>material\.clone\(\)\)/, 'showroom reflection materials must be independent from the player car materials');
+assert.match(main, /else lobbyScene\.environment=captured\?skyEnvironment:oldEnvironment/);
+assert.match(main, /else shopPreviewScene\.environment=captured\?skyEnvironment:oldEnvironment/);
+assert.match(main, /shopWheel\.traverse\(object=>\{if\(!object\.isMesh\)return;const materials=Array\.isArray\(object\.material\)\?object\.material:\[object\.material\];for\(const material of materials\)if\(material&&material!==shopTireMaterial\)\{material\.envMap=shopReflectionTarget\.texture/);
+assert.match(main, /if\(lobbyScene\)\{lobbyReflectionFace=0;lobbyReflectionFrames=0;lobbyScene\.environment=skyEnvironment/);
 assert.match(main, /scene\.environment=skyEnvironment;setPlayerReflectionEnvironment\(null\)/,
   'WebGL context restoration must reset the reflection environment and rebuild the player probe');
 
