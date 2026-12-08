@@ -41,7 +41,9 @@ assert.match(main,/function refreshShopPreviewLayout\(\)[\s\S]*?shopPreviewLayou
 assert.match(main, /shopWheel=new THREE\.Group\(\)/);
 assert.match(main, /shopMetalMaterial=new THREE\.MeshPhysicalMaterial\(\{color:0x9aa9ba,metalness:.96,roughness:.14/);
 assert.match(main, /renderer\.setScissorTest\(true\);renderer\.setViewport\(x,y,w,h\);renderer\.setScissor\(x,y,w,h\)/);
-assert.match(main,/pixelRatio=renderer\.getPixelRatio\(\)[\s\S]*?x=Math\.round\(\(rect\.left-canvasRect\.left\)\*pixelRatio\),y=Math\.round\(\(canvasRect\.bottom-rect\.bottom\)\*pixelRatio\),w=Math\.max\(1,Math\.round\(rect\.width\*pixelRatio\)\),h=Math\.max\(1,Math\.round\(rect\.height\*pixelRatio\)\)/,'shop preview viewport and scissor must convert CSS pixels to WebGL drawing-buffer pixels');
+assert.match(main,/const x=rect\.left-canvasRect\.left,y=canvasRect\.bottom-rect\.bottom,w=rect\.width,h=rect\.height/,'shop preview viewport must use logical CSS coordinates because Three.js applies device pixel ratio internally');
+assert.match(main,/zIndex:'1301'[\s\S]*?clipPath:`inset\(/,'shared renderer canvas must be clipped to the preview and layered above modal backdrops');
+assert.match(main,/zIndex:'1302'/,'preview label must remain above the clipped shared renderer canvas');
 assert.ok((await readFile(new URL('../index.html', import.meta.url), 'utf8')).includes('id="marketReflectionStage"'));
 assert.match(main, /lobbyCar\.traverse\(object=>\{if\(!object\.isMesh\)return;const source=Array\.isArray\(object\.material\)\?object\.material:\[object\.material\],clones=source\.map\(material=>material\.clone\(\)\)/, 'showroom reflection materials must be independent from the player car materials');
 assert.match(main, /else lobbyScene\.environment=captured\?skyEnvironment:oldEnvironment/);
