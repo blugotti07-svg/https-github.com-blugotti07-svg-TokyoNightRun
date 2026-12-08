@@ -417,7 +417,8 @@ function drawMiniMap(){
   for(const axis of freeRoamNetwork.axes){c.beginPath();c.moveTo(X(axis),Y(-350));c.lineTo(X(axis),Y(350));c.stroke();c.beginPath();c.moveTo(X(-350),Y(axis));c.lineTo(X(350),Y(axis));c.stroke()}
   c.fillStyle='#d5dce6';for(const x of freeRoamNetwork.axes)for(const z of freeRoamNetwork.axes){const px=X(x),py=Y(z);if(px>-5&&px<w+5&&py>-5&&py<h+5){c.beginPath();c.arc(px,py,2.4,0,Math.PI*2);c.fill()}}
   c.save();c.translate(w/2,h/2);c.rotate(-car.rotation.y);c.fillStyle='#ff526d';c.beginPath();c.moveTo(0,-10);c.lineTo(-6,7);c.lineTo(6,7);c.closePath();c.fill();c.restore();
-  c.fillStyle='#ffd4e7';c.font='bold 10px sans-serif';const wantedTarget=traffic.find(t=>t.group.userData.wanted);if(wantedTarget){const dx=wantedTarget.group.position.x-car.position.x,dz=wantedTarget.group.position.z-car.position.z;if(Math.abs(dx)<220&&Math.abs(dz)<220){c.fillStyle='#ffdf28';c.beginPath();c.arc(X(dx),Y(dz),6,0,Math.PI*2);c.fill();c.strokeStyle='#fff4a6';c.lineWidth=2;c.stroke()}}\n  c.fillText('TOKYO STREET GRID',12,18);return;
+  c.fillStyle='#ffd4e7';c.font='bold 10px sans-serif';const wantedTarget=traffic.find(t=>t.group.userData.wanted);if(wantedTarget){const dx=wantedTarget.group.position.x-car.position.x,dz=wantedTarget.group.position.z-car.position.z;if(Math.abs(dx)<220&&Math.abs(dz)<220){c.fillStyle='#ffdf28';c.beginPath();c.arc(X(dx),Y(dz),6,0,Math.PI*2);c.fill();c.strokeStyle='#fff4a6';c.lineWidth=2;c.stroke()}}
+  c.fillText('TOKYO STREET GRID',12,18);return;
  }
  // local window: 160 m across and 430 m ahead of the player
  const X=x=>w/2+(x/160)*w, Y=z=>22+((z+420)/450)*(h-36);
@@ -429,7 +430,8 @@ function drawMiniMap(){
  c.fillStyle='#f39bc2';for(const t of sakuraTrees){const y=Y(t.root.position.z+parkGroup.position.z-car.position.z);if(y>0&&y<h){c.beginPath();c.arc(X(t.root.position.x),y,3.5,0,Math.PI*2);c.fill()}}
  c.fillStyle='#ff526d';c.beginPath();c.arc(X(car.position.x),Y(0),6,0,Math.PI*2);c.fill();
  c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(X(car.position.x),Y(0)-10);c.lineTo(X(car.position.x)-5,Y(0)+2);c.lineTo(X(car.position.x)+5,Y(0)+2);c.closePath();c.stroke();
- c.fillStyle='#ffbf67';for(const t of traffic){const dx=t.group.position.x,dy=t.group.position.z-car.position.z;if(Math.abs(dx)<80&&dy<25&&dy>-420){c.beginPath();c.arc(X(dx),Y(dy),3,0,Math.PI*2);c.fill()}}\n const wantedTarget=traffic.find(t=>t.group.userData.wanted);if(wantedTarget){const dx=wantedTarget.group.position.x-car.position.x,dy=wantedTarget.group.position.z-car.position.z;if(Math.abs(dx)<80&&dy<25&&dy>-420){c.fillStyle='#ffdf28';c.beginPath();c.arc(X(dx),Y(dy),6,0,Math.PI*2);c.fill();c.strokeStyle='#fff4a6';c.lineWidth=2;c.stroke()}}
+ c.fillStyle='#ffbf67';for(const t of traffic){const dx=t.group.position.x,dy=t.group.position.z-car.position.z;if(Math.abs(dx)<80&&dy<25&&dy>-420){c.beginPath();c.arc(X(dx),Y(dy),3,0,Math.PI*2);c.fill()}}
+ const wantedTarget=traffic.find(t=>t.group.userData.wanted);if(wantedTarget){const dx=wantedTarget.group.position.x-car.position.x,dy=wantedTarget.group.position.z-car.position.z;if(Math.abs(dx)<80&&dy<25&&dy>-420){c.fillStyle='#ffdf28';c.beginPath();c.arc(X(dx),Y(dy),6,0,Math.PI*2);c.fill();c.strokeStyle='#fff4a6';c.lineWidth=2;c.stroke()}}
  c.fillStyle='#ffd4e7';c.font='bold 10px sans-serif';c.fillText('SAKURA PARK',X(32),Y(-390));
 }
 let treeSeason='';
@@ -861,6 +863,13 @@ function spawnTraffic(z,lane){
 }
 // Put visible traffic close enough to the starting camera to be unmistakable.
 for(let i=0;i<24;i++)spawnTraffic(-24-i*25,[-7.2,-2.4,2.4,7.2][i%4]);
+// Six original street crews are active in traffic, not spawned only when a menu opens.
+for(let i=0;i<6;i++){const npc=traffic[i],crew=streetActivities.assignCrew(i);npc.group.userData.driftCrew=crew.id;npc.group.userData.driftProfile=crew;npc.group.userData.driftPhase=i*1.7;npc.group.userData.driftBaseX=npc.group.position.x;}
+const wantedNpc=traffic[2];wantedNpc.group.userData.wanted=true;
+const wantedArrow=new THREE.Group(),wantedArrowMat=new THREE.MeshBasicMaterial({color:0xffdf28,toneMapped:false});
+const wantedArrowHead=new THREE.Mesh(new THREE.ConeGeometry(.48,1.05,5),wantedArrowMat);wantedArrowHead.rotation.x=Math.PI;wantedArrowHead.position.y=3.9;wantedArrow.add(wantedArrowHead);
+const wantedArrowStem=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.85,6),wantedArrowMat);wantedArrowStem.position.y=4.55;wantedArrow.add(wantedArrowStem);wantedNpc.group.add(wantedArrow);wantedNpc.group.userData.wantedArrow=wantedArrow;
+streetActivities.startWanted('street-npc-2',0);
 const rainGroup=new THREE.Group();scene.add(rainGroup);const rainGeo=new THREE.BufferGeometry();const rainCount=850;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*38;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=-Math.random()*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bcfff,size:.075,transparent:true,opacity:.58}));rainGeo.setDrawRange(0,rainCount);let activeRainCount=rainCount;rainGroup.add(rain);
 // Three distinct procedural snowflake stamps keep flakes visually varied rather than identical dots.
 function makeSnowflakeTexture(style){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.translate(32,32);x.strokeStyle='rgba(255,255,255,.96)';x.lineWidth=style===1?2.1:1.6;x.lineCap='round';for(let a=0;a<6;a++){x.save();x.rotate(a*Math.PI/3);x.beginPath();x.moveTo(0,2);x.lineTo(0,-27);x.stroke();if(style!==2){for(const y of [-10,-17,-23]){x.beginPath();x.moveTo(0,y);x.lineTo(style===0?-5:-4,y-5);x.moveTo(0,y);x.lineTo(style===0?5:4,y-5);x.stroke()}}else{x.beginPath();x.arc(0,-19,4,0,Math.PI*2);x.stroke()}x.restore()}if(style===1){x.fillStyle='#fff';x.beginPath();x.arc(0,0,3,0,Math.PI*2);x.fill()}return new THREE.CanvasTexture(c)}
@@ -1101,7 +1110,15 @@ for(let i=0;i<6;i++){
 }
 function openMeets(){meetModal.style.display='grid'}
 function closeMeets(){meetModal.style.display='none'}
-document.querySelector('#meetBtn').addEventListener('click',openMeets);\ndocument.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{\n if(meetMode||taxiTrip>0||raceRun>0||policeState==='pursuit'){toast('FINISH YOUR CURRENT ACTIVITY FIRST');return}\n const nearbyCrewCars=traffic.filter(t=>t.group.userData.driftProfile).map(t=>({car:t,distance:t.group.position.distanceTo(car.position)})).sort((a,b)=>a.distance-b.distance);\n if(!nearbyCrewCars.length||nearbyCrewCars[0].distance>92){toast('NO DRIFT CREW NEARBY · FIND A LIVE STREET MEET');return}\n const crew=nearbyCrewCars[0].car.group.userData.driftProfile;const started=streetActivities.beginChallenge({crewId:crew.id,wager:250,wallet});\n if(!started.ok){toast(started.reason);return}\n meetMode='drift';meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;meetLot.visible=true;meetLot.position.set(car.position.x,0,car.position.z);resetCameraOrbit();\n document.querySelector('#streetChallengeBtn').textContent='CHALLENGE ACTIVE · '+crew.name.toUpperCase();setActivity('Crew challenge · '+crew.name);toast('CREW CHALLENGE · '+crew.name+' · 250 TOKEN WAGER');\n});
+document.querySelector('#meetBtn').addEventListener('click',openMeets);\ndocument.querySelector('#streetChallengeBtn')?.addEventListener('click',()=>{
+ if(meetMode||taxiTrip>0||raceRun>0||policeState==='pursuit'){toast('FINISH YOUR CURRENT ACTIVITY FIRST');return}
+ const nearbyCrewCars=traffic.filter(t=>t.group.userData.driftProfile).map(t=>({car:t,distance:t.group.position.distanceTo(car.position)})).sort((a,b)=>a.distance-b.distance);
+ if(!nearbyCrewCars.length||nearbyCrewCars[0].distance>92){toast('NO DRIFT CREW NEARBY · FIND A LIVE STREET MEET');return}
+ const crew=nearbyCrewCars[0].car.group.userData.driftProfile;const started=streetActivities.beginChallenge({crewId:crew.id,wager:250,wallet});
+ if(!started.ok){toast(started.reason);return}
+ meetMode='drift';meetTimer=45;meetScore=0;meetCombo=0;meetBestCombo=0;meetLot.visible=true;meetLot.position.set(car.position.x,0,car.position.z);resetCameraOrbit();
+ document.querySelector('#streetChallengeBtn').textContent='CHALLENGE ACTIVE · '+crew.name.toUpperCase();setActivity('Crew challenge · '+crew.name);toast('CREW CHALLENGE · '+crew.name+' · 250 TOKEN WAGER');
+});
 document.querySelector('#meetClose').addEventListener('click',closeMeets);
 meetModal.addEventListener('click',e=>{if(e.target===meetModal)closeMeets()});
 document.querySelectorAll('[data-meet]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -1129,6 +1146,8 @@ function updateMeet(dt){
  document.querySelector('#hypeFill').style.width=hype+'%';
  document.querySelector('#status').textContent='LOCAL MEET · '+meetTimer.toFixed(0)+'s · STYLE '+Math.floor(meetScore);
  if(meetTimer<=0){
+  const activeChallenge=streetActivities.getChallenge();
+  if(activeChallenge){const result=streetActivities.finishChallenge(meetScore);const delta=result.tokenDelta+result.bonusTokens;addPoints(delta,'DRIFT CHALLENGE '+(result.won?'VICTORY':'DEFEAT'));document.querySelector('#streetChallengeBtn').textContent='CHALLENGE NEAREST CREW · 250 TOKENS';toast(result.won?'CREW CHALLENGE WON · TOKENS PAID OUT':'CREW CHALLENGE LOST · WAGER SETTLED');}
   const ranges={street:[50,350,260],drift:[350,950,620],donut:[700,1500,850]};
   const [min,max,target]=ranges[meetMode];const ratio=THREE.MathUtils.clamp(meetScore/target,0,1);
   const payout=Math.round(min+(max-min)*ratio);
@@ -1174,7 +1193,8 @@ const policeBody=new THREE.Mesh(new THREE.BoxGeometry(2,.68,4.1),new THREE.MeshS
 const policeTop=new THREE.Mesh(new THREE.BoxGeometry(1.55,.62,1.8),glass);policeTop.position.set(0,1.35,.1);policeCar.add(policeTop);
 const bar=new THREE.Group();policeCar.add(bar);bar.position.set(0,1.78,-.1);
 for(const [x,c] of [[-.35,0x268bff],[.35,0xff2448]]){const light=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.24),new THREE.MeshBasicMaterial({color:c}));light.position.x=x;bar.add(light)}
-const policeLamp=new THREE.PointLight(0x367dff,18,24);policeLamp.position.set(0,2,0);policeCar.add(policeLamp);\n// Independent patrol unit follows the wanted NPC; it does not replace the player's own police heat.\nconst wantedPoliceUnit=policeCar.clone(true);wantedPoliceUnit.visible=true;scene.add(wantedPoliceUnit);
+const policeLamp=new THREE.PointLight(0x367dff,18,24);policeLamp.position.set(0,2,0);policeCar.add(policeLamp);
+// Independent patrol unit follows the wanted NPC; it does not replace the player's own police heat.\nconst wantedPoliceUnit=policeCar.clone(true);wantedPoliceUnit.visible=true;scene.add(wantedPoliceUnit);
 function triggerPolice(){if(policeState!=='idle')return;policeState='pursuit';policeTimer=0;stoppedTimer=0;policeCar.visible=true;policeCar.position.set(car.position.x,0,car.position.z+24);setActivity('Police alert · evade or pull over');toast('POLICE ALERT · PURSUIT STARTED')}
 function pullOver(){if(arrested)return;arrested=true;policeState='idle';policeCar.visible=false;speed=0;wallet=Math.max(0,wallet-1000);document.querySelector('#bank').textContent=wallet.toLocaleString();document.querySelector('#arrest').style.display='grid';document.querySelector('#status').textContent='TRAFFIC STOP · CITATION';setActivity('Stopped · fine paid');arrestTimer=2.8}
 function nearestParked(){let best=null,dist=1e9;for(const p of parkedCars){const d=p.group.position.distanceTo(car.position);if(d<dist){dist=d;best=p}}return dist<12?{car:best,dist}:null}
@@ -1205,6 +1225,7 @@ function tickStreetHustle(dt,travel){
  const near=nearestParked();document.querySelector('#interact').textContent=near?'STEAL WHEEL [E]':'ACTION [E]';
  if(taxiTrip>0){taxiTrip-=travel;if(taxiTrip<=0){taxiTrip=0;addPoints(400,'TAXI SIDE JOB');setActivity('Taxi side job complete · back to street racing')}}
  if(raceRun>0){raceRun+=travel;if(raceRun>1150){raceRun=0;addPoints(750,'RACE VICTORY');setActivity('Race won · free roam')}}
+ const wantedDriver=traffic.find(t=>t.group.userData.wanted);if(wantedDriver){wantedPoliceUnit.visible=true;wantedPoliceUnit.position.x=THREE.MathUtils.damp(wantedPoliceUnit.position.x,wantedDriver.group.position.x,1.25,dt);wantedPoliceUnit.position.z=THREE.MathUtils.damp(wantedPoliceUnit.position.z,wantedDriver.group.position.z+8,1.25,dt);wantedPoliceUnit.rotation.y=THREE.MathUtils.damp(wantedPoliceUnit.rotation.y,wantedDriver.group.rotation.y,2,dt)}else wantedPoliceUnit.visible=false;
  if(policeState==='pursuit'){
   policeTimer+=dt;policeCar.visible=true;
   policeCar.position.x=THREE.MathUtils.damp(policeCar.position.x,car.position.x,1.6,dt);
@@ -1986,8 +2007,10 @@ function animate(){
   if(freeRoam){
    if(t.routeAxis==='z'){t.group.position.x=t.routeFixed;t.group.position.z+=t.routeDirection*t.routeSpeed*trafficDt;if(t.group.position.z>410)t.group.position.z=-410;if(t.group.position.z< -410)t.group.position.z=410}
    else{t.group.position.z=t.routeFixed;t.group.position.x+=t.routeDirection*t.routeSpeed*trafficDt;if(t.group.position.x>410)t.group.position.x=-410;if(t.group.position.x< -410)t.group.position.x=410}
+   if(t.group.userData.driftCrew){const phase=weatherClock*1.8+t.group.userData.driftPhase;t.group.position.x+=Math.sin(phase)*.55;t.group.rotation.y=Math.sin(phase*1.3)*.12;}
   }else{
    t.group.position.z+=trafficTravel*.88;
+   if(t.group.userData.driftCrew){const phase=weatherClock*1.7+t.group.userData.driftPhase;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,t.group.userData.driftBaseX+Math.sin(phase)*1.05,2.8,trafficDt);t.group.rotation.y=THREE.MathUtils.damp(t.group.rotation.y,Math.sin(phase*1.15)*.12,2.4,trafficDt);}
    if(t.group.userData.hypeTimer>0){t.group.userData.hypeTimer-=trafficDt;const target=t.group.userData.hypeTarget;if(target&&target.group.parent){const side=t.group.userData.hypeSide||1;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,target.group.position.x+side*2.35,2.2,trafficDt);target.group.position.x=THREE.MathUtils.damp(target.group.position.x,side>0?7.4:-7.4,1.25,trafficDt);if(Math.abs(t.group.position.z-target.group.position.z)<3){target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+side*1.3,-8,8);target.group.position.z-=1.8;t.group.userData.hypeTimer=0}}}
    if(t.group.position.z>12){t.group.position.z=-520-Math.random()*180;t.group.position.x=[-7.2,-2.4,2.4,7.2][Math.floor(Math.random()*4)]}
   }
