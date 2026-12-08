@@ -54,7 +54,7 @@ export function createTireDynamics({
     let state=states.get(id);
     if(!state){state={};states.set(id,state)}
     state.slipRatio=slipRatio;state.slipAngle=slipAngle;state.frictionCoefficient=mu;
-    state.longitudinalForce=fx;state.lateralForce=fy;state.normalLoad=load;
+    state.longitudinalForce=fx;state.lateralForce=fy;state.normalLoad=load;state.radius=radius;state.surfaceGrip=grip;
     state.saturated=limit>0&&finalMagnitude>=limit*.995;
     return state;
   }
