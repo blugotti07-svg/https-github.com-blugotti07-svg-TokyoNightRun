@@ -192,6 +192,8 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     burst.geo.attributes.position.needsUpdate=true;
   }
 
+  let flagFrame=0;
+  const flagNormalUpdateInterval=mobile?3:2;
   function update(dt, opts={}){
     const {player,speed=0,travel=0,freeRoam=false,rainOn=false,wetness=0,burnout=false,bike=false,firstPerson=false,wind=.3,time=0}=opts;
     const playerPos=player?.position||new THREE.Vector3();
@@ -202,7 +204,8 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
       for(const p of puddles){p.mesh.position.z+=travel;if(p.mesh.position.z>22)p.mesh.position.z-=312;p.cooldown=Math.max(0,p.cooldown-dt)}
     }
     // Verlet cloth simulation with pinned pole edge, wind force, gravity and
-    // iterative structural/shear constraints. This is lightweight game cloth, not a full solver.
+    // iterative structural/shear constraints. Refresh expensive vertex normals below the render cadence.
+    const refreshFlagNormals=(++flagFrame%flagNormalUpdateInterval)===0;
     for(const flag of flags){
       const {geo,base,sim,previous,constraints,phase,cols}=flag;
       const a=geo.attributes.position;
@@ -227,7 +230,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
         else{sim[ax]+=dx*error*2;sim[ax+1]+=dy*error*2;sim[ax+2]+=dz*error*2}
       }
       for(let i=0;i<a.count;i++){a.array[i*3]=sim[i*3];a.array[i*3+1]=sim[i*3+1];a.array[i*3+2]=sim[i*3+2]}
-      a.needsUpdate=true;geo.computeVertexNormals();
+      a.needsUpdate=true;if(refreshFlagNormals)geo.computeVertexNormals();
       if(flag.cloth.material){flag.cloth.material.roughness=THREE.MathUtils.clamp(.9-wetness*.22,.58,.94);}
     }
     // Fireworks launch/burst at the horizon, slightly more prominent from the bike cockpit.
