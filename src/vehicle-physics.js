@@ -31,7 +31,9 @@ export function createVehiclePhysics(T, {
     wheel,
     state: wheel.userData.suspension || (wheel.userData.suspension = {}),
     normal: new T.Vector3(0, 1, 0),
-    height: nominalSurfaceHeight
+    height: nominalSurfaceHeight,
+    x: 0,
+    z: 0
   }));
   const lastStepSummary = {
     bodyOffset: 0,
@@ -109,6 +111,8 @@ export function createVehiclePhysics(T, {
       wheel.rotation.z = Math.atan2(-normal.x, Math.max(.25, normal.y));
 
       contact.height = state.contactHeight;
+      contact.x = worldPosition.x;
+      contact.z = worldPosition.z;
       contact.normal.copy(normal);
       compressionSum += state.compression;
       offsetSum += state.offset;
@@ -135,7 +139,7 @@ export function createVehiclePhysics(T, {
     for (let i = 0; i < contacts.length; i++) {
       const contact = contacts[i];
       if (!contact.state.contact) continue;
-      targetWorldPosition.set(contact.wheel.getWorldPosition(worldPosition).x, contact.height, worldPosition.z);
+      targetWorldPosition.set(contact.x, contact.height, contact.z);
       targetWorldPosition.addScaledVector(contact.normal, wheelRadius + contactClearance);
       chassis.worldToLocal(targetWorldPosition);
       contact.wheel.position.copy(targetWorldPosition);
