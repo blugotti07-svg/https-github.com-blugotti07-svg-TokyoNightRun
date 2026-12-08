@@ -593,6 +593,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   function setActive(active, playerZ = 0) {
     streamingEnabled = !!active;
     streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : 0;
+    visibilityTravelAccumulator=0;
     return updateChunkVisibility();
   }
 
@@ -610,9 +611,14 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         recycledChunkCount++;
       }
     }
-    // Every chunk and the player move by the same delta. Relative distances do
-    // not change until a chunk wraps, so avoid scanning all districts each frame.
-    if (recycled) updateChunkVisibility(true);
+    // The player stays near the origin while expressway chunks scroll past it.
+    // Refresh after bounded travel as well as on recycling so visibility never
+    // remains stale for an entire 320m chunk.
+    visibilityTravelAccumulator+=Math.abs(delta);
+    if(recycled||visibilityTravelAccumulator>=CHUNK_LENGTH*.2){
+      visibilityTravelAccumulator%=CHUNK_LENGTH*.2;
+      updateChunkVisibility(recycled);
+    }
   }
   scheduleDistrictLoad();
   function getDistrictName(distance = distanceTravelled) {
