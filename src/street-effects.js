@@ -277,7 +277,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     if(!freeRoam){
       truck.position.z+=travel*.78;
       if(truck.position.z>34||truck.position.z< -460){truck.position.z=truck.position.z>34?-360-Math.random()*100:360+Math.random()*100;truck.position.x=(Math.random()>.5?3.7:-3.7);truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0}
-    }else if(truck.position.z>playerPos.z+35||playerPos.z-truck.position.z>360){
+    }else if(speed<0?(truck.position.z<playerPos.z-35||truck.position.z>playerPos.z+360):(truck.position.z>playerPos.z+35||playerPos.z-truck.position.z>360)){
       truck.position.set(playerPos.x+(Math.random()>.5?3.7:-3.7),0,playerPos.z+(speed<0?180:-180));
       truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0;
     }
