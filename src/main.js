@@ -863,8 +863,8 @@ const trafficGrilleMat=new THREE.MeshStandardMaterial({color:0x080b10,metalness:
 const trafficBumperMat=new THREE.MeshStandardMaterial({color:0x242a35,metalness:.55,roughness:.42});
 const trafficRearLampMat=new THREE.MeshPhysicalMaterial({color:0xff253f,emissive:0xe50028,emissiveIntensity:1.8,roughness:.2});
 const trafficFrontLampMat=new THREE.MeshPhysicalMaterial({color:0xeaf7ff,emissive:0x8aaaff,emissiveIntensity:1.6});
-const trafficTyreMat=new THREE.MeshStandardMaterial({color:0x080a0e,roughness:.98,bumpMap:rubberMap,bumpScale:.018});
-const trafficSidewallMat=new THREE.MeshStandardMaterial({color:0x30343a,roughness:.94});
+const trafficTyreMat=new THREE.MeshStandardMaterial({color:0x080a0e,map:surfaceTextures.rubberColor,roughnessMap:surfaceTextures.rubberRoughness,normalMap:surfaceTextures.rubberNormal,normalScale:new THREE.Vector2(.24,.24),roughness:.98,bumpMap:rubberMap,bumpScale:.018});
+const trafficSidewallMat=new THREE.MeshStandardMaterial({color:0x20252c,map:surfaceTextures.rubberColor,normalMap:surfaceTextures.rubberNormal,normalScale:new THREE.Vector2(.12,.12),roughnessMap:surfaceTextures.rubberRoughness,roughness:.96});
 const trafficRotorMat=new THREE.MeshStandardMaterial({color:0x687582,metalness:.92,roughness:.28});
 const trafficRimMats=[new THREE.MeshStandardMaterial({color:0x8795a5,metalness:.98,roughness:.17}),new THREE.MeshStandardMaterial({color:0xc5d2df,metalness:.98,roughness:.17})];
 function makeTrafficAeroPanel(width,length,thickness,taper=.12){
@@ -1319,7 +1319,19 @@ function makeParkedCar(x,z,index){
  const roof=new THREE.Mesh(makeTrafficAeroPanel(1.12,1.26,.07,.14),dark);roof.position.set(0,1.36,.12);g.add(roof);
  const wheels=[];
  for(const sx of [-1,1])for(const sz of [-1,1]){
-  const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.25,16),dark);w.rotation.z=Math.PI/2;w.position.set(sx*1.05,.4,sz*1.35);g.add(w);wheels.push(w);
+  const wheel=new THREE.Group();wheel.position.set(sx*1.05,.4,sz*1.35);
+  const tyre=new THREE.Mesh(trafficTorus(.38,.105,18,44),trafficTyreMat);tyre.rotation.y=Math.PI/2;tyre.castShadow=true;tyre.receiveShadow=true;wheel.add(tyre);
+  const sidewall=new THREE.Mesh(trafficTorus(.35,.018,8,40),trafficSidewallMat);sidewall.rotation.y=Math.PI/2;sidewall.position.x=sx>0?.105:-.105;wheel.add(sidewall);
+  const rim=new THREE.Mesh(trafficCylinder(.19,.19,.24,32),trafficRimMats[0]);rim.rotation.z=Math.PI/2;wheel.add(rim);
+  const rotor=new THREE.Mesh(trafficCylinder(.145,.145,.035,32),trafficRotorMat);rotor.rotation.z=Math.PI/2;rotor.position.x=sx>0?.13:-.13;wheel.add(rotor);
+  const spokeGeometry=trafficBox(.035,.3,.045),spokes=new THREE.InstancedMesh(spokeGeometry,trafficRimMats[0],10),spokeMatrix=new THREE.Matrix4();
+  for(let sp=0;sp<10;sp++){spokeMatrix.makeRotationX(sp/10*Math.PI*2);spokeMatrix.setPosition(sx>0?.145:-.145,0,0);spokes.setMatrixAt(sp,spokeMatrix)}
+  spokes.instanceMatrix.needsUpdate=true;spokes.userData.lodDetail=true;wheel.add(spokes);
+  const hub=new THREE.Mesh(trafficCylinder(.07,.07,.25,24),dark);hub.rotation.z=Math.PI/2;wheel.add(hub);
+  const lugNuts=new THREE.InstancedMesh(trafficCylinder(.014,.014,.03,8),wheelNutMaterial,5),lugMatrix=new THREE.Matrix4();
+  for(let lug=0;lug<5;lug++){const a=lug/5*Math.PI*2;lugMatrix.makeRotationZ(Math.PI/2);lugMatrix.setPosition((sx>0?.16:-.16),Math.cos(a)*.092,Math.sin(a)*.092);lugNuts.setMatrixAt(lug,lugMatrix)}
+  lugNuts.instanceMatrix.needsUpdate=true;lugNuts.userData.lodDetail=true;wheel.add(lugNuts);
+  g.add(wheel);wheels.push(wheel);
  }
  addVehicleDetailKit(THREE,g,{width:1.72,length:3.68,floorY:.5,cabinY:.84,seatZ:.16});
  const supports=[]
