@@ -34,7 +34,7 @@ async function integrateAndroid() {
     if (source.includes(statement)) continue;
     const packageLine = source.match(/^package\\s+[\\w.]+\\s*;?/m);
     const at = packageLine.index + packageLine[0].length;
-    source = source.slice(0, at) + '\\n\\n' + statement + source.slice(at);
+    source = source.slice(0, at) + '\n\n' + statement + source.slice(at);
   }
 
   if (source.includes('registerPlugin(TNRDevicePerformancePlugin')) {
@@ -54,7 +54,7 @@ async function integrateAndroid() {
   const superCall = isKotlin ? 'super.onCreate(savedInstanceState)' : 'super.onCreate(savedInstanceState);';
 
   if (source.includes(superCall)) {
-    source = source.replace(superCall, registration + '\\n' + superCall);
+    source = source.replace(superCall, registration + '\n' + superCall);
   } else {
     const at = classMatch.index + classMatch[0].length;
     const method = isKotlin
