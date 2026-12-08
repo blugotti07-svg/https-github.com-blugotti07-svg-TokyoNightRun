@@ -48,7 +48,7 @@ assert.ok(main.includes('const smoothStations=[]')&&main.includes('smoothStation
 assert.ok(main.includes('new THREE.LatheGeometry(carTireProfile,160)'),'player tire should use higher circumferential detail');
 assert.ok(main.includes('treadBlockCount=80'),'player tire tread should use instanced high-detail blocks');
 assert.ok(main.includes('function partPreviewSvg(part)'),'shop should render detailed item previews');
-assert.ok(main.includes('const trafficRange=scale<.45?180:scale<.7?260:scale<.9?420:620'),'traffic should use adaptive distance culling');
+assert.ok(main.includes('const trafficRange=Math.max(620,Math.min(900,camera.far))'),'traffic should retain all vehicles within the camera-visible range');
 assert.ok(main.includes('refreshAdaptiveLod.wheelWorldPosition'),'wheel LOD should reuse its vector instead of allocating per wheel');
 assert.ok(!main.includes('Nissan Skyline GT-R')&&!main.includes('Toyota Supra')&&!main.includes('Mazda RX-7')&&!main.includes('Nissan Silvia'),'original vehicle design notes must not cite production-car styling references');
 const docs=await readFile(new URL('../docs/LEGAL_AND_IP_CLEARANCE.md',import.meta.url),'utf8');
