@@ -14,10 +14,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const LOOP_LENGTH = CHUNK_LENGTH * 16;
   const chunks = [];
   const districts = [
-    { id: 'shinjuku', name: 'SHINJUKU · NEON CORE', palette: [0x18233a, 0x25304a, 0x111a2c], sign: 0xff397d, height: 1.45 },
-    { id: 'akihabara', name: 'AKIHABARA · ELECTRIC CITY', palette: [0x25203b, 0x30243d, 0x171d32], sign: 0x24c9ff, height: 1.05 },
+    { id: 'shinjuku', name: 'SHINJUKU · NEON CORE', palette: [0x34405c, 0x4b3d58, 0x273b4a], sign: 0xff397d, height: 1.45 },
+    { id: 'akihabara', name: 'AKIHABARA · ELECTRIC CITY', palette: [0x49345b, 0x5a3c54, 0x263f59], sign: 0x24c9ff, height: 1.05 },
     { id: 'asakusa', name: 'ASAKUSA · OLD TOKYO', palette: [0x49332d, 0x594137, 0x302a31], sign: 0xffb84d, height: .68 },
-    { id: 'rail', name: 'YAMANOTE · RAIL DISTRICT', palette: [0x202b37, 0x263746, 0x151e2a], sign: 0x70e0c1, height: 1.15 },
+    { id: 'rail', name: 'YAMANOTE · RAIL DISTRICT', palette: [0x3b4b53, 0x52645f, 0x273b47], sign: 0x70e0c1, height: 1.15 },
     { id: 'bay', name: 'TOKYO BAY · WATERFRONT', palette: [0x1a2c3c, 0x253746, 0x14232f], sign: 0x62caff, height: .92 },
     { id: 'roppongi', name: 'ROPPONGI · SKYLINE', palette: [0x25233a, 0x342744, 0x171b2d], sign: 0xb88aff, height: 1.65 },
     { id: 'ikebukuro', name: 'IKEBUKURO · URBAN CROSSROADS', palette: [0x202d43, 0x33445a, 0x182337], sign: 0x36c8e8, height: 1.32 },
@@ -119,6 +119,27 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     for(let x=0;x<canvas.width;x+=96){ctx.fillStyle='rgba(5,10,16,.32)';ctx.fillRect(x,0,3,canvas.height);ctx.fillStyle='rgba(180,198,211,.10)';ctx.fillRect(x+4,0,2,canvas.height)}
     for(let i=0;i<Math.round(canvas.width*canvas.height/4000);i++){const x=random()*canvas.width,y=random()*canvas.height,len=10+random()*Math.min(150,canvas.height*.12);const streak=ctx.createLinearGradient(x,y,x+random()*3,y+len);streak.addColorStop(0,'rgba(3,8,14,0)');streak.addColorStop(.55,'rgba(3,8,14,.18)');streak.addColorStop(1,'rgba(3,8,14,0)');ctx.fillStyle=streak;ctx.fillRect(x,y,1+random()*3,len)}
     for(let y=0;y<canvas.height;y+=84){ctx.fillStyle='rgba(175,190,204,.16)';ctx.fillRect(0,y,canvas.width,2);ctx.fillStyle='rgba(2,7,13,.35)';ctx.fillRect(0,y+2,canvas.width,2)}
+    // Japanese storefront character: lit vertical signboards, lanterns and tiled accents.
+    const signPalette=warm?['#b83b32','#e6a64b','#f1d7a5']:['#e33d79','#18a9c5','#f0b34d','#7252bd'];
+    const glyphs=warm?['和','食','茶','屋','酒','祭','店','京']:['東京','電','車','夜','街','光','店','道'];
+    for(let bay=0;bay<8;bay++){
+      const x=8+bay*63,signColor=signPalette[(bay+seed)%signPalette.length];
+      if((bay+seed)%3!==1){
+        ctx.fillStyle='rgba(4,8,15,.9)';ctx.fillRect(x+2,52,43,31);
+        ctx.fillStyle=signColor;ctx.fillRect(x+4,54,39,27);
+        ctx.fillStyle='#fff4df';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+        ctx.fillText(glyphs[(bay+seed)%glyphs.length],x+23,75);
+        ctx.fillStyle='rgba(255,255,255,.24)';ctx.fillRect(x+4,54,39,3);
+      }
+      if((bay+seed)%4===0){
+        ctx.fillStyle='#e9b66e';ctx.fillRect(x+5,94,36,8);
+        ctx.fillStyle='rgba(255,245,215,.88)';ctx.fillRect(x+8,95,2,6);ctx.fillRect(x+18,95,2,6);ctx.fillRect(x+28,95,2,6);
+      }
+    }
+    for(let x=0;x<canvas.width;x+=Math.round(canvas.width/16)){
+      ctx.fillStyle=warm?'rgba(173,104,62,.16)':'rgba(42,151,177,.10)';
+      ctx.fillRect(x,canvas.height*.62,Math.max(2,canvas.width/320),canvas.height*.38);
+    }
     const texture = new T.CanvasTexture(canvas);
     texture.colorSpace = T.SRGBColorSpace;
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
