@@ -7,7 +7,7 @@ assert.equal(new Set(STREET_DRIFT_CREWS.map(x=>x.id)).size,6);
 assert.ok(STREET_DRIFT_CREWS.every(x=>x.carName&&x.style&&x.district&&x.skill>=0&&x.skill<=100));
 assert.equal(getCrewById('unknown').id,STREET_DRIFT_CREWS[0].id);
 assert.deepEqual(getDriftWager(500,1000),{ok:true,amount:500});
-assert.equal(getDriftWager(49,1000).ok,false);assert.equal(getDriftWager(500,100).ok,false);assert.equal(getDriftWager(5001,10000).ok,false);
+assert.equal(getDriftWager(49,1000).ok,false);assert.equal(getDriftWager(NaN,1000).ok,false);assert.equal(getDriftWager(250,NaN).ok,false);assert.equal(getDriftWager(500,100).ok,false);assert.equal(getDriftWager(5001,10000).ok,false);
 assert.deepEqual(getHudProfile('desktop'),{map:'bottom-left',speed:'bottom-right',actions:'bottom-right-stack',missions:'top-left-stack',compact:false});
 assert.equal(getHudProfile('ios').map,'top-left');assert.equal(getHudProfile('android').speed,'bottom-right');assert.equal(getHudProfile('console').map,'bottom-left');
 const win=resolveDriftChallenge({playerScore:5000,opponentSkill:50,wager:200,random:()=>0});assert.equal(win.won,true);assert.equal(win.tokenDelta,200);assert.equal(win.bonusTokens,50);
@@ -20,7 +20,7 @@ assert.ok(main.includes('const wantedNpc=traffic[2]'),'a live wanted NPC must be
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
 assert.ok(main.includes('GOOD CITIZEN REWARD'),'successful wanted-driver intercept must award tokens');
 assert.ok(main.includes('wantedPoliceUnit'),'wanted driver needs an independent patrol vehicle');
-assert.ok(main.includes('nearbyCrewCars[0]?.distance<=92')&&main.includes('atLiveMeet')&&main.includes("querySelector('#challengeWager')"),'crew challenge must be proximity-gated and use the selected token wager');
+assert.ok(main.includes('nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.meetRadius')&&main.includes('atLiveMeet')&&main.includes("querySelector('#challengeWager')"),'crew challenge must be proximity-gated and use the selected token wager');
 assert.ok(html.includes('id="challengeWager"'),'player must be able to select a token wager');
 assert.ok(html.includes('body[data-device="console"]')&&html.includes('body[data-device="ios"]')&&html.includes('body[data-device="android"]'),'HUD must have device-specific placement');
 console.log('STREET CREWS, WAGERS, POLICE INTERCEPTS AND PLATFORM HUD CONTRACTS PASSED');
