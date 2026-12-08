@@ -163,7 +163,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
         for (const w of p.wings) w.pivot.rotation.z = 0;
       }
       b.rotation.y = Math.atan2(p.vx, -Math.max(.1, p.vz)) + (p.flying ? 0 : Math.sin(p.phase) * .15);
-      if(speed<0){if(b.position.z<player.position.z-20)b.position.z=player.position.z+90+Math.random()*55;else if(b.position.z>player.position.z+145)b.position.z=player.position.z-20-Math.random()*55}
+      if(speed<0){if(b.position.z<player.position.z-20)b.position.z=player.position.z+90+Math.random()*55;else if(b.position.z>player.position.z+145)b.position.z=player.position.z+20+Math.random()*55}
       else{if(b.position.z>player.position.z+20)b.position.z=player.position.z-90-Math.random()*55;else if(b.position.z<player.position.z-145)b.position.z=player.position.z+20+Math.random()*55}
     }
   }
