@@ -143,8 +143,7 @@ assert.ok(surfaceLibrary.includes('const surfaceLibraryCache=new WeakMap()')&&su
 
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
 
-const mainSource=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
-assert.match(mainSource,/const asphaltMap=surfaceTextures\.asphaltColor\.clone\(\)/,'main asphalt uses the shared cached PBR atlas');
-assert.match(mainSource,/const concreteMap=surfaceTextures\.concreteColor\.clone\(\)/,'main concrete reuses cached PBR atlas pixels');
-assert.match(mainSource,/const asphaltBump=surfaceTextures\.asphaltNormal\.clone\(\)/,'main asphalt normal map reuses cached atlas pixels');
-assert.match(mainSource,/const facadeBump=surfaceTextures\.concreteNormal\.clone\(\)/,'main facade bump map reuses cached concrete normal data');
+assert.match(main,/const asphaltMap=surfaceTextures\.asphaltColor\.clone\(\)/,'main asphalt uses the shared cached PBR atlas');
+assert.match(main,/const concreteMap=surfaceTextures\.concreteColor\.clone\(\)/,'main concrete reuses cached PBR atlas pixels');
+assert.match(main,/const asphaltBump=surfaceTextures\.asphaltNormal\.clone\(\)/,'main asphalt normal map reuses cached atlas pixels');
+assert.match(main,/const facadeBump=surfaceTextures\.concreteNormal\.clone\(\)/,'main facade bump map reuses cached concrete normal data');
