@@ -183,8 +183,8 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
       else v.y-=.12*dt;
       positions[ix]+=v.x*dt;positions[ix+1]+=v.y*dt;positions[ix+2]+=v.z*dt+speed*dt*.015;
       positions[ix+2]+=Math.sin(nowMs*.0008+phase)*seasonWind*dt*.16;
-      if(positions[ix+1]<.12||positions[ix+2]>8||Math.abs(positions[ix])>27){
-        positions[ix]=(Math.random()-.5)*44;positions[ix+1]=10+Math.random()*14;positions[ix+2]=-42-Math.random()*45;
+      if(positions[ix+1]<.12||Math.abs(positions[ix])>27||(speed>=0&&positions[ix+2]>8)||(speed<0&&positions[ix+2]< -88)){
+        positions[ix]=(Math.random()-.5)*44;positions[ix+1]=10+Math.random()*14;positions[ix+2]=speed<0?18+Math.random()*45:-42-Math.random()*45;
         v.set((Math.random()-.5)*.5,-.12-Math.random()*.4,(Math.random()-.5)*.5);
       }
       if(spring||autumn)v.x+=Math.sin(phase+nowMs*.001)*dt*.18;
