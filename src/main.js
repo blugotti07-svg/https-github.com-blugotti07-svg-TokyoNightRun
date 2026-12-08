@@ -661,18 +661,20 @@ const hood=new THREE.Mesh(hoodGeometry,paint);hood.position.set(0,1.105,-1.25);h
 // Sculpted hood creases, louvred side vents and front canards give the coupe a lower GT silhouette.
 const hoodCreaseMat=new THREE.MeshPhysicalMaterial({color:0x8e1834,metalness:.86,roughness:.2,clearcoat:1});
 for(const side of [-1,1]){const ridge=new THREE.Mesh(new THREE.BoxGeometry(.035,.025,1.05,2,1,12),hoodCreaseMat);ridge.position.set(side*.58,1.135,-1.28);ridge.rotation.x=-.025;car.add(ridge);const vent=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,.42,4,1,8),dark);vent.position.set(side*.78,.91,-.42);vent.rotation.y=side*.12;car.add(vent);const canard=new THREE.Mesh(new THREE.BoxGeometry(.48,.045,.22,5,1,3),dark);canard.position.set(side*.91,.39,-1.98);canard.rotation.y=side*.22;canard.rotation.z=side*.08;car.add(canard)}
-const cabinShape=new THREE.Shape();cabinShape.moveTo(-.77,0);cabinShape.lineTo(-.61,.53);cabinShape.quadraticCurveTo(-.55,.64,-.42,.66);cabinShape.lineTo(.42,.66);cabinShape.quadraticCurveTo(.55,.64,.61,.53);cabinShape.lineTo(.77,0);cabinShape.closePath();const cabinGeometry=new THREE.ExtrudeGeometry(cabinShape,{depth:1.72,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025,curveSegments:12});cabinGeometry.translate(0,1.02,-.61);const cabin=new THREE.Mesh(cabinGeometry,glass);cabin.castShadow=true;cabin.receiveShadow=true;car.add(cabin);
+const cabinShape=new THREE.Shape();cabinShape.moveTo(-.77,0);cabinShape.lineTo(-.61,.53);cabinShape.quadraticCurveTo(-.55,.64,-.42,.66);cabinShape.lineTo(.42,.66);cabinShape.quadraticCurveTo(.55,.64,.61,.53);cabinShape.lineTo(.77,0);cabinShape.closePath();const cabinGeometry=new THREE.ExtrudeGeometry(cabinShape,{depth:1.72,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025,curveSegments:12});cabinGeometry.translate(0,1.02,-.61);const cabin=new THREE.Mesh(cabinGeometry,glass.clone());cabin.material.opacity=.34;cabin.material.depthWrite=false;cabin.castShadow=true;cabin.receiveShadow=true;car.add(cabin);
 const roofPlan=new THREE.Shape();roofPlan.moveTo(-.68,-.72);roofPlan.quadraticCurveTo(-.76,-.72,-.76,-.64);roofPlan.lineTo(-.72,.64);roofPlan.quadraticCurveTo(-.72,.72,-.64,.72);roofPlan.lineTo(.64,.72);roofPlan.quadraticCurveTo(.72,.72,.72,.64);roofPlan.lineTo(.68,-.64);roofPlan.quadraticCurveTo(.68,-.72,.6,-.72);roofPlan.closePath();
 const roofGeometry=new THREE.ExtrudeGeometry(roofPlan,{depth:.095,steps:1,bevelEnabled:true,bevelSegments:5,bevelSize:.055,bevelThickness:.03,curveSegments:10});roofGeometry.translate(0,0,-.0475);roofGeometry.rotateX(Math.PI/2);roofGeometry.computeVertexNormals();
 const roof=new THREE.Mesh(roofGeometry,dark);roof.position.set(0,1.755,.25);roof.castShadow=true;car.add(roof);
 const playerWindshield=new THREE.Mesh(new THREE.PlaneGeometry(1.38,.56),glass.clone());playerWindshield.position.set(0,1.42,-.69);playerWindshield.rotation.y=Math.PI;car.add(playerWindshield);
 const playerRearWindow=new THREE.Mesh(new THREE.PlaneGeometry(1.34,.52),glass.clone());playerRearWindow.position.set(0,1.42,1.19);car.add(playerRearWindow);
+const playerSideWindows=[];
+for(const side of [-1,1]){const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.46),glass.clone());pane.material.opacity=.36;pane.material.depthWrite=false;pane.position.set(side*.84,1.42,.16);pane.rotation.y=side*Math.PI/2;car.add(pane);playerSideWindows.push(pane)}
 const playerSidePanels=[];
 for(const side of [-1,1]){const panel=new THREE.Mesh(new THREE.BoxGeometry(.07,.43,1.72,2,5,12),paint);panel.position.set(side*.98,.78,.15);panel.userData.paintSurface=true;car.add(panel);playerSidePanels.push(panel)}
 const playerTrunk=new THREE.Mesh(new THREE.BoxGeometry(1.82,.13,.72,10,2,5),paint);playerTrunk.position.set(0,1.01,1.48);playerTrunk.userData.paintSurface=true;car.add(playerTrunk);
 const aeroMat=new THREE.MeshPhysicalMaterial({color:0x101722,metalness:.72,roughness:.26,clearcoat:.8});const splitter=new THREE.Mesh(new THREE.BoxGeometry(2.18,.075,.48,8,1,3),aeroMat);splitter.position.set(0,.29,-2.17);car.add(splitter);for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.12,.16,2.72,2,2,12),aeroMat);skirt.position.set(side*1.01,.37,.08);car.add(skirt);const mirror=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.28),paint);mirror.position.set(side*.88,1.24,-.48);mirror.rotation.y=side*.16;car.add(mirror)}const diffuser=new THREE.Mesh(new THREE.BoxGeometry(1.72,.16,.42,6,2,4),aeroMat);diffuser.position.set(0,.28,2.03);car.add(diffuser);for(let fin=0;fin<5;fin++){const vane=new THREE.Mesh(new THREE.BoxGeometry(.045,.13,.36),aeroMat);vane.position.set(-.68+fin*.34,.35,2.04);car.add(vane)}for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.055,.36,.08),aeroMat);post.position.set(side*.58,1.28,1.63);car.add(post)}const rearWing=new THREE.Mesh(new THREE.BoxGeometry(1.9,.07,.34,10,1,4),paint);rearWing.position.set(0,1.48,1.68);rearWing.rotation.x=-.06;car.add(rearWing);
-car.userData.glassPanels={windshield:playerWindshield,rearWindow:playerRearWindow};
-car.userData.tintableGlass=[playerWindshield,playerRearWindow];
+car.userData.glassPanels={windshield:playerWindshield,rearWindow:playerRearWindow,sideWindows:playerSideWindows};
+car.userData.tintableGlass=[playerWindshield,playerRearWindow,...playerSideWindows];
 for(const pane of car.userData.tintableGlass)pane.material=pane.material.clone();
 car.userData.damagePanels={body,hood,trunk:playerTrunk,sides:playerSidePanels};
 // Fine body-panel breaks, door hardware, grille mesh and rear light blade give the
@@ -905,10 +907,11 @@ function spawnTraffic(z,lane,typeOverride=null){
   const mirror=new THREE.Mesh(trafficBox(.2,.12,.24),skirtMat);mirror.position.set(side*.83,1.05,-.48);g.add(mirror);
  }
  const grille=new THREE.Mesh(trafficBox(.78,.18,.045),trafficGrilleMat);grille.position.set(0,.55,-1.89);g.add(grille);
- const cabinMat=new THREE.MeshPhysicalMaterial({color:type==='drift-coupe'?0x101827:0x17283a,metalness:.48,roughness:.2,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.8});const cabin=new THREE.Mesh(trafficCabinGeometry,cabinMat);cabin.position.set(0,spec.roofY-.56,.12);cabin.scale.y=spec.cabinHeight;cabin.castShadow=true;g.add(cabin);
+ const cabinMat=new THREE.MeshPhysicalMaterial({color:type==='drift-coupe'?0x101827:0x17283a,metalness:.28,roughness:.14,transparent:true,opacity:.32,depthWrite:false,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.0});const cabin=new THREE.Mesh(trafficCabinGeometry,cabinMat);cabin.position.set(0,spec.roofY-.56,.12);cabin.scale.y=spec.cabinHeight;cabin.castShadow=true;g.add(cabin);
  const roof=new THREE.Mesh(makeTrafficAeroPanel(spec.roof[0],spec.roof[2],spec.roof[1],.14),new THREE.MeshPhysicalMaterial({color:type==='drift-coupe'?0x11131d:0x202b39,metalness:.7,roughness:.2,clearcoat:1}));roof.position.set(0,spec.roofY,.12);g.add(roof);
  const windshield=makeTrafficGlass(g,-.68,'windshield');
  const rearWindow=makeTrafficGlass(g,.92,'rear-window');
+ const sideWindows=[];for(const side of [-1,1]){const pane=new THREE.Mesh(trafficPlane(1.22,.43),trafficGlassMat);pane.position.set(side*.69,1.19,.12);pane.rotation.y=side*Math.PI/2;pane.userData.glassPanel='side-window';g.add(pane);sideWindows.push(pane)}
  if(spec.wingWidth){const wing=new THREE.Mesh(makeTrafficAeroPanel(spec.wingWidth,spec.wingLength,.045,.08),c);wing.position.set(0,spec.wingY,spec.wingZ);wing.userData.paintSurface=true;g.add(wing)}
  const rearLamps=[];for(const x of [-.58,.58]){const l=new THREE.Mesh(trafficBox(.25,.13,.07),trafficRearLampMat);l.position.set(x,.8,1.88);g.add(l);rearLamps.push(l)}
  const frontLamps=[];for(const x of [-.58,.58]){const l=new THREE.Mesh(trafficBox(.25,.13,.07),trafficFrontLampMat);l.position.set(x,.8,-1.88);g.add(l);frontLamps.push(l)}
@@ -933,7 +936,7 @@ function spawnTraffic(z,lane,typeOverride=null){
  g.scale.set(...spec.scale);g.scale.multiply(new THREE.Vector3(1.035,1,1.06));
  addVehicleDetailKit(THREE,g,{width:1.72,length:3.68,floorY:.5,cabinY:spec.roofY-.56+.12,seatZ:.16});
  g.position.set(lane,0,z);g.traverse(o=>{if(o.isMesh&&o!==b)o.userData.lodDetail=true});scene.add(g);
- g.userData.glassPanels={windshield,rearWindow};traffic.push({group:g,body:b,hood,deck,sidePanels,damagePanels:{body:b,hood,deck,sides:sidePanels},hitCooldown:0,bumpers,rearLamps,frontLamps,wheels,glassPanels:{windshield,rearWindow},damage:{bumperFront:false,bumperRear:false,frontLampBroken:[false,false],rearLampBroken:[false,false],wheels:0},type,underglow,routeAxis:'z',routeFixed:lane,routeDirection:1,routeSpeed:5+(traffic.length%5)});
+ g.userData.glassPanels={windshield,rearWindow,sideWindows};traffic.push({group:g,body:b,hood,deck,sidePanels,damagePanels:{body:b,hood,deck,sides:sidePanels},hitCooldown:0,bumpers,rearLamps,frontLamps,wheels,glassPanels:{windshield,rearWindow,sideWindows},damage:{bumperFront:false,bumperRear:false,frontLampBroken:[false,false],rearLampBroken:[false,false],wheels:0},type,underglow,routeAxis:'z',routeFixed:lane,routeDirection:1,routeSpeed:5+(traffic.length%5)});
 }
 // Put visible traffic close enough to the starting camera to be unmistakable.
 for(let i=0;i<24;i++)spawnTraffic(-24-i*25,[-7.2,-2.4,2.4,7.2][i%4],i<6?'drift-coupe':null);
@@ -1312,7 +1315,7 @@ const parkedPaint=[0x286c9a,0x8e304c,0x8d8b80,0x286b55].map(c=>new THREE.MeshSta
 function makeParkedCar(x,z,index){
  const g=new THREE.Group();g.position.set(x,0,z);
  const shell=new THREE.Mesh(trafficBodyGeometryTemplate.clone(),parkedPaint[index%parkedPaint.length]);shell.position.y=.37;shell.castShadow=true;g.add(shell);
- const cabin=new THREE.Mesh(trafficCabinGeometry,glass);cabin.position.set(0,.84,.12);cabin.scale.y=.94;g.add(cabin);
+ const cabin=new THREE.Mesh(trafficCabinGeometry,glass.clone());cabin.material.opacity=.32;cabin.material.depthWrite=false;cabin.position.set(0,.84,.12);cabin.scale.y=.94;g.add(cabin);
  const roof=new THREE.Mesh(makeTrafficAeroPanel(1.12,1.26,.07,.14),dark);roof.position.set(0,1.36,.12);g.add(roof);
  const wheels=[];
  for(const sx of [-1,1])for(const sz of [-1,1]){
