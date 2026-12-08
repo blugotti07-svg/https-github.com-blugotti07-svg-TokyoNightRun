@@ -105,7 +105,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     let spawned=0;
     for(const d of dropPool){if(d.active)continue;
       const a=Math.random()*Math.PI*2,side=.4+Math.random()*.9;
-      d.active=true;d.life=.35+Math.random()*.55;d.p.copy(position).add(new THREE.Vector3((Math.random()-.5)*.9,.08, (Math.random()-.5)*.9));
+      d.active=true;d.life=.35+Math.random()*.55;d.p.set(position.x+(Math.random()-.5)*.9,position.y+.08,position.z+(Math.random()-.5)*.9);
       d.v.set(Math.cos(a)*side*power,(.35+Math.random()*upward)*power,Math.sin(a)*side*power);
       d.scale=.45+Math.random()*.9;
       if(++spawned>=count)break;
