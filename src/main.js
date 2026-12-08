@@ -185,7 +185,7 @@ renderer.domElement.addEventListener('webglcontextlost',event=>{
  console.error('TOKYO NIGHT RUN: WebGL context lost; render loop paused.');
 });
 renderer.domElement.addEventListener('webglcontextrestored',()=>{
- webglContextLost=false;frameSampleTime=0;clock.getDelta();renderer.setRenderTarget(null);renderer.resetState();if(postProcessingComposer){postProcessingComposer.setPixelRatio(adaptivePixelRatio);postProcessingComposer.setSize(innerWidth,innerHeight)}
+ webglContextLost=false;frameSampleTime=0;clock.getDelta();renderer.setRenderTarget(null);renderer.resetState();playerReflectionReady=false;playerReflectionFace=0;worldReflectionFace=0;playerReflectionFrames=0;worldReflectionFrames=0;scene.environment=skyEnvironment;paint.envMap=null;glass.envMap=null;paint.needsUpdate=true;glass.needsUpdate=true;if(postProcessingComposer){postProcessingComposer.setPixelRatio(adaptivePixelRatio);postProcessingComposer.setSize(innerWidth,innerHeight)}
  const box=document.getElementById('gameError');
  if(box?.dataset.webglContextMessage){box.style.display='none';delete box.dataset.webglContextMessage}
  pageActive=!document.hidden;
@@ -560,7 +560,7 @@ const playerReflectionCamera=new THREE.CubeCamera(.1,180,playerReflectionTarget)
 // The procedural sky remains the capture background, avoiding recursive environment feedback.
 const worldReflectionTarget=new THREE.WebGLCubeRenderTarget(isMobileDevice?32:256,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});
 const worldReflectionCamera=new THREE.CubeCamera(.1,520,worldReflectionTarget);scene.add(worldReflectionCamera);
-let playerReflectionFrames=0,worldReflectionFrames=0,playerReflectionFace=0,worldReflectionFace=0;
+let playerReflectionFrames=0,worldReflectionFrames=0,playerReflectionFace=0,worldReflectionFace=0,playerReflectionReady=false;
 // Spread cube-probe capture over multiple frames instead of rendering six faces at once.
 const playerReflectionFaceInterval=isSoftwareRenderer?Infinity:isMobileDevice?30:24;
 const worldReflectionFaceInterval=isSoftwareRenderer?Infinity:isMobileDevice?120:90;
@@ -1800,6 +1800,11 @@ function animate(){
   try{
    renderReflectionFace(playerReflectionCamera,playerReflectionTarget,playerReflectionFace);
    playerReflectionFace=(playerReflectionFace+1)%6;
+   if(playerReflectionFace===0&&!playerReflectionReady){
+    playerReflectionReady=true;
+    paint.envMap=playerReflectionTarget.texture;glass.envMap=playerReflectionTarget.texture;
+    paint.needsUpdate=true;glass.needsUpdate=true;
+   }
   }finally{car.visible=wasVisible}
  }
  if(avatarTimer>0){avatarTimer-=dt;if(avatarTimer<=0)driverAvatar.visible=false}
