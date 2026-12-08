@@ -1069,7 +1069,7 @@ function selectCultureTab(tab){
 let undergroundCloseTimer=0,undergroundOpenFrame=0;
 function openUnderground(tab='market'){
  if(undergroundCloseTimer){clearTimeout(undergroundCloseTimer);undergroundCloseTimer=0}
- undergroundModal.style.display='grid';undergroundModal.classList.remove('is-open');
+ undergroundModal.style.display='grid';undergroundModal.style.pointerEvents='auto';undergroundModal.classList.remove('is-open');
  selectCultureTab(tab);if(marketWalletEl)marketWalletEl.textContent=wallet.toLocaleString();
  if(undergroundOpenFrame)cancelAnimationFrame(undergroundOpenFrame);
  undergroundOpenFrame=requestAnimationFrame(()=>{undergroundOpenFrame=0;if(undergroundModal.style.display==='grid')undergroundModal.classList.add('is-open')});
@@ -1077,9 +1077,10 @@ function openUnderground(tab='market'){
 function closeUnderground(){
  if(undergroundModal.style.display!=='grid')return;
  if(undergroundOpenFrame){cancelAnimationFrame(undergroundOpenFrame);undergroundOpenFrame=0}
+ undergroundModal.style.pointerEvents='none';
  undergroundModal.classList.remove('is-open');
  if(undergroundCloseTimer)clearTimeout(undergroundCloseTimer);
- undergroundCloseTimer=setTimeout(()=>{if(!undergroundModal.classList.contains('is-open'))undergroundModal.style.display='none';undergroundCloseTimer=0},240);
+ undergroundCloseTimer=setTimeout(()=>{if(!undergroundModal.classList.contains('is-open')){undergroundModal.style.display='none';undergroundModal.style.pointerEvents='auto'}undergroundCloseTimer=0},240);
 }
 document.querySelector('#marketBtn').addEventListener('click',()=>openUnderground('market'));
 document.querySelector('#rankingsBtn').addEventListener('click',()=>openUnderground('leader'));
