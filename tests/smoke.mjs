@@ -84,6 +84,7 @@ try {
   await page.waitForFunction(() => window.__tnrDiagnostics?.().openWorld?.loadedChunks === 16, null, {timeout:15000,polling:100});
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
+  if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
   if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
     throw new Error('Terrain heightfield or tire-force model was not initialized: ' + JSON.stringify({terrain:diagnostics.terrainCollision,tires:diagnostics.tireDynamics}));
   }
@@ -160,7 +161,7 @@ try {
   await page.keyboard.press('F10');
   await page.waitForFunction(() => document.querySelector('#tnrPerformanceOverlay')?.style.display === 'block');
   const performanceOverlayText = await page.locator('#tnrPerformanceOverlay').innerText();
-  if (!performanceOverlayText.includes('TOKYO NIGHT RUN') || !performanceOverlayText.includes('DRAW CALLS') || !performanceOverlayText.includes('GEOMETRIES') || !performanceOverlayText.includes('TRAFFIC CANDIDATES') || !performanceOverlayText.includes('P95 WEB/ANDROID/IOS') || !performanceOverlayText.includes('TEXTURE EST')) {
+  if (!performanceOverlayText.includes('TOKYO NIGHT RUN') || !performanceOverlayText.includes('DRAW CALLS') || !performanceOverlayText.includes('GEOMETRIES') || !performanceOverlayText.includes('TRAFFIC CANDIDATES') || !performanceOverlayText.includes('P95 WEB/ANDROID/IOS') || !performanceOverlayText.includes('TEXTURE EST') || !performanceOverlayText.includes('TEXTURE PREWARM')) {
     throw new Error('F10 performance overlay is missing frame/GPU resource metrics: ' + performanceOverlayText);
   }
   await page.keyboard.press('F10');
