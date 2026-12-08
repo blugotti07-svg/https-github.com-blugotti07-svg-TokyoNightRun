@@ -462,9 +462,9 @@ function updateSakuraWorld(dt,travel){
   const m=p.mesh;
   if(!p.air){m.position.z+=travel;
    const dx=m.position.x-car.position.x,dz=m.position.z-car.position.z;
-   const wake=Math.abs(dx)<5.4&&Math.abs(dz)<(2.8+speed*.055)&&speed>3;
+   const wake=Math.abs(dx)<5.4&&Math.abs(dz)<(2.8+Math.abs(speed)*.055)&&Math.abs(speed)>3;
    const breeze=Math.random()<dt*(.035+windStrength*.12);
-   if(wake||breeze){p.air=true;p.vx=windStrength*(.7+Math.random()*1.5)+(wake?car.rotation.y*2:0);p.vy=.8+Math.random()*2.5+(wake?speed*.045:0);p.vz=-speed*.06+(Math.random()-.5)*1.4;m.position.y=.08+Math.random()*.18}
+   if(wake||breeze){p.air=true;p.vx=windStrength*(.7+Math.random()*1.5)+(wake?car.rotation.y*2:0);p.vy=.8+Math.random()*2.5+(wake?Math.abs(speed)*.045:0);p.vz=-speed*.06+(Math.random()-.5)*1.4;m.position.y=.08+Math.random()*.18}
   }else{
    p.vx+=windStrength*.8*dt;p.vy-=2.6*dt;p.vz+=(-speed*.025)*dt;
    m.position.x+=p.vx*dt;m.position.y+=p.vy*dt;m.position.z+=p.vz*dt+travel;
@@ -1324,7 +1324,7 @@ function addSnowTrack(x,z){
 }
 function updateSnowTracks(dt,travel){
  snowTrackClock-=dt;
- if(snowOn&&speed>1.5&&snowTrackClock<=0){
+ if(snowOn&&Math.abs(speed)>1.5&&snowTrackClock<=0){
   for(const side of [-1,1])addSnowTrack(car.position.x+side*.76,car.position.z+1.35);
   snowTrackClock=.12;
  }
@@ -1334,7 +1334,7 @@ function updateSnowParticles(dt,travel){
  if(!snowOn)return;
  snowAccumulation=Math.min(1,snowAccumulation+dt*.006);
  snowRoad.material.opacity=.28+snowAccumulation*.25;snowPark.material.opacity=.68+snowAccumulation*.24;
- for(const layer of snowFlakes){const a=layer.geo.attributes.position;for(let i=0;i<layer.activeCount;i++){let x=a.array[i*3],y=a.array[i*3+1]-dt*(layer.style===2?2.8:4.1),z=a.array[i*3+2]+travel*.08+dt*(windStrength*2+Math.sin(weatherClock+i*.07)*.18);x+=Math.sin(weatherClock*.8+i*.19)*dt*(.35+layer.style*.3);if(y<0){y=22+Math.random()*4;z=-Math.random()*110;x=(Math.random()-.5)*42}if(z>18)z=-100-Math.random()*20;else if(z< -120)z=18+Math.random()*4;a.array[i*3]=x;a.array[i*3+1]=y;a.array[i*3+2]=z}a.needsUpdate=true}
+ for(const layer of snowFlakes){const a=layer.geo.attributes.position;for(let i=0;i<layer.activeCount;i++){let x=a.array[i*3],y=a.array[i*3+1]-dt*(layer.style===2?2.8:4.1),z=a.array[i*3+2]+travel*.08+dt*(windStrength*2+Math.sin(weatherClock+i*.07)*.18);x+=Math.sin(weatherClock*.8+i*.19)*dt*(.35+layer.style*.3);if(y<0){y=22+Math.random()*4;z=travel<0?18+Math.random()*110:-Math.random()*110;x=(Math.random()-.5)*42}if(z>18)z=-100-Math.random()*20;else if(z< -120)z=18+Math.random()*4;a.array[i*3]=x;a.array[i*3+1]=y;a.array[i*3+2]=z}a.needsUpdate=true}
 }
 function addSkidMark(x,z,intensity=1){
  const length=.7+Math.min(1.3,intensity*.035);
@@ -1344,7 +1344,7 @@ function addSkidMark(x,z,intensity=1){
 function updateSkids(dt,hand,slip,travel){
  const intensity=(hand?1:0)+Math.max(0,slip-.12)*3;
  skidClock-=dt;
- if(intensity>.25&&(speed>7||burnoutActive)&&skidClock<=0){
+ if(intensity>.25&&(Math.abs(speed)>7||burnoutActive)&&skidClock<=0){
   for(const side of [-1,1])addSkidMark(car.position.x+side*.78,car.position.z+1.35,intensity*speed);
   skidClock=.075;
   const abrasion=(burnoutActive?3.6:hand?2.3:.65)+Math.max(0,slip)*1.4;tireWear=Math.min(100,tireWear+abrasion*dt*2.8);tireHeat=Math.min(145,tireHeat+abrasion*dt*13);
@@ -1684,7 +1684,7 @@ function updateWorldPhysics(dt,travel){
    p.cooldown-=dt;if(p.cooldown<=0){g.position.set(g.position.x<0?-7.25:7.25,0,-620-Math.random()*80);p.state='walking';g.rotation.set(0,0,0)}
   }
   if(g.position.z>14){g.position.z-=650}
-  if(p.state==='walking'&&Math.abs(g.position.z-car.position.z)<1.8&&Math.abs(g.position.x-car.position.x)<1.35&&speed>5){
+  if(p.state==='walking'&&Math.abs(g.position.z-car.position.z)<1.8&&Math.abs(g.position.x-car.position.x)<1.35&&Math.abs(speed)>5){
    p.state='stumble';p.velocity.set((g.position.x-car.position.x)*2.4,3.2,3+speed*.07);p.cooldown=3.4;
    speed*=.68;toast('PEDESTRIAN COLLISION · SLOW DOWN');
   }
@@ -1694,7 +1694,7 @@ function updateWorldPhysics(dt,travel){
   const g=o.group;
   if(!o.hit)g.position.z+=travel;
   if(g.position.z>18&&!o.hit)g.position.z-=650;
-  if(!o.hit&&Math.abs(g.position.z-car.position.z)<2.2&&Math.abs(g.position.x-car.position.x)<1.45&&speed>4){
+  if(!o.hit&&Math.abs(g.position.z-car.position.z)<2.2&&Math.abs(g.position.x-car.position.x)<1.45&&Math.abs(speed)>4){
    o.hit=true;o.velocity.set((g.position.x-car.position.x)*2,3.8,2+speed*.08);
    const impact=new THREE.Vector3((car.position.x+g.position.x)*.5,.82,(car.position.z+g.position.z)*.5);damagePlayerCar(impact,Math.max(.8,speed*.085));
    speed*=.55;toast(o.kind==='lamp'?'STREET LAMP STRUCK':'FIRE HYDRANT HIT · WATER SPRAY');
@@ -2028,7 +2028,7 @@ function animate(){
   runtimeProfiler.increment('trafficCollisionCandidates');
   // Cheap axis-aligned broad phase rejects distant traffic before the radial
   // narrow-phase test. Cooldown/low-speed candidates also skip the square root.
-  if(t.hitCooldown<=0&&speed>2&&Math.abs(dx)<2.55&&Math.abs(dz)<2.55){
+  if(t.hitCooldown<=0&&Math.abs(speed)>2&&Math.abs(dx)<2.55&&Math.abs(dz)<2.55){
    runtimeProfiler.increment('trafficCollisionTests');
    const distanceSq=dx*dx+dz*dz;
    if(distanceSq<6.5025){
@@ -2057,7 +2057,7 @@ function animate(){
  const seasonalWind=seasonState.season==='autumn'?.5:seasonState.season==='spring'?.38:.28;
  windStrength=THREE.MathUtils.damp(windStrength,seasonalWind+(rainOn?.22:0)+seasonState.windGust*.12,.22,dt);
  wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);
- const effectsProfileStart=performance.now();streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});runtimeProfiler.recordPhase('effects',performance.now()-effectsProfileStart);freeRoamNetwork.setWeather(wetness,rainOn);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
+ const effectsProfileStart=performance.now();streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});runtimeProfiler.recordPhase('effects',performance.now()-effectsProfileStart);freeRoamNetwork.setWeather(wetness,rainOn);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=qualityPresets[qualityLevel].fog*(.82+wetness*.18);const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=travel<0?18+Math.random()*100:-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
  const lookAroundHeld=!!keys['KeyV']||gamepadState.look||!!touch.look;
  if(dirtbikeMode&&bikeFirstPerson&&!lookAroundHeld){bikeCameraEye.copy(dirtbike.rider.localToWorld(bikeCameraEye.set(0,2.43,-.43)));bikeCameraTarget.copy(dirtbike.rider.localToWorld(bikeCameraTarget.set(0,2.31,-15)));camera.position.copy(bikeCameraEye);camera.lookAt(bikeCameraTarget)}
  else{
