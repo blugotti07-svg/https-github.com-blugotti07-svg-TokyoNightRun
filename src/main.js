@@ -1334,7 +1334,8 @@ function toggleFullscreen(){if(!document.fullscreenElement)document.documentElem
 document.querySelector('#weather').onclick=toggleRain;
 document.querySelector('#reset').onclick=()=>{
  speed=0;lateral=0;steer=0;yawRate=0;driftVelocity=0;score=0;crashed=0;
- raceRun=0;taxiTrip=0;dirtbikeRaceActive=false;dirtbikeRaceDistance=0;dirtbikeRaceTimer=0;
+ raceRun=0;taxiTrip=0;dirtbikeRaceActive=false;dirtbikeRaceDistance=0;dirtbikeRaceTimer=0;bikeDashTimer=0;
+ dirtbike.root.position.set(0,0,4);dirtbike.root.rotation.set(0,0,0);dirtbike.state.wheelie=0;dirtbike.state.wheelieVelocity=0;dirtbike.state.emote=0;dirtbike.state.emoteCooldown=0;dirtbike.wheeliePivot.rotation.x=0;dirtbike.frontWheel.position.set(0,.5125,-2.12);dirtbike.rearWheel.position.set(0,.5125,0);dirtbike.frontWheel.rotation.x=0;dirtbike.rearWheel.rotation.x=0;
  const cancelledChallenge=streetActivities.getChallenge();if(cancelledChallenge)setWallet(wallet+cancelledChallenge.wager);clearStreetWagerEscrow();
  meetMode='';meetTimer=0;meetScore=0;meetCombo=0;meetBestCombo=0;streetActivities.cancelChallenge();
  if(meetLot)meetLot.visible=false;
