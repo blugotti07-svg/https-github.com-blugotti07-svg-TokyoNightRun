@@ -117,6 +117,7 @@ assert.ok(districtStreamer.includes('onAssetLoaded?.(instance,asset,asset.root)'
 // Storefront UI should not compete with vehicle simulation, reflection probes or crowd updates.
 assert.ok(main.includes('function isStorefrontOverlayOpen()')&&main.includes('worldSimulationPausedWhenModal:true'));
 assert.ok(main.includes('now-menuRenderTimestamp>=33.333'),'storefront backdrop must be capped at 30 Hz');
+assert.ok(main.includes('if(!isSoftwareRenderer)')&&main.includes('backdropSkippedOnSoftwareRenderer:isSoftwareRenderer'),'software renderers must skip the costly 3D shop backdrop to protect UI frame pacing');
 assert.ok(main.includes('storefront CSS refresh-rate animation with paused world simulation'));
 assert.ok(main.includes("marketItemsEl.innerHTML=getWeeklyParts().map((part,index)=>{")&&main.includes("style=\"--market-index:'+index+'\""),'market cards should stagger without rebuilding in the render loop');
 assert.ok(main.includes("requestAnimationFrame(()=>undergroundModal.classList.add('is-open'))")&&main.includes('function closeUnderground()'),'shop open/close must use an animated lifecycle');
