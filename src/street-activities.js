@@ -138,8 +138,23 @@ export function resolveDriftChallenge({
   };
 }
 
+export function detectHudPlatform({
+  userAgent = '',
+  platform = '',
+  maxTouchPoints = 0,
+  coarsePointer = false,
+  gamepadConnected = false
+} = {}) {
+  if (/iPhone|iPad|iPod/i.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1)) {
+    return 'ios';
+  }
+  if (/Android/i.test(userAgent)) return 'android';
+  if (coarsePointer || maxTouchPoints > 0) return 'touch';
+  return gamepadConnected ? 'console' : 'desktop';
+}
+
 export function getHudProfile(platform = 'desktop') {
-  if (platform === 'ios' || platform === 'android') {
+  if (platform === 'ios' || platform === 'android' || platform === 'touch') {
     return {
       map: 'top-left',
       speed: 'bottom-right',
