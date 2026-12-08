@@ -30,5 +30,9 @@ assert.match(main,/realisticBurnoutMode&&hand&&gas&&Math\.abs\(speed\)<2\.2/,'Re
 assert.match(main,/input\.driveTorque=gas&&\(!burnoutActive\|\|!front\)/,'Burnout must spin the driven rear wheels rather than all four wheels');
 assert.match(html,/id="realisticBurnoutMode"/,'Driving settings must expose the realistic burnout toggle');
 assert.match(main,/tnr-realistic-burnout-v1/,'Realistic burnout setting must persist on the device');
+assert.match(main,/Math\.sign\(speed\|\|1\).*surfaceGrip/,'Steering response must invert naturally while reversing');
+assert.match(main,/carWheels\.filter\(w=>!w\.userData\.suspension\?\.front\)/,'Burnout smoke must emit from both rear tires');
+assert.match(main,/burnoutActive&&!s\.front\?wheelSpin/,'Only rear wheels should spin freely during a burnout');
+
 assert.match(smoke,/timeout:0/,'Browser screenshot capture must not fail solely on Playwright screenshot timeout');
 console.log('Startup/loading lifecycle and global-illumination contracts passed');
