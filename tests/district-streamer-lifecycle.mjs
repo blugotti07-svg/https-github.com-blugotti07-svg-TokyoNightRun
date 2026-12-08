@@ -90,6 +90,25 @@ function makeHarness(maxResidentBytes, assetIds, textureImage={width:1,height:1}
   h.streamer.dispose();
 }
 
+// InterleavedBufferAttribute storage lives under attribute.data.array; it must
+// count toward the resident budget even when attribute.array is absent.
+{
+  let disposedGeometry=0;
+  const geometry={attributes:{position:{data:{array:new Float32Array(30)}}},dispose(){disposedGeometry++}};
+  const material={dispose(){}};
+  const mesh={geometry,material};
+  const root={traverse(callback){callback(mesh)},clone(){return root}};
+  const streamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
+    loader:{load(url,onLoad){onLoad({scene:root})}},maxResidentBytes:64
+  });
+  streamer.registerDistrict('interleaved',{assets:[{id:'mesh',url:'/interleaved.glb'}]});
+  streamer.update({x:0,z:0},['interleaved']);
+  assert.equal(streamer.diagnostics().failedCount,1,'120 bytes of interleaved vertex storage must exceed a 64-byte budget');
+  assert.equal(streamer.diagnostics().residentBytes,0);
+  assert.equal(disposedGeometry,1,'over-budget interleaved geometry must be disposed');
+  streamer.dispose();
+}
+
 // A late completion after district unload must dispose its unreferenced GLTF
 // resources, then allow a fresh generation of the same URL to attach.
 {
