@@ -71,7 +71,7 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
   }
 
   function addPond(x,z,index,expressway=false) {
-    const pond=new T.Group();pond.position.set(x,0,z);pond.userData.expressway=expressway;
+    const pond=new T.Group();pond.position.set(x,0,z);pond.userData.expressway=expressway;pond.userData.expressway=expressway;
     const base=new T.Mesh(baseGeometry,stoneMat);base.position.y=.02;base.receiveShadow=true;base.castShadow=true;pond.add(base);
     const water=new T.Mesh(waterGeometry,waterMat);water.rotation.x=-Math.PI/2;water.position.y=.245;water.receiveShadow=true;pond.add(water);
     const rim=new T.Mesh(rimGeometry,pebbleMat);rim.rotation.x=Math.PI/2;rim.position.y=.3;pond.add(rim);
