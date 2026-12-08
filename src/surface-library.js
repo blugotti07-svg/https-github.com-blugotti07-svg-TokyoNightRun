@@ -14,13 +14,13 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
  const texture=(canvas,color=true,repeat=1)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=Math.max(1,anisotropy);t.repeat.set(repeat,repeat);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;return t};
  function colorAtlas(kind,seed){
   const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),rand=makeRng(seed);
-  const bases={concrete:'#666b72',brick:'#342c2c',metal:'#59636e',rubber:'#171a1f',asphalt:'#343a43'};
+  const bases={concrete:'#817b72',brick:'#65483d',metal:'#74808b',rubber:'#171a1f',asphalt:'#343a43'};
   x.fillStyle=bases[kind]||'#555b64';x.fillRect(0,0,size,size);
   if(kind==='brick'){
    const rows=12,cols=8,bw=size/cols,bh=size/rows;
    for(let r=0;r<rows;r++)for(let col=0;col<cols;col++){
     const xx=col*bw+(r%2)*bw*.5,yy=r*bh,w=bw-3,h=bh-3;
-    const v=rand();x.fillStyle=v>.72?'#62504a':v>.38?'#493a38':'#302a2c';x.fillRect(xx,yy,w,h);
+    const v=rand();x.fillStyle=v>.72?'#8a6251':v>.38?'#704d40':'#513a32';x.fillRect(xx,yy,w,h);
     x.fillStyle='rgba(220,190,165,.10)';x.fillRect(xx+3,yy+3,w-8,2);
     x.fillStyle='rgba(0,0,0,.22)';x.fillRect(xx,yy+h-4,w,4);
    }
