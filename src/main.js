@@ -341,8 +341,16 @@ function applyQuality(level){
  renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;sunLight.castShadow=renderer.shadowMap.enabled;moon.castShadow=false;const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit,isMobileDevice?768:3072);sunLight.shadow.mapSize.set(shadowSize,shadowSize);
  const reflectionProfile=devicePerformance.getProfile();
  const reflectionResolution=isSoftwareRenderer?32:isMobileDevice?(reflectionProfile.maxPixelRatio>=1.4?96:64):qualityLevel==='ULTIMATE'?320:qualityLevel==='VERY HIGH'?256:qualityLevel==='HIGH'?192:128;
- playerReflectionTarget.setSize(reflectionResolution,reflectionResolution);
- worldReflectionTarget.setSize(isMobileDevice?32:Math.min(192,reflectionResolution),isMobileDevice?32:Math.min(192,reflectionResolution));
+ if(playerReflectionTarget.width!==reflectionResolution||playerReflectionTarget.height!==reflectionResolution){
+  playerReflectionTarget.setSize(reflectionResolution,reflectionResolution);
+  playerReflectionFace=0;playerReflectionFrames=0;playerReflectionReady=false;
+  paint.envMap=null;glass.envMap=null;paint.needsUpdate=true;glass.needsUpdate=true;
+ } 
+ const worldReflectionResolution=isMobileDevice?32:Math.min(192,reflectionResolution);
+ if(worldReflectionTarget.width!==worldReflectionResolution||worldReflectionTarget.height!==worldReflectionResolution){
+  worldReflectionTarget.setSize(worldReflectionResolution,worldReflectionResolution);
+  worldReflectionFace=0;worldReflectionFrames=0;scene.environment=skyEnvironment;
+ }
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
  const anisotropy=Math.min(q.anisotropy,maxAnisotropy);
  scene.traverse(object=>{const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);for(const material of materials){for(const key of ['map','bumpMap','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap']){const texture=material?.[key];if(texture?.isTexture){queueTextureWarmup(texture);if(texture.anisotropy!==anisotropy){texture.anisotropy=anisotropy;texture.needsUpdate=true;}}}}});sunLight.shadow.radius=qualityLevel==='ULTIMATE'?4:qualityLevel==='VERY HIGH'?3:2;
