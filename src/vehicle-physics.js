@@ -44,7 +44,7 @@ export function createVehiclePhysics(T, {
   const lastStepSummary = {
     bodyOffset: 0,
     averageCompression: 0,
-    averageNormalLoad: 1,
+    averageNormalLoad: contacts.length ? 1 : 0,
     groundedWheels: 0,
     wheelCount: contacts.length,
     surface: 'unknown'
@@ -52,7 +52,7 @@ export function createVehiclePhysics(T, {
   let bodyOffset = 0;
   const chassisRestY = Number.isFinite(chassis?.position?.y) ? chassis.position.y : 0;
   let lastContactCount = 0;
-  let lastAverageLoad = 1;
+  let lastAverageLoad = contacts.length ? 1 : 0;
   let lastSurface = 'unknown';
 
   const clamp = T.MathUtils.clamp;
@@ -192,7 +192,7 @@ export function createVehiclePhysics(T, {
       terrainAware: true,
       wheelCount: contacts.length,
       groundedWheels: lastContactCount,
-      allWheelsGrounded: lastContactCount === contacts.length,
+      allWheelsGrounded: contacts.length > 0 && lastContactCount === contacts.length,
       averageCompressionMeters: compressionTotal / Math.max(1, contacts.length),
       chassisRideHeightOffset: bodyOffset,
       averageNormalLoad: lastAverageLoad,
