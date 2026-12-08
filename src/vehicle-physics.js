@@ -3,8 +3,8 @@
  *
  * The solver is intentionally independent of rendering and input. A surface
  * sampler supplies world-space height, normal and material grip at each tire.
- * The current Tokyo grid uses its real road/ground planes; Unreal migration can
- * replace the sampler with Chaos suspension traces against streamed collision.
+ * Scratch contacts, normals and the step summary are reused to avoid per-step
+ * garbage collection pressure on browser, Android and iOS runtimes.
  */
 export function createVehiclePhysics(T, {
   chassis,
@@ -20,6 +20,27 @@ export function createVehiclePhysics(T, {
   const worldPosition = new T.Vector3();
   const targetWorldPosition = new T.Vector3();
   const normal = new T.Vector3(0, 1, 0);
+  const fallbackSample = Object.freeze({
+    height: nominalSurfaceHeight,
+    normal: Object.freeze({ x: 0, y: 1, z: 0 }),
+    grip: 1,
+    surface: 'default'
+  });
+  // One scratch record/vector per wheel, allocated once with the solver.
+  const contacts = (wheels || []).map(wheel => ({
+    wheel,
+    state: wheel.userData.suspension || (wheel.userData.suspension = {}),
+    normal: new T.Vector3(0, 1, 0),
+    height: nominalSurfaceHeight
+  }));
+  const lastStepSummary = {
+    bodyOffset: 0,
+    averageCompression: 0,
+    averageNormalLoad: 1,
+    groundedWheels: 0,
+    wheelCount: contacts.length,
+    surface: 'unknown'
+  };
   let bodyOffset = 0;
   const chassisRestY = chassis?.position?.y || 0;
   let lastContactCount = 0;
@@ -36,21 +57,22 @@ export function createVehiclePhysics(T, {
     speed = 0
   } = {}) {
     const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, .0333);
-    if (safeDt <= 0 || !chassis || !wheels?.length) return diagnostics();
+    if (safeDt <= 0 || !chassis || !contacts.length) return diagnostics();
 
     chassis.updateMatrixWorld(true);
     let compressionSum = 0;
     let offsetSum = 0;
     let loadSum = 0;
     let contactCount = 0;
-    const contacts = [];
+    let supportHeight = -Infinity;
+    let firstSurface = '';
 
-    for (const wheel of wheels) {
-      const state = wheel.userData.suspension || (wheel.userData.suspension = {});
+    for (let i = 0; i < contacts.length; i++) {
+      const contact = contacts[i];
+      const wheel = contact.wheel;
+      const state = contact.state;
       wheel.getWorldPosition(worldPosition);
-      const sample = sampleSurface?.(worldPosition.x, worldPosition.z) || {
-        height: nominalSurfaceHeight, normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'default'
-      };
+      const sample = sampleSurface?.(worldPosition.x, worldPosition.z) || fallbackSample;
       normal.set(sample.normal?.x || 0, sample.normal?.y ?? 1, sample.normal?.z || 0).normalize();
       if (normal.y < .25) normal.set(0, 1, 0);
 
@@ -76,35 +98,44 @@ export function createVehiclePhysics(T, {
       ) : 0;
       state.surface = sample.surface || 'unknown';
       state.surfaceGrip = clamp(Number.isFinite(sample.grip) ? sample.grip : 1, .1, 1.25);
-      state.surfaceNormal = { x: normal.x, y: normal.y, z: normal.z };
+      const surfaceNormal = state.surfaceNormal || (state.surfaceNormal = { x: 0, y: 1, z: 0 });
+      surfaceNormal.x = normal.x;
+      surfaceNormal.y = normal.y;
+      surfaceNormal.z = normal.z;
       state.contact = hasContact;
       state.contactHeight = Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight;
       state.steerAngle = state.front ? steer * .34 : 0;
       wheel.rotation.y = state.steerAngle;
       wheel.rotation.z = Math.atan2(-normal.x, Math.max(.25, normal.y));
 
+      contact.height = state.contactHeight;
+      contact.normal.copy(normal);
       compressionSum += state.compression;
       offsetSum += state.offset;
       loadSum += state.normalLoad;
-      if (state.contact) contactCount++;
-      contacts.push({ wheel, state, x: worldPosition.x, z: worldPosition.z, height: state.contactHeight, normal: normal.clone() });
+      if (hasContact) {
+        contactCount++;
+        supportHeight = Math.max(supportHeight, contact.height);
+      }
+      if (!firstSurface || state.surface < firstSurface) firstSurface = state.surface;
     }
 
-    const averageOffset = offsetSum / wheels.length;
+    const averageOffset = offsetSum / contacts.length;
     bodyOffset = damp(bodyOffset, averageOffset * .72, 9, safeDt);
     // Only confirmed contacts may support the chassis. A missing bridge/terrain
     // sample must not become an invisible ground plane under a free wheel.
-    const supportContacts = contacts.filter(contact => contact.state.contact);
-    const supportHeight = supportContacts.reduce((highest, contact) => Math.max(highest, contact.height), -Infinity);
-    const minimumRideHeight = Number.isFinite(supportHeight) ? supportHeight + wheelRadius + contactClearance + .002 : nominalSurfaceHeight + wheelRadius + contactClearance;
+    const minimumRideHeight = Number.isFinite(supportHeight)
+      ? supportHeight + wheelRadius + contactClearance + .002
+      : nominalSurfaceHeight + wheelRadius + contactClearance;
     chassis.position.y = Math.max(chassisRestY + bodyOffset, minimumRideHeight);
     chassis.updateMatrixWorld(true);
 
-    // Place each tire centre along the sampled surface normal, then convert back
-    // to chassis-local space. This keeps all four tire footprints grounded on
-    // uneven surfaces while the sprung body moves independently above them.
-    for (const contact of supportContacts) {
-      targetWorldPosition.set(contact.x, contact.height, contact.z);
+    // Place each tire centre along its sampled surface normal, then convert back
+    // to chassis-local space. No temporary contact arrays or cloned vectors.
+    for (let i = 0; i < contacts.length; i++) {
+      const contact = contacts[i];
+      if (!contact.state.contact) continue;
+      targetWorldPosition.set(contact.wheel.getWorldPosition(worldPosition).x, contact.height, worldPosition.z);
       targetWorldPosition.addScaledVector(contact.normal, wheelRadius + contactClearance);
       chassis.worldToLocal(targetWorldPosition);
       contact.wheel.position.copy(targetWorldPosition);
@@ -112,28 +143,37 @@ export function createVehiclePhysics(T, {
     chassis.updateMatrixWorld(true);
 
     lastContactCount = contactCount;
-    lastAverageLoad = loadSum / wheels.length;
-    lastSurface = contacts.map(c => c.state.surface).sort()[0] || 'unknown';
-    return {
-      bodyOffset,
-      averageCompression: compressionSum / wheels.length,
-      averageNormalLoad: lastAverageLoad,
-      groundedWheels: lastContactCount,
-      wheelCount: wheels.length,
-      surface: lastSurface
-    };
+    lastAverageLoad = loadSum / contacts.length;
+    lastSurface = firstSurface || 'unknown';
+    lastStepSummary.bodyOffset = bodyOffset;
+    lastStepSummary.averageCompression = compressionSum / contacts.length;
+    lastStepSummary.averageNormalLoad = lastAverageLoad;
+    lastStepSummary.groundedWheels = lastContactCount;
+    lastStepSummary.wheelCount = contacts.length;
+    lastStepSummary.surface = lastSurface;
+    return lastStepSummary;
   }
 
   function diagnostics() {
-    const compression = wheels.map(w => w.userData.suspension?.compression || 0);
-    const normals = wheels.map(w => w.userData.suspension?.surfaceNormal || { x: 0, y: 1, z: 0 });
+    const compression = [];
+    const normals = [];
+    const grips = [];
+    let compressionTotal = 0;
+    for (let i = 0; i < contacts.length; i++) {
+      const state = contacts[i].state;
+      const value = state.compression || 0;
+      compression.push(value);
+      normals.push(state.surfaceNormal || { x: 0, y: 1, z: 0 });
+      grips.push(state.surfaceGrip || 1);
+      compressionTotal += value;
+    }
     return {
       solver: 'four-corner-surface-sampled-spring-damper',
       terrainAware: true,
-      wheelCount: wheels.length,
+      wheelCount: contacts.length,
       groundedWheels: lastContactCount,
-      allWheelsGrounded: lastContactCount === wheels.length,
-      averageCompressionMeters: compression.reduce((a, b) => a + b, 0) / Math.max(1, compression.length),
+      allWheelsGrounded: lastContactCount === contacts.length,
+      averageCompressionMeters: compressionTotal / Math.max(1, contacts.length),
       chassisRideHeightOffset: bodyOffset,
       averageNormalLoad: lastAverageLoad,
       surface: lastSurface,
@@ -142,7 +182,7 @@ export function createVehiclePhysics(T, {
       damperRate,
       travelMeters: travel,
       contactRadiusMeters: wheelRadius,
-      perWheelSurfaceGrip: wheels.map(w => w.userData.suspension?.surfaceGrip || 1),
+      perWheelSurfaceGrip: grips,
       independentWheelTravel: true,
       worldToChassisContactProjection: true
     };
@@ -152,15 +192,19 @@ export function createVehiclePhysics(T, {
     bodyOffset = 0;
     lastContactCount = 0;
     lastAverageLoad = 1;
-    for (const wheel of wheels || []) {
-      const state = wheel.userData.suspension;
-      if (state) {
-        state.offset = 0;
-        state.velocity = 0;
-        state.compression = 0;
-        state.extension = 0;
-        state.contact = false;
-      }
+    lastSurface = 'unknown';
+    lastStepSummary.bodyOffset = 0;
+    lastStepSummary.averageCompression = 0;
+    lastStepSummary.averageNormalLoad = 1;
+    lastStepSummary.groundedWheels = 0;
+    lastStepSummary.surface = 'unknown';
+    for (let i = 0; i < contacts.length; i++) {
+      const state = contacts[i].state;
+      state.offset = 0;
+      state.velocity = 0;
+      state.compression = 0;
+      state.extension = 0;
+      state.contact = false;
     }
   }
 
