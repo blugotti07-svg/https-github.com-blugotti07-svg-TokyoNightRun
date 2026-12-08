@@ -25,5 +25,8 @@ assert.ok(meshes.some(mesh => mesh.position.y < 0.35), 'structural underbody sho
 assert.ok(meshes.some(mesh => mesh.position.y > 1.05), 'upper cabin details should be visible through the glass');
 assert.equal(addVehicleDetailKit(THREE, vehicle), kit, 'repeated initialization must be idempotent');
 assert.equal(vehicle.children.filter(child => child.userData.vehicleDetailKit).length, 1, 'only one detail kit may be attached');
+const clone = vehicle.clone(true);
+assert.equal(clone.userData.vehicleDetailKit, true, 'vehicle detail metadata must remain clone-safe for ambient meet display cars');
+assert.ok(clone.children.some(child => child.userData.vehicleDetailKit), 'cloned meet cars must retain their detailed cabin and underbody');
 
 console.log(`Vehicle detail kit passed: ${meshes.length} shared-geometry detail meshes, idempotent initialization.`);
