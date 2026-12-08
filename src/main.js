@@ -921,6 +921,7 @@ function setWallet(value){
  return true;
 }
 function clearStreetWagerEscrow(){try{localStorage.removeItem('tnr-street-wager-escrow')}catch{}}
+setWallet(wallet);
 function addPoints(amount,reason){
  const delta=Number(amount);
  if(!Number.isFinite(delta))return false;
