@@ -41,6 +41,12 @@ Capture the same route and conditions after each change:
 
 Record median, 95th percentile and worst frame time; CPU and GPU frame time where available; draw calls; triangles; texture and geometry counts; JS heap where exposed; district resident bytes; and hitch count. Do not compare a software-rendered CI run as if it were a real GPU benchmark.
 
+## Cross-platform physics allocation reduction
+
+The shared `src/vehicle-physics.js` suspension solver now preallocates one contact record and normal vector per wheel, reuses each wheel's surface-normal object, tracks support height and surface selection in the existing wheel loop, and mutates a stable step-summary object. This removes the per-step contact array, contact records, cloned normal vectors, filter/reduce/map/sort passes, and summary allocation from the four-wheel suspension hot path.
+
+Because browser, Capacitor Android and Capacitor iOS load the same Vite-built JavaScript runtime, this source change is shared by those targets. It is not a patch to Unreal Engine's native Chaos implementation; the Unreal port must implement and profile equivalent scratch-state reuse in its own native vehicle/suspension code. No frame-rate improvement is claimed until measured on target hardware.
+
 ## Runtime instrumentation
 
 The browser runtime now exposes `window.__tnrDiagnostics().runtimeProfile` with a bounded 300-frame sample window, P50/P95/P99/mean/worst frame intervals, traffic/collision/streaming/render phase timings, and traffic/collision counters. The browser smoke test asserts that all four phase samplers are exercised and prints a profile snapshot to the Actions log.
