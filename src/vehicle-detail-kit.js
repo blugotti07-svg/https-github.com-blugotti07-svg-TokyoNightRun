@@ -38,7 +38,8 @@ export function addVehicleDetailKit(THREE, vehicle, {
   seatZ = 0.18,
   detailLevel = 'full'
 } = {}) {
-  if (!THREE || !vehicle?.add || vehicle.userData.vehicleDetailKit) return vehicle?.userData?.vehicleDetailKit || null;
+  if (!THREE || !vehicle?.add) return null;
+  if (vehicle.userData.vehicleDetailKit) return vehicle.children.find(child => child.userData.vehicleDetailKit) || null;
   const { geometries, materials } = getCaches(THREE);
   const kit = new THREE.Group();
   kit.name = 'TNR structural underbody and cabin';
@@ -107,7 +108,8 @@ export function addVehicleDetailKit(THREE, vehicle, {
   }
 
   vehicle.add(kit);
-  vehicle.userData.vehicleDetailKit = kit;
+  vehicle.userData.vehicleDetailKit = true;
+  vehicle.userData.vehicleDetailKitVersion = 1;
   vehicle.userData.vehicleDetailLevel = detailLevel;
   return kit;
 }
