@@ -431,13 +431,16 @@ try {
   });
   if(textureMotion.modalDisplay!=='grid'||textureMotion.modalTransition==='all 0s ease 0s'||textureMotion.cardTransition==='all 0s ease 0s') throw new Error('Texture dialog did not reach its visible transition state: '+JSON.stringify(textureMotion));
   await fastClick('#textureCancel');
-  await page.waitForFunction(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => document.getElementById(id).style.display === 'none'),null,{timeout:12000}).catch(async error => {
+  // Inline display:none is applied at close time, but CSS discrete display transitions
+  // intentionally keep the exiting overlay rendered until its opacity transition ends.
+  // Wait for the actual rendered state rather than treating the inline style as completion.
+  await page.waitForFunction(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display === 'none'),null,{timeout:12000}).catch(async error => {
     const state=await page.evaluate(()=>Object.fromEntries(['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].map(id=>{const el=document.getElementById(id);return [id,{inline:el.style.display,computed:getComputedStyle(el).display,opacity:getComputedStyle(el).opacity,pointerEvents:getComputedStyle(el).pointerEvents,classes:el.className}]})));
     await captureAuditScreenshot('09-failed-modal-dismissal');
-    throw new Error('Modal close transition did not set every overlay to display:none: '+JSON.stringify(state)+'; '+error.message);
+    throw new Error('Modal close transition did not finish rendering display:none: '+JSON.stringify(state)+'; '+error.message);
   });
   const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
-  if (!modalDismissed) throw new Error('Modal close buttons left an overlay rendered.');
+  if (!modalDismissed) throw new Error('Modal close buttons left an overlay rendered after transition completion.');
   await page.waitForTimeout(280);
   await captureAuditScreenshot('09-all-menus-dismissed');
   const toastState=await page.evaluate(()=>({opacity:getComputedStyle(document.querySelector('#toast')).opacity,text:document.querySelector('#toast').textContent}));
