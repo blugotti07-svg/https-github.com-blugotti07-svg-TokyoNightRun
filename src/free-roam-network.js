@@ -54,7 +54,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   // canvases for the free-roam grid when the central surface library is available.
   const roadColorMap=surfaceTextures?.asphaltColor||makeRoadTexture(4817);
   const roadBumpMap=surfaceTextures?.asphaltNormal?null:makeRoadTexture(9143,true);
-  const roadMat = new T.MeshPhysicalMaterial({ color: 0xffffff, map:roadColorMap, bumpMap:roadBumpMap, bumpScale:.12, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.42,.42), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.92, metalness:.035, clearcoat:.08, clearcoatRoughness:.42, envMapIntensity:.85 });
+  const roadMat = new T.MeshPhysicalMaterial({ color: 0xffffff, map:roadColorMap, bumpMap:roadBumpMap, bumpScale:.12, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.42,.42), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.92, metalness:.045, clearcoat:.12, clearcoatRoughness:.38, envMapIntensity:1.1 });
   const roadEdgeMat = new T.MeshBasicMaterial({color:0xb8c5d2,transparent:true,opacity:.48});
   const laneDashMat = new T.MeshBasicMaterial({color:0xe6edf4,transparent:true,opacity:.72});
   function makeSidewalkAtlas(seed,bump=false){
@@ -114,8 +114,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   // Broken puddle films sit just above the asphalt and catch the scene environment.
   // They fade in with rain/wetness and are batched to one draw call.
   const puddleMaterial = new T.MeshPhysicalMaterial({
-    color:0x6e8799, metalness:.38, roughness:.065, clearcoat:1,
-    clearcoatRoughness:.018, envMapIntensity:3.8, transparent:true,
+    color:0x829caf, metalness:.42, roughness:.045, clearcoat:1,
+    clearcoatRoughness:.012, envMapIntensity:4.4, transparent:true,
     opacity:0, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1
   });
   const puddleCount = mobile ? 240 : 520;
@@ -537,10 +537,10 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   }
   function setWeather(wetness=0,raining=false){
     const wet=T.MathUtils.clamp(wetness,0,1);
-    roadMat.roughness=T.MathUtils.lerp(.94,.16,wet);
-    roadMat.clearcoat=T.MathUtils.lerp(.08,.98,wet);
-    roadMat.clearcoatRoughness=T.MathUtils.lerp(.42,.045,wet);
-    roadMat.envMapIntensity=.85+wet*2.05;
+    roadMat.roughness=T.MathUtils.lerp(.94,.13,wet);
+    roadMat.clearcoat=T.MathUtils.lerp(.12,1,wet);
+    roadMat.clearcoatRoughness=T.MathUtils.lerp(.38,.035,wet);
+    roadMat.envMapIntensity=1.1+wet*2.35;
     roadMat.bumpScale=T.MathUtils.lerp(.12,.055,wet);
     puddleMaterial.opacity=wet*(raining?.34:.2);
     puddleMaterial.envMapIntensity=1.1+wet*2.6;
