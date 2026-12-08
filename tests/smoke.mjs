@@ -535,7 +535,7 @@ try {
     // The page-level clipped capture avoids that stability wait and excludes HUD overlays.
     const canvasBounds=await page.locator('canvas').first().boundingBox();
     if(!canvasBounds||canvasBounds.width<1||canvasBounds.height<1)throw new Error('Gameplay canvas has no capturable bounds.');
-    await page.screenshot({path:'artifacts/tnr-'+preset.toLowerCase().replace(/[^a-z]+/g,'-')+'.png',clip:canvasBounds,animations:'disabled',caret:'hide',scale:'css'});
+    await page.screenshot({path:'artifacts/tnr-'+preset.toLowerCase().replace(/[^a-z]+/g,'-')+'.png',clip:canvasBounds,animations:'disabled',caret:'hide',scale:'css',timeout:0});
   }
   await writeFile('./artifacts/quality-tier-benchmark.json',JSON.stringify({createdAt:new Date().toISOString(),browser:'Chromium Playwright',hardwareBenchmarkEligible:qualityAudit.every(x=>!x.softwareRenderer),captureTarget:'gameplay-canvas',note:'Software-rendered browser runs intentionally omit frame-time and GPU-time measurements; only draw calls, triangles, resources, dimensions and scene-density diagnostics are retained. Physical GPU timings require a hardware-accelerated browser.',targetFrameMs:16.67,qualityAudit},null,2));
   console.log('QUALITY TIER BROWSER AUDIT '+JSON.stringify(qualityAudit));
