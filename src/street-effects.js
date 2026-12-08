@@ -132,9 +132,10 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
   const hatchPivot=new THREE.Group();hatchPivot.position.set(0,2.05,7.35);trailer.add(hatchPivot);
   const hatch=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.62,.12),metalMat);hatch.position.set(0,-.05,.02);hatch.castShadow=true;hatchPivot.add(hatch);
   const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,2.55,10),truckDark);hinge.rotation.z=Math.PI/2;hinge.position.y=.82;hatchPivot.add(hinge);
+  const truckWheels=[];
   function addTruckAxle(parent,z){
     for(const side of [-1,1]){
-      const wheel=new THREE.Group();wheel.position.set(side*1.34,.55,z);parent.add(wheel);
+      const wheel=new THREE.Group();wheel.position.set(side*1.34,.55,z);parent.add(wheel);truckWheels.push(wheel);
       const tire=new THREE.Mesh(new THREE.TorusGeometry(.43,.13,10,24),tireMat);tire.rotation.y=Math.PI/2;tire.castShadow=true;wheel.add(tire);
       const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.22,16),metalMat);rim.rotation.z=Math.PI/2;rim.castShadow=true;wheel.add(rim);
     }
@@ -273,6 +274,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     truckClock+=dt;
     if(!freeRoam){
       truck.position.z+=travel*.78;
+      for(const wheel of truckWheels)wheel.rotation.x+=travel*.78/.43;
       if(truck.position.z>34){truck.position.z=-360-Math.random()*100;truck.position.x=(Math.random()>.5?3.7:-3.7);truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0}
     }else if(truck.position.z>playerPos.z+35||playerPos.z-truck.position.z>360){
       truck.position.set(playerPos.x+(Math.random()>.5?3.7:-3.7),0,playerPos.z-180);
@@ -286,11 +288,11 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     for(let i=0;i<gravelBits.length;i++){
       const bit=gravelBits[i];
       if(bit.active){
-        bit.p.z+=travel;
+        if(!freeRoam)bit.p.z+=travel;
         if(!bit.settled){
           bit.v.y-=9.81*dt;bit.p.addScaledVector(bit.v,dt);
           if(bit.p.y<=.12){bit.p.y=.12;bit.v.y*= -.24;if(Math.abs(bit.v.y)<.8){bit.v.y=0;bit.settled=true;bit.v.x*=.2;bit.v.z=0}}
-        }else if(!freeRoam&&speed>7&&Math.abs(bit.p.z-playerPos.z)<2.4&&Math.abs(bit.p.x-playerPos.x)<2.1){
+        }else if(speed>7&&Math.abs(bit.p.z-playerPos.z)<2.4&&Math.abs(bit.p.x-playerPos.x)<2.1){
           bit.settled=false;bit.v.set((bit.p.x-playerPos.x)*2+(Math.random()-.5)*6,3+Math.random()*5,1+Math.random()*4);bit.p.y+=.06;
           if(Math.random()<.28)spray(bit.p,mobile?3:6,3,.6);
         }else if(Math.abs(bit.p.z-playerPos.z)>280||bit.p.z>playerPos.z+22){bit.active=false}
