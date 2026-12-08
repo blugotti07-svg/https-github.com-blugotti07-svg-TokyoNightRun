@@ -549,15 +549,18 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   let streamingEnabled = false;
   let streamingPlayerZ = 0;
   let visibilityRefreshes = 0;
-  let recycledChunkCount = 0;
+  let recycledChunkCount = 0, districtTransitionCount = 0;
+  let lastVisibilityRefreshMs = 0, maxVisibilityRefreshMs = 0, lastTransitionMs = 0, maxTransitionMs = 0;
   const STREAM_RADIUS = Number.isFinite(options.streamRadius) ? Math.max(200, options.streamRadius) : 420;
   const STREAM_HYSTERESIS=CHUNK_LENGTH*.25;
 
   // Only keep the handful of districts near the expressway camera in the render
   // list. All 16 chunks remain resident/recyclable, but distant districts stay
   // hidden so a mode switch never submits the entire city to the GPU at once.
-  function updateChunkVisibility() {
+  function updateChunkVisibility(isTransition = false) {
+    const visibilityStart = performance.now();
     visibilityRefreshes++;
+    if (isTransition) districtTransitionCount++;
     let visibleChunks = 0;
     for (const chunk of chunks) {
       const chunkCenterZ = chunk.root.position.z - CHUNK_LENGTH * .5;
@@ -579,6 +582,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       }
     }
     districtAssetStreamer.update({x:0,z:streamingPlayerZ},chunks.filter(chunk=>chunk.streamingVisible).map(chunk=>chunk.district.id));
+    lastVisibilityRefreshMs = performance.now() - visibilityStart;
+    maxVisibilityRefreshMs = Math.max(maxVisibilityRefreshMs, lastVisibilityRefreshMs);
+    if (isTransition) { lastTransitionMs = lastVisibilityRefreshMs; maxTransitionMs = Math.max(maxTransitionMs, lastTransitionMs); }
     return visibleChunks;
   }
 
