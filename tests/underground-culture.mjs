@@ -33,6 +33,8 @@ assert.equal(getChampionRank(0).name,'Street Rookie');
 assert.equal(getChampionRank(500).name,'Crew Ace');
 assert.equal(getChampionRank(4000).name,'Regional King');
 assert.equal(getChampionRank(9000).name,'National Night Sovereign');
+assert.equal(getChampionRank(Infinity).name,'Street Rookie','non-finite reputation must not grant the top rank');
+assert.equal(getWeeklyParts(new Date(NaN)).length,6,'invalid date inputs must not break weekly showcase generation');
 const monday=new Date('2026-12-07T10:00:00Z');
 assert.deepEqual(getWeeklyParts(monday),getWeeklyParts(new Date('2026-12-07T22:00:00Z')));
 assert.notDeepEqual(getWeeklyParts(monday),getWeeklyParts(new Date('2026-12-14T10:00:00Z')));

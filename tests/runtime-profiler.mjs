@@ -28,12 +28,15 @@ assert.equal(snapshot.phases.streaming.samples, 1);
 assert.equal(snapshot.phases.render.samples, 1);
 assert.equal(snapshot.counters.trafficVehiclesUpdated, 12);
 assert.equal(snapshot.counters.trafficCollisionHits, 1);
-profiler.recordFrame(9, 'android');
-profiler.recordFrame(13, 'ios');
+profiler.recordFrame(9, 'android', 'garage');
+profiler.recordFrame(13, 'ios', 'shop');
 snapshot = profiler.snapshot();
 assert.equal(snapshot.platforms.web.samples, 4, 'web frame window must be separate');
 assert.equal(snapshot.platforms.android.p50Ms, 9, 'Android frame window must retain its own samples');
 assert.equal(snapshot.platforms.ios.p50Ms, 13, 'iOS frame window must retain its own samples');
+assert.equal(snapshot.screens.gameplay.samples, 4, 'default frame samples belong to gameplay');
+assert.equal(snapshot.screens.garage.p50Ms, 9, 'garage frame pacing must have an independent window');
+assert.equal(snapshot.screens.shop.p50Ms, 13, 'shop frame pacing must have an independent window');
 assert.equal(snapshot.phases.pedestrian.samples, 0);
 assert.equal(snapshot.phases.effects.samples, 0);
 
@@ -44,4 +47,8 @@ assert.equal(snapshot.frames.meanMs, 16, 'rolling mean must only include the ret
 assert.equal(snapshot.frames.p95Ms, 16);
 assert.equal(snapshot.frames.worstMs, 40, 'worst frame is retained as a lifetime maximum');
 
+const invalidCapacityProfiler=createRuntimeProfiler(Infinity);
+assert.equal(invalidCapacityProfiler.snapshot().windowCapacity,300,'non-finite capacity must fall back to a safe bounded default');
+const oversizedCapacityProfiler=createRuntimeProfiler(1e9);
+assert.equal(oversizedCapacityProfiler.snapshot().windowCapacity,3600,'profiling buffers must have a hard upper bound');
 console.log('RUNTIME PROFILER RING BUFFER, PHASE TIMING AND PERCENTILE TESTS PASSED');

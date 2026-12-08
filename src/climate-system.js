@@ -172,34 +172,41 @@ export function createSeasonalClimate(THREERef, scene, { mobile = false } = {}) 
     fogMaterial.opacity=windshield?fogAmount:0;frostMaterial.opacity=windshield?frostAmount:0;
     fogPane.visible=windshield&&fogAmount>.025;frostPane.visible=windshield&&frostAmount>.025;
     const palette=seasonColors[season],seasonWind=wind+gust*.48,nowMs=performance.now();
-    for(let i=0;i<activeCount;i++){
-      const ix=i*3,v=velocities[i],phase=phases[i];
-      const spring=season==='spring',autumn=season==='autumn',summer=season==='summer',winter=season==='winter';
-      const flutter=Math.sin(nowMs*.0015+phase)*.75;
-      v.x+=(seasonWind*.9+flutter*.35-v.x*.35)*dt;
-      v.z+=(Math.cos(phase+nowMs*.0007)*.12-v.z*.4)*dt;
-      if(spring||autumn)v.y+=(Math.sin(phase+nowMs*.0012)*.5-v.y*.12)*dt;
-      else if(summer)v.y+=(Math.sin(phase+nowMs*.0018)*.16-v.y*.2)*dt;
-      else v.y-=.12*dt;
-      positions[ix]+=v.x*dt;positions[ix+1]+=v.y*dt;positions[ix+2]+=v.z*dt+speed*dt*.015;
-      positions[ix+2]+=Math.sin(nowMs*.0008+phase)*seasonWind*dt*.16;
-      if(positions[ix+1]<.12||positions[ix+2]>8||Math.abs(positions[ix])>27){
-        positions[ix]=(Math.random()-.5)*44;positions[ix+1]=10+Math.random()*14;positions[ix+2]=-42-Math.random()*45;
-        v.set((Math.random()-.5)*.5,-.12-Math.random()*.4,(Math.random()-.5)*.5);
+    // Hidden seasonal particles do not need per-frame integration. Preserve their
+    // pooled state while hidden; resetParticles() initializes them on season change.
+    if(seasonParticles.visible){
+      for(let i=0;i<activeCount;i++){
+        const ix=i*3,v=velocities[i],phase=phases[i];
+        const spring=season==='spring',autumn=season==='autumn',summer=season==='summer',winter=season==='winter';
+        const flutter=Math.sin(nowMs*.0015+phase)*.75;
+        v.x+=(seasonWind*.9+flutter*.35-v.x*.35)*dt;
+        v.z+=(Math.cos(phase+nowMs*.0007)*.12-v.z*.4)*dt;
+        if(spring||autumn)v.y+=(Math.sin(phase+nowMs*.0012)*.5-v.y*.12)*dt;
+        else if(summer)v.y+=(Math.sin(phase+nowMs*.0018)*.16-v.y*.2)*dt;
+        else v.y-=.12*dt;
+        positions[ix]+=v.x*dt;positions[ix+1]+=v.y*dt;positions[ix+2]+=v.z*dt+speed*dt*.015;
+        positions[ix+2]+=Math.sin(nowMs*.0008+phase)*seasonWind*dt*.16;
+        if(positions[ix+1]<.12||Math.abs(positions[ix])>27||(speed>=0&&positions[ix+2]>8)||(speed<0&&positions[ix+2]< -88)){
+          positions[ix]=(Math.random()-.5)*44;positions[ix+1]=10+Math.random()*14;positions[ix+2]=speed<0?18+Math.random()*45:-42-Math.random()*45;
+          v.set((Math.random()-.5)*.5,-.12-Math.random()*.4,(Math.random()-.5)*.5);
+        }
+        if(spring||autumn)v.x+=Math.sin(phase+nowMs*.001)*dt*.18;
+        if(winter)v.y*=.999;
       }
-      if(spring||autumn)v.x+=Math.sin(phase+nowMs*.001)*dt*.18;
-      if(winter)v.y*=.999;
+      geometry.attributes.position.needsUpdate=true;
     }
-    geometry.attributes.position.needsUpdate=true;
-    const m=mistGeo.attributes.position;
-    for(let i=0;i<mistCount;i++){
-      const ix=i*3,v=mistVel[i];
-      v.x+=(seasonWind*.22-v.x*.4)*dt;v.y+=(Math.sin(performance.now()*.0006+i)*.06-v.y*.3)*dt;
-      mistPos[ix]+=v.x*dt;mistPos[ix+1]+=v.y*dt;mistPos[ix+2]+=speed*dt*.008;
-      if(mistPos[ix+2]>8){mistPos[ix+2]=-65-Math.random()*15;mistPos[ix]=(Math.random()-.5)*40;mistPos[ix+1]=.5+Math.random()*7;}
-    }
-    mistGeo.attributes.position.needsUpdate=true;
+    // Fog particles only integrate while visible or while opacity is fading in.
     mist.material.opacity=T.MathUtils.damp(mist.material.opacity,isFoggy?0.2:0,.6,dt);
+    if(isFoggy||mist.material.opacity>.01){
+      const m=mistGeo.attributes.position;
+      for(let i=0;i<mistCount;i++){
+        const ix=i*3,v=mistVel[i];
+        v.x+=(seasonWind*.22-v.x*.4)*dt;v.y+=(Math.sin(nowMs*.0006+i)*.06-v.y*.3)*dt;
+        mistPos[ix]+=v.x*dt;mistPos[ix+1]+=v.y*dt;mistPos[ix+2]+=speed*dt*.008;
+        if((speed>=0&&mistPos[ix+2]>8)||(speed<0&&mistPos[ix+2]<-88)){mistPos[ix+2]=speed<0?18+Math.random()*45:-65-Math.random()*15;mistPos[ix]=(Math.random()-.5)*40;mistPos[ix+1]=.5+Math.random()*7;}
+      }
+      mistGeo.attributes.position.needsUpdate=true;
+    }
     return {...calendar,temperature,humidity,wind:seasonWind,windGust:gust,condensation:fogAmount,frost:frostAmount,particles:activeCount};
   }
   function diagnostics(){return {season,seasonYear,seasonMonth,seasonDay,timezone:'Asia/Tokyo',weather:currentWeather,seasonalParticlesVisible:seasonParticles.visible,particles:activeCount,wind,humidity,temperature,condensation:fogAmount,frost:frostAmount};}

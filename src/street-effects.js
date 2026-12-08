@@ -105,7 +105,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     let spawned=0;
     for(const d of dropPool){if(d.active)continue;
       const a=Math.random()*Math.PI*2,side=.4+Math.random()*.9;
-      d.active=true;d.life=.35+Math.random()*.55;d.p.copy(position).add(new THREE.Vector3((Math.random()-.5)*.9,.08, (Math.random()-.5)*.9));
+      d.active=true;d.life=.35+Math.random()*.55;d.p.set(position.x+(Math.random()-.5)*.9,position.y+.08,position.z+(Math.random()-.5)*.9);
       d.v.set(Math.cos(a)*side*power,(.35+Math.random()*upward)*power,Math.sin(a)*side*power);
       d.scale=.45+Math.random()*.9;
       if(++spawned>=count)break;
@@ -192,17 +192,20 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     burst.geo.attributes.position.needsUpdate=true;
   }
 
+  let flagFrame=0;
+  const flagNormalUpdateInterval=mobile?3:2;
   function update(dt, opts={}){
     const {player,speed=0,travel=0,freeRoam=false,rainOn=false,wetness=0,burnout=false,bike=false,firstPerson=false,wind=.3,time=0}=opts;
     const playerPos=player?.position||new THREE.Vector3();
     // Bars and flags recycle down the expressway with the city corridor.
     if(!freeRoam){
-      for(const b of bars){b.position.z+=travel;if(b.position.z>28)b.position.z-=720}
-      for(const f of flags){f.g.position.z+=travel;if(f.g.position.z>28)f.g.position.z-=784}
-      for(const p of puddles){p.mesh.position.z+=travel;if(p.mesh.position.z>22)p.mesh.position.z-=312;p.cooldown=Math.max(0,p.cooldown-dt)}
+      for(const b of bars){b.position.z+=travel;if(b.position.z>28)b.position.z-=720;else if(b.position.z< -692)b.position.z+=720}
+      for(const f of flags){f.g.position.z+=travel;if(f.g.position.z>28)f.g.position.z-=784;else if(f.g.position.z< -756)f.g.position.z+=784}
+      for(const p of puddles){p.mesh.position.z+=travel;if(p.mesh.position.z>22)p.mesh.position.z-=312;else if(p.mesh.position.z< -290)p.mesh.position.z+=312;p.cooldown=Math.max(0,p.cooldown-dt)}
     }
     // Verlet cloth simulation with pinned pole edge, wind force, gravity and
-    // iterative structural/shear constraints. This is lightweight game cloth, not a full solver.
+    // iterative structural/shear constraints. Refresh expensive vertex normals below the render cadence.
+    const refreshFlagNormals=(++flagFrame%flagNormalUpdateInterval)===0;
     for(const flag of flags){
       const {geo,base,sim,previous,constraints,phase,cols}=flag;
       const a=geo.attributes.position;
@@ -227,7 +230,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
         else{sim[ax]+=dx*error*2;sim[ax+1]+=dy*error*2;sim[ax+2]+=dz*error*2}
       }
       for(let i=0;i<a.count;i++){a.array[i*3]=sim[i*3];a.array[i*3+1]=sim[i*3+1];a.array[i*3+2]=sim[i*3+2]}
-      a.needsUpdate=true;geo.computeVertexNormals();
+      a.needsUpdate=true;if(refreshFlagNormals)geo.computeVertexNormals();
       if(flag.cloth.material){flag.cloth.material.roughness=THREE.MathUtils.clamp(.9-wetness*.22,.58,.94);}
     }
     // Fireworks launch/burst at the horizon, slightly more prominent from the bike cockpit.
@@ -259,7 +262,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     for(const p of puddles){
       if(Math.abs(p.mesh.position.z-playerPos.z)<2.2&&Math.abs(p.mesh.position.x-playerPos.x)<2.4)overWater=true;
     }
-    if(overWater&&speed>4&&splashCooldown<=0){spray(playerPos,mobile?12:24,Math.min(11,speed*.28),.9);splashCooldown=.22}
+    if(overWater&&Math.abs(speed)>4&&splashCooldown<=0){spray(playerPos,mobile?12:24,Math.min(11,Math.abs(speed)*.28),.9);splashCooldown=.22}
     if(burnout&&wetness>.18&&(overWater||rainOn)&&splashCooldown<=0){if(bike){const rear=player.localToWorld(new THREE.Vector3(0,.35,.12));spray(rear,mobile?14:28,4.4,1.15)}else{const leftRear=player.localToWorld(new THREE.Vector3(-.92,.32,1.18)),rightRear=player.localToWorld(new THREE.Vector3(.92,.32,1.18));spray(leftRear,mobile?7:14,4.4,1.15);spray(rightRear,mobile?7:14,4.4,1.15)}splashCooldown=.16}
     for(let i=0;i<dropPool.length;i++){
       const d=dropPool[i];
@@ -273,9 +276,9 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
     truckClock+=dt;
     if(!freeRoam){
       truck.position.z+=travel*.78;
-      if(truck.position.z>34){truck.position.z=-360-Math.random()*100;truck.position.x=(Math.random()>.5?3.7:-3.7);truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0}
-    }else if(truck.position.z>playerPos.z+35||playerPos.z-truck.position.z>360){
-      truck.position.set(playerPos.x+(Math.random()>.5?3.7:-3.7),0,playerPos.z-180);
+      if(truck.position.z>34||truck.position.z< -460){truck.position.z=truck.position.z>34?-360-Math.random()*100:360+Math.random()*100;truck.position.x=(Math.random()>.5?3.7:-3.7);truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0}
+    }else if(speed<0?(truck.position.z<playerPos.z-35||truck.position.z>playerPos.z+360):(truck.position.z>playerPos.z+35||playerPos.z-truck.position.z>360)){
+      truck.position.set(playerPos.x+(Math.random()>.5?3.7:-3.7),0,playerPos.z+(speed<0?180:-180));
       truckClock=0;hatchPhase=0;hatchPivot.rotation.x=0;
     }
     const openAt=freeRoam?1.5:4,closeAt=freeRoam?13:17;
@@ -290,7 +293,7 @@ export function createStreetEffects(THREE, scene, { mobile = false } = {}) {
         if(!bit.settled){
           bit.v.y-=9.81*dt;bit.p.addScaledVector(bit.v,dt);
           if(bit.p.y<=.12){bit.p.y=.12;bit.v.y*= -.24;if(Math.abs(bit.v.y)<.8){bit.v.y=0;bit.settled=true;bit.v.x*=.2;bit.v.z=0}}
-        }else if(!freeRoam&&speed>7&&Math.abs(bit.p.z-playerPos.z)<2.4&&Math.abs(bit.p.x-playerPos.x)<2.1){
+        }else if(!freeRoam&&Math.abs(speed)>7&&Math.abs(bit.p.z-playerPos.z)<2.4&&Math.abs(bit.p.x-playerPos.x)<2.1){
           bit.settled=false;bit.v.set((bit.p.x-playerPos.x)*2+(Math.random()-.5)*6,3+Math.random()*5,1+Math.random()*4);bit.p.y+=.06;
           if(Math.random()<.28)spray(bit.p,mobile?3:6,3,.6);
         }else if(Math.abs(bit.p.z-playerPos.z)>280||bit.p.z>playerPos.z+22){bit.active=false}

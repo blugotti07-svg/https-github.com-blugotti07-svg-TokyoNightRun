@@ -58,6 +58,9 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
     bead.visible = droplets[i].active;
   }
   let dropletClock = 0, splashCooldown = 0, cleanTimer = 0, leafClock = 0, hitCount = 0, runoverCount = 0;
+  const forwardScratch = new T.Vector3(0, 0, -1);
+  const frontScratch = new T.Vector3();
+  const leafOffsetScratch = new T.Vector3();
   const leaves = [];
   const leafMat = new T.MeshStandardMaterial({ color: 0xe5a44b, roughness: .88, side: T.DoubleSide });
   const leafGeo = new T.PlaneGeometry(.13, .08);
@@ -85,6 +88,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
   }
   function update(dt, { player, speed = 0, travel = 0, freeRoam = false, rainOn = false, snowOn = false, wiperSweep = 0, wetness = 0 } = {}) {
     if (!player) return;
+    const nowMs = performance.now();
     dropletRoot.position.copy(player.position); dropletRoot.rotation.y = player.rotation.y;
     dropletClock -= dt; splashCooldown = Math.max(0, splashCooldown - dt); leafClock += dt; cleanTimer = Math.max(0, cleanTimer - dt);
     if (rainOn && dropletClock <= 0) { seedDroplets(mobile ? 1 : 2); dropletClock = .16 + Math.random() * .2; }
@@ -99,14 +103,14 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
     }
 
     // Petals/leaves can cling to the paint in sakura streets; a puddle wash clears them.
-    if (leafClock > 6.5 && speed > 2) {
+    if (leafClock > 6.5 && Math.abs(speed) > 2) {
       leafClock = 0;
       const leaf = leaves.find(l => !l.visible);
       if (leaf && Math.random() < .56) { leaf.visible = true; leaf.userData.localOffset = new T.Vector3((Math.random() - .5) * 1.45, 1.01, (Math.random() - .5) * 2.7); leaf.rotation.z = Math.random() * 6.28; }
     }
     const zPuddle = Math.abs(((player.position.z + 18) % 72 + 72) % 72 - 36);
     const nearRoadPuddle = Math.abs(player.position.x) < 8.2 && zPuddle < 1.6;
-    if (nearRoadPuddle && speed > 7 && splashCooldown <= 0) {
+    if (nearRoadPuddle && Math.abs(speed) > 7 && splashCooldown <= 0) {
       splashCooldown = 8.5; cleanTimer = 2.8;
       for (const leaf of leaves) leaf.visible = false;
       for (const d of droplets) { d.active = false; d.mesh.visible = false; }
@@ -120,46 +124,47 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
     }
     if (cleanTimer <= 0) sparkleMat.opacity = Math.max(0, sparkleMat.opacity - dt * 1.2);
 
-    for (const leaf of leaves) if (leaf.visible && leaf.userData.localOffset) { leaf.position.copy(player.localToWorld(leaf.userData.localOffset.clone())); leaf.rotation.y = player.rotation.y; }
-    const forward = new T.Vector3(0, 0, -1).applyQuaternion(player.quaternion);
-    const front = player.position.clone().add(forward.clone().multiplyScalar(1.8));
+    for (const leaf of leaves) if (leaf.visible && leaf.userData.localOffset) { leaf.position.copy(player.localToWorld(leafOffsetScratch.copy(leaf.userData.localOffset))); leaf.rotation.y = player.rotation.y; }
+    const forward = forwardScratch.set(0, 0, -1).applyQuaternion(player.quaternion);
+    const front = frontScratch.copy(player.position).addScaledVector(forward, speed<0?-1.8:1.8);
     for (const p of birds) {
       const b = p.bird;
       if (p.cooldown > 0) p.cooldown -= dt;
       if (p.respawn > 0) {
         p.respawn -= dt;
-        if (p.respawn <= 0) { p.hit = false; p.flying = false; b.visible = true; b.position.set(player.position.x + (Math.random() - .5) * 16, .22, player.position.z - 12 - Math.random() * 65); }
+        if (p.respawn <= 0) { p.hit = false; p.flying = false; b.visible = true; b.position.set(player.position.x + (Math.random() - .5) * 16, .22, player.position.z + (speed<0?1:-1) * (12 + Math.random() * 65)); }
         continue;
       }
       if (!b.visible) continue;
       if (!freeRoam) b.position.z += travel;
-      else if (!p.flying) { b.position.x += Math.sin(p.phase + performance.now() * .0004) * dt * .22; b.position.z += Math.cos(p.phase) * dt * .18; }
+      else if (!p.flying) { b.position.x += Math.sin(p.phase + nowMs * .0004) * dt * .22; b.position.z += Math.cos(p.phase) * dt * .18; }
       if (freeRoam && !p.flying && Math.hypot(b.position.x-player.position.x,b.position.z-player.position.z)>95) {
-        b.position.set(player.position.x+(Math.random()-.5)*18,.22,player.position.z-18-Math.random()*58);
+        b.position.set(player.position.x+(Math.random()-.5)*18,.22,player.position.z+(speed<0?1:-1)*(18+Math.random()*58));
       }
       const dx = b.position.x - front.x, dz = b.position.z - front.z;
       const distance = Math.hypot(dx, dz);
-      if (!p.flying && distance < 11 && speed > 2 && !p.bravery) {
-        p.flying = true; p.vx = Math.sign(dx || (p.phase % 2 ? 1 : -1)) * (2.1 + Math.random() * 2.5); p.vz = 1.8 + Math.random() * 2.5; b.position.y = .8 + Math.random() * .35;
+      if (!p.flying && distance < 11 && Math.abs(speed) > 2 && !p.bravery) {
+        p.flying = true; p.vx = Math.sign(dx || (p.phase % 2 ? 1 : -1)) * (2.1 + Math.random() * 2.5); p.vz = (speed<0?1:-1) * (1.8 + Math.random() * 2.5); b.position.y = .8 + Math.random() * .35;
       }
-      if (distance < 1.55 && p.cooldown <= 0 && speed > 4) {
+      if (distance < 1.55 && p.cooldown <= 0 && Math.abs(speed) > 4) {
         p.hit = true; p.cooldown = 5; p.respawn = 5.5; b.visible = false;
         if (b.position.y > .62 || p.flying) { hitCount++; onWindshieldImpact(new T.Vector3(b.position.x, 1.3, b.position.z), speed); }
         else runoverCount++;
         continue;
       }
       if (p.flying) {
-        b.position.x += p.vx * dt; b.position.y = Math.max(.45, b.position.y + Math.sin(performance.now() * .009 + p.phase) * dt * .65);
+        b.position.x += p.vx * dt; b.position.y = Math.max(.45, b.position.y + Math.sin(nowMs * .009 + p.phase) * dt * .65);
         b.position.z += p.vz * dt + (freeRoam ? 0 : travel);
         p.vx *= Math.pow(.985, dt * 60); p.vz *= Math.pow(.985, dt * 60);
-        for (const w of p.wings) w.pivot.rotation.z = Math.sin(performance.now() * .035 + p.phase) * .62 * w.side;
+        for (const w of p.wings) w.pivot.rotation.z = Math.sin(nowMs * .035 + p.phase) * .62 * w.side;
         if (distance > 24) { p.flying = false; b.position.y = .22; }
       } else {
-        b.position.y = .22 + Math.sin(performance.now() * .003 + p.phase) * .018;
+        b.position.y = .22 + Math.sin(nowMs * .003 + p.phase) * .018;
         for (const w of p.wings) w.pivot.rotation.z = 0;
       }
       b.rotation.y = Math.atan2(p.vx, -Math.max(.1, p.vz)) + (p.flying ? 0 : Math.sin(p.phase) * .15);
-      if (b.position.z > player.position.z + 20) b.position.z = player.position.z - 90 - Math.random() * 55;
+      if(speed<0){if(b.position.z<player.position.z-20)b.position.z=player.position.z+90+Math.random()*55;else if(b.position.z>player.position.z+145)b.position.z=player.position.z+20+Math.random()*55}
+      else{if(b.position.z>player.position.z+20)b.position.z=player.position.z-90-Math.random()*55;else if(b.position.z<player.position.z-145)b.position.z=player.position.z+20+Math.random()*55}
     }
   }
   return {

@@ -2,7 +2,7 @@ name: Native platform and Unreal source validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'audit/android-device-matrix-20261208']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -41,6 +41,8 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Register and compile the native device-performance bridge
+        run: node scripts/integrate-native-performance.mjs android
       - name: Cache Gradle dependencies
         uses: actions/cache@v4
         with:
@@ -107,6 +109,8 @@ jobs:
         run: |
           npx cap add ios
           npx cap sync ios
+      - name: Register native iOS performance bridge
+        run: node scripts/integrate-native-performance.mjs ios
       - name: Compile unsigned iOS Simulator app
         run: |
           test -d ios/App/App.xcworkspace
