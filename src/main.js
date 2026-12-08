@@ -1225,7 +1225,6 @@ function tickStreetHustle(dt,travel){
  const near=nearestParked();document.querySelector('#interact').textContent=near?'STEAL WHEEL [E]':'ACTION [E]';
  if(taxiTrip>0){taxiTrip-=travel;if(taxiTrip<=0){taxiTrip=0;addPoints(400,'TAXI SIDE JOB');setActivity('Taxi side job complete · back to street racing')}}
  if(raceRun>0){raceRun+=travel;if(raceRun>1150){raceRun=0;addPoints(750,'RACE VICTORY');setActivity('Race won · free roam')}}
- const wantedDriver=traffic.find(t=>t.group.userData.wanted);if(wantedDriver){wantedPoliceUnit.visible=true;wantedPoliceUnit.position.x=THREE.MathUtils.damp(wantedPoliceUnit.position.x,wantedDriver.group.position.x,1.25,dt);wantedPoliceUnit.position.z=THREE.MathUtils.damp(wantedPoliceUnit.position.z,wantedDriver.group.position.z+8,1.25,dt);wantedPoliceUnit.rotation.y=THREE.MathUtils.damp(wantedPoliceUnit.rotation.y,wantedDriver.group.rotation.y,2,dt)}else wantedPoliceUnit.visible=false;
  if(policeState==='pursuit'){
   policeTimer+=dt;policeCar.visible=true;
   policeCar.position.x=THREE.MathUtils.damp(policeCar.position.x,car.position.x,1.6,dt);
@@ -1792,6 +1791,7 @@ function animate(){
  animationFrameId=requestAnimationFrame(animate);
  try{
  const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(30,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;updateDayNight(dt);
+ const wantedDriver=traffic.find(t=>t.group.userData.wanted);if(wantedDriver){wantedPoliceUnit.visible=true;wantedPoliceUnit.position.x=THREE.MathUtils.damp(wantedPoliceUnit.position.x,wantedDriver.group.position.x,1.25,dt);wantedPoliceUnit.position.z=THREE.MathUtils.damp(wantedPoliceUnit.position.z,wantedDriver.group.position.z+8,1.25,dt);wantedPoliceUnit.rotation.y=THREE.MathUtils.damp(wantedPoliceUnit.rotation.y,wantedDriver.group.rotation.y,2,dt)}else wantedPoliceUnit.visible=false;
  if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  // Reflection probes add extra scene renders. Drop them automatically when the main
  // frame budget is already missed, rather than making a slow frame even slower.
