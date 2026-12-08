@@ -1849,7 +1849,7 @@ function animate(){
   input.longitudinalVelocity=speed;input.lateralVelocity=driftVelocity;
   input.angularVelocity=(speed/.448)*(hand&&!front?1.42:gas?1.035:1);
   input.normalLoad=(Number.isFinite(suspension?.normalLoad)?suspension.normalLoad:1)*3500;
-  input.surfaceGrip=(suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip;
+  input.surfaceGrip=(Number.isFinite(suspension?.surfaceGrip)?suspension.surfaceGrip:terrainGrip)*baseSurfaceGrip;
   input.steerAngle=front?steer*.43:0;
   input.brake=brake?1:(hand&&!front?0.72:0);
   input.driveTorque=gas?engineAcceleration*210:0;
