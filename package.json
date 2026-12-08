@@ -20,7 +20,8 @@
     "test:performance": "node tests/performance-contract.mjs",
     "setup:native:android": "node scripts/setup-native-bridges.mjs android",
     "setup:native:ios": "node scripts/setup-native-bridges.mjs ios",
-    "test:camera": "node tests/camera-depth-fov.mjs"
+    "test:camera": "node tests/camera-depth-fov.mjs",
+    "test:startup": "node tests/startup-loading.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
