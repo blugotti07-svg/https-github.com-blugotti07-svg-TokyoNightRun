@@ -62,7 +62,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.16,.16), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.2,.2), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.85 });
   const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, metalness: .82, roughness: .3 });
-  const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .58, roughness: .18, clearcoat: .8 });
+  const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .2, roughness: .055, clearcoat: 1, clearcoatRoughness:.025, envMapIntensity:2.8, reflectivity:1, ior:1.48 });
   const neonMaterials = [0xff397d, 0x24c9ff, 0xa46cff, 0xffb84d, 0x70e0c1].map(color =>
     new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.8, roughness: .28 })
   );
@@ -154,7 +154,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       mat = new T.MeshPhysicalMaterial({
         color: facadeColor, map: facadeTextures.get(textureKey),
         emissive: district.palette[0], emissiveIntensity: .12,
-        roughness: .48, metalness: .34, clearcoat:.42, clearcoatRoughness:.28, envMapIntensity:1.45
+        roughness: .3, metalness: .28, clearcoat:.9, clearcoatRoughness:.06, envMapIntensity:2.15, reflectivity:1, ior:1.48
       });
       towerMaterials.set(materialKey, mat);
     }
