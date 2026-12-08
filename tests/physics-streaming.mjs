@@ -95,6 +95,21 @@ assert.ok(physicsWheels.every(w => w.userData.suspension.normalLoad === 0),
 assert.ok(physicsChassis.position.y >= 3 && physicsChassis.position.y < 3.01, 'unsupported samples must not pull the chassis down to a phantom floor');
 assert.ok(physicsWheels.every((w, i) => w.position.distanceTo(wheelStart[i]) < 1e-8),
   'wheels without contact must keep their last valid positions');
+const fallingChassis = new THREE.Group();
+fallingChassis.position.y = -2;
+const fallingWheels = physicsWheels.map((wheel) => {
+  const copy = new THREE.Group();
+  copy.position.copy(wheel.position);
+  fallingChassis.add(copy);
+  return copy;
+});
+const fallingPhysics = createVehiclePhysics(THREE, {
+  chassis: fallingChassis, wheels: fallingWheels,
+  sampleSurface: () => ({ height: 0, normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'void', contact: false })
+});
+fallingPhysics.step(1 / 60);
+assert.ok(fallingChassis.position.y < 0,
+  'when every wheel is unsupported, the nominal road height must not become an invisible collision floor');
 
 // Suspension hot-path records, normals and step summary are stable across frames.
 const suspensionSummaryRef = unsupportedFrame;
