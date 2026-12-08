@@ -11,6 +11,7 @@ assert.equal(getDriftWager(49,1000).ok,false);assert.equal(getDriftWager(NaN,100
 assert.equal(detectHudPlatform({userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X)',platform:'MacIntel',maxTouchPoints:5}), 'ios', 'desktop-mode iPad Safari must retain its touch HUD');
 assert.equal(detectHudPlatform({userAgent:'Mozilla/5.0 (Linux; Android 15)',maxTouchPoints:5}), 'android');
 assert.equal(detectHudPlatform({userAgent:'Desktop browser',coarsePointer:true}), 'touch', 'coarse-pointer tablets must receive the touch HUD');
+assert.equal(detectHudPlatform({userAgent:'Windows touchscreen laptop',maxTouchPoints:10,coarsePointer:false}), 'desktop', 'touch-capable laptops with a precision pointer must retain desktop HUD');
 assert.equal(detectHudPlatform({userAgent:'Desktop browser',gamepadConnected:true}), 'console');
 assert.deepEqual(getHudProfile('desktop'),{map:'bottom-left',speed:'bottom-right',actions:'bottom-right-stack',missions:'top-left-stack',compact:false});
 assert.equal(getHudProfile('ios').map,'top-left');assert.equal(getHudProfile('touch').map,'top-left');assert.equal(getHudProfile('android').speed,'bottom-right');assert.equal(getHudProfile('console').map,'bottom-left');
