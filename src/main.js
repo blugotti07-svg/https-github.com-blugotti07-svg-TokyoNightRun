@@ -1706,12 +1706,26 @@ function applyHardwareBudget(){
  // skipped by the simulation loop too, reducing CPU work and GPU submissions.
  const trafficRange=scale<.45?180:scale<.7?260:scale<.9?420:620;
  const trafficRangeSq=trafficRange*trafficRange;
+ const maxTraffic=profile.platform==='web'?traffic.length:Math.max(6,Number(profile.maxTraffic)||12);
+ const trafficDistanceSq=applyHardwareBudget.trafficDistanceSq||(applyHardwareBudget.trafficDistanceSq=new Float32Array(traffic.length));
  let trafficLimit=0;
- for(const t of traffic){
-  const dx=t.group.position.x-car.position.x,dz=t.group.position.z-car.position.z;
-  const active=dx*dx+dz*dz<=trafficRangeSq;
+ for(let i=0;i<traffic.length;i++){
+  const t=traffic[i],dx=t.group.position.x-car.position.x,dz=t.group.position.z-car.position.z;
+  const distanceSq=dx*dx+dz*dz,active=distanceSq<=trafficRangeSq;
+  trafficDistanceSq[i]=distanceSq;
   t.group.visible=active;t.group.userData.adaptiveActive=active;
   if(active)trafficLimit++;
+ }
+ // Native mobile budgets cap active traffic to the device profile. Keep the
+ // nearest vehicles and retain all authored traffic objects for later re-entry.
+ while(trafficLimit>maxTraffic){
+  let farthestIndex=-1,farthestDistance=-1;
+  for(let i=0;i<traffic.length;i++){
+   if(!traffic[i].group.userData.adaptiveActive)continue;
+   if(trafficDistanceSq[i]>farthestDistance){farthestDistance=trafficDistanceSq[i];farthestIndex=i}
+  }
+  if(farthestIndex<0)break;
+  const farthest=traffic[farthestIndex];farthest.group.visible=false;farthest.group.userData.adaptiveActive=false;trafficLimit--;
  }
  camera.far=isSoftwareRenderer?Math.min(260,q.renderDistance):Math.max(700,q.renderDistance*Math.max(.62,Math.min(1.15,scale)));camera.updateProjectionMatrix();
  const detailDistance=Math.min(camera.far*.22,(scale<.45?32:scale<.7?56:100)*q.detail);
@@ -1728,7 +1742,7 @@ function applyHardwareBudget(){
  // Keep reflection energy high on every tier; only update frequency/resolution is tier-bounded.
  paint.envMapIntensity=Math.max(2.1,q.reflections*(scale<.45?1.05:scale<.7?1.75:2.65));glass.envMapIntensity=Math.max(2.25,q.reflections*(scale<.45?1.1:scale<.7?1.9:2.9));scene.environmentIntensity=Math.max(1.25,q.reflections*(scale<.45?.9:scale<.7?1.25:1.75));
  const allowShadows=(!!profile.shadows||visualOverride)&&scale>=.55&&qualityLevel!=='LOW';renderer.shadowMap.enabled=allowShadows;sunLight.castShadow=allowShadows;moon.castShadow=false;
- window.__tnrAdaptiveBudget={tier,scale,particleScale,traffic:trafficLimit,rain:activeRainCount,snow:snowFlakes.reduce((n,x)=>n+x.activeCount,0),pedestrians:activePedestrianCount,simulationHz:adaptiveSimulationHz,shadows:allowShadows,anisotropy,quality:qualityLevel,detailDistance,reflectionScale:q.reflections};
+ window.__tnrAdaptiveBudget={tier,scale,particleScale,traffic:trafficLimit,trafficBudget:maxTraffic,rain:activeRainCount,snow:snowFlakes.reduce((n,x)=>n+x.activeCount,0),pedestrians:activePedestrianCount,simulationHz:adaptiveSimulationHz,shadows:allowShadows,anisotropy,quality:qualityLevel,detailDistance,reflectionScale:q.reflections};
 }
 function refreshAdaptiveLod(){
  const scale=window.__tnrAdaptiveBudget?.scale??.58;const detailDistance=Math.min(camera.far*.22,(scale<.45?32:scale<.7?56:100)*qualityPresets[qualityLevel].detail);
