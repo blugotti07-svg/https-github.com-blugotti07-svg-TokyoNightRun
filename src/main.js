@@ -1842,7 +1842,7 @@ function animate(){
   const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
   input.longitudinalVelocity=speed;input.lateralVelocity=driftVelocity;
   input.angularVelocity=(speed/.448)*(hand&&!front?1.42:gas?1.035:1);
-  input.normalLoad=(suspension?.normalLoad||1)*3500;
+  input.normalLoad=(Number.isFinite(suspension?.normalLoad)?suspension.normalLoad:1)*3500;
   input.surfaceGrip=(suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip;
   input.steerAngle=front?steer*.43:0;
   input.brake=brake?1:(hand&&!front?0.72:0);
