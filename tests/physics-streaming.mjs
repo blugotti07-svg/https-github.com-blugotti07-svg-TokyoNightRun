@@ -257,6 +257,23 @@ assert.equal(cachedAttachStreamer.diagnostics().loadedAssets,2,'cached attachmen
 assert.equal(cachedAttachStreamer.diagnostics().failedCount,1);
 cachedAttachStreamer.dispose();
 
+// An asset larger than the whole cache budget must be rejected without evicting reusable entries.
+const oversizedErrors=[];
+const oversizedStreamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
+ loader:{load(url,onLoad){onLoad({scene:url==='/keep.glb'?textureSceneA:new THREE.Group()})}},
+ maxConcurrent:1,maxResidentBytes:1500,onError(error,asset){oversizedErrors.push(asset.id)}
+});
+oversizedStreamer.registerDistrict('keep',{assets:[{id:'keep-texture',url:'/keep.glb'}]});
+oversizedStreamer.update({x:0,z:0},['keep']);
+assert.equal(oversizedStreamer.diagnostics().loadedTextureCount,1);
+oversizedStreamer.unloadDistrict('keep');
+oversizedStreamer.registerDistrict('too-large',{assets:[{id:'too-large',url:'/too-large.glb',estimatedBytes:2000}]});
+oversizedStreamer.update({x:0,z:0},['too-large']);
+assert.deepEqual(oversizedErrors,['too-large:too-large']);
+assert.equal(oversizedStreamer.diagnostics().evictedCount,0,'oversized assets must not flush useful cache entries');
+assert.equal(oversizedStreamer.diagnostics().loadedTextureCount,1,'resident textures must remain available after an oversized asset is rejected');
+oversizedStreamer.dispose();
+
 // Texture-ready diagnostics must describe currently resident cache entries, not cumulative lifetime loads.
 const textureSceneA=new THREE.Group();
 const textureData=new THREE.DataTexture(new Uint8Array(4*4*4),4,4);
