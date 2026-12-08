@@ -32,3 +32,7 @@ assert.match(openWorld,/outfitVariant=slot%8/,'district pedestrians must expose 
 assert.match(openWorld,/const hairstyle=/,'pedestrians must have distinct hair silhouettes');
 assert.match(openWorld,/Warm interior wall and counter silhouettes/,'storefront glazing must reveal interior dressing');
 assert.match(openWorld,/alternating fabric panels/,'storefront awnings must have fabric-like striping');
+
+assert.match(openWorld,/gait\.legs\[0\]\.rotation\.x=swing/,'ambient pedestrians must animate a natural alternating walk cycle');
+assert.match(openWorld,/if\(!chunk\.root\.visible\)continue/,'pedestrian gait must pause outside visible streamed chunks');
+assert.match(openWorld,/ambientPedestrianActors=pedestrianActors/,'streamed chunks must own their pedestrian animation actors');
