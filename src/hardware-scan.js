@@ -71,7 +71,10 @@ async function performHardwareScan({devicePerformance,force=false}={}){
   const memoryScore=memoryGb?clamp(memoryGb*10,20,100):55;
   const recognizedNative=!!nativeProfile.native&&!/(unknown|generic|legacy)/i.test(String(nativeProfile.family||''));
   const nativeScore=recognizedNative?({'mobile-ultra':96,'mobile-high':80,'mobile-balanced':62,'mobile-efficient':38}[nativeProfile.tier]??null):null;
-  // Never substitute a made-up GPU score when automation, software rendering,\n  // or missing timer support prevents a real benchmark. Reweight only the\n  // available CPU/memory signals and label the resulting profile accordingly.\n  const measuredScore=gpuScore==null?cpuScore*.8+memoryScore*.2:gpuScore*.68+cpuScore*.24+memoryScore*.08;
+  // Never substitute a made-up GPU score when automation, software rendering,
+  // or missing timer support prevents a real benchmark. Reweight only the
+  // available CPU/memory signals and label the resulting profile accordingly.
+  const measuredScore=gpuScore==null?cpuScore*.8+memoryScore*.2:gpuScore*.68+cpuScore*.24+memoryScore*.08;
   const score=clamp(nativeScore==null?measuredScore:measuredScore*.72+nativeScore*.28,10,100);
   const recommendedPreset=classify(score),lowPower=!!nativeProfile.lowPowerMode;
   const thermal=String(nativeProfile.thermalState||'unknown').toLowerCase();
@@ -83,8 +86,8 @@ async function performHardwareScan({devicePerformance,force=false}={}){
   const profile={
     platform:nativeProfile.platform||(mobile?(/Android/i.test(navigator.userAgent)?'android':'ios'):'web'),
     tier:score>=78?'mobile-ultra':score>=62?'mobile-high':score>=43?'mobile-balanced':'mobile-efficient',
-    family:gl.webgl2?'webgl2-benchmarked':'webgl-benchmarked',
-    benchmarkScore:Number(score.toFixed(1)),gpuScore:Number(gpuScore.toFixed(1)),cpuScore:Number(cpuScore.toFixed(1)),
+    family:gpuScore==null?(gl.webgl?'webgl-unbenchmarked':'gpu-unavailable'):(gl.webgl2?'webgl2-benchmarked':'webgl-benchmarked'),
+    benchmarkScore:Number(score.toFixed(1)),gpuScore:gpuScore==null?null:Number(gpuScore.toFixed(1)),cpuScore:Number(cpuScore.toFixed(1)),
     maxPixelRatio,maxParticles,maxTraffic,maxShadowMap:score<43?1024:score<60?1536:score<78?2048:3072,shadows:score>=57&&!lowPower&&!/serious|critical|severe/.test(thermal),
     targetFps:60,headroomTarget:.15,lowPowerMode:lowPower,thermalState:thermal,native:!!nativeProfile.native
   };
