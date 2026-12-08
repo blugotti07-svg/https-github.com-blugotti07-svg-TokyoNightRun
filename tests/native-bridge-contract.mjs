@@ -22,4 +22,5 @@ assert.ok(integration.includes('PBXSourcesBuildPhase') && integration.includes('
 assert.ok(packageJson.scripts['build:ios'].includes('integrate-native-performance.mjs ios'), 'local iOS builds must run native bridge integration after Capacitor sync');
 assert.ok(iosWorkflow.includes('node scripts/integrate-native-performance.mjs ios'), 'CI must integrate the iOS bridge before compiling the simulator app');
 assert.ok(integration.includes("source.replace(superCall, registration + '\\n' + superCall)"), 'Existing onCreate methods must be patched rather than duplicated');
+assert.ok(integration.includes("if (source.includes('registerPlugin(TNRDevicePerformancePlugin')) {\n    await writeFile(activity, source);"),'repeated Android integration must persist any missing imports before returning');
 console.log('NATIVE ANDROID + IOS PERFORMANCE BRIDGE INTEGRATION CONTRACT PASSED');
