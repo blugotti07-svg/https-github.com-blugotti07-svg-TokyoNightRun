@@ -53,6 +53,9 @@ assert.match(main,/lobbyReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDev
 assert.match(main,/shopReflectionFaceInterval=isAutomatedBrowser\?4:isMobileDevice\?30:18/,'shop reflection captures must be throttled on physical mobile and desktop devices');
 assert.match(main,/smoothedFrameMs>16/,'showroom and shop reflection captures must yield when the frame budget approaches 60 FPS');
 assert.match(main,/memoryEstimateModel:'RGBA8 cubemap color storage with six faces and full mip chain/,'runtime reflection diagnostics must expose an explicit cubemap GPU-memory estimate');
+assert.match(main,/function updateShopReflectionProbe\(\)[\s\S]*?smoothedFrameMs>16/,'the shop reflection probe must use the same strict 60 FPS headroom threshold as the lobby');
+assert.match(main,/shopWheel\.scale\.setScalar\(1\.35\)/,'the reflective wheel preview must be large enough to read clearly in its stage');
+assert.match(main,/lobbyCar\.position\.set\(-2\.55,0,\.35\)/,'the showroom car must remain visible beside the lobby control panel');
 assert.match(main,/function getRuntimeScreenName\(\)[\s\S]*?runtimeScreenCache=lobbyActive\?'lobby':'gameplay'[\s\S]*?return runtimeScreenCache/,'the runtime must classify every rendered frame by the active screen with throttled DOM inspection');
 for(const screen of ['garageModal','undergroundModal','riderStoreModal','meetModal','hardwareScanScreen','loadingScreen'])assert.ok(main.includes("shown('"+screen+"')"),'screen profiler must recognize '+screen);
 assert.equal((main.match(/runtimeProfiler\.recordFrame\(frameMs,devicePerformance\.getProfile\(\)\.platform\|\|'web',getRuntimeScreenName\(\)\)/g)||[]).length,2,'both lobby and driving frame loops must record screen-specific pacing');
