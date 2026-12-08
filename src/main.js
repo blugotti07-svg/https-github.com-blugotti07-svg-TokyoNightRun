@@ -1260,7 +1260,8 @@ const bar=new THREE.Group();policeCar.add(bar);bar.position.set(0,1.78,-.1);
 for(const [x,c] of [[-.35,0x268bff],[.35,0xff2448]]){const light=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.24),new THREE.MeshBasicMaterial({color:c}));light.position.x=x;bar.add(light)}
 const policeLamp=new THREE.PointLight(0x367dff,18,24);policeLamp.position.set(0,2,0);policeCar.add(policeLamp);
 // Independent patrol unit follows the wanted NPC; it does not replace the player's own police heat.
-const wantedPoliceUnit=policeCar.clone(true);wantedPoliceUnit.visible=true;wantedPoliceUnit.position.copy(wantedNpc.group.position);wantedPoliceUnit.position.z+=8;scene.add(wantedPoliceUnit);
+const wantedPoliceUnit=policeCar.clone(true),wantedPoliceTarget=new THREE.Vector3();wantedPoliceUnit.visible=true;wantedPoliceUnit.position.copy(wantedNpc.group.position);wantedPoliceUnit.position.z+=8;scene.add(wantedPoliceUnit);
+function getWantedPoliceTarget(vehicle){return wantedPoliceTarget.set(0,0,1).applyQuaternion(vehicle.quaternion).multiplyScalar(8).add(vehicle.position)}
 function triggerPolice(){if(policeState!=='idle')return;policeState='pursuit';policeTimer=0;stoppedTimer=0;policeCar.visible=true;policeCar.position.set(car.position.x,0,car.position.z+24);setActivity('Police alert · evade or pull over');toast('POLICE ALERT · PURSUIT STARTED')}
 function pullOver(){if(arrested)return;arrested=true;policeState='idle';policeCar.visible=false;speed=0;setWallet(wallet-1000);document.querySelector('#arrest').style.display='grid';document.querySelector('#status').textContent='TRAFFIC STOP · CITATION';setActivity('Stopped · fine paid');arrestTimer=2.8}
 function nearestParked(){let best=null,dist=1e9;for(const p of parkedCars){const d=p.group.position.distanceTo(car.position);if(d<dist){dist=d;best=p}}return dist<12?{car:best,dist}:null}
@@ -1875,7 +1876,7 @@ function animate(){
  try{
  const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(30,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;updateDayNight(dt);
  npcMeetGroup.visible=freeRoam;npcMeetSiteClock+=dt;if(freeRoam&&npcMeetSiteClock>=90&&npcMeetGroup.position.distanceTo(car.position)>180){updateNpcMeetSite();npcMeetSiteClock=0}
- const wantedDriver=traffic.find(t=>t.group.userData.wanted);if(wantedDriver){wantedPoliceUnit.visible=true;wantedPoliceUnit.position.x=THREE.MathUtils.damp(wantedPoliceUnit.position.x,wantedDriver.group.position.x,1.25,dt);wantedPoliceUnit.position.z=THREE.MathUtils.damp(wantedPoliceUnit.position.z,wantedDriver.group.position.z+8,1.25,dt);wantedPoliceUnit.rotation.y=THREE.MathUtils.damp(wantedPoliceUnit.rotation.y,wantedDriver.group.rotation.y,2,dt)}else wantedPoliceUnit.visible=false;
+ const wantedDriver=traffic.find(t=>t.group.userData.wanted);if(wantedDriver){const policeTarget=getWantedPoliceTarget(wantedDriver.group);wantedPoliceUnit.visible=true;wantedPoliceUnit.position.x=THREE.MathUtils.damp(wantedPoliceUnit.position.x,policeTarget.x,1.25,dt);wantedPoliceUnit.position.y=THREE.MathUtils.damp(wantedPoliceUnit.position.y,wantedDriver.group.position.y,1.25,dt);wantedPoliceUnit.position.z=THREE.MathUtils.damp(wantedPoliceUnit.position.z,policeTarget.z,1.25,dt);wantedPoliceUnit.rotation.y=THREE.MathUtils.damp(wantedPoliceUnit.rotation.y,wantedDriver.group.rotation.y,2,dt)}else wantedPoliceUnit.visible=false;
  if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  // Reflection probes add extra scene renders. Drop them automatically when the main
  // frame budget is already missed, rather than making a slow frame even slower.
