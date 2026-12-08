@@ -121,6 +121,8 @@ try {
   if (!initialReflectionMetrics?.memoryEstimateBytes?.total || !initialReflectionMetrics?.memoryEstimateModel || initialReflectionMetrics.memoryEstimateBytes.total < initialReflectionMetrics.memoryEstimateBytes.lobby + initialReflectionMetrics.memoryEstimateBytes.shop) throw new Error('Reflection GPU memory diagnostics are missing or internally inconsistent: ' + JSON.stringify(initialReflectionMetrics));
   await page.screenshot({ path: 'reflection-lobby-before.png' });
   await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby?.faceCaptures || 0) >= 6, null, {timeout:15000,polling:100});
+  const lobbyReflectionMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby || null);
+  if (!lobbyReflectionMetrics?.envMapActive || !lobbyReflectionMetrics?.floorEnvMapActive) throw new Error('The completed lobby cubemap was not applied to the showroom environment and floor: ' + JSON.stringify(lobbyReflectionMetrics));
   await page.screenshot({ path: 'reflection-lobby.png' });
   const lobbyDiagnostics = await page.evaluate(() => window.__tnrLobbyDiagnostics?.() || null);
   if (!lobbyDiagnostics || lobbyDiagnostics.sceneObjects < 20 || lobbyDiagnostics.showroomCars !== 2 || !lobbyDiagnostics.reflectiveFloor || !lobbyDiagnostics.environmentReflections || !lobbyDiagnostics.ambientLighting || !lobbyDiagnostics.neonLighting || !lobbyDiagnostics.roadEntry || !lobbyDiagnostics.adaptiveFramePacing || !lobbyDiagnostics.shaderWarmupReady || !Number.isFinite(lobbyDiagnostics.fps) || !lobbyDiagnostics.frameStats || lobbyDiagnostics.frameStats.samples < 1 || !Number.isFinite(lobbyDiagnostics.frameStats.p95Ms)) {
@@ -133,6 +135,7 @@ try {
   const shopPreviewMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop || null);
   console.log('Shop preview render diagnostics: ' + JSON.stringify(shopPreviewMetrics));
   if (!shopPreviewMetrics?.lastLayout?.clipPath || shopPreviewMetrics.lastLayout.canvasZIndex !== '1301' || !(shopPreviewMetrics.lastLayout.stage?.width > 100)) throw new Error('Shop preview canvas was not clipped and layered over the visible modal stage: ' + JSON.stringify(shopPreviewMetrics?.lastLayout));
+  if (!shopPreviewMetrics.envMapActive || !shopPreviewMetrics.floorEnvMapActive) throw new Error('The completed shop cubemap was not applied to the wheel environment and reflective floor: ' + JSON.stringify(shopPreviewMetrics));
   if (shopPreviewMetrics.instancedSpokes !== 10 || shopPreviewMetrics.instancedLugNuts !== 10 || shopPreviewMetrics.wheelRenderObjects !== 8 || shopPreviewMetrics.previewRenderFrames < 1) throw new Error('Shop forged-wheel preview did not retain its instanced detail and render path: ' + JSON.stringify(shopPreviewMetrics));
   await page.locator('canvas[data-engine]').screenshot({ path: 'reflection-canvas.png' });
   await page.screenshot({ path: 'reflection-shop.png' });
