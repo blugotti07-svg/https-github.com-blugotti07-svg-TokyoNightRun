@@ -108,6 +108,19 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         ctx.fillStyle = pane; ctx.fillRect(x, y, 49, 42);
         ctx.fillStyle = 'rgba(218,235,245,.28)'; ctx.fillRect(x + 3, y + 3, 2, 34);
         ctx.fillStyle = 'rgba(3,8,15,.65)'; ctx.fillRect(x + 47, y, 2, 42);
+        // Window depth cues: recessed dark reveals, occasional curtains and interior silhouettes.
+        ctx.fillStyle='rgba(1,5,10,.72)';ctx.fillRect(x,y,49,3);ctx.fillRect(x,y,3,42);ctx.fillRect(x+46,y,3,42);
+        ctx.fillStyle='rgba(205,220,228,.18)';ctx.fillRect(x+4,y+4,41,2);
+        if(random()>.68){
+          ctx.fillStyle=warm?'rgba(224,196,158,.16)':'rgba(177,204,220,.13)';
+          ctx.fillRect(x+5,y+7,random()*8+4,27);
+          ctx.fillRect(x+34,y+8,random()*7+3,25);
+        }
+        if(lit&&random()>.74){
+          ctx.fillStyle='rgba(8,13,20,.34)';ctx.fillRect(x+15,y+13,18,22);
+          ctx.fillStyle=warm?'rgba(244,202,151,.20)':'rgba(177,211,232,.16)';
+          ctx.fillRect(x+19,y+17,2,14);ctx.fillRect(x+26,y+16,2,15);
+        }
         if (lit && bay % 4 === 1) { ctx.fillStyle = warm ? 'rgba(255,190,125,.16)' : 'rgba(130,210,255,.12)'; ctx.fillRect(x + 5, y + 5, 39, 30); }
       }
     }
