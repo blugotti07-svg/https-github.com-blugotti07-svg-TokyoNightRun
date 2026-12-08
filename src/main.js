@@ -20,7 +20,7 @@ import { createKoiPonds } from './koi-ponds.js';
 import { createSeasonalWildlife } from './seasonal-wildlife.js';
 import { createSeasonalClimate } from './climate-system.js';
 import { runFirstLaunchHardwareScan, getSavedHardwareScan, clearSavedHardwareScan } from './hardware-scan.js';
-import { createStreetActivitySystem, getHudProfile, STREET_EVENT_RULES } from './street-activities.js';
+import { createStreetActivitySystem, detectHudPlatform, getHudProfile, STREET_EVENT_RULES } from './street-activities.js';
 import { VEHICLE_MAKERS, IMPORT_PARTS, HOOD_CRATE_DROPS, JAPAN_REGIONS, CHAMPION_RANKS, HOOD_CRATE_COST, VEHICLE_MAKER_BY_CAR, getWeeklyParts, getWeeklyReset, getHoodCrateOdds, rollHoodCrate, getChampionRank, getVehicleMaker } from './underground-culture.js';
 // Keep the taxi side-job control available to both module and legacy UI code.
 const taxi = document.getElementById('taxi');
@@ -36,12 +36,15 @@ const hudDistrictEl=document.querySelector('#districtName');
 const hudMapLabelEl=document.querySelector('#miniMapLabel');
 let hudRefreshAccumulator=0,districtHudRefreshAccumulator=0;
 const scene=new THREE.Scene();
-const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
-const hudPlatform=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'ios':/Android/i.test(navigator.userAgent)?'android':'desktop';
-document.body.dataset.device=hudPlatform;
+const coarsePointer=matchMedia('(pointer:coarse)').matches;
+const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||coarsePointer||navigator.maxTouchPoints>1;
+const baseHudPlatform=detectHudPlatform({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints||0,coarsePointer});
+let connectedGamepads=0;
+function refreshHudDevice(){document.body.dataset.device=connectedGamepads>0&&baseHudPlatform==='desktop'?'console':baseHudPlatform}
+refreshHudDevice();
 try{if(localStorage.getItem('tnr-achievement-good-citizen')==='1')document.querySelector('#goodCitizenNotice')?.classList.add('earned')}catch{}
-window.addEventListener('gamepadconnected',()=>{document.body.dataset.device='console';});
-window.addEventListener('gamepaddisconnected',()=>{if(document.body.dataset.device==='console')document.body.dataset.device='desktop';});
+window.addEventListener('gamepadconnected',()=>{connectedGamepads++;refreshHudDevice()});
+window.addEventListener('gamepaddisconnected',()=>{connectedGamepads=Math.max(0,connectedGamepads-1);refreshHudDevice()});
 const streetActivities=createStreetActivitySystem();
 window.__tnrHudProfile=()=>getHudProfile(document.body.dataset.device||'desktop',innerWidth>innerHeight?'landscape':'portrait');
 const devicePerformance=createDevicePerformanceManager();
