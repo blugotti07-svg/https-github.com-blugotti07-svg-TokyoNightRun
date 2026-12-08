@@ -21,6 +21,8 @@ assert.equal(p.tier,'mobile-efficient');assert.equal(p.maxTraffic,10);
 // Redmi midrange with Mali-G68 gets a measured middle tier.
 p=make({manufacturer:'Xiaomi',model:'Redmi Note 12 Pro',socModel:'Dimensity 1080',gpuRenderer:'Mali-G68 MC4'});
 assert.equal(p.tier,'mobile-balanced');
+p=make({manufacturer:'Xiaomi',model:'Redmi Note 10S',socModel:'Helio G95',gpuRenderer:'Mali-G76 MC4'});
+assert.equal(p.tier,'mobile-balanced','Mali-G76 midrange configurations must not be promoted to flagship-high');
 // Recent Xiaomi flagship GPU receives a higher, but still bounded, tier.
 p=make({manufacturer:'Xiaomi',model:'Xiaomi 14',socModel:'Snapdragon 8 Gen 3',gpuRenderer:'Adreno (TM) 750'});
 assert.equal(p.tier,'mobile-high');assert.equal(p.shadows,true);
