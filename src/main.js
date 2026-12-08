@@ -149,7 +149,7 @@ const surfaceTextures=createSurfaceTextureLibrary(THREE,{anisotropy:isMobileDevi
 scene.fog=new THREE.FogExp2(0x081020,0.0032);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1200);
 const cameraOrbit={yaw:0,pitch:.18,distance:10.5,dragging:false,lastX:0,lastY:0};let cameraOrbitTargetYaw=0,cameraOrbitTargetPitch=.18,cameraFollowYaw=0,cameraFrontView=false,cameraLastFollowPosition=null,cameraFrontToggleCount=0,cameraLookInitialized=false,cameraOrbitPinned=false;
-function resetCameraOrbit(){cameraFrontView=false;cameraOrbitPinned=false;cameraOrbit.yaw=0;cameraOrbitTargetYaw=0;cameraOrbit.pitch=.18;cameraOrbitTargetPitch=.18;cameraOrbit.distance=10.5;cameraFollowYaw=car?.rotation?.y||0;cameraLastFollowPosition=null;cameraLookInitialized=false;}
+function resetCameraOrbit(){cameraFrontView=false;cameraOrbitPinned=false;cameraOrbit.yaw=0;cameraOrbitTargetYaw=0;cameraOrbit.pitch=.18;cameraOrbitTargetPitch=.18;cameraOrbit.distance=10.5;cameraFollowYaw=(dirtbikeMode?dirtbike.root:car)?.rotation?.y||0;cameraLastFollowPosition=null;cameraLookInitialized=false;}
 function toggleFrontCamera(){cameraFrontToggleCount++;cameraFrontView=!cameraFrontView;cameraOrbitPinned=false;cameraOrbitTargetYaw=cameraFrontView?Math.PI:0;cameraOrbitTargetPitch=.12;toast(cameraFrontView?'FRONT CAMERA · 360° VIEW':'REAR CHASE CAMERA');}
 camera.position.set(0,5.5,12);camera.lookAt(0,1,-7);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobileDevice,powerPreference:'high-performance'});
