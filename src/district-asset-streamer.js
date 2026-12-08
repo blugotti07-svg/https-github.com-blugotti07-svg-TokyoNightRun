@@ -87,8 +87,10 @@ export function createDistrictAssetStreamer(T, scene, {
     if (asset.cancelled || disposed) return;
     if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; asset.root.position.set(asset.position?.x||0,asset.position?.y||0,asset.position?.z||0); scene.add(asset.root); }
     const instance=entry.scene.clone(true);
-    asset.root.visible=!!asset.visibleWanted;
+    asset.root.userData.tnrStreamVisible=!!asset.visibleWanted;
     asset.root.add(instance);
+    try{onAssetLoaded?.(instance,asset,asset.root)}catch(error){console.warn('District asset texture preparation callback failed:',asset.id,error)}
+    asset.root.visible=asset.root.userData.tnrStreamVisible&&!asset.root.userData.tnrTextureWarmupPending;
     asset.root.updateMatrixWorld(true);
     if(asset.collision===true&&terrainCollision?.addTriangleMesh){
       instance.updateMatrixWorld(true);asset.collisionIds=[];let meshIndex=0;
@@ -143,7 +145,6 @@ export function createDistrictAssetStreamer(T, scene, {
         peakResidentBytes = Math.max(peakResidentBytes, residentBytes);
         peakTextureBytes = Math.max(peakTextureBytes, residentTextureBytes);
         loadedTextureCount += Math.max(0,memory.textureCount-memory.unresolvedTextureCount); unresolvedTextureCount += memory.unresolvedTextureCount;
-        try{onAssetLoaded?.(gltf?.scene,asset)}catch(error){console.warn('District asset preparation callback failed:',asset.id,error)}
         attach(asset, entry);
         pump();
       }, undefined, error => {
@@ -176,7 +177,7 @@ export function createDistrictAssetStreamer(T, scene, {
       const visibleWanted = !visible || visible.has(asset.districtId);
       const wanted = visibleWanted || !!preload?.has(asset.districtId);
       asset.visibleWanted=visibleWanted;
-      if(asset.root)asset.root.visible=visibleWanted;
+      if(asset.root){asset.root.userData.tnrStreamVisible=visibleWanted;asset.root.visible=visibleWanted&&!asset.root.userData.tnrTextureWarmupPending;}
       asset.priority = wanted ? distanceTo(asset) : Infinity;
       if(wanted&&asset.cancelled&&!asset.loading)asset.cancelled=false;
       if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued) {asset.queued=true;queue.push(asset);}
