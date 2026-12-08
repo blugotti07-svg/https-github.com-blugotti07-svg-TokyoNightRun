@@ -2028,10 +2028,12 @@ function animate(){
   runtimeProfiler.increment('trafficVehiclesUpdated');
   let previousTrafficX=t.group.position.x,previousTrafficZ=t.group.position.z;
   if(freeRoam){
-   if(t.routeAxis==='z'){t.group.position.x=t.routeFixed;t.group.position.z+=t.routeDirection*t.routeSpeed*trafficDt;if(t.group.position.z>410)t.group.position.z=-410;if(t.group.position.z< -410)t.group.position.z=410}
-   else{t.group.position.z=t.routeFixed;t.group.position.x+=t.routeDirection*t.routeSpeed*trafficDt;if(t.group.position.x>410)t.group.position.x=-410;if(t.group.position.x< -410)t.group.position.x=410}
-   if(t.group.userData.driftCrew){const profile=t.group.userData.driftProfile,styleScale=profile?.temperament==='aggressive'||profile?.temperament==='showy'?1.35:profile?.temperament==='technical'?0.72:1,styleFrequency=profile?.skill>=88?2.15:profile?.skill<=78?1.45:1.8,phase=weatherClock*styleFrequency+t.group.userData.driftPhase;t.group.position.x+=Math.sin(phase)*.55*styleScale;t.group.rotation.y=Math.sin(phase*1.3)*.12*styleScale;}
-  }else{
+   if(!t.group.userData.intercepted){
+    if(t.routeAxis==='z'){t.group.position.x=t.routeFixed;t.group.position.z+=t.routeDirection*t.routeSpeed*trafficDt;if(t.group.position.z>410)t.group.position.z=-410;if(t.group.position.z< -410)t.group.position.z=410}
+    else{t.group.position.z=t.routeFixed;t.group.position.x+=t.routeDirection*t.routeSpeed*trafficDt;if(t.group.position.x>410)t.group.position.x=-410;if(t.group.position.x< -410)t.group.position.x=410}
+    if(t.group.userData.driftCrew){const profile=t.group.userData.driftProfile,styleScale=profile?.temperament==='aggressive'||profile?.temperament==='showy'?1.35:profile?.temperament==='technical'?0.72:1,styleFrequency=profile?.skill>=88?2.15:profile?.skill<=78?1.45:1.8,phase=weatherClock*styleFrequency+t.group.userData.driftPhase;t.group.position.x+=Math.sin(phase)*.55*styleScale;t.group.rotation.y=Math.sin(phase*1.3)*.12*styleScale;}
+   }
+  }else if(!t.group.userData.intercepted){
    t.group.position.z+=trafficTravel*(t.group.userData.wanted?1.28:.88);
    if(t.group.userData.driftCrew){const profile=t.group.userData.driftProfile,styleScale=profile?.temperament==='aggressive'||profile?.temperament==='showy'?1.35:profile?.temperament==='technical'?0.72:1,styleFrequency=profile?.skill>=88?2.15:profile?.skill<=78?1.45:1.8,phase=weatherClock*styleFrequency+t.group.userData.driftPhase;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,t.group.userData.driftBaseX+Math.sin(phase)*1.05*styleScale,2.8,trafficDt);t.group.rotation.y=THREE.MathUtils.damp(t.group.rotation.y,Math.sin(phase*1.15)*.12*styleScale,2.4,trafficDt);}
    if(t.group.userData.hypeTimer>0){t.group.userData.hypeTimer-=trafficDt;const target=t.group.userData.hypeTarget;if(target&&target.group.parent){const side=t.group.userData.hypeSide||1;t.group.position.x=THREE.MathUtils.damp(t.group.position.x,target.group.position.x+side*2.35,2.2,trafficDt);target.group.position.x=THREE.MathUtils.damp(target.group.position.x,side>0?7.4:-7.4,1.25,trafficDt);if(Math.abs(t.group.position.z-target.group.position.z)<3){target.group.position.x=THREE.MathUtils.clamp(target.group.position.x+side*1.3,-8,8);target.group.position.z-=1.8;t.group.userData.hypeTimer=0}}}
@@ -2054,7 +2056,7 @@ function animate(){
     const collisionDamageStart=performance.now();
     const impact=new THREE.Vector3((car.position.x+closestTrafficX)*.5,.86,(car.position.z+closestTrafficZ)*.5);
     const force=Math.max(.8,Math.abs(speed)*.085+Math.sqrt(distanceSq)*.12);
-    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(t.group.userData.wanted&&streetActivities.interceptWanted('street-npc-2')){t.group.userData.wanted=false;wantedArrow.visible=false;document.querySelector('#wantedNotice')?.style.setProperty('display','none');addPoints(STREET_EVENT_RULES.goodCitizenTokens,'GOOD CITIZEN REWARD');try{localStorage.setItem('tnr-achievement-good-citizen','1')}catch{}toast('GOOD CITIZEN · WANTED DRIVER STOPPED · +500 TOKENS');document.querySelector('#goodCitizenNotice')?.classList.add('earned')}if(!freeRoam)hypeRetaliation(t);
+    damagePlayerCar(impact,force);damageTrafficCar(t,impact,force);if(t.group.userData.wanted&&streetActivities.interceptWanted('street-npc-2')){t.group.userData.intercepted=true;t.routeSpeed=0;t.group.userData.wanted=false;wantedArrow.visible=false;document.querySelector('#wantedNotice')?.style.setProperty('display','none');addPoints(STREET_EVENT_RULES.goodCitizenTokens,'GOOD CITIZEN REWARD');try{localStorage.setItem('tnr-achievement-good-citizen','1')}catch{}toast('GOOD CITIZEN · WANTED DRIVER STOPPED · +500 TOKENS');document.querySelector('#goodCitizenNotice')?.classList.add('earned')}if(!freeRoam)hypeRetaliation(t);
     runtimeProfiler.recordPhase('collision',performance.now()-collisionDamageStart);
     speed*=.58;
     if(freeRoam){t.group.position.x+=t.routeAxis==='z'?(dx<0?-4:4):0;t.group.position.z+=t.routeAxis==='x'?(dz<0?-4:4):0}
