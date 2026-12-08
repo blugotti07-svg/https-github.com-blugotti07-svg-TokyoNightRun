@@ -2081,15 +2081,17 @@ function animate(){
  }
  frameSampleTime=frameNow;
  processTextureWarmup();
+ const texturesReady=textureWarmupQueue.length===0;
  const renderProfileStart=performance.now();
- if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
-  try{postProcessingComposer.render(dt)}
-  catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
- }else renderer.render(scene,camera);
+ if(texturesReady){
+  if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
+   try{postProcessingComposer.render(dt)}
+   catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
+  }else renderer.render(scene,camera);
+ }else{renderer.setRenderTarget(null);renderer.clear(true,true,true)}
  runtimeProfiler.recordPhase('render',performance.now()-renderProfileStart);
  updatePerformanceOverlay();
- window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
- if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
+ if(texturesReady){window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}}
  }catch(error){
   const box=document.getElementById('gameError');
   if(!box||!box.dataset.frameErrorReported){
