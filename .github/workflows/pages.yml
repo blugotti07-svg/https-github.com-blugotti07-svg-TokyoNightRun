@@ -46,7 +46,7 @@ jobs:
         run: npm run build
       - name: Install headless browser
         timeout-minutes: 5
-        run: npx playwright install --with-deps --only-shell chromium
+        run: npx playwright install --only-shell chromium
       - name: Verify playable 3D startup in Chromium
         run: npm run test:smoke
       - name: Upload reflection browser captures
