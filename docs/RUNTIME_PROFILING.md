@@ -1,6 +1,6 @@
 # Runtime profiling protocol
 
-This profiler measures browser-side frame pacing and selected CPU phases. It is instrumentation, not a claim that the game meets 60 FPS.
+This profiler measures browser-side frame pacing, selected CPU phases, and (when supported by a real WebGL2 GPU driver) asynchronous GPU execution time. It is instrumentation, not a claim that the game meets 60 FPS.
 
 ## What is measured
 
@@ -8,9 +8,10 @@ This profiler measures browser-side frame pacing and selected CPU phases. It is 
 - **Traffic:** time spent in the traffic simulation update when its adaptive update step runs. It includes vehicle movement and traffic collision broad-phase/narrow-phase work.
 - **Collision:** player swept-footprint road/building queries and the damage-processing path when a traffic collision actually occurs. A low sample count means few collision events were exercised; do not treat it as a representative collision benchmark.
 - **Streaming:** time spent in `openWorld.update()`, which updates the 16-chunk expressway/district world. District visibility refreshes record transition count, last/max refresh duration, and asset queue/load state. The GLB streamer reports estimated resident texture and geometry bytes, peak estimates, cache bytes, and recent load-latency P50/P95/max. The 15x15 free-roam street grid is a bounded static grid with LOD/crowd updates, not the same district-streaming path.
-- **Render:** CPU time spent submitting the Three.js renderer or post-processing composer call. GPU completion time is not measured by this CPU timer.
+- **Render CPU:** CPU time spent submitting the Three.js renderer or post-processing composer call.
+- **GPU render:** asynchronous `EXT_disjoint_timer_query_webgl2` time around the actual scene render/composer call. Samples are discarded when the driver reports a disjoint event. Unsupported drivers and software-rendered CI report `supported: false`; they are never replaced with a CPU-time estimate.
 
-The snapshot also includes traffic vehicles updated, traffic collision tests/hits, player sweep queries, district stream updates and free-roam grid frames. Frame windows are split by runtime platform (`web`, `android`, `ios`) so samples from one target do not contaminate another. Pedestrian/crowd and street-effect update phases are timed separately.
+The snapshot also includes traffic vehicles updated, traffic collision tests/hits, player sweep queries, district stream updates and free-roam grid frames. GPU data is exposed separately as `window.__tnrDiagnostics().gpuTiming`, including support status, pending queries and P50/P95/P99/mean/worst GPU milliseconds. Frame windows are split by runtime platform (`web`, `android`, `ios`) so samples from one target do not contaminate another. Pedestrian/crowd and street-effect update phases are timed separately.
 
 ## Browser capture
 
@@ -30,7 +31,7 @@ The profile is session-local. Reloading the page resets its rolling samples and 
 - Compare traffic, collision, streaming, pedestrian, effects and render phase EMA/max values across the same device and settings.
 - Platform windows are separate rolling 300-frame samples. A zero-sample platform means that platform has not been run in this page session; web samples do not stand in for Android or iOS.
 - Texture residency is an estimate from unique GLTF geometry buffers and image dimensions (RGBA bytes with a mip overhead approximation). It is not a driver-reported GPU allocation measurement; browser tooling or platform GPU profilers are required for exact residency.
-- If render CPU time is low but frame intervals are high, investigate GPU-bound work with browser GPU tooling or Unreal Insights after migration.
+- If render CPU time is low but GPU query time is high, investigate fill rate, shader cost, shadows, reflections, overdraw and resolution. If GPU queries are unavailable, use browser GPU tooling or Unreal Insights; do not infer GPU time from CPU submission.
 - If traffic time rises with active vehicles, inspect update cadence, candidate counts and geometry/animation work before reducing world population. The current cadence optimization retains the full authored traffic population; its CPU budget comes from fewer AI/collision updates, not hidden cars.
 - If streaming time spikes at district boundaries, inspect asset load queue depth, resident bytes, chunk visibility refreshes and recycled chunk counts.
 
