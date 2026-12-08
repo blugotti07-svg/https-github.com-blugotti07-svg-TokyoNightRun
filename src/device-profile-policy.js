@@ -35,6 +35,8 @@ function androidGpuTier(info){
 function applySafetyCaps(p,info){
  p.thermalState=String(info.thermalStatus||info.thermalState||'unknown').toLowerCase();
  p.lowPowerMode=!!info.powerSaveMode||!!info.lowPowerMode;
+ p.lowMemory=!!info.lowMemory;
+ if(p.lowMemory){p.assetLoadConcurrency=1;p.maxPixelRatio=Math.min(p.maxPixelRatio,.8);p.maxParticles=Math.floor(p.maxParticles*.5);p.maxTraffic=Math.max(6,Math.floor(p.maxTraffic*.65));p.shadows=false;}
  if(p.lowPowerMode){p.assetLoadConcurrency=1;p.maxPixelRatio=Math.min(p.maxPixelRatio,.85);p.maxParticles=Math.floor(p.maxParticles*.6);p.maxTraffic=Math.max(6,Math.floor(p.maxTraffic*.7));p.shadows=false;}
  if(/serious|critical|severe|shutdown|emergency/i.test(p.thermalState)){p.assetLoadConcurrency=1;p.maxPixelRatio=Math.min(p.maxPixelRatio,.8);p.maxParticles=Math.floor(p.maxParticles*.5);p.maxTraffic=Math.max(6,Math.floor(p.maxTraffic*.65));p.shadows=false;}
  else if(/fair|light|moderate/i.test(p.thermalState)){p.maxPixelRatio=Math.min(p.maxPixelRatio,1);p.maxParticles=Math.floor(p.maxParticles*.8);}
