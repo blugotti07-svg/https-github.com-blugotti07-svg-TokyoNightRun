@@ -34,7 +34,14 @@ jobs:
         with:
           node-version: 24
       - name: Install dependencies
-        run: npm install
+        run: npm install --include=optional --no-audit --no-fund
+      - name: Ensure Linux Rollup native binary
+        shell: bash
+        run: |
+          # npm can omit platform optional dependencies in clean Node 24 installs.
+          # Install the exact Rollup-matched Linux binary explicitly before Vite builds.
+          rollup_version="$(node -p \"require('rollup/package.json').version\")"
+          npm install --no-save --package-lock=false --include=optional --no-audit --no-fund "@rollup/rollup-linux-x64-gnu@${rollup_version}"
       - name: Build game
         run: npm run build
       - name: Install headless browser
