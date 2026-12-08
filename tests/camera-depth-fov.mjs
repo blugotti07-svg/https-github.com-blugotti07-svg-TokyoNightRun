@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const world=readFileSync(new URL('../src/open-world.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-assert.match(source,/new THREE\.PerspectiveCamera\(isMobileDevice\?72:76/,'desktop and mobile camera FOV defaults are configured');
-assert.match(source,/cameraFovLimits=\{min:60,max:92/,'FOV has safe user-adjustable bounds');
-assert.match(source,/cameraOrbit=\{yaw:0,pitch:\.16,distance:THREE\.MathUtils\.clamp\(Number\(savedCameraView\.distance\)\|\|12\.5,8,18\)/,'chase camera depth is persisted and bounded');
+assert.match(source,/new THREE\.PerspectiveCamera\(isMobileDevice\?74:78/,'desktop and mobile camera FOV defaults are configured');
+assert.match(source,/cameraFovLimits=\{min:60,max:92,default:isMobileDevice\?74:78/,'FOV has safe user-adjustable bounds');
+assert.match(source,/cameraOrbit=\{yaw:0,pitch:\.16,distance:THREE\.MathUtils\.clamp\(Number\(savedCameraView\.distance\)\|\|13\.5,8,18\)/,'chase camera depth is persisted and bounded');
 assert.match(source,/fovControl\.addEventListener\('input'/,'FOV slider updates projection');
 assert.match(source,/cameraDepthControl\.addEventListener\('input'/,'camera depth slider updates follow distance');
 assert.match(source,/cameraFov:Number\(camera\.fov\.toFixed\(1\)\)/,'camera diagnostics expose active FOV');
@@ -27,7 +27,7 @@ assert.match(source,/worldProbeFeedsSceneEnvironment:scene\.environment===worldR
 assert.match(world,/DistrictWetRoadAndSidewalkPuddles/,'streamed districts add instanced reflective puddles');
 assert.match(world,/districtPuddleMaterial\.opacity=wet\*\(raining\?\.3:\.19\)/,'district puddles respond to wetness and rain');
 assert.match(world,/sidewalk\.clearcoat=T\.MathUtils\.lerp\(\.02,\.48,wet\)/,'wet sidewalks gain a clear reflective film');
-assert.match(world,/shopGlass\.envMapIntensity=3\.1\+wet\*\.9/,'shop windows strengthen environment reflections when wet');
+assert.match(world,/shopGlass\.envMapIntensity=3\.5\+wet\*1\.05/,'shop windows strengthen environment reflections when wet');
 assert.match(world,/districtPuddleInstances:districtPuddleMeshes\.length\*26/,'district puddle batches are reported in diagnostics');
 
 assert.match(world,/puddleMesh\.visible=districtPuddleMaterial\.opacity>\.035/,'newly streamed puddle batches inherit current weather visibility');
