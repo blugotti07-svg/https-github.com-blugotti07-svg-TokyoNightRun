@@ -145,7 +145,7 @@ camera.position.set(0,5.5,12);camera.lookAt(0,1,-7);
 const renderer=new THREE.WebGLRenderer({antialias:!isMobileDevice,powerPreference:'high-performance'});
 const glContext=renderer.getContext();
 const debugRendererInfo=glContext.getExtension('WEBGL_debug_renderer_info');
-const rendererName=debugRendererInfo?String(glContext.getParameter(debugRendererInfo.UNMASKED_RENDERER_WEBGL)||''):'';
+const rendererName=String((debugRendererInfo&&glContext.getParameter(debugRendererInfo.UNMASKED_RENDERER_WEBGL))||glContext.getParameter(glContext.RENDERER)||'');
 devicePerformance.setGpuRenderer(rendererName);
 const isSoftwareRenderer=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(rendererName);
 const gpuTimer=createGpuTimer(glContext,{enabled:!isSoftwareRenderer});
