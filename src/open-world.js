@@ -600,7 +600,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   function update(travel, playerZ = streamingPlayerZ) {
     const delta = Number.isFinite(travel) ? travel : 0;
-    distanceTravelled += Math.max(0, delta);
+    distanceTravelled = Math.max(0, distanceTravelled + delta);
     streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
     if (Math.abs(delta) < 1e-6) return;
     let recycled = false;
@@ -608,6 +608,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       chunk.root.position.z += delta;
       if (chunk.root.position.z > 90) {
         chunk.root.position.z -= LOOP_LENGTH;
+        recycled = true;
+        recycledChunkCount++;
+      } else if (chunk.root.position.z < 90-LOOP_LENGTH) {
+        chunk.root.position.z += LOOP_LENGTH;
         recycled = true;
         recycledChunkCount++;
       }
