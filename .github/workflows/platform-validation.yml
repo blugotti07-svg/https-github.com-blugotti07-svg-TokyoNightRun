@@ -109,6 +109,8 @@ jobs:
         run: |
           npx cap add ios
           npx cap sync ios
+      - name: Register native iOS performance bridge
+        run: node scripts/integrate-native-performance.mjs ios
       - name: Compile unsigned iOS Simulator app
         run: |
           test -d ios/App/App.xcworkspace
