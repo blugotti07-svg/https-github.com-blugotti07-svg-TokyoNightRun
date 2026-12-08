@@ -239,7 +239,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     mat.normalMap=index===2?null:(surfaceTextures?.concreteNormal||null);
     mat.normalScale.set(.16,.16);
     mat.roughnessMap=index===0?null:(surfaceTextures?.concreteRoughness||null);
-    mat.roughness=index===0?.7:index===1?.94:.82;
+    mat.roughness=index===0?.24:index===1?.94:.82;
     mat.needsUpdate=true;
   });
 
