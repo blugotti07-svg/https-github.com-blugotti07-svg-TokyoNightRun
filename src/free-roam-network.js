@@ -423,15 +423,20 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   let crowdSpatialGeneration=0,crowdSpatialCells=0;
   const crowdCell=(value)=>T.MathUtils.clamp(Math.floor((value+768)/crowdCellSize),0,crowdGridSize-1);
   const outfitColors=[0x4d6e91,0x873d54,0x477d69,0xb18a4e,0x655a91,0x53606d,0x9a6048];
+  const hiddenCrowdMatrix=new T.Matrix4().makeScale(0,0,0);
   for(let i=0;i<npcCount;i++){
     const axisIndex=(i*7)%axes.length,side=i%2?1:-1,vertical=i%3===0;
     const fixed=axes[axisIndex]+side*15.0;
     const start=-half+30+((i*67)% (half*2-60));
     const color=new T.Color(outfitColors[i%outfitColors.length]);
     npcBodyMesh.setColorAt(i,color);npcArmMesh.setColorAt(i*2,color);npcArmMesh.setColorAt(i*2+1,color);
+    // InstancedMesh defaults to identity transforms. Hide inactive NPCs before the first activation pass.
+    npcBodyMesh.setMatrixAt(i,hiddenCrowdMatrix);npcHeadMesh.setMatrixAt(i,hiddenCrowdMatrix);
+    npcArmMesh.setMatrixAt(i*2,hiddenCrowdMatrix);npcArmMesh.setMatrixAt(i*2+1,hiddenCrowdMatrix);
+    npcLegMesh.setMatrixAt(i*2,hiddenCrowdMatrix);npcLegMesh.setMatrixAt(i*2+1,hiddenCrowdMatrix);
     crowd.push({vertical,fixed,along:start,direction:i%2?1:-1,phase:i*.73,speed:.55+(i%5)*.12,limit:half-18});
   }
-  npcBodyMesh.instanceMatrix.needsUpdate=true;
+  for(const mesh of [npcBodyMesh,npcHeadMesh,npcArmMesh,npcLegMesh])mesh.instanceMatrix.needsUpdate=true;
   if(npcBodyMesh.instanceColor)npcBodyMesh.instanceColor.needsUpdate=true;
   if(npcArmMesh.instanceColor)npcArmMesh.instanceColor.needsUpdate=true;
   function updateCrowd(dt,playerX=0,playerZ=0){
