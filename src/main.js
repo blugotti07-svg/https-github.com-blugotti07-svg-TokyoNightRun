@@ -1161,13 +1161,20 @@ function updateMeet(dt){
  document.querySelector('#status').textContent='LOCAL MEET · '+meetTimer.toFixed(0)+'s · STYLE '+Math.floor(meetScore);
  if(meetTimer<=0){
   const activeChallenge=streetActivities.getChallenge();
-  if(activeChallenge){const result=streetActivities.finishChallenge(meetScore);const delta=result.tokenDelta+result.bonusTokens;addPoints(delta,'DRIFT CHALLENGE '+(result.won?'VICTORY':'DEFEAT'));document.querySelector('#streetChallengeBtn').textContent='CHALLENGE NEAREST CREW';toast(result.won?'CREW CHALLENGE WON · TOKENS PAID OUT':'CREW CHALLENGE LOST · WAGER SETTLED');}
-  const ranges={street:[50,350,260],drift:[350,950,620],donut:[700,1500,850]};
-  const [min,max,target]=ranges[meetMode];const ratio=THREE.MathUtils.clamp(meetScore/target,0,1);
-  const payout=Math.round(min+(max-min)*ratio);
-  if(!activeChallenge)addPoints(payout,meetMode.toUpperCase()+' MEET');
-  setActivity('Meet complete · '+payout+' coins earned');
-  toast('MEET COMPLETE · '+payout+' COINS');
+  if(activeChallenge){
+   const result=streetActivities.finishChallenge(meetScore);const delta=result.tokenDelta+result.bonusTokens;
+   addPoints(delta,'DRIFT CHALLENGE '+(result.won?'VICTORY':'DEFEAT'));
+   document.querySelector('#streetChallengeBtn').textContent='CHALLENGE NEAREST CREW';
+   setActivity('Crew challenge complete · '+(result.won?'victory':'defeat'));
+   toast(result.won?'CREW CHALLENGE WON · TOKENS PAID OUT':'CREW CHALLENGE LOST · WAGER SETTLED');
+  }else{
+   const ranges={street:[50,350,260],drift:[350,950,620],donut:[700,1500,850]};
+   const [min,max,target]=ranges[meetMode];const ratio=THREE.MathUtils.clamp(meetScore/target,0,1);
+   const payout=Math.round(min+(max-min)*ratio);
+   addPoints(payout,meetMode.toUpperCase()+' MEET');
+   setActivity('Meet complete · '+payout+' coins earned');
+   toast('MEET COMPLETE · '+payout+' COINS');
+  }
   meetMode='';meetTimer=0;meetCombo=0;meetLot.visible=false;
   document.querySelector('#status').textContent='NIGHT DRIVE · FREE RUN';
  }
