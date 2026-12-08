@@ -15,7 +15,7 @@ try {
   const androidSource=await fs.readFile(androidMain,'utf8');
   assert.ok(androidSource.includes('registerPlugin(TNRDevicePerformancePlugin::class.java)'));
   assert.ok(androidSource.includes('super.onCreate(savedInstanceState)'));
-  assert.ok(await fs.readFile(path.join(root,'android/app/src/main/java/com/tokyonightrun/game/performance/TNRDevicePerformancePlugin.kt'),'utf8'));
+  assert.ok(await fs.readFile(path.join(root,'android/app/src/main/java/com/tokyonightrun/game/performance/TNRDevicePerformancePlugin.java'),'utf8'));
   await setupAndroid(root);
   assert.equal((await fs.readFile(androidMain,'utf8')).match(/registerPlugin\(/g).length,1,'Android plugin registration must be idempotent');
 
