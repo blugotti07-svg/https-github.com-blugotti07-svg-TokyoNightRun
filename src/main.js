@@ -839,13 +839,13 @@ function spawnTraffic(z,lane,typeOverride=null){
  const g=new THREE.Group();g.userData.vehicleType=type;
  const c=new THREE.MeshPhysicalMaterial({color:[0x1d7e9e,0xddd6c9,0x242b3d,0x7a2038,0x6e7c89,0xb8a17b,0xf18bb7,0xb7ed37,0x087d69,0x9be5f4,0xe36d24,0x7045b9][Math.floor(Math.random()*12)],metalness:.76,roughness:.23,clearcoat:.95,clearcoatRoughness:.075,envMapIntensity:1.65});
  const b=new THREE.Mesh(trafficBodyGeometryTemplate.clone(),c);b.position.y=.37;b.castShadow=true;b.receiveShadow=true;b.userData.paintSurface=true;g.add(b);
- const hood=new THREE.Mesh(makeTrafficAeroPanel(1.72,spec.hoodLength,.12,.18),c);hood.position.set(0,.98,-1.22);hood.userData.paintSurface=true;g.add(hood);
- const deck=new THREE.Mesh(makeTrafficAeroPanel(1.72,spec.deckLength,.11,.16),c);deck.position.set(0,.96,1.36);deck.userData.paintSurface=true;g.add(deck);
+ const hood=new THREE.Mesh(makeTrafficAeroPanel(1.72,spec.hoodLength,.12,.18).clone(),c);hood.position.set(0,.98,-1.22);hood.userData.paintSurface=true;g.add(hood);
+ const deck=new THREE.Mesh(makeTrafficAeroPanel(1.72,spec.deckLength,.11,.16).clone(),c);deck.position.set(0,.96,1.36);deck.userData.paintSurface=true;g.add(deck);
  const skirtMat=trafficTrimMat;
  const sidePanels=[];
  for(const side of [-1,1]){
   const skirt=new THREE.Mesh(trafficBox(.12,.2,2.65),skirtMat);skirt.position.set(side*.91,.43,0);g.add(skirt);
-  const door=new THREE.Mesh(trafficBox(.075,.4,1.72,2,5,12),c);door.position.set(side*.91,.78,.15);door.userData.paintSurface=true;g.add(door);sidePanels.push(door);
+  const door=new THREE.Mesh(trafficBox(.075,.4,1.72,2,5,12).clone(),c);door.position.set(side*.91,.78,.15);door.userData.paintSurface=true;g.add(door);sidePanels.push(door);
   const mirror=new THREE.Mesh(trafficBox(.2,.12,.24),skirtMat);mirror.position.set(side*.83,1.05,-.48);g.add(mirror);
  }
  const grille=new THREE.Mesh(trafficBox(.78,.18,.045),trafficGrilleMat);grille.position.set(0,.55,-1.89);g.add(grille);
