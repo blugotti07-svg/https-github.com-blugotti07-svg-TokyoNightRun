@@ -163,6 +163,7 @@ function queueTextureWarmup(rootOrTexture){
  if(rootOrTexture?.isTexture){add(rootOrTexture);return}
  rootOrTexture?.traverse?.(object=>{const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);for(const material of materials)if(material)for(const value of Object.values(material))if(value?.isTexture)add(value)});
 }
+queueTextureWarmup(skyEnvironment);
 function processTextureWarmup(){
  const profile=devicePerformance.getProfile(),cores=Number(profile.activeProcessorCount||profile.processorCount||navigator.hardwareConcurrency||2);
  const batch=profile.platform==='ios'?Math.min(4,Math.max(2,Math.floor(cores/2))):profile.platform==='android'?Math.min(2,Math.max(1,Math.floor(cores/4))):3;
@@ -1690,8 +1691,8 @@ function applyHardwareBudget(){
  const particleScale=Math.max(.2,Math.min(1,(isSoftwareRenderer?.2:profile.platform==='web'?1:particleCap/650)*q.particles*pressure));
  activeRainCount=Math.max(0,Math.floor(rainCount*particleScale));rainGeo.setDrawRange(0,activeRainCount);rain.visible=rainOn&&qualityPresets[qualityLevel].rain&&activeRainCount>0;
  activePedestrianCount=pedestrians.length;activeSakuraPetalCount=Math.max(45,Math.floor(sakuraPetals.length*particleScale));pedestrians.forEach(p=>{p.group.visible=!freeRoam});
- const cpuCores=Math.max(1,Number(profile.activeProcessorCount||profile.processorCount||navigator.hardwareConcurrency||2));const simulationCeiling=profile.platform==='ios'?(cpuCores>=6?60:cpuCores>=4?45:30):profile.platform==='android'?(cpuCores>=8&&/high|ultra/.test(tier)?60:cpuCores>=6?45:30):60;adaptiveSimulationHz=scale<.45?20:scale<.7?30:simulationCeiling;
- const assetConcurrency=profile.platform==='ios'?Math.max(2,Math.min(4,Math.floor(cpuCores/2))):profile.platform==='android'?Math.max(1,Math.min(3,Math.floor(cpuCores/4))):2;openWorld.setAssetLoadConcurrency?.(assetConcurrency);
+ const cpuCores=Math.max(1,Number(profile.activeProcessorCount||profile.processorCount||navigator.hardwareConcurrency||2));const cpuCeiling=profile.platform==='ios'?(cpuCores>=6?60:cpuCores>=4?45:30):profile.platform==='android'?(cpuCores>=8&&/high|ultra/.test(tier)?60:cpuCores>=6?45:30):60;const thermal=String(profile.thermalState||'unknown').toLowerCase();const thermalCeiling=profile.lowPowerMode||/serious|critical|severe|shutdown|emergency/.test(thermal)?30:/fair|light|moderate/.test(thermal)?45:cpuCeiling;adaptiveSimulationHz=scale<.45?20:scale<.7?30:Math.min(cpuCeiling,thermalCeiling);
+ const defaultAssetConcurrency=profile.platform==='ios'?Math.max(2,Math.min(4,Math.floor(cpuCores/2))):profile.platform==='android'?Math.max(1,Math.min(3,Math.floor(cpuCores/4))):2;const assetConcurrency=Math.max(1,Math.min(profile.platform==='ios'?4:3,Number(profile.assetLoadConcurrency)||defaultAssetConcurrency));openWorld.setAssetLoadConcurrency?.(assetConcurrency);
  // Distance-cull far traffic at the adaptive budget boundary. Hidden traffic is
  // skipped by the simulation loop too, reducing CPU work and GPU submissions.
  const trafficRange=Math.max(620,Math.min(900,camera.far));
