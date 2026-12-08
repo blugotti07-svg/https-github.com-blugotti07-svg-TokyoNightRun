@@ -102,6 +102,13 @@ assert.ok(profiler.includes('platforms, phases: phaseSnapshot'),'runtime snapsho
 
 
 const devicePerformance=await readFile(new URL('../src/device-performance.js',import.meta.url),'utf8');
+const devicePolicy=await readFile(new URL('../src/device-profile-policy.js',import.meta.url),'utf8');
+const androidProfileTests=await readFile(new URL('../tests/android-device-profiles.mjs',import.meta.url),'utf8');
+assert.ok(devicePerformance.includes('setGpuRenderer(value)'),'native profile must incorporate the active GL renderer');
+assert.ok(main.includes('devicePerformance.setGpuRenderer(rendererName)'),'renderer identification must reach adaptive device policy');
+assert.ok(devicePolicy.includes('androidGpuTier(info)')&&devicePolicy.includes('Adreno')&&devicePolicy.includes('Mali'),'Android policy must classify GPU generations, not just vendor names');
+assert.ok(devicePolicy.includes('applySafetyCaps(p,info)'),'thermal and low-power caps must apply to all mobile platforms');
+assert.ok(androidProfileTests.includes('Redmi Note 10')&&androidProfileTests.includes('Galaxy S20')&&androidProfileTests.includes('Xiaomi 14'),'device regression matrix must cover Samsung, Redmi and Xiaomi hardware');
 const surfaceLibrary=await readFile(new URL('../src/surface-library.js',import.meta.url),'utf8');
 assert.ok(main.includes('renderer.initTexture(texture)'),'textures must be explicitly prewarmed');
 assert.ok(main.includes('processTextureWarmup();'),'texture uploads must be spread across frames');
