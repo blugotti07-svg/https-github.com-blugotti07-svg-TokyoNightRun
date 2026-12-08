@@ -71,6 +71,8 @@ assert.ok(main.includes("'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(
 assert.ok(profiler.includes('new Float32Array(Math.max(30, Math.floor(capacity)))'));
 assert.ok(profiler.includes('p95Ms: Number(percentile(ordered, .95).toFixed(2))'));
 assert.ok(profilingDocs.includes('SwiftShader software rendering')&&profilingDocs.includes('GPU completion time is not measured'));
+assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionCandidates')"));
+assert.ok(main.includes('distanceSq<6.5025'));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionTests')"));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionHits')"));
 
