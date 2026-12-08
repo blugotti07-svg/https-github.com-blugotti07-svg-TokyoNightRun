@@ -32,11 +32,14 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
     const indexCount = indices?.length || vertexCount;
     if (indexCount % 3 !== 0) throw new TypeError('Triangle mesh indices must be a multiple of three.');
     const getIndex = i => indices ? indices[i] : i;
+    const vertexCache = new Array(vertexCount);
     const getVertex = i => {
+      if (vertexCache[i]) return vertexCache[i];
       const k = i * 3;
       const p = { x: Number(positions[k]), y: Number(positions[k + 1]), z: Number(positions[k + 2]) };
       const result = transform ? transform(p) : p;
       if (!result || ![result.x, result.y, result.z].every(Number.isFinite)) throw new TypeError('Triangle mesh vertices and transformed coordinates must be finite.');
+      vertexCache[i] = result;
       return result;
     };
     const cellBuckets = new Map();
