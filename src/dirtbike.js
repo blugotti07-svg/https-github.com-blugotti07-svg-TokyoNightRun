@@ -55,7 +55,8 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   // Wheels, deep motocross tread and alloy spokes.
   const wheels = [];
   const mirrorGlass=[];
-  const spokeGeometry=new THREE.CylinderGeometry(.009,.009,.34,6);
+  const spokeLength=Math.hypot(.275*Math.cos(1.12)-.08,.275*Math.sin(1.12));
+  const spokeGeometry=new THREE.CylinderGeometry(.009,.009,spokeLength,6);
   const treadBlockGeometry=new THREE.BoxGeometry(.105,.045,.13);
   const discBoltGeometry=new THREE.CylinderGeometry(.012,.012,.012,6);
   const wheelInstanceDummy=new THREE.Object3D();
@@ -89,7 +90,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
       const a=i*Math.PI*2/16;
       const start=new THREE.Vector3(side*.055,Math.cos(a)*.08,Math.sin(a)*.08);
       const end=new THREE.Vector3(side*.055,Math.cos(a+1.12)*.275,Math.sin(a+1.12)*.275);
-      const direction=end.sub(start);
+      const direction=new THREE.Vector3().subVectors(end,start);
       wheelInstanceDummy.position.copy(start).add(end).multiplyScalar(.5);
       wheelInstanceDummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
       wheelInstanceDummy.scale.set(1,1,1);wheelInstanceDummy.updateMatrix();spokes.setMatrixAt(spokeIndex++,wheelInstanceDummy.matrix);
