@@ -16,6 +16,10 @@ assert.equal(sweptCircleIntersectsAabb(-3, -3, -2, -2, 0, 0, 1, 1, 3), true,
   'larger swept footprint should contact the rounded corner');
 assert.equal(sweptCircleIntersectsAabb(0.5, 0.5, 0.5, 0.5, 0, 0, 1, 1, 0), true,
   'stationary overlap should remain a collision');
+assert.equal(sweptCircleIntersectsAabb(-5, -0.4, 5, -0.4, -1, 0, 1, 2, 0.5), true,
+  'a fast sweep parallel to a wall must hit when its circular footprint reaches the edge');
+assert.equal(sweptCircleIntersectsAabb(-5, -0.6, 5, -0.6, -1, 0, 1, 2, 0.5), false,
+  'a parallel sweep outside the circular edge radius must not collide');
 assert.equal(sweptCircleIntersectsAabb(NaN, 0, 1, 1, 0, 0, 2, 2, 1), false,
   'invalid coordinates should fail closed');
 
@@ -52,6 +56,31 @@ assert.equal(replacementHit.surface, 'replacement-ramp');
 assert.equal(terrain.removeTriangleMesh('ramp'), true);
 assert.equal(terrain.sample(22, 2, { minHeight: 4, maxHeight: 9 }), null, 'removing a mesh should remove its shared-index references');
 
+// Disposers from replaced IDs must not remove a newer heightfield or mesh.
+const oldHeightfieldDispose = terrain.addHeightfield('replace-safe', {
+  originX: 0, originZ: 0, spacing: 1, width: 2, height: 2,
+  heights: new Float32Array([1,1,1,1])
+});
+terrain.addHeightfield('replace-safe', {
+  originX: 0, originZ: 0, spacing: 1, width: 2, height: 2,
+  heights: new Float32Array([3,3,3,3])
+});
+assert.equal(oldHeightfieldDispose(), false, 'stale heightfield disposer must not delete a replacement');
+assert.equal(terrain.sample(.5,.5,{minHeight:2,maxHeight:4}).height,3);
+const oldMeshDispose = terrain.addTriangleMesh('replace-mesh', {
+  positions: new Float32Array([0,1,0, 2,1,0, 0,1,2]),
+  surface: 'old'
+});
+terrain.addTriangleMesh('replace-mesh', {
+  positions: new Float32Array([0,4,0, 2,4,0, 0,4,2]),
+  surface: 'new'
+});
+assert.equal(oldMeshDispose(), false, 'stale triangle-mesh disposer must not delete a replacement');
+assert.equal(terrain.sample(.25,.25,{minHeight:3,maxHeight:5}).surface,'new');
+terrain.clear();
+assert.equal(terrain.diagnostics().heightfieldSamples,0,'clear must reset query counters');
+assert.equal(terrain.diagnostics().triangleTests,0,'clear must reset triangle counters');
+
 // Missing terrain contacts must not be treated as invisible ground.
 const physicsChassis = new THREE.Group();
 physicsChassis.position.y = 3;
@@ -74,6 +103,28 @@ assert.ok(physicsWheels.every(w => w.userData.suspension.normalLoad === 0),
 assert.ok(physicsChassis.position.y >= 3 && physicsChassis.position.y < 3.01, 'unsupported samples must not pull the chassis down to a phantom floor');
 assert.ok(physicsWheels.every((w, i) => w.position.distanceTo(wheelStart[i]) < 1e-8),
   'wheels without contact must keep their last valid positions');
+
+const nullSampleChassis = new THREE.Group();
+nullSampleChassis.position.y = 3;
+const nullSampleWheels = physicsWheels.map((source, i) => {
+  const wheel = new THREE.Group();
+  wheel.position.copy(source.position);
+  nullSampleChassis.add(wheel);
+  return wheel;
+});
+const nullSamplePhysics = createVehiclePhysics(THREE, {
+  chassis: nullSampleChassis, wheels: nullSampleWheels,
+  sampleSurface: () => null
+});
+const nullSampleFrame = nullSamplePhysics.step(1 / 60);
+assert.equal(nullSampleFrame.groundedWheels, 0,
+  'a terrain sampler returning null must mean no contact, not a fallback ground plane');
+const emptyPhysics = createVehiclePhysics(THREE, { chassis: new THREE.Group(), wheels: [] });
+const emptyPhysicsFrame = emptyPhysics.step(1 / 60);
+assert.equal(emptyPhysicsFrame.wheelCount, 0);
+assert.equal(emptyPhysics.diagnostics().allWheelsGrounded, false, 'a zero-wheel setup must never report all wheels grounded');
+assert.ok(nullSampleWheels.every(w => w.userData.suspension.normalLoad === 0),
+  'null terrain samples must not generate phantom tire load');
 
 // Suspension hot-path records, normals and step summary are stable across frames.
 const suspensionSummaryRef = unsupportedFrame;
@@ -106,6 +157,15 @@ const firstTireSummary=tires.step([{id:'reuse-check',longitudinalVelocity:12,ang
 const secondTireSummary=tires.step([{id:'reuse-check',longitudinalVelocity:13,angularVelocity:30,normalLoad:3200}]);
 assert.equal(firstTireSummary,secondTireSummary,'tire step summary should be reused rather than reallocated');
 assert.equal(secondTireSummary.wheels,1);
+const malformedTire=createTireDynamics({peakFriction:Infinity,longitudinalStiffness:NaN,corneringStiffness:-5,rollingResistance:Infinity});
+const malformedState=malformedTire.solveWheel('malformed',{longitudinalVelocity:12,lateralVelocity:NaN,angularVelocity:Infinity,radius:Infinity,normalLoad:Infinity,surfaceGrip:NaN,steerAngle:Infinity,brake:NaN,driveTorque:Infinity});
+assert.ok([malformedState.slipRatio,malformedState.slipAngle,malformedState.frictionCoefficient,malformedState.longitudinalForce,malformedState.lateralForce,malformedState.normalLoad].every(Number.isFinite),
+  'malformed tire inputs and configuration must never propagate NaN or Infinity into forces');
+assert.equal(malformedTire.diagnostics().saturatedWheels,0);
+const nullDefaults=createTireDynamics().solveWheel('null-defaults',{surfaceGrip:null,radius:null,normalLoad:null});
+assert.equal(nullDefaults.radius,.34,'null wheel radius must use the default tire radius');
+assert.equal(nullDefaults.surfaceGrip,1,'null surface grip must use normal road grip');
+assert.equal(nullDefaults.normalLoad,0);
 
 
 const scene = new THREE.Scene();
@@ -134,6 +194,62 @@ streamer.update({ x: 0, z: 0 }, ['shinjuku']);
 await new Promise(resolve => setTimeout(resolve, 10));
 assert.equal(streamer.diagnostics().loadedAssets, 1, 'district should be able to stream back in after unloading');
 streamer.dispose();
+
+// Streamed assets must inherit their owning chunk transform when the chunk recycles.
+const parentScene = new THREE.Scene();
+const chunkParent = new THREE.Group();
+chunkParent.position.z = -200;
+parentScene.add(chunkParent);
+const parentStreamer = createDistrictAssetStreamer(THREE, parentScene, {
+  loader: mockLoader, maxConcurrent: 1, maxResidentBytes: 1024 * 1024
+});
+parentStreamer.registerDistrict('rail', { assets: [
+  { id: 'station', url: '/districts/rail/station.glb', parent: chunkParent, position: { x: 0, y: 0, z: 0 }, estimatedBytes: 64 * 1024 }
+] });
+parentStreamer.update({ x: 0, z: -200 }, ['rail']);
+await new Promise(resolve => setTimeout(resolve, 10));
+const attachedAssetRoot = chunkParent.children.find(child => child.name === 'DistrictAsset:rail:station');
+assert.ok(attachedAssetRoot, 'streamed asset root must be attached to its district chunk');
+const worldBeforeRecycle = new THREE.Vector3();
+attachedAssetRoot.getWorldPosition(worldBeforeRecycle);
+assert.equal(worldBeforeRecycle.z, -200);
+chunkParent.position.z = -400;
+chunkParent.updateMatrixWorld(true);
+const worldAfterRecycle = new THREE.Vector3();
+attachedAssetRoot.getWorldPosition(worldAfterRecycle);
+assert.equal(worldAfterRecycle.z, -400, 'streamed district asset must move with its recycled chunk');
+parentStreamer.dispose();
+// Explicit loadDistrict must make a preloaded hidden asset visible.
+const explicitScene = new THREE.Scene();
+const explicitStreamer = createDistrictAssetStreamer(THREE, explicitScene, {
+  loader: mockLoader, maxConcurrent: 1, maxResidentBytes: 1024 * 1024
+});
+explicitStreamer.registerDistrict('yokohama', { assets: [
+  { id: 'harbor', url: '/districts/yokohama/harbor.glb', estimatedBytes: 64 * 1024 }
+] });
+explicitStreamer.update({ x: 0, z: 0 }, [], ['yokohama']);
+await new Promise(resolve => setTimeout(resolve, 10));
+assert.equal(explicitStreamer.diagnostics().loadedAssets, 1);
+const explicitRoot = explicitScene.children.find(child => child.name === 'DistrictAsset:yokohama:harbor');
+assert.ok(explicitRoot && !explicitRoot.visible, 'preloaded assets should remain hidden');
+explicitStreamer.loadDistrict('yokohama');
+assert.equal(explicitRoot.visible, true, 'explicit loadDistrict should reveal a preloaded district');
+explicitStreamer.dispose();
+
+// A synchronous loader exception must release its concurrency slot and report failure.
+const throwingStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: { load() { throw new Error('synchronous loader failure'); } },
+  maxConcurrent: 1,
+  onError: () => { throw new Error('consumer callback failure'); }
+});
+throwingStreamer.registerDistrict('failure', { assets: [
+  { id: 'broken', url: '/broken.glb', estimatedBytes: 64 * 1024 }
+] });
+throwingStreamer.update({ x: 0, z: 0 }, ['failure']);
+assert.equal(throwingStreamer.diagnostics().activeLoads, 0,
+  'synchronous loader failures must not leak an active-load slot');
+assert.equal(throwingStreamer.diagnostics().failedCount, 1);
+throwingStreamer.dispose();
 
 
 const pendingLoads = [];

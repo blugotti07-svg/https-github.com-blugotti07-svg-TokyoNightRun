@@ -1,11 +1,31 @@
 import * as THREE from 'three';
 
+export function applyWetPaintState(paint, base, wetness) {
+  if (!paint || !base) return false;
+  const amount = Number.isFinite(Number(wetness)) ? Math.max(0, Math.min(1, Number(wetness))) : 0;
+  const lerp = (from, to) => amount === 0 ? from : amount === 1 ? to : from + (to - from) * amount;
+  paint.roughness = lerp(base.roughness, .105);
+  paint.clearcoat = lerp(base.clearcoat, 1);
+  paint.clearcoatRoughness = lerp(base.clearcoatRoughness, .025);
+  paint.envMapIntensity = lerp(base.envMapIntensity, 2.8);
+  return true;
+}
+
 /**
  * Lightweight seasonal road wildlife and windshield surface simulation.
  * Uses pooled meshes and bounded counts so it scales down on mobile GPUs.
  */
 export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint = null, onWindshieldImpact = () => {} } = {}) {
   const T = THREERef || THREE;
+  const paintBase = paint ? {
+    roughness: Number.isFinite(paint.roughness) ? paint.roughness : .5,
+    clearcoat: Number.isFinite(paint.clearcoat) ? paint.clearcoat : 0,
+    clearcoatRoughness: Number.isFinite(paint.clearcoatRoughness) ? paint.clearcoatRoughness : .1,
+    envMapIntensity: Number.isFinite(paint.envMapIntensity) ? paint.envMapIntensity : 1
+  } : null;
+  const leafWorldScratch = new T.Vector3();
+  const forwardScratch = new T.Vector3();
+  const frontScratch = new T.Vector3();
   const root = new T.Group();
   root.name = 'TNR pigeons, windshield water and seasonal debris';
   scene.add(root);
@@ -110,7 +130,7 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
       splashCooldown = 8.5; cleanTimer = 2.8;
       for (const leaf of leaves) leaf.visible = false;
       for (const d of droplets) { d.active = false; d.mesh.visible = false; }
-      if (paint) { paint.roughness = .105; paint.clearcoat = 1; paint.clearcoatRoughness = .025; paint.envMapIntensity = 2.8; }
+
       for (let i = 0; i < sparkleCount; i++) {
         sparklePositions[i * 3] = player.position.x + (Math.random() - .5) * 2.8;
         sparklePositions[i * 3 + 1] = .5 + Math.random() * 1.5;
@@ -120,9 +140,19 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
     }
     if (cleanTimer <= 0) sparkleMat.opacity = Math.max(0, sparkleMat.opacity - dt * 1.2);
 
-    for (const leaf of leaves) if (leaf.visible && leaf.userData.localOffset) { leaf.position.copy(player.localToWorld(leaf.userData.localOffset.clone())); leaf.rotation.y = player.rotation.y; }
-    const forward = new T.Vector3(0, 0, -1).applyQuaternion(player.quaternion);
-    const front = player.position.clone().add(forward.clone().multiplyScalar(1.8));
+    const paintWetness = Math.max(
+      Number.isFinite(wetness) ? T.MathUtils.clamp(wetness, 0, 1) : 0,
+      T.MathUtils.clamp(cleanTimer / 2.8, 0, 1)
+    );
+    applyWetPaintState(paint, paintBase, paintWetness);
+    for (const leaf of leaves) if (leaf.visible && leaf.userData.localOffset) {
+      leafWorldScratch.copy(leaf.userData.localOffset);
+      leaf.position.copy(player.localToWorld(leafWorldScratch));
+      leaf.rotation.y = player.rotation.y;
+    }
+    forwardScratch.set(0, 0, -1).applyQuaternion(player.quaternion);
+    frontScratch.copy(player.position).addScaledVector(forwardScratch, 1.8);
+    const nowMs = performance.now();
     for (const p of birds) {
       const b = p.bird;
       if (p.cooldown > 0) p.cooldown -= dt;
@@ -133,11 +163,11 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
       }
       if (!b.visible) continue;
       if (!freeRoam) b.position.z += travel;
-      else if (!p.flying) { b.position.x += Math.sin(p.phase + performance.now() * .0004) * dt * .22; b.position.z += Math.cos(p.phase) * dt * .18; }
+      else if (!p.flying) { b.position.x += Math.sin(p.phase + nowMs * .0004) * dt * .22; b.position.z += Math.cos(p.phase) * dt * .18; }
       if (freeRoam && !p.flying && Math.hypot(b.position.x-player.position.x,b.position.z-player.position.z)>95) {
         b.position.set(player.position.x+(Math.random()-.5)*18,.22,player.position.z-18-Math.random()*58);
       }
-      const dx = b.position.x - front.x, dz = b.position.z - front.z;
+      const dx = b.position.x - frontScratch.x, dz = b.position.z - frontScratch.z;
       const distance = Math.hypot(dx, dz);
       if (!p.flying && distance < 11 && speed > 2 && !p.bravery) {
         p.flying = true; p.vx = Math.sign(dx || (p.phase % 2 ? 1 : -1)) * (2.1 + Math.random() * 2.5); p.vz = 1.8 + Math.random() * 2.5; b.position.y = .8 + Math.random() * .35;
@@ -149,13 +179,13 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
         continue;
       }
       if (p.flying) {
-        b.position.x += p.vx * dt; b.position.y = Math.max(.45, b.position.y + Math.sin(performance.now() * .009 + p.phase) * dt * .65);
+        b.position.x += p.vx * dt; b.position.y = Math.max(.45, b.position.y + Math.sin(nowMs * .009 + p.phase) * dt * .65);
         b.position.z += p.vz * dt + (freeRoam ? 0 : travel);
         p.vx *= Math.pow(.985, dt * 60); p.vz *= Math.pow(.985, dt * 60);
-        for (const w of p.wings) w.pivot.rotation.z = Math.sin(performance.now() * .035 + p.phase) * .62 * w.side;
+        for (const w of p.wings) w.pivot.rotation.z = Math.sin(nowMs * .035 + p.phase) * .62 * w.side;
         if (distance > 24) { p.flying = false; b.position.y = .22; }
       } else {
-        b.position.y = .22 + Math.sin(performance.now() * .003 + p.phase) * .018;
+        b.position.y = .22 + Math.sin(nowMs * .003 + p.phase) * .018;
         for (const w of p.wings) w.pivot.rotation.z = 0;
       }
       b.rotation.y = Math.atan2(p.vx, -Math.max(.1, p.vz)) + (p.flying ? 0 : Math.sin(p.phase) * .15);

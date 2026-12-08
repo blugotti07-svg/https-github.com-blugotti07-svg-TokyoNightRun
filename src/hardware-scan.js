@@ -62,7 +62,7 @@ async function performHardwareScan({devicePerformance,force=false}={}){
   const started=performance.now();let nativeProfile={};
   try{await Promise.race([devicePerformance?.initialize?.()??Promise.resolve(),new Promise(resolve=>setTimeout(resolve,1800))]);nativeProfile=devicePerformance?.getProfile?.()||{}}catch{}
   const gl=await gpuBenchmark(),cpu=await cpuBenchmark();
-  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||matchMedia('(pointer:coarse)').matches;
   const memoryGb=Number(navigator.deviceMemory)||(Number(nativeProfile.memoryBytes)>0?Number(nativeProfile.memoryBytes)/1e9:0),cores=Number(nativeProfile.processorCount)||Number(navigator.hardwareConcurrency)||2;
   const gpuScore=gl.gpuMs==null?35:clamp(100*Math.pow(16/(gl.gpuMs+8),.65),12,100);
   const cpuScore=clamp(18+Math.log2(cpu.cpuOpsPerSecond/350000+1)*12,18,100);

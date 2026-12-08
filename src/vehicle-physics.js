@@ -17,6 +17,12 @@ export function createVehiclePhysics(T, {
   springRate = 112,
   damperRate = 19
 }) {
+  nominalSurfaceHeight = Number.isFinite(nominalSurfaceHeight) ? nominalSurfaceHeight : 0;
+  wheelRadius = Number.isFinite(wheelRadius) ? Math.max(.05, wheelRadius) : .45;
+  contactClearance = Number.isFinite(contactClearance) ? Math.max(0, contactClearance) : .007;
+  travel = Number.isFinite(travel) ? Math.max(.01, travel) : .14;
+  springRate = Number.isFinite(springRate) ? Math.max(0, springRate) : 112;
+  damperRate = Number.isFinite(damperRate) ? Math.max(0, damperRate) : 19;
   const worldPosition = new T.Vector3();
   const targetWorldPosition = new T.Vector3();
   const normal = new T.Vector3(0, 1, 0);
@@ -38,15 +44,15 @@ export function createVehiclePhysics(T, {
   const lastStepSummary = {
     bodyOffset: 0,
     averageCompression: 0,
-    averageNormalLoad: 1,
+    averageNormalLoad: contacts.length ? 1 : 0,
     groundedWheels: 0,
     wheelCount: contacts.length,
     surface: 'unknown'
   };
   let bodyOffset = 0;
-  const chassisRestY = chassis?.position?.y || 0;
+  const chassisRestY = Number.isFinite(chassis?.position?.y) ? chassis.position.y : 0;
   let lastContactCount = 0;
-  let lastAverageLoad = 1;
+  let lastAverageLoad = contacts.length ? 1 : 0;
   let lastSurface = 'unknown';
 
   const clamp = T.MathUtils.clamp;
@@ -74,15 +80,25 @@ export function createVehiclePhysics(T, {
       const wheel = contact.wheel;
       const state = contact.state;
       wheel.getWorldPosition(worldPosition);
-      const sample = sampleSurface?.(worldPosition.x, worldPosition.z) || fallbackSample;
-      normal.set(sample.normal?.x || 0, sample.normal?.y ?? 1, sample.normal?.z || 0).normalize();
+      const sampled = typeof sampleSurface === 'function'
+        ? sampleSurface(worldPosition.x, worldPosition.z)
+        : fallbackSample;
+      const sample = sampled || fallbackSample;
+      const sampleNormal = sample.normal || fallbackSample.normal;
+      normal.set(
+        Number.isFinite(sampleNormal.x) ? sampleNormal.x : 0,
+        Number.isFinite(sampleNormal.y) ? sampleNormal.y : 1,
+        Number.isFinite(sampleNormal.z) ? sampleNormal.z : 0
+      ).normalize();
       if (normal.y < .25) normal.set(0, 1, 0);
 
       const frontTransfer = state.front ? -longitudinalAcceleration : longitudinalAcceleration;
       const sideTransfer = (state.side || 0) * lateralAcceleration;
       const terrainOffset = (Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight) - nominalSurfaceHeight;
       const loadTransfer = -frontTransfer * .0024 - sideTransfer * .0016;
-      const hasContact = sample.contact !== false;
+      // A configured sampler returning null means the wheel is over a void or
+      // outside loaded terrain. Only the no-sampler fallback uses a flat floor.
+      const hasContact = typeof sampleSurface !== 'function' || (!!sampled && sample.contact !== false);
       const targetOffset = hasContact
         ? clamp(terrainOffset + loadTransfer, -travel * .86, travel * .54)
         : travel * .54;
@@ -176,7 +192,7 @@ export function createVehiclePhysics(T, {
       terrainAware: true,
       wheelCount: contacts.length,
       groundedWheels: lastContactCount,
-      allWheelsGrounded: lastContactCount === contacts.length,
+      allWheelsGrounded: contacts.length > 0 && lastContactCount === contacts.length,
       averageCompressionMeters: compressionTotal / Math.max(1, contacts.length),
       chassisRideHeightOffset: bodyOffset,
       averageNormalLoad: lastAverageLoad,

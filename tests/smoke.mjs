@@ -183,8 +183,8 @@ try {
   }
   console.log('Eight fictional makers, 20 imported cosmetics, 100% disclosed crate odds and eight local regional crowns initialized');
 
-  if (diagnostics.frameCount < 10 || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
-    throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
+  if ((diagnostics.runtimeProfile?.frames?.samples || 0) < 10 || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
+    throw new Error('3D world is incomplete or the render loop is not collecting frame samples: ' + JSON.stringify({frames:diagnostics.runtimeProfile?.frames,sceneObjects:diagnostics.sceneObjects,buildings:diagnostics.buildings,traffic:diagnostics.traffic}));
   }
 
   if (!diagnostics.seasonalWildlife || diagnostics.seasonalWildlife.pigeons < 8 || diagnostics.seasonalWildlife.windshieldDroplets < 18 || !diagnostics.racingSkins || diagnostics.racingSkins.player < 8 || diagnostics.racingSkins.npcPalette < 10 || diagnostics.racingSkins.exhaustOutlets !== 2) {
@@ -348,9 +348,37 @@ try {
   console.log('Testing meet modal');
   await fastClick('#meetBtn');await fastClick('#meetClose');
   console.log('Testing garage modal');
-  await fastClick('#garageBtn');await fastClick('#garageClose');
+  await page.evaluate(() => window.__tnrTestSetWallet?.(10000));
+  await fastClick('#garageBtn');
+  await fastClick('#buyGarageKey');
+  await fastClick('[data-car="violet"]');
+  await fastClick('#buyNitro');
+  await fastClick('#buyNitroPack');
+  const walletPersistence = await page.evaluate(() => ({
+    wallet:window.__tnrDiagnostics().wallet,
+    stored:Number(localStorage.getItem('tnr-wallet')),
+    garageUnlocked:window.__tnrDiagnostics().garageUnlocked
+  }));
+  if (!walletPersistence.garageUnlocked || walletPersistence.wallet !== 7450 || walletPersistence.stored !== 7450) {
+    throw new Error('Garage and nitro purchases did not persist the exact wallet balance: ' + JSON.stringify(walletPersistence));
+  }
+  await fastClick('#garageClose');
+  console.log('Garage key, car, nitro and boost-pack purchases persist the wallet balance');
   console.log('Testing underground exchange tabs');
   await fastClick('#marketBtn');
+  await page.waitForFunction(() => document.querySelector('#undergroundModal')?.classList.contains('is-open'),null,{timeout:15000});
+  const storefrontPresentation=await page.evaluate(()=>({
+    worldSimulationPaused:window.__tnrDiagnostics?.().uiPerformance?.worldSimulationPausedWhenModal,
+    worldRenderHz:window.__tnrDiagnostics?.().uiPerformance?.worldRenderHz,
+    backdropSkippedOnSoftwareRenderer:window.__tnrDiagnostics?.().uiPerformance?.backdropSkippedOnSoftwareRenderer,
+    softwareRenderer:window.__tnrDiagnostics?.().performanceSystems?.softwareRenderer,
+    cardAnimation:getComputedStyle(document.querySelector('#marketItems .market-item')).animationName,
+    panelScroll:getComputedStyle(document.querySelector('#marketPanel')).overflowY,
+    reducedMotionSupported:matchMedia('(prefers-reduced-motion: reduce)').media!=='not all'
+  }));
+  if(!storefrontPresentation.worldSimulationPaused||storefrontPresentation.worldRenderHz>30||storefrontPresentation.backdropSkippedOnSoftwareRenderer!==storefrontPresentation.softwareRenderer||storefrontPresentation.cardAnimation!=='marketCardEnter'||storefrontPresentation.panelScroll!=='auto'||!storefrontPresentation.reducedMotionSupported){
+    throw new Error('Storefront did not enter its low-cost animated UI mode: '+JSON.stringify(storefrontPresentation));
+  }
   if(await page.locator('#marketItems .market-item').count()!==6)throw new Error('Weekly limited-import rotation did not show six parts');
   await fastClick('#crateTab');
   if(await page.locator('#crateOdds > div').count()!==20)throw new Error('Hood crate must disclose every possible drop');
@@ -366,6 +394,7 @@ try {
   await fastClick('#undergroundClose');
   console.log('Testing texture modal');
   await fastClick('#texturePackBtn');await fastClick('#textureCancel');
+  await page.waitForFunction(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'),null,{timeout:5000});
   const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
   if (!modalDismissed) throw new Error('One or more modal close buttons did not dismiss their overlay.');
   console.log('Testing 360 orbit hold button');
@@ -429,6 +458,29 @@ try {
   const taxiStarted = await page.evaluate(() => window.__tnrDiagnostics().taxiActive);
   if (!taxiStarted) throw new Error('Taxi side-job button did not activate its gameplay event.');
   console.log('Taxi mission control passed');
+  await fastClick('#reset');
+  await fastClick('#streetChallengeBtn');
+  const activeStreetChallenge = await page.evaluate(() => window.__tnrDiagnostics().streetActivity);
+  await page.evaluate(() => {
+    window.startTaxi?.();
+    window.startDirtbikeRace?.();
+    window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM',bubbles:true}));
+  });
+  const activeEventGuards = await page.evaluate(() => window.__tnrDiagnostics());
+  if (!activeEventGuards.freeRoam || activeEventGuards.taxiActive || activeEventGuards.raceActive || activeEventGuards.dirtbikeRaceActive || activeEventGuards.dirtbikeMode) {
+    throw new Error('An unrelated event or mode switch interrupted an active crew wager: ' + JSON.stringify(activeEventGuards));
+  }
+  const activeWagerState = await page.evaluate(() => ({wallet:window.__tnrDiagnostics().wallet,escrow:Number(localStorage.getItem('tnr-street-wager-escrow'))}));
+  if (!activeStreetChallenge?.challenge || activeStreetChallenge.meetMode !== 'drift' || activeWagerState.wallet !== 7200 || activeWagerState.escrow !== 250) {
+    throw new Error('Nearby live drift crew did not start and escrow the selected wager: ' + JSON.stringify({challenge:activeStreetChallenge,wallet:activeWagerState}));
+  }
+  await fastClick('#reset');
+  const resetStreetChallenge = await page.evaluate(() => window.__tnrDiagnostics().streetActivity);
+  const refundedWagerState = await page.evaluate(() => ({wallet:window.__tnrDiagnostics().wallet,stored:Number(localStorage.getItem('tnr-wallet')),escrow:localStorage.getItem('tnr-street-wager-escrow')}));
+  if (resetStreetChallenge?.challenge || resetStreetChallenge?.meetMode || resetStreetChallenge?.meetTimer > 0 || refundedWagerState.wallet !== 7450 || refundedWagerState.stored !== 7450 || refundedWagerState.escrow !== null) {
+    throw new Error('Run reset did not cancel the challenge and refund its escrowed wager: ' + JSON.stringify({challenge:resetStreetChallenge,wallet:refundedWagerState}));
+  }
+  console.log('Live crew wager challenge and complete reset cancellation passed');
   if (pageErrors.length) throw new Error('Browser uncaught exceptions: ' + pageErrors.join('\n'));
   const broadPhaseBefore = await page.evaluate(() => {
     const c = window.__tnrDiagnostics().runtimeProfile.counters;

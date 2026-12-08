@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { createRuntimeProfiler } from '../src/runtime-profiler.js';
 
 const profiler = createRuntimeProfiler(30);
+const invalidCapacityProfiler = createRuntimeProfiler(NaN);
+assert.equal(invalidCapacityProfiler.snapshot().windowCapacity,300,'invalid profiler capacity must fall back to the safe default');
+assert.doesNotThrow(() => invalidCapacityProfiler.recordFrame(16));
+assert.equal(invalidCapacityProfiler.snapshot().frames.samples,1);
 assert.equal(profiler.snapshot().counters.trafficCollisionHits, 0, 'untriggered collision hits must be explicit');
 assert.equal(profiler.snapshot().counters.trafficCollisionCandidates, 0, 'untriggered broadphase candidates must be explicit');
 for (const value of [10, 20, 30, 40]) profiler.recordFrame(value);

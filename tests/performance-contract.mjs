@@ -55,8 +55,11 @@ assert.ok(!frameLoop.includes("document.querySelector('#speed')"),'speed HUD sho
 
 
 // Loading is not complete until the first actual rendered frame, with a watchdog escape hatch.
-assert.ok(html.includes('paintProgress(Math.min(92,progress+1))'),'startup indicator must stop short of completion');
+assert.ok(html.includes('requestAnimationFrame(updateLoadingFrame)')&&html.includes('window.__tnrStartupProgress?.()'),'startup progress must animate on RAF and read measured texture preparation');
+assert.ok(html.includes('fill.style.transform=')&&html.includes('Math.exp(-elapsed*7)'),'loading progress must interpolate smoothly using compositor transforms');
 assert.ok(html.includes('if(loading)finishLoading();'),'first-frame event must finish loading');
+assert.ok(html.includes('#undergroundModal.is-open')&&html.includes('.underground-card{transform:translate3d(0,16px,0)')&&html.includes('marketCardEnter'),'storefront must use smooth modal and staggered card transitions');
+assert.ok(html.includes('prefers-reduced-motion:reduce'),'storefront and splash motion must respect reduced-motion settings');
 assert.ok(html.includes('},60000);'),'startup watchdog must prevent an infinite loading lock');
 assert.ok(html.includes('aria-valuenow'),'startup progress must expose accessible progress state');
 assert.ok(html.includes('% STARTUP'),'startup indicator must not claim a measured asset-load percentage');
@@ -70,7 +73,7 @@ assert.ok(main.includes("runtimeProfiler.recordPhase('render'"));
 assert.ok(main.includes('runtimeProfile:runtimeProfiler.snapshot()'));
 assert.ok(main.includes("'FRAME P95 '+profile.frames.p95Ms.toFixed(1)"));
 assert.ok(main.includes("'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(2)"));
-assert.ok(profiler.includes('const size = Math.max(30, Math.floor(capacity))')&&profiler.includes('new Float32Array(size)'));
+assert.ok(profiler.includes('const requestedCapacity = Number(capacity)')&&profiler.includes('Number.isFinite(requestedCapacity) ? Math.max(30, Math.floor(requestedCapacity)) : 300')&&profiler.includes('new Float32Array(size)'));
 assert.ok(profiler.includes('p95Ms: Number(percentile(.95).toFixed(2))'));
 assert.ok(profilingDocs.includes('SwiftShader software rendering')&&profilingDocs.includes('GPU completion time is not measured'));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionCandidates')"));
@@ -91,6 +94,10 @@ assert.ok(main.includes('glassCrackPool.find(item=>!item.userData.tnrActive)'),'
 assert.ok(main.includes('collisionScuffPoolCursor'),'collision scuffs must reuse a bounded mesh pool');
 assert.ok(districtStreamer.includes('residentTextureBytes')&&districtStreamer.includes('loadLatencyStats()'),'district streamer must expose texture residency and load latency estimates');
 assert.ok(openWorld.includes('districtTransitionCount')&&openWorld.includes('maxTransitionMs'),'district transition refresh spikes must be measured');
+const buildDistrictStart=openWorld.indexOf('function buildDistrict');
+const visibilityStart=openWorld.indexOf('function updateChunkVisibility',buildDistrictStart);
+assert.ok(buildDistrictStart>=0&&visibilityStart>buildDistrictStart&&!openWorld.slice(buildDistrictStart,visibilityStart).includes('root.position.z = -index * CHUNK_LENGTH;'),'late district construction must not reset a chunk position after streaming has moved it');
+assert.ok(openWorld.includes('chunk.loaded&&chunk.streamingVisible'),'district GLBs must wait for the owning chunk build before streaming');
 assert.ok(profiler.includes('platforms, phases: phaseSnapshot'),'runtime snapshots must expose separate platform windows');
 
 
@@ -106,4 +113,27 @@ assert.ok(districtStreamer.includes('setConcurrency')&&openWorld.includes('prelo
 assert.ok(openWorld.includes('onTextureCreated?.(texture,visibilityRoot)')&&openWorld.includes('STREAM_RADIUS+CHUNK_LENGTH*1.5'),'district textures and adjacent districts must be prepared before visibility');
 assert.ok(openWorld.includes('tnrTextureWarmupPending')&&openWorld.includes('tnrStreamVisible'),'districts must stay hidden until texture warmup completes');
 assert.ok(districtStreamer.includes('onAssetLoaded?.(instance,asset,asset.root)'),'streamed assets must be texture-prepared before becoming visible');
+
+// Storefront UI should not compete with vehicle simulation, reflection probes or crowd updates.
+assert.ok(main.includes('function isStorefrontOverlayOpen()')&&main.includes('worldSimulationPausedWhenModal:true')&&main.includes("profileLobbyScreen?.style.display==='grid'")&&main.includes('lobbyWorldRenderingPaused:true'));
+assert.ok(main.includes('now-menuRenderTimestamp>=33.333'),'storefront backdrop must be capped at 30 Hz');
+assert.ok(main.includes('if(!isSoftwareRenderer)')&&main.includes('backdropSkippedOnSoftwareRenderer:isSoftwareRenderer'),'software renderers must skip the costly 3D shop backdrop to protect UI frame pacing');
+assert.ok(main.includes('storefront CSS refresh-rate animation with paused world simulation'));
+assert.ok(main.includes("marketItemsEl.innerHTML=getWeeklyParts().map((part,index)=>{")&&main.includes("style=\"--market-index:'+index+'\""),'market cards should stagger without rebuilding in the render loop');
+assert.ok(main.includes('undergroundOpenFrame=requestAnimationFrame(')&&main.includes('function closeUnderground()')&&main.includes("undergroundModal.style.pointerEvents='none'"),'shop open/close must use an animated lifecycle');
+assert.ok(main.includes('textureWarmupEnqueued++')&&main.includes('texturesEnqueued:textureWarmupEnqueued'),'startup percentage must be tied to actual texture upload progress');
+
+// Automotive glass and architectural glazing must use environment reflections and faceted breakable shards.
+assert.ok(main.includes('envMapIntensity:2.8,reflectivity:1,ior:1.48'),'vehicle glass must have high-quality environment reflection response');
+assert.ok(main.includes('isMobileDevice?64:256')&&main.includes('isMobileDevice?90:36'),'world cubemap reflections must be clear enough on mobile and refreshed incrementally without six-face frame spikes');
+assert.ok(main.includes('glassShardGeometry.computeBoundingSphere()')&&main.includes('glassShardGeometry.computeVertexNormals()'),'glass shards must be volumetric, faceted geometry');
+assert.ok(main.includes('multiply(glassShardLocalRotation.setFromAxisAngle(glassShardLocalAxis,a))'),'glass shards must retain the impacted window orientation when receiving local spin');
+assert.ok(main.includes('const shardLimit=isMobileDevice?14:28'),'glass debris must be capped per platform');
+assert.ok(main.includes('record.maxLife=isMobileDevice?4.2:6.5'),'mobile glass debris lifetime must be bounded');
+assert.ok(main.includes('ior:1.5,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.4'),'shards must retain reflective glass facets');
+const streetNetwork=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
+const districtWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
+assert.ok(streetNetwork.includes('new T.MeshPhysicalMaterial({ color: 0x596477, roughness: .24')&&streetNetwork.includes('envMapIntensity:2.0')&&streetNetwork.includes('mat.roughness=index===0?.24'),'street curtain-wall glass must be reflective');
+assert.ok(districtWorld.includes('roughness:.055, metalness:.18, clearcoat:1')&&districtWorld.includes('envMapIntensity:2.8'),'district storefront glass must be reflective');
+
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');

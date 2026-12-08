@@ -62,7 +62,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.16,.16), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.2,.2), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.85 });
   const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, metalness: .82, roughness: .3 });
-  const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .58, roughness: .18, clearcoat: .8 });
+  const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .2, roughness: .055, clearcoat: 1, clearcoatRoughness:.025, envMapIntensity:2.8, reflectivity:1, ior:1.48 });
   const neonMaterials = [0xff397d, 0x24c9ff, 0xa46cff, 0xffb84d, 0x70e0c1].map(color =>
     new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.8, roughness: .28 })
   );
@@ -154,7 +154,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       mat = new T.MeshPhysicalMaterial({
         color: facadeColor, map: facadeTextures.get(textureKey),
         emissive: district.palette[0], emissiveIntensity: .12,
-        roughness: .48, metalness: .34, clearcoat:.42, clearcoatRoughness:.28, envMapIntensity:1.45
+        roughness: .3, metalness: .28, clearcoat:.9, clearcoatRoughness:.06, envMapIntensity:2.15, reflectivity:1, ior:1.48
       });
       towerMaterials.set(materialKey, mat);
     }
@@ -270,7 +270,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // Reusable street-level assets: compact Japanese shopfronts, vending machines,
   // utility poles, pedestrian signals and layered zebra crossings.
   const shopConcrete = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.045,roughness:.88 });
-  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.28, roughness:.12, metalness:.32, clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1 });
+  const shopGlass = new T.MeshPhysicalMaterial({ color:0x172a3a, emissive:0x10263a, emissiveIntensity:.18, roughness:.055, metalness:.18, clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.8,reflectivity:1,ior:1.48 });
   const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
   const norenMat = new T.MeshStandardMaterial({color:0x172a3c,roughness:.96,side:T.DoubleSide});
   const awningMat = new T.MeshStandardMaterial({color:0x9c273e,roughness:.78,side:T.DoubleSide});
@@ -394,22 +394,37 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   // Create lightweight district shells immediately, then populate one district per
   // idle slice. This prevents the initial scene build from monopolizing one frame.
-  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
-  for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{}))districtAssetStreamer.registerDistrict(districtId,manifest);
-
-  districts.forEach(district => {
+  districts.forEach((district,index) => {
     const root = new T.Group();
     root.visible = false;
+    root.position.z = -index * CHUNK_LENGTH;
     root.userData.district = district.id;
     scene.add(root);
     chunks.push({root,district,streamingVisible:false,loaded:false});
   });
 
+  // Streamed GLBs are parented to their district chunk, so they move with the
+  // recycled World Partition-style cell instead of remaining at stale world Z.
+  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
+  for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{})){
+    const chunk=chunks.find(candidate=>candidate.district.id===districtId);
+    const records=Array.isArray(manifest)?manifest:manifest?.assets;
+    const chunkManifest=chunk&&Array.isArray(records)?{assets:records.map(asset=>({
+      ...asset,
+      parent:chunk.root,
+      position:{
+        x:Number.isFinite(asset.position?.x)?asset.position.x:0,
+        y:Number.isFinite(asset.position?.y)?asset.position.y:0,
+        z:(Number.isFinite(asset.position?.z)?asset.position.z:chunk.root.position.z)-chunk.root.position.z
+      }
+    }))}:manifest;
+    districtAssetStreamer.registerDistrict(districtId,chunkManifest);
+  }
+
   function buildDistrict(district, index) {
     const random = rng(9301 + index * 1777);
     const root = chunks[index].root;
     root.clear();
-    root.position.z = -index * CHUNK_LENGTH;
     root.userData.district = district.id;
 
     // A local street grid extends away from the expressway into side streets.
@@ -583,7 +598,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         lod.tier = tier;
       }
     }
-    const visibleDistricts=[],preloadDistricts=[];for(const chunk of chunks){if(chunk.streamingVisible)visibleDistricts.push(chunk.district.id);const center=chunk.root.position.z-CHUNK_LENGTH*.5;if(streamingEnabled&&Math.abs(center-streamingPlayerZ)<=STREAM_RADIUS+CHUNK_LENGTH*1.5)preloadDistricts.push(chunk.district.id)}districtAssetStreamer.update({x:0,z:streamingPlayerZ},visibleDistricts,preloadDistricts);
+    const visibleDistricts=[],preloadDistricts=[];for(const chunk of chunks){if(chunk.loaded&&chunk.streamingVisible)visibleDistricts.push(chunk.district.id);const center=chunk.root.position.z-CHUNK_LENGTH*.5;if(chunk.loaded&&streamingEnabled&&Math.abs(center-streamingPlayerZ)<=STREAM_RADIUS+CHUNK_LENGTH*1.5)preloadDistricts.push(chunk.district.id)}districtAssetStreamer.update({x:0,z:streamingPlayerZ},visibleDistricts,preloadDistricts);
     lastVisibilityRefreshMs = performance.now() - visibilityStart;
     maxVisibilityRefreshMs = Math.max(maxVisibilityRefreshMs, lastVisibilityRefreshMs);
     if (isTransition) { lastTransitionMs = lastVisibilityRefreshMs; maxTransitionMs = Math.max(maxTransitionMs, lastTransitionMs); }

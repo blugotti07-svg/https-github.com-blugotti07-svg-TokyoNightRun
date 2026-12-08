@@ -75,7 +75,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const lampMat = new T.MeshStandardMaterial({ color: 0x3b4654, metalness: .75, roughness: .34 });
   const lampGlow = new T.MeshBasicMaterial({ color: 0xffd9a0 });
   const buildingMats = [
-    new T.MeshStandardMaterial({ color: 0x596477, roughness: .7, metalness: .18 }),
+    new T.MeshPhysicalMaterial({ color: 0x596477, roughness: .24, metalness: .32, clearcoat:.9, clearcoatRoughness:.055, envMapIntensity:2.0, reflectivity:1, ior:1.48 }),
     new T.MeshStandardMaterial({ color: 0x454b5b, roughness: .74, metalness: .2 }),
     new T.MeshStandardMaterial({ color: 0x66534f, roughness: .78, metalness: .12 })
   ];
@@ -239,7 +239,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     mat.normalMap=index===2?null:(surfaceTextures?.concreteNormal||null);
     mat.normalScale.set(.16,.16);
     mat.roughnessMap=index===0?null:(surfaceTextures?.concreteRoughness||null);
-    mat.roughness=index===0?.7:index===1?.94:.82;
+    mat.roughness=index===0?.24:index===1?.94:.82;
     mat.needsUpdate=true;
   });
 

@@ -196,3 +196,8 @@ These are design budgets, not measured performance or completed native ports. Co
 ## Performance audit
 
 Recent browser-runtime improvements and the repeatable profiling plan are documented in [docs/PERFORMANCE_AUDIT.md](docs/PERFORMANCE_AUDIT.md). The live frame/subsystem profiler and capture protocol are documented in [docs/RUNTIME_PROFILING.md](docs/RUNTIME_PROFILING.md). The audit distinguishes source-level regression checks from real GPU/console benchmarks; no platform FPS claim is made without target-hardware captures.
+
+
+## Live street culture and platform HUD
+
+The browser prototype now includes original drift-crew traffic, proximity-gated wager challenges, a wanted-NPC intercept marker, a local Good Citizen reward, and platform-aware HUD placement. See [the implementation scope and validation notes](docs/LIVE_STREET_CULTURE_AND_HUD.md) for current behavior and limitations.
