@@ -17,9 +17,12 @@ assert.equal(wrap.x, 400);
 assert.equal(wrap.distanceSq, 160000);
 const invalid = closestPointOnSweptSegment(NaN, 0, 4, 5, 0, 0);
 assert.equal(invalid.teleported, true);
+assert.equal(invalid.valid, false);
 assert.equal(invalid.distanceSq, Infinity);
 
 const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+assert.match(main, /sweptTraffic\.valid\?closestTrafficX-car\.position\.x:Infinity/,
+  'invalid swept samples must not fall through to a false-positive endpoint hit');
 assert.match(main, /closestPointOnSweptSegment\(previousTrafficX,previousTrafficZ,t\.group\.position\.x,t\.group\.position\.z,car\.position\.x,car\.position\.z,10000\)/);
 assert.match(main, /if\(t\.hitCooldown<=0&&Math\.abs\(speed\)>2&&Math\.abs\(dx\)<2\.55&&Math\.abs\(dz\)<2\.55\)/);
 assert.match(main, /if\(distanceSq<6\.5025\)[\s\S]*?damagePlayerCar\(impact,force\);damageTrafficCar\(t,impact,force\)/);
