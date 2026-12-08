@@ -281,6 +281,21 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const signalGreen = new T.MeshStandardMaterial({ color:0x174a38, emissive:0x35ff9a, emissiveIntensity:1.35 });
   const crosswalkMat = new T.MeshStandardMaterial({ color:0xc8cbd0, roughness:.86 });
   const storefrontSignMaterials=new Map(),storefrontFacadeMaterials=new Map(),storefrontWindowMaterials=new Map();
+  const storefrontWearMaterials=new Map();
+  function getStorefrontWearMaterial(slot){
+    const key=slot%8;if(storefrontWearMaterials.has(key))return storefrontWearMaterials.get(key);
+    const c=document.createElement('canvas');c.width=256;c.height=256;const ctx=c.getContext('2d');
+    const base=['#3a4147','#5b4b43','#38494b','#554c48'][key%4];ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
+    // Subtle irregular plaster, soot streaks and weathering keep walls from reading as flat primitives.
+    let seed=key*7919+31;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+    for(let n=0;n<1800;n++){const v=Math.floor(45+rand()*95);ctx.fillStyle='rgba('+v+','+v+','+v+','+(0.025+rand()*.075)+')';ctx.fillRect(rand()*256,rand()*256,1+rand()*5,1+rand()*4)}
+    for(let x=18;x<256;x+=48){ctx.fillStyle='rgba(12,16,20,.18)';ctx.fillRect(x,0,2,256)}
+    for(let y=34;y<256;y+=56){ctx.fillStyle='rgba(8,12,16,.2)';ctx.fillRect(0,y,256,2)}
+    for(let n=0;n<12;n++){const x=rand()*256;const w=2+rand()*8;const grad=ctx.createLinearGradient(x,0,x+w,0);grad.addColorStop(0,'rgba(5,9,12,0)');grad.addColorStop(.5,'rgba(5,9,12,.22)');grad.addColorStop(1,'rgba(5,9,12,0)');ctx.fillStyle=grad;ctx.fillRect(x,0,w,256)}
+    const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(2,2);tex.anisotropy=8;
+    const mat=new T.MeshStandardMaterial({color:0xc4b9a8,map:tex,bumpMap:tex,bumpScale:.035,roughness:.88,metalness:.04});storefrontWearMaterials.set(key,mat);return mat;
+  }
+
   function getStorefrontWindowMaterial(slot){
     const key=slot%8;if(storefrontWindowMaterials.has(key))return storefrontWindowMaterials.get(key);
     const c=document.createElement('canvas');c.width=512;c.height=256;const ctx=c.getContext('2d');
@@ -311,6 +326,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const width=7.2+random()*2.4, height=5.2+random()*1.2, depth=5.8+random()*1.4;
     const facade=getStorefrontFacadeMaterial(district,slot);
     box(group,width,height,depth,facade,0,height/2,0);
+    // A worn lower facade band, rain staining and metal kick plate ground the shop in its street.
     box(group,width*.88,.22,.18,shopTrim,0,height*.73,depth/2+.1,false);
     const display = new T.Mesh(new T.BoxGeometry(width*.72,height*.42,.12),shopGlass);
     display.position.set(0,height*.39,depth/2+.12);group.add(display);
@@ -327,6 +343,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     box(group,width*.9,.14,.38,shopTrim,0,height*.98,depth/2+.2,false);
     for(let pane=-1;pane<=1;pane++) box(group,.045,height*.38,.05,shopTrim,pane*width*.22,height*.39,depth/2+.2,false);
     box(group,width*.9,.22,.4,shopTrim,0,.12,depth/2+.16,false);
+    const kickPlate=new T.Mesh(new T.PlaneGeometry(width*.86,.32),getStorefrontWearMaterial(slot));kickPlate.position.set(0,.42,depth/2+.205);group.add(kickPlate);
+    // Individual window mullions, sill and reflected vertical highlights add real glazing cues.
+    for(let mullion=-2;mullion<=2;mullion++){const x=mullion*width*.137;box(group,.045,height*.36,.07,shopTrim,x,height*.39,depth/2+.245,false)}
+    box(group,width*.74,.09,.12,shopTrim,0,height*.19,depth/2+.245,false);
+    const glassGlint=new T.Mesh(new T.PlaneGeometry(width*.055,height*.31),new T.MeshBasicMaterial({color:0xb9e6ed,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}));glassGlint.position.set(-width*.29,height*.4,depth/2+.255);group.add(glassGlint);
     // Small-scale Japanese streetscape: retractable awning, split noren curtain,
     // wall lantern, outdoor compressor, drainpipe and a handwritten menu board.
     const awning=new T.Mesh(new T.BoxGeometry(width*.94,.14,.82),slot%2?awningMat:shopTrim);
