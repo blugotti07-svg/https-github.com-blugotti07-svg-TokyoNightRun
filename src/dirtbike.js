@@ -235,7 +235,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   function update(dt,options={}) {
     const {wheelie=false,emote=false,mph=0,steer=0,roadHeight=0,reflectionHeadroom=true}=options&&typeof options==='object'?options:{};
     const safeDt=Number.isFinite(dt)?THREE.MathUtils.clamp(dt,0,.0333):0;
-    const safeMph=Number.isFinite(mph)?Math.max(0,mph):0;
+    const safeMph=Number.isFinite(mph)?mph:0;
     const safeSteer=Number.isFinite(steer)?THREE.MathUtils.clamp(steer,-1,1):0;
     const safeRoadHeight=Number.isFinite(roadHeight)?roadHeight:0;
     const groundedWheelY=.5125+safeRoadHeight;
