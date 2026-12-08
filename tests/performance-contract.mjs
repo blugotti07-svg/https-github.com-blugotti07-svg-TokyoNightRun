@@ -70,7 +70,7 @@ assert.ok(main.includes("runtimeProfiler.recordPhase('render'"));
 assert.ok(main.includes('runtimeProfile:runtimeProfiler.snapshot()'));
 assert.ok(main.includes("'FRAME P95 '+profile.frames.p95Ms.toFixed(1)"));
 assert.ok(main.includes("'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(2)"));
-assert.ok(profiler.includes('const size = Math.max(30, Math.floor(capacity))')&&profiler.includes('new Float32Array(size)'));
+assert.ok(profiler.includes('const requestedCapacity = Number(capacity)')&&profiler.includes('Number.isFinite(requestedCapacity) ? Math.max(30, Math.floor(requestedCapacity)) : 300')&&profiler.includes('new Float32Array(size)'));
 assert.ok(profiler.includes('p95Ms: Number(percentile(.95).toFixed(2))'));
 assert.ok(profilingDocs.includes('SwiftShader software rendering')&&profilingDocs.includes('GPU completion time is not measured'));
 assert.ok(main.includes("runtimeProfiler.increment('trafficCollisionCandidates')"));
@@ -91,6 +91,10 @@ assert.ok(main.includes('glassCrackPool.find(item=>!item.userData.tnrActive)'),'
 assert.ok(main.includes('collisionScuffPoolCursor'),'collision scuffs must reuse a bounded mesh pool');
 assert.ok(districtStreamer.includes('residentTextureBytes')&&districtStreamer.includes('loadLatencyStats()'),'district streamer must expose texture residency and load latency estimates');
 assert.ok(openWorld.includes('districtTransitionCount')&&openWorld.includes('maxTransitionMs'),'district transition refresh spikes must be measured');
+const buildDistrictStart=openWorld.indexOf('function buildDistrict');
+const visibilityStart=openWorld.indexOf('function updateChunkVisibility',buildDistrictStart);
+assert.ok(buildDistrictStart>=0&&visibilityStart>buildDistrictStart&&!openWorld.slice(buildDistrictStart,visibilityStart).includes('root.position.z = -index * CHUNK_LENGTH;'),'late district construction must not reset a chunk position after streaming has moved it');
+assert.ok(openWorld.includes('chunk.loaded&&chunk.streamingVisible'),'district GLBs must wait for the owning chunk build before streaming');
 assert.ok(profiler.includes('platforms, phases: phaseSnapshot'),'runtime snapshots must expose separate platform windows');
 
 
