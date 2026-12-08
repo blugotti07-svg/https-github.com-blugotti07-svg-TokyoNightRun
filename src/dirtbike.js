@@ -66,7 +66,7 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
   scene.add(mirrorCamera);
   // The same low-resolution local probe feeds bike plastics, visor and mirrors.
   for(const material of [plastic,plasticLight,helmetMat,visorMat]){material.envMap=mirrorTarget.texture;material.needsUpdate=true}
-  let mirrorRefreshFrames=0;
+  let mirrorRefreshFrames=0,mirrorFace=0;
   function makeWheel(z) {
     const wheel = new THREE.Group();
     // Grounded wheel radius includes the tread blocks: the bottom sits just above
@@ -238,7 +238,22 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     const groundedWheelY=.5125+safeRoadHeight;
     mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.35;
     rearWheel.position.y=groundedWheelY;
-    if(root.visible&&renderer&&++mirrorRefreshFrames>=(performanceProfile().platform==='web'?48:72)){mirrorRefreshFrames=0;const wasVisible=root.visible;root.visible=false;mirrorCamera.position.copy(root.position);mirrorCamera.position.y+=1.88;mirrorCamera.update(renderer,scene);root.visible=wasVisible}
+    if(root.visible&&renderer&&++mirrorRefreshFrames>=(performanceProfile().platform==='web'?8:12)){
+      mirrorRefreshFrames=0;
+      const wasVisible=root.visible,previousTarget=renderer.getRenderTarget(),xrEnabled=renderer.xr.enabled;
+      root.visible=false;
+      try{
+        mirrorCamera.updateMatrixWorld(true);
+        renderer.xr.enabled=false;
+        renderer.setRenderTarget(mirrorTarget,mirrorFace,0);
+        renderer.render(scene,mirrorCamera.children[mirrorFace]);
+        mirrorFace=(mirrorFace+1)%6;
+      } finally {
+        renderer.setRenderTarget(previousTarget);
+        renderer.xr.enabled=xrEnabled;
+        root.visible=wasVisible;
+      }
+    }
     const target=wheelie?THREE.MathUtils.clamp(.16+Math.max(0,safeMph-2)*.004,.16,.48):0;
     const torque=target-state.wheelie;
     state.wheelieVelocity+=torque*safeDt*5.5-state.wheelieVelocity*safeDt*2.8;
