@@ -76,6 +76,8 @@ export function createDistrictAssetStreamer(T, scene, {
     for (const [url, entry] of candidates) {
       if (residentBytes + required <= maxResidentBytes) break;
       cache.delete(url); residentBytes = Math.max(0, residentBytes - entry.bytes);
+      residentTextureBytes = Math.max(0, residentTextureBytes - (entry.textureBytes || 0));
+      residentGeometryBytes = Math.max(0, residentGeometryBytes - (entry.geometryBytes || 0));
       disposeObject(entry.scene); evictedCount++;
     }
   }
@@ -111,30 +113,38 @@ export function createDistrictAssetStreamer(T, scene, {
       const cached = cache.get(asset.url);
       if (cached) { attach(asset, cached); continue; }
       active++; requestCount++; asset.loading = true;
-      const requestGeneration = asset.generation;
+      const requestGeneration = asset.generation, requestStartedAt = performance.now();
       loader.load(asset.url, gltf => {
         active--;
+        recordLoadDuration(performance.now() - requestStartedAt);
         // A district may have streamed out (or the scene may have been
         // disposed) while this request was in flight. Never cache stale
         // results: a newer generation may already be loading the same URL.
-        recordLoadDuration(performance.now() - requestStartedAt);
         if (disposed || asset.generation !== requestGeneration || asset.cancelled) {
           disposeObject(gltf?.scene);
           pump();
           return;
         }
-        const bytes = Math.max(1, asset.estimatedBytes || 8 * 1024 * 1024);
+        const memory = estimateSceneMemory(gltf?.scene);
+        const bytes = Math.max(1, asset.estimatedBytes || 0, memory.geometryBytes + memory.textureBytes);
         evictUntilBudget(bytes);
         if (bytes > maxResidentBytes || residentBytes + bytes > maxResidentBytes) {
           asset.loading = false; asset.error = new Error('Asset exceeds district resident-memory budget.');
           onError(asset.error, asset); pump(); return;
         }
-        const entry = { scene: gltf.scene, bytes, refs: 0, lastUsed: performance.now() };
-        cache.set(asset.url, entry); residentBytes += bytes;
-        attach(asset,entry);
+        const entry = { scene: gltf.scene, bytes, geometryBytes:memory.geometryBytes,
+          textureBytes:memory.textureBytes, textureCount:memory.textureCount,
+          geometryCount:memory.geometryCount, refs:0, lastUsed:performance.now() };
+        cache.set(asset.url, entry);
+        residentBytes += bytes; residentTextureBytes += memory.textureBytes; residentGeometryBytes += memory.geometryBytes;
+        peakResidentBytes = Math.max(peakResidentBytes, residentBytes);
+        peakTextureBytes = Math.max(peakTextureBytes, residentTextureBytes);
+        attach(asset, entry);
         pump();
       }, undefined, error => {
         active--;
+        failedCount++;
+        recordLoadDuration(performance.now() - requestStartedAt);
         if (asset.generation === requestGeneration) { asset.loading = false; asset.error = error; onError(error, asset); }
         pump();
       });
