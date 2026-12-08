@@ -5,6 +5,9 @@
  * world-space metres. Collision data is independent from render geometry.
  */
 export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 4096 } = {}) {
+  if (!Number.isFinite(cellSize) || cellSize <= 0) throw new RangeError('Terrain collision cellSize must be a finite positive number.');
+  if (!Number.isInteger(maxTrianglesPerCell) || maxTrianglesPerCell < 1) throw new RangeError('Terrain collision triangle budget must be a positive integer.');
+  const maxCellsPerTriangle = 4096;
   const heightfields = new Map();
   const meshes = new Map();
   const worldCells = new Map();
@@ -15,9 +18,11 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
     if (!id || !Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2 || !heights || heights.length !== width * height || !(spacing > 0)) {
       throw new TypeError('Heightfield requires an id, dimensions >= 2, positive spacing and width*height samples.');
     }
+    if (![originX, originZ, spacing].every(Number.isFinite)) throw new TypeError('Heightfield origin and spacing must be finite.');
+    for (let i = 0; i < heights.length; i++) if (!Number.isFinite(Number(heights[i]))) throw new TypeError('Heightfield samples must all be finite.');
     const field = { id, originX, originZ, spacing, width, height, heights, grips, surface };
     heightfields.set(id, field);
-    return () => heightfields.delete(id);
+    return () => heightfields.get(id) === field ? heightfields.delete(id) : false;
   }
 
   function addTriangleMesh(id, { positions, indices, surface = 'mesh', grip = 1, transform = null }) {
@@ -30,7 +35,9 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
     const getVertex = i => {
       const k = i * 3;
       const p = { x: Number(positions[k]), y: Number(positions[k + 1]), z: Number(positions[k + 2]) };
-      return transform ? transform(p) : p;
+      const result = transform ? transform(p) : p;
+      if (!result || ![result.x, result.y, result.z].every(Number.isFinite)) throw new TypeError('Triangle mesh vertices and transformed coordinates must be finite.');
+      return result;
     };
     const cellBuckets = new Map();
     const cellKey = (x, z) => Math.floor(x / cellSize) + ':' + Math.floor(z / cellSize);
@@ -40,6 +47,9 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
       const a = getVertex(ia), b = getVertex(ib), c = getVertex(ic);
       const minX = Math.min(a.x, b.x, c.x), maxX = Math.max(a.x, b.x, c.x);
       const minZ = Math.min(a.z, b.z, c.z), maxZ = Math.max(a.z, b.z, c.z);
+      const cellWidth = Math.floor(maxX / cellSize) - Math.floor(minX / cellSize) + 1;
+      const cellDepth = Math.floor(maxZ / cellSize) - Math.floor(minZ / cellSize) + 1;
+      if (!Number.isSafeInteger(cellWidth * cellDepth) || cellWidth * cellDepth > maxCellsPerTriangle) throw new RangeError('Triangle spans too many collision cells.');
       const triangle = { a, b, c, minX, maxX, minZ, maxZ, surface, grip };
       const triIndex = triangles.push(triangle) - 1;
       for (let gx = Math.floor(minX / cellSize); gx <= Math.floor(maxX / cellSize); gx++) {
@@ -59,13 +69,14 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
     }
     if (meshes.has(id)) removeTriangleMesh(id);
     const cellKeys = new Set(cellBuckets.keys());
-    meshes.set(id, { id, triangles, cellKeys, surface, grip });
+    const mesh = { id, triangles, cellKeys, surface, grip };
+    meshes.set(id, mesh);
     for (const [key, indices] of cellBuckets) {
       let bucket = worldCells.get(key);
       if (!bucket) worldCells.set(key, bucket = []);
       for (const triangleIndex of indices) bucket.push({ meshId: id, triangleIndex });
     }
-    return () => removeTriangleMesh(id);
+    return () => meshes.get(id) === mesh ? removeTriangleMesh(id) : false;
   }
 
   function sampleHeightfield(field, x, z) {
@@ -99,9 +110,9 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
     const u = 1 - v - w;
     if (u < -1e-6 || v < -1e-6 || w < -1e-6) return null;
     const height = u * a.y + v * b.y + w * c.y;
-    const ab = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
-    const ac = { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z };
-    let nx = ab.y * ac.z - ab.z * ac.y, ny = ab.z * ac.x - ab.x * ac.z, nz = ab.x * ac.y - ab.y * ac.x;
+    const abx=b.x-a.x, aby=b.y-a.y, abz=b.z-a.z;
+    const acx=c.x-a.x, acy=c.y-a.y, acz=c.z-a.z;
+    let nx=aby*acz-abz*acy, ny=abz*acx-abx*acz, nz=abx*acy-aby*acx;
     if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
     const inv = 1 / Math.max(1e-9, Math.hypot(nx, ny, nz));
     return { height, normal: { x: nx * inv, y: ny * inv, z: nz * inv }, grip: triangle.grip, surface: triangle.surface, contact: true, source: 'triangle-mesh' };
@@ -145,7 +156,7 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
     addHeightfield, addTriangleMesh, sample,
     removeHeightfield: id => heightfields.delete(id),
     removeTriangleMesh,
-    clear() { heightfields.clear(); meshes.clear(); worldCells.clear(); },
+    clear() { heightfields.clear(); meshes.clear(); worldCells.clear(); triangleTests = 0; heightfieldSamples = 0; },
     diagnostics: () => ({ heightfieldCount: heightfields.size, triangleMeshCount: meshes.size, triangleCount: [...meshes.values()].reduce((n, m) => n + m.triangles.length, 0), indexedWorldCells: worldCells.size, triangleTests, heightfieldSamples, spatialCellSize: cellSize })
   };
 }
