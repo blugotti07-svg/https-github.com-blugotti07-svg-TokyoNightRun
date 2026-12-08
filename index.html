@@ -284,6 +284,55 @@ body[data-device="touch"] #goodCitizenNotice{left:12px;top:286px;font-size:7px}
 @keyframes profileCardEnter{from{opacity:0;transform:translate3d(0,14px,0) scale(.99)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#undergroundModal,.underground-card,.market-item,.market-item button,.underground-tabs button,.underground-action,#loadingScreen,.loading-card,.profile-card{animation:none!important;transition:none!important;transform:none!important}}
 </style>
+
+<style>
+/* Consistent, low-cost lobby and in-game dialog motion. Only opacity/transform animate;
+   display uses discrete transitions so opening and closing never forces layout animation. */
+#profileScreen,#hardwareScanScreen,#loadingScreen,
+#garageModal,#meetModal,#textureModal,.utility-modal{
+ transition:opacity .18s ease,display .18s allow-discrete;
+}
+#profileScreen,#hardwareScanScreen{opacity:1}
+#hardwareScanScreen:not([style*="display: none"]){opacity:1}
+#garageModal,#meetModal,#textureModal,.utility-modal{opacity:0}
+#garageModal[style*="display: grid"],#meetModal[style*="display: grid"],
+#textureModal[style*="display: grid"],.utility-modal[style*="display: grid"]{opacity:1}
+.garage-card,.meet-card,.texture-card,.utility-card,.hardware-card{
+ transform:translate3d(0,12px,0) scale(.99);
+ opacity:.96;
+ transition:transform .2s cubic-bezier(.2,.75,.25,1),opacity .18s ease;
+ will-change:transform,opacity;
+}
+#garageModal[style*="display: grid"] .garage-card,
+#meetModal[style*="display: grid"] .meet-card,
+#textureModal[style*="display: grid"] .texture-card,
+.utility-modal[style*="display: grid"] .utility-card,
+#hardwareScanScreen[style*="display: grid"] .hardware-card{
+ transform:translate3d(0,0,0) scale(1);opacity:1;
+}
+#profileScreen[style*="display: none"] .profile-card{animation:none}
+#profileScreen:not([style*="display: none"]) .profile-card{animation:profileCardEnter .32s cubic-bezier(.2,.75,.25,1) both}
+#loadingScreen.is-finishing{opacity:0;pointer-events:none}
+button,.ui-btn,select,input{ -webkit-tap-highlight-color:transparent }
+button:focus-visible,select:focus-visible,input:focus-visible{
+ outline:2px solid #8feaff;outline-offset:3px
+}
+@media(prefers-reduced-motion:reduce){
+ #profileScreen,#hardwareScanScreen,#loadingScreen,#garageModal,#meetModal,#textureModal,.utility-modal,
+ .garage-card,.meet-card,.texture-card,.utility-card,.hardware-card{
+  animation:none!important;transition:none!important;transform:none!important;will-change:auto!important
+ }
+}
+@starting-style{
+ #garageModal[style*="display: grid"],#meetModal[style*="display: grid"],
+ #textureModal[style*="display: grid"],.utility-modal[style*="display: grid"]{opacity:0}
+ #garageModal[style*="display: grid"] .garage-card,
+ #meetModal[style*="display: grid"] .meet-card,
+ #textureModal[style*="display: grid"] .texture-card,
+ .utility-modal[style*="display: grid"] .utility-card{transform:translate3d(0,12px,0) scale(.99)}
+}
+</style>
+
 </head>
 <body>
 
