@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const profiler=await readFile(new URL('../src/runtime-profiler.js',import.meta.url),'utf8');
+const vehiclePhysics=await readFile(new URL('../src/vehicle-physics.js',import.meta.url),'utf8');
 const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url),'utf8');
 
 // Reflection captures must restore visibility and environment state even if WebGL throws.
@@ -28,6 +29,16 @@ assert.ok(main.includes('const tireFrameInputs=carWheels.map((wheel,index)=>({id
   'tire solver inputs should be allocated once');
 assert.ok(main.includes('const tireFrame=tireDynamics.step(tireFrameInputs)'),
   'hot loop should pass preallocated tire samples');
+
+// Suspension hot path reuses per-wheel contacts and mutable summary state.
+assert.ok(vehiclePhysics.includes('const contacts = (wheels || []).map(wheel => ({'));
+assert.ok(vehiclePhysics.includes('const lastStepSummary = {'));
+assert.ok(vehiclePhysics.includes('contact.normal.copy(normal)'));
+assert.ok(vehiclePhysics.includes('surfaceNormal.x = normal.x'));
+assert.ok(!vehiclePhysics.includes('contacts.filter('));
+assert.ok(!vehiclePhysics.includes('contacts.push('));
+assert.ok(!vehiclePhysics.includes('normal.clone()'));
+assert.ok(!vehiclePhysics.includes('contacts.map(c => c.state.surface).sort()'));
 
 // Keep the inventory presentation out of the render loop and preserve purchase guards.
 const marketStart=main.indexOf('function renderMarket(){');
