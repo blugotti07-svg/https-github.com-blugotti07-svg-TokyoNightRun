@@ -249,7 +249,7 @@ export function createDistrictAssetStreamer(T, scene, {
   function setConcurrency(value){concurrency=Math.max(1,Math.min(6,Math.floor(Number(value)||1)));pump();return concurrency;}
   function dispose() {
     disposed = true;
-    queue.length = 0;
+    queue.length = 0; active = 0; inFlightUrls.clear();
     for (const asset of assets.values()) unloadAsset(asset);
     for (const entry of cache.values()) disposeObject(entry.scene);
     cache.clear(); assets.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0; loadedTextureCount = 0; unresolvedTextureCount = 0;
