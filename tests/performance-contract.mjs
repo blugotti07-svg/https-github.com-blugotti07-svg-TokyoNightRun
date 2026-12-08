@@ -141,6 +141,8 @@ assert.ok(main.includes('parkGroup.position.z< -365')&&main.includes('p.group.po
 assert.ok(streetEffects.includes('b.position.z< -692')&&streetEffects.includes('f.g.position.z< -756')&&streetEffects.includes('p.mesh.position.z< -290')&&streetEffects.includes('truck.position.z< -460'),'street-effect props and the gravel truck must recycle in reverse');
 assert.ok(seasonalWildlife.includes('travel<0?1:-1')&&seasonalWildlife.includes('b.position.z < player.position.z - 145'),'seasonal birds must respawn ahead of the player during reverse travel');
 assert.ok(climateSystem.includes('speed<0&&positions[ix+2]< -88')&&climateSystem.includes('speed<0?18+Math.random()*45'),'seasonal particles must respawn on the correct side while reversing');
+assert.ok(climateSystem.includes('speed<0&&mistPos[ix+2]<-88')&&climateSystem.includes('mistPos[ix+2]=speed<0?18+Math.random()*45'),'mist particles must recycle in both travel directions');
+assert.ok(streetEffects.includes('d.p.set(position.x+')&&!streetEffects.includes('d.p.copy(position).add(new THREE.Vector3'),'spray droplets must reuse their pooled vectors instead of allocating per particle');
 assert.ok(main.includes('b.group.position.z< -1190')&&main.includes('l.position.z< -1200')&&main.includes('t.group.position.z< -700'),'buildings, lamps and traffic must recycle in reverse');
 assert.ok(main.includes('m.position.z< -374')&&main.includes('z< -120'),'sakura petals and snow particles must remain in range during reverse travel');
 assert.ok(streetEffects.includes('flagNormalUpdateInterval=mobile?3:2')&&streetEffects.includes('if(refreshFlagNormals)geo.computeVertexNormals()'),'cloth normal recomputation must be throttled below the full render cadence');
