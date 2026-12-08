@@ -16,9 +16,9 @@ function androidGpuTier(info){
   tier=model>=800?'mobile-ultra':model>=730?'mobile-high':model>=710?'mobile-balanced':model>=660?'mobile-high':model>=630?'mobile-balanced':'mobile-efficient';
   family='android-adreno';
  }else if(/immortalis|xclipse\s*9/i.test(gpu)){
-  tier='mobile-ultra';family='android-mali-premium';
+  tier='mobile-high';family='android-mali-premium';
  }else if(/mali/i.test(gpu)){
-  const g=gpu.match(/mali[- ]?(?:g|t)?(\d{2,3})/i),model=g?Number(g[1]):0;
+  const g=gpu.match(/mali[- ]?g(\d{2,3})/i),model=g?Number(g[1]):0;
   tier=/g715|g720|g725|g710|g78|g76/i.test(gpu)?'mobile-high':model>=68?'mobile-balanced':'mobile-efficient';
   family='android-mali';
  }else if(/xclipse\s*5/i.test(gpu)){
