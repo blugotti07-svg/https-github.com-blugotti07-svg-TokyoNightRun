@@ -1685,7 +1685,7 @@ function updateWorldPhysics(dt,travel){
   }
   if(travel>=0&&g.position.z>14)g.position.z-=650;else if(travel<0&&g.position.z< -636)g.position.z+=650;
   if(p.state==='walking'&&Math.abs(g.position.z-car.position.z)<1.8&&Math.abs(g.position.x-car.position.x)<1.35&&Math.abs(speed)>5){
-   p.state='stumble';p.velocity.set((g.position.x-car.position.x)*2.4,3.2,3+speed*.07);p.cooldown=3.4;
+   p.state='stumble';p.velocity.set((g.position.x-car.position.x)*2.4,3.2,Math.sign(speed||1)*(3+Math.abs(speed)*.07));p.cooldown=3.4;
    speed*=.68;toast('PEDESTRIAN COLLISION · SLOW DOWN');
   }
  }
@@ -1695,7 +1695,7 @@ function updateWorldPhysics(dt,travel){
   if(!o.hit)g.position.z+=travel;
   if(!o.hit){if(travel>=0&&g.position.z>18)g.position.z-=650;else if(travel<0&&g.position.z< -632)g.position.z+=650;}
   if(!o.hit&&Math.abs(g.position.z-car.position.z)<2.2&&Math.abs(g.position.x-car.position.x)<1.45&&Math.abs(speed)>4){
-   o.hit=true;o.velocity.set((g.position.x-car.position.x)*2,3.8,2+speed*.08);
+   o.hit=true;o.velocity.set((g.position.x-car.position.x)*2,3.8,Math.sign(speed||1)*(2+Math.abs(speed)*.08));
    const impact=new THREE.Vector3((car.position.x+g.position.x)*.5,.82,(car.position.z+g.position.z)*.5);damagePlayerCar(impact,Math.max(.8,Math.abs(speed)*.085));
    speed*=.55;toast(o.kind==='lamp'?'STREET LAMP STRUCK':'FIRE HYDRANT HIT · WATER SPRAY');
   }
@@ -2040,7 +2040,7 @@ function animate(){
     runtimeProfiler.recordPhase('collision',performance.now()-collisionDamageStart);
     speed*=.58;
     if(freeRoam){t.group.position.x+=t.routeAxis==='z'?(dx<0?-4:4):0;t.group.position.z+=t.routeAxis==='x'?(dz<0?-4:4):0}
-    else t.group.position.z-=5;
+    else t.group.position.z+=speed<0?5:-5;
     t.hitCooldown=1.2;toast('IMPACT DAMAGE · BODY PANELS, LIGHTS AND GLASS');
    }
   }
