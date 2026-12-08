@@ -15,7 +15,7 @@ export function createDistrictAssetStreamer(T, scene, {
   const assets = new Map();
   const queue = [];
   const cache = new Map();
-  let active = 0, residentBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0;
+  let active = 0, residentBytes = 0, residentTextureBytes = 0, residentGeometryBytes = 0, peakResidentBytes = 0, peakTextureBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0, failedCount = 0;\n  const loadDurations = new Float32Array(120); let loadDurationCount = 0, loadDurationIndex = 0, lastLoadMs = 0, maxLoadMs = 0;\n  function estimateSceneMemory(root) {\n    const geometries = new Set(), textures = new Set();\n    root?.traverse?.(object => {\n      if (object.geometry) geometries.add(object.geometry);\n      const materials = Array.isArray(object.material) ? object.material : [object.material];\n      for (const material of materials) if (material) for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);\n    });\n    let geometryBytes = 0, textureBytes = 0;\n    for (const geometry of geometries) {\n      for (const attribute of Object.values(geometry.attributes || {})) geometryBytes += attribute.array?.byteLength || 0;\n      if (geometry.index) geometryBytes += geometry.index.array?.byteLength || 0;\n      for (const attribute of Object.values(geometry.morphAttributes || {}).flat()) geometryBytes += attribute.array?.byteLength || 0;\n    }\n    for (const texture of textures) {\n      const image = texture.image || texture.source?.data;\n      const width = Number(image?.width || image?.videoWidth || 0), height = Number(image?.height || image?.videoHeight || 0);\n      if (width && height) textureBytes += width * height * 4 * (texture.generateMipmaps === false ? 1 : 1.34);\n    }\n    return { geometryBytes, textureBytes, textureCount: textures.size, geometryCount: geometries.size };\n  }\n  function recordLoadDuration(ms) {\n    lastLoadMs = Math.max(0, ms); maxLoadMs = Math.max(maxLoadMs, lastLoadMs);\n    loadDurations[loadDurationIndex] = lastLoadMs; loadDurationIndex = (loadDurationIndex + 1) % loadDurations.length;\n    loadDurationCount = Math.min(loadDurations.length, loadDurationCount + 1);\n  }\n  function loadLatencyStats() {\n    const values = Array.from(loadDurations.subarray(0, loadDurationCount)).sort((a,b)=>a-b);\n    const at = p => values.length ? values[Math.min(values.length - 1, Math.ceil(values.length * p) - 1)] : 0;\n    return { samples: values.length, lastMs: Number(lastLoadMs.toFixed(1)), p50Ms: Number(at(.5).toFixed(1)), p95Ms: Number(at(.95).toFixed(1)), maxMs: Number(maxLoadMs.toFixed(1)) };\n  }
   let player = { x: 0, z: 0 };
   let disposed = false;
 
@@ -86,7 +86,7 @@ export function createDistrictAssetStreamer(T, scene, {
         // A district may have streamed out (or the scene may have been
         // disposed) while this request was in flight. Never cache stale
         // results: a newer generation may already be loading the same URL.
-        if (disposed || asset.generation !== requestGeneration || asset.cancelled) {
+        recordLoadDuration(performance.now() - requestStartedAt);\n        if (disposed || asset.generation !== requestGeneration || asset.cancelled) {
           disposeObject(gltf?.scene);
           pump();
           return;
@@ -159,10 +159,10 @@ export function createDistrictAssetStreamer(T, scene, {
     queue.length = 0;
     for (const asset of assets.values()) unloadAsset(asset);
     for (const entry of cache.values()) disposeObject(entry.scene);
-    cache.clear(); assets.clear(); residentBytes = 0;
+    cache.clear(); assets.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
   }
   return {
     registerDistrict, update, loadDistrict, unloadDistrict, dispose,
-    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: queue.length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, evictedCount, boundedConcurrency: maxConcurrent, boundedMemory: residentBytes <= maxResidentBytes })
+    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: queue.length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadLatency:loadLatencyStats(), boundedConcurrency: maxConcurrent, boundedMemory: residentBytes <= maxResidentBytes })
   };
 }
