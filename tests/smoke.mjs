@@ -87,6 +87,15 @@ try {
     throw new Error('Japanese neon 3D showroom lobby did not initialize correctly: ' + JSON.stringify(lobbyDiagnostics));
   }
   if (await page.locator('#hud').evaluate(el => getComputedStyle(el).display !== 'none')) throw new Error('Driving HUD must remain hidden while the player is in the lobby.');
+  await fastClick('#lobbyMarket');
+  await page.waitForFunction(() => document.querySelector('#undergroundModal')?.style.display === 'grid' && window.__tnrLobbyDiagnostics?.().active === true);
+  const marketLobbyBackdrop = await page.evaluate(() => ({lobby:getComputedStyle(document.querySelector('#lobbyScreen')).display,modal:getComputedStyle(document.querySelector('#undergroundModal')).backgroundColor}));
+  if (marketLobbyBackdrop.lobby !== 'block' || !marketLobbyBackdrop.modal.includes('0.78')) throw new Error('Parts exchange must retain the neon showroom behind its translucent menu: '+JSON.stringify(marketLobbyBackdrop));
+  await fastClick('#undergroundClose');
+  await fastClick('#lobbyGarage');
+  await page.waitForFunction(() => document.querySelector('#garageModal')?.style.display === 'grid' && window.__tnrLobbyDiagnostics?.().active === true);
+  await fastClick('#garageClose');
+  console.log('Lobby parts exchange and garage preserve the live neon showroom backdrop');
   await fastClick('#lobbyRoadEntry');
   await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'none' && document.querySelector('#hud')?.style.display !== 'none', null, { timeout: 10000 });
   console.log('3D showroom lobby, reflective floor, neon lighting and ROAD ENTRY loading transition passed');
