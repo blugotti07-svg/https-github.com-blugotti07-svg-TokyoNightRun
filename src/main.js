@@ -2025,7 +2025,7 @@ function animate(){
  const seasonState=seasonalClimate.update(dt,{player:dirtbikeMode?dirtbike.root:car,windshield:!dirtbikeMode,weather:weatherMode,wind:windStrength,wetness,speed});
  if(seasonState.changed)setWeather(seasonState.defaultWeather);
  seasonalWildlife.update(dt,{player:car,speed,travel,freeRoam,rainOn,snowOn,wiperSweep:Math.sin(wiperPhase)*.72,wetness});
- if(freeRoam){crowdUpdateClock+=dt;const crowdInterval=1/Math.min(20,Math.max(10,adaptiveSimulationHz));if(crowdUpdateClock>=crowdInterval){const crowdDt=crowdUpdateClock;crowdUpdateClock=0;const crowdProfileStart=performance.now();freeRoamNetwork.updateCrowd(crowdDt,car.position.x,car.position.z);runtimeProfiler.recordPhase('pedestrian',performance.now()-crowdProfileStart);runtimeProfiler.increment('crowdSimulationUpdates')}}
+ if(freeRoam){crowdUpdateClock+=dt;const crowdInterval=1/Math.max(15,Math.min(20,Math.floor(adaptiveSimulationHz*.5)));if(crowdUpdateClock>=crowdInterval){const crowdDt=crowdUpdateClock;crowdUpdateClock=0;const crowdProfileStart=performance.now();freeRoamNetwork.updateCrowd(crowdDt,car.position.x,car.position.z);runtimeProfiler.recordPhase('pedestrian',performance.now()-crowdProfileStart);runtimeProfiler.increment('crowdSimulationUpdates')}}
  weatherClock+=dt;
  const seasonalWind=seasonState.season==='autumn'?.5:seasonState.season==='spring'?.38:.28;
  windStrength=THREE.MathUtils.damp(windStrength,seasonalWind+(rainOn?.22:0)+seasonState.windGust*.12,.22,dt);
