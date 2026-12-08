@@ -832,8 +832,8 @@ lobbyReflectionTarget.texture.mapping=THREE.CubeReflectionMapping;
 const lobbyReflectionCamera=new THREE.CubeCamera(.1,150,lobbyReflectionTarget);lobbyReflectionCamera.position.set(0,2.4,1);lobbyScene.add(lobbyReflectionCamera);
 let lobbyReflectionFace=0,lobbyReflectionFrames=0,lobbyReflectionFaceCaptures=0,lobbyReflectionLastCpuMs=0;
 const lobbyReflectionFaceInterval=isAutomatedBrowser?4:isMobileDevice?36:24;
-let lobbyShopReflectionCaptureFrame=-1;
-function claimLobbyShopReflectionCapture(){const frame=window.__tnrFrameCount||0;if(lobbyShopReflectionCaptureFrame===frame)return false;lobbyShopReflectionCaptureFrame=frame;return true}
+let lobbyShopReflectionCaptureFrame=-1,lobbyShopCaptureFrameToken=0;
+function claimLobbyShopReflectionCapture(){const frame=lobbyShopCaptureFrameToken;if(lobbyShopReflectionCaptureFrame===frame)return false;lobbyShopReflectionCaptureFrame=frame;return true}
 function updateLobbyReflectionProbe(){
  if(!lobbyActive||(isSoftwareRenderer&&!isAutomatedBrowser)||(!isAutomatedBrowser&&smoothedFrameMs>16))return;
  if(++lobbyReflectionFrames<lobbyReflectionFaceInterval)return;
@@ -1981,6 +1981,9 @@ function getRuntimeScreenName(){
 function animate(){
  if(!pageActive||webglContextLost)return;
  animationFrameId=requestAnimationFrame(animate);
+ // Use RAF identity, not the completed-frame diagnostic counter: a recoverable
+ // render error must not freeze the shared lobby/shop cubemap capture gate.
+ lobbyShopCaptureFrameToken++;
  let gpuQueryStarted=false;
  try{
   // One non-blocking timer query covers lobby and gameplay GPU work, including incremental reflection faces.
