@@ -13,6 +13,8 @@ try {
   const bike=createDirtbike(scene,null,null,()=>({platform:'android'}));
   assert.equal(bike.wheels.length,2);
   assert.equal(bike.root.visible,false);
+  bike.root.position.set(12,0,-34);bike.update(1/60,{});
+  assert.deepEqual(bike.mirrorCamera.position.toArray(),[12,1.35,-34],'local mirror probe must follow the moving dirtbike');
   assert.ok(Math.abs(bike.wheeliePivot.position.y-.5125)<1e-9,'wheelie pivot must sit at the rear axle height');
   assert.ok(Math.abs(bike.wheeliePivot.children[0].position.y+.5125)<1e-9,'model offset must preserve the original rest pose');
   for(const wheel of bike.wheels){
