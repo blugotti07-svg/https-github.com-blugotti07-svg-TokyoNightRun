@@ -1566,8 +1566,8 @@ function updateBurnoutSmoke(dt){
  burnoutClock-=dt;
  const drifting=!dirtbikeMode&&Math.abs(driftAngle)>9&&Math.abs(speed)>9;
  if((burnoutActive||drifting)&&burnoutClock<=0){
-  for(const index of [2,3]){
-   const wheel=carWheels[index],pos=wheel.getWorldPosition(new THREE.Vector3());
+  for(const wheel of carWheels.filter(w=>!w.userData.suspension?.front)){
+   const pos=wheel.getWorldPosition(new THREE.Vector3());
    const puffScale=.16+Math.random()*.13;
    const puff=new THREE.Mesh(burnoutSmokeGeometry,new THREE.MeshBasicMaterial({color:smokeColorPalette[smokeColorIndex],transparent:true,opacity:drifting?.19:.24,depthWrite:false}));
    puff.scale.setScalar(puffScale*(drifting?1.25:1));puff.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.22,.12,.1));scene.add(puff);
@@ -2158,7 +2158,7 @@ function animate(){
   const desiredYaw=Math.abs(speed)>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip)*suspensionLoadFactor;
   if(freeRoam){
-   const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*(hand?1.22:1)*surfaceGrip;
+   const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*Math.sign(speed||1)*(hand?1.22:1)*surfaceGrip;
    const freeRoamCornering=THREE.MathUtils.clamp(tireLateralAcceleration,-lateralLimit,lateralLimit);
    driftVelocity+=(freeRoamCornering-driftVelocity*(hand?1.05:4.6))*dt;
    driftVelocity=THREE.MathUtils.clamp(driftVelocity,-Math.abs(speed)*.34,Math.abs(speed)*.34);
@@ -2213,7 +2213,7 @@ function animate(){
  });
  for(let wi=0;wi<carWheels.length;wi++){
   const wheel=carWheels[wi],s=wheel.userData.suspension;
-  const spinRate=burnoutActive&&wi>=2?wheelSpin:speed/.448;s.spinAngle=Math.atan2(Math.sin((s.spinAngle||0)-spinRate*dt),Math.cos((s.spinAngle||0)-spinRate*dt));
+  const spinRate=burnoutActive&&!s.front?wheelSpin:speed/.448;s.spinAngle=Math.atan2(Math.sin((s.spinAngle||0)-spinRate*dt),Math.cos((s.spinAngle||0)-spinRate*dt));
   wheel.userData.spinPivot.rotation.x=s.spinAngle;
  }
  if(dirtbikeMode){dirtbike.root.position.set(car.position.x,0,car.position.z);dirtbike.root.rotation.y=car.rotation.y;const bikeResult=dirtbike.update(dt,{wheelie:down('KeyQ')||touch.wheelie,emote:down('KeyE')||touch.emote,mph:Math.round(speed*2.236936),steer:steerInput,roadHeight:activeRoadHeight});if(bikeResult.combo)addPoints(50,'WHEELIE EMOTE COMBO');if(dirtbikeRaceActive){dirtbikeRaceDistance+=speed*dt*.72;dirtbikeRaceTimer-=dt;if(dirtbikeRaceDistance>=1100){dirtbikeRaceActive=false;addPoints(1400,'DIRTBIKE RACE VICTORY');setActivity('Dirtbike race won · '+Math.round(dirtbikeRaceDistance)+' m');toast('DIRTBIKE CHAMPION · +1,400 POINTS')}else if(dirtbikeRaceTimer<=0){dirtbikeRaceActive=false;const reward=Math.floor(dirtbikeRaceDistance*.65);if(reward>0)addPoints(reward,'DIRTBIKE RACE FINISH');setActivity('Dirtbike race complete · '+Math.round(dirtbikeRaceDistance)+' m');toast('RACE FINISHED · '+reward+' POINTS')}}bikeDashTimer+=dt;if(bikeDashTimer>.12){const mph=Math.round(speed*2.236936),rpm=THREE.MathUtils.clamp((mph/Math.max(1,max*2.236936))*.92,0,1);dirtbike.drawDisplay(mph,rpm,speed<1?'N':String(Math.min(6,Math.floor(Math.abs(speed)/9)+1)));bikeDashTimer=0}}
