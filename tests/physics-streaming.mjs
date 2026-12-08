@@ -56,6 +56,31 @@ assert.equal(replacementHit.surface, 'replacement-ramp');
 assert.equal(terrain.removeTriangleMesh('ramp'), true);
 assert.equal(terrain.sample(22, 2, { minHeight: 4, maxHeight: 9 }), null, 'removing a mesh should remove its shared-index references');
 
+// Disposers from replaced IDs must not remove a newer heightfield or mesh.
+const oldHeightfieldDispose = terrain.addHeightfield('replace-safe', {
+  originX: 0, originZ: 0, spacing: 1, width: 2, height: 2,
+  heights: new Float32Array([1,1,1,1])
+});
+terrain.addHeightfield('replace-safe', {
+  originX: 0, originZ: 0, spacing: 1, width: 2, height: 2,
+  heights: new Float32Array([3,3,3,3])
+});
+assert.equal(oldHeightfieldDispose(), false, 'stale heightfield disposer must not delete a replacement');
+assert.equal(terrain.sample(.5,.5,{minHeight:2,maxHeight:4}).height,3);
+const oldMeshDispose = terrain.addTriangleMesh('replace-mesh', {
+  positions: new Float32Array([0,1,0, 2,1,0, 0,1,2]),
+  surface: 'old'
+});
+terrain.addTriangleMesh('replace-mesh', {
+  positions: new Float32Array([0,4,0, 2,4,0, 0,4,2]),
+  surface: 'new'
+});
+assert.equal(oldMeshDispose(), false, 'stale triangle-mesh disposer must not delete a replacement');
+assert.equal(terrain.sample(.25,.25,{minHeight:3,maxHeight:5}).surface,'new');
+terrain.clear();
+assert.equal(terrain.diagnostics().heightfieldSamples,0,'clear must reset query counters');
+assert.equal(terrain.diagnostics().triangleTests,0,'clear must reset triangle counters');
+
 // Missing terrain contacts must not be treated as invisible ground.
 const physicsChassis = new THREE.Group();
 physicsChassis.position.y = 3;
