@@ -862,7 +862,7 @@ const trafficBodyStations=[
  [1.70,.66,.29,.34],[1.84,.48,.22,.33]
 ];
 function makeTrafficBodyGeometry(){
- const radial=48,steps=4,stations=[];
+ const radial=56,steps=4,stations=[];
  const catmull=(p0,p1,p2,p3,t)=>{const t2=t*t,t3=t2*t;return .5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3)};
  for(let i=0;i<trafficBodyStations.length-1;i++){
   const p0=trafficBodyStations[Math.max(0,i-1)],p1=trafficBodyStations[i],p2=trafficBodyStations[i+1],p3=trafficBodyStations[Math.min(trafficBodyStations.length-1,i+2)];
