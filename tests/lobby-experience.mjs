@@ -21,17 +21,23 @@ for(const [id,event] of [['lobbyRoadEntry','click'],['lobbyGarage','click'],['lo
   assert.ok(html.includes('id="'+id+'"'),'lobby control must exist: '+id);
   assert.ok(main.includes("document.querySelector('#"+id+"')?.addEventListener('"+event+"'"),'lobby control must have a '+event+' handler: '+id);
 }
-for(const token of ['lobbyScene=new THREE.Scene()','lobbyScene.environment=skyEnvironment','new THREE.HemisphereLight','new THREE.PointLight','new THREE.MeshPhysicalMaterial','lobbyRoadReflection','lobbyAccentCar','queueTextureWarmup(lobbyScene)','renderer.compileAsync(lobbyScene,lobbyCamera)','function beginRoadEntry()'])assert.ok(main.includes(token),'showroom feature missing: '+token);
+for(const token of ['lobbyScene=new THREE.Scene()','lobbyScene.environment=skyEnvironment','new THREE.HemisphereLight','new THREE.PointLight','new THREE.MeshPhysicalMaterial','lobbyReflectionTarget','updateLobbyReflectionProbe','lobbyAccentCar','queueTextureWarmup(lobbyScene)','renderer.compileAsync(lobbyScene,lobbyCamera)','function beginRoadEntry()'])assert.ok(main.includes(token),'showroom feature missing: '+token);
 assert.match(main,/if\(lobbyActive&&lobbyScene&&lobbyCamera\)[\s\S]*?renderer\.render\(lobbyScene,lobbyCamera\);[\s\S]*?return;/,'lobby must render independently while pausing the driving simulation');
 assert.match(main,/document\.querySelector\('#lobbyGarage'\)[\s\S]*?addEventListener\('click',openGarage\)/,'lobby garage must open the existing garage');
 assert.match(main,/function returnToLobby\(\)[\s\S]*?lobbyActive=true[\s\S]*?lobbyScreen\.style\.display='block'/,'players must be able to return to the lobby between active events');
 assert.match(main,/document\.querySelector\('#lobbyMarket'\)[\s\S]*?addEventListener\('click',\(\)=>openUnderground\('market'\)\)/,'lobby parts exchange must open the existing store');
 assert.match(main,/lobbyFloorMaterial\.envMapIntensity=q\.reflections/,'showroom reflections must track graphics presets');
+assert.match(main,/function renderShopPreviewOverlay\(\)[\s\S]*?renderer\.setScissorTest\(true\)[\s\S]*?renderer\.render\(shopPreviewScene,shopPreviewCamera\)/,'the item shop must render a real 3D reflective product stage through the existing renderer');
+assert.match(main,/shopReflectionTarget\.texture\.mapping=THREE\.CubeReflectionMapping/,'the item shop must use a cube reflection map rather than a flat illustrated preview alone');
+assert.match(main,/function updateShopReflectionProbe\(\)[\s\S]*?renderReflectionFace\(shopReflectionCamera,shopReflectionTarget,shopReflectionFace,shopPreviewScene\)[\s\S]*?shopPreviewScene\.environment=shopReflectionTarget\.texture/,'the item shop must capture its own live neon environment for metallic parts');
+assert.ok(html.includes('id="marketReflectionStage"'),'the underground exchange must include a dedicated 3D reflection viewport');
 assert.match(main,/const texturesReady=textureWarmupQueue\.length===0&&lobbyShaderWarmupReady/,'first playable screen must wait for showroom texture and shader warmup');
 assert.match(main,/worldReady=textureWarmupQueue\.length===0&&lobbyShaderWarmupReady&&freeRoamNetwork\.diagnostics\(\)\.roadSegments>0/,'ROAD ENTRY must wait for the real street network and showroom textures to be ready');
 assert.match(main,/new THREE\.InstancedMesh\(new THREE\.BoxGeometry\(1,1,1\),lobbyTowerMat,22\)/,'showroom skyline towers must use instanced rendering');
 assert.match(main,/lobbyWindowInstances=lobbyWindowMats\.map\(material=>new THREE\.InstancedMesh/,'repeated neon windows must use instanced rendering rather than one draw call per window');
-assert.match(main,/lobbyRoadReflection\.visible=!isMobileDevice&&!isSoftwareRenderer&&qualityLevel!=='LOW'/,'expensive planar car reflection must be capped on low-end and mobile devices while the environment map remains active');
+assert.match(main,/new THREE\.WebGLCubeRenderTarget\(isMobileDevice\?32:128/,'showroom reflections must use a real-time cube-map capture sized for the device');
+assert.match(main,/function updateLobbyReflectionProbe\(\)[\s\S]*?renderReflectionFace\(lobbyReflectionCamera,lobbyReflectionTarget,lobbyReflectionFace,lobbyScene\)[\s\S]*?lobbyFloorMaterial\.envMap=lobbyReflectionTarget\.texture/,'the lobby floor must receive live reflections of the showroom car and neon architecture');
+assert.doesNotMatch(main,/lobbyRoadReflection=lobbyCar\.clone\(true\)/,'the lobby must not fake a reflection with a vertically mirrored duplicate car');
 assert.match(main,/lobbyFrameSampleTime[\s\S]*?runtimeProfiler\.recordFrame\(frameMs[\s\S]*?getQualityPixelCap\(\)[\s\S]*?renderer\.setPixelRatio\(adaptivePixelRatio\)/,'lobby frame times must be profiled and resolution must adapt independently to protect frame pacing');
 assert.match(main,/runtimeProfiler\.recordPhase\('render',performance\.now\(\)-lobbyRenderStart\)/,'showroom rendering cost must be included in the runtime phase profiler');
 assert.match(main,/function getRuntimeScreenName\(\)[\s\S]*?runtimeScreenCache=lobbyActive\?'lobby':'gameplay'[\s\S]*?return runtimeScreenCache/,'the runtime must classify every rendered frame by the active screen with throttled DOM inspection');
