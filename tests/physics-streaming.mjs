@@ -188,4 +188,40 @@ const disposedRoot = new THREE.Group();
 disposeLoads[0]({ scene: disposedRoot });
 assert.equal(disposeStreamer.diagnostics().residentBytes, 0, 'completion after dispose must not repopulate cache');
 
+// A synchronous loader exception must release its concurrency slot even if the error callback itself throws.
+let synchronousLoadErrors=0;
+const synchronousFailureStreamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
+ loader:{load(){throw new Error('synchronous loader failure')}},
+ maxConcurrent:1,
+ onError(){synchronousLoadErrors++;throw new Error('test callback failure')}
+});
+synchronousFailureStreamer.registerDistrict('failure',{assets:[{id:'bad',url:'/bad.glb'}]});
+synchronousFailureStreamer.update({x:0,z:0},['failure']);
+assert.equal(synchronousLoadErrors,1);
+assert.equal(synchronousFailureStreamer.diagnostics().activeLoads,0,'synchronous loader exceptions must not leak an active-load slot');
+assert.equal(synchronousFailureStreamer.diagnostics().failedCount,1);
+synchronousFailureStreamer.dispose();
+
+// Texture-ready diagnostics must describe currently resident cache entries, not cumulative lifetime loads.
+const textureSceneA=new THREE.Group();
+const textureData=new THREE.DataTexture(new Uint8Array(4*4*4),4,4);
+const textureMaterial=new THREE.MeshBasicMaterial({map:textureData});
+textureSceneA.add(new THREE.Mesh(new THREE.BoxGeometry(1,1,1),textureMaterial));
+const textureSceneB=new THREE.Group();
+textureSceneB.add(new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial()));
+const scenesByUrl={'/cache/a.glb':textureSceneA,'/cache/b.glb':textureSceneB};
+const cacheStreamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
+ loader:{load(url,onLoad){onLoad({scene:scenesByUrl[url]})}},
+ maxConcurrent:1,maxResidentBytes:1500
+});
+cacheStreamer.registerDistrict('cache-a',{assets:[{id:'a',url:'/cache/a.glb'}]});
+cacheStreamer.update({x:0,z:0},['cache-a']);
+assert.equal(cacheStreamer.diagnostics().loadedTextureCount,1,'resident textured asset should count its texture');
+cacheStreamer.unloadDistrict('cache-a');
+cacheStreamer.registerDistrict('cache-b',{assets:[{id:'b',url:'/cache/b.glb'}]});
+cacheStreamer.update({x:0,z:0},['cache-b']);
+assert.equal(cacheStreamer.diagnostics().evictedCount,1,'LRU should evict the unreferenced texture asset to fit the next asset');
+assert.equal(cacheStreamer.diagnostics().loadedTextureCount,0,'evicted textures must be removed from resident-ready diagnostics');
+cacheStreamer.dispose();
+
 console.log('Terrain heightfield/mesh, tire friction-circle and bounded district-streaming tests passed.');
