@@ -139,13 +139,16 @@ function makeSurfaceTexture(kind,base,seed=1){
  }
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
-const asphaltMap=makeSurfaceTexture('asphalt','#252b35',13);asphaltMap.repeat.set(3,34);
-const facadeMap=makeSurfaceTexture('facade','#172235',29);
-const concreteMap=makeSurfaceTexture('concrete','#55545a',41);concreteMap.repeat.set(5,28);
-const rubberMap=makeSurfaceTexture('rubber','#101216',53);rubberMap.repeat.set(2,2);
-const asphaltBump=makeSurfaceTexture('asphalt','#808080',71);asphaltBump.repeat.copy(asphaltMap.repeat);asphaltBump.colorSpace=THREE.NoColorSpace;
-const facadeBump=makeSurfaceTexture('concrete','#808080',83);facadeBump.repeat.set(1,1);facadeBump.colorSpace=THREE.NoColorSpace;
 const surfaceTextures=createSurfaceTextureLibrary(THREE,{anisotropy:isMobileDevice?2:8,mobile:isMobileDevice});
+// Clone cached atlas textures to preserve per-material UV repeat settings while sharing
+// their generated canvas sources. This avoids generating duplicate full-resolution
+// asphalt, concrete and rubber canvases during the initial scene build.
+const asphaltMap=surfaceTextures.asphaltColor.clone();asphaltMap.repeat.set(3,34);
+const facadeMap=makeSurfaceTexture('facade','#172235',29);
+const concreteMap=surfaceTextures.concreteColor.clone();concreteMap.repeat.set(5,28);
+const rubberMap=surfaceTextures.rubberColor.clone();rubberMap.repeat.set(2,2);
+const asphaltBump=surfaceTextures.asphaltNormal.clone();asphaltBump.repeat.copy(asphaltMap.repeat);asphaltBump.colorSpace=THREE.NoColorSpace;
+const facadeBump=surfaceTextures.concreteNormal.clone();facadeBump.repeat.set(1,1);facadeBump.colorSpace=THREE.NoColorSpace;
 
 scene.fog=new THREE.FogExp2(0x081020,0.0032);
 const camera=new THREE.PerspectiveCamera(isMobileDevice?74:78,innerWidth/innerHeight,.1,1200);
