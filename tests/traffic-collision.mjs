@@ -24,4 +24,9 @@ assert.match(main, /closestPointOnSweptSegment\(previousTrafficX,previousTraffic
 assert.match(main, /if\(t\.hitCooldown<=0&&Math\.abs\(speed\)>2&&Math\.abs\(dx\)<2\.55&&Math\.abs\(dz\)<2\.55\)/);
 assert.match(main, /if\(distanceSq<6\.5025\)[\s\S]*?damagePlayerCar\(impact,force\);damageTrafficCar\(t,impact,force\)/);
 assert.match(main, /t\.hitCooldown=1\.2/);
+assert.match(main, /pedestrianSweep=closestPointOnSweptSegment\(previousPedestrianX,previousPedestrianZ,g\.position\.x,g\.position\.z,car\.position\.x,car\.position\.z,10000\)/);
+assert.match(main, /propSweep=closestPointOnSweptSegment\(previousPropX,previousPropZ,g\.position\.x,g\.position\.z,car\.position\.x,car\.position\.z,10000\)/);
+assert.match(main, /pedestrianDx\*2\.4/);
+assert.match(main, /propDx\*2/);
+
 console.log('TRAFFIC SWEPT-COLLISION REGRESSION TESTS PASSED');
