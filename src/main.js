@@ -471,7 +471,7 @@ function updateSakuraWorld(dt,travel){
    m.rotation.x+=dt*(3+p.spin);m.rotation.z+=dt*(p.spin+windStrength*2);
    if(m.position.y<.025||m.position.z>18||m.position.z< -374||Math.abs(m.position.x)>85){p.air=false;p.vx=0;p.vy=0;p.vz=0;m.position.set((m.position.x>17?20+Math.random()*45:-9+Math.random()*18),.012,travel<0?18+Math.random()*200:-170-Math.random()*200);m.rotation.set(-Math.PI/2,0,Math.random()*6.28)}
   }
-  if(!p.air){if(m.position.z>16)m.position.z-=390;else if(m.position.z< -374)m.position.z+=390;}
+  if(!p.air){if(travel>=0&&m.position.z>16)m.position.z-=390;else if(travel<0&&m.position.z< -374)m.position.z+=390;}
  }
 }
 
