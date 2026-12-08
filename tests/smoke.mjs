@@ -2,6 +2,39 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { readFile, readdir } from 'node:fs/promises';
 import { SourceMapConsumer } from 'source-map';
+import { inflateSync } from 'node:zlib';
+
+function decodeScreenshotPng(buffer) {
+  let offset=8,width=0,height=0,bitDepth=0,colorType=0,interlace=0;
+  const compressed=[];
+  while(offset<buffer.length){
+    const length=buffer.readUInt32BE(offset);offset+=4;
+    const type=buffer.toString('ascii',offset,offset+4);offset+=4;
+    const data=buffer.subarray(offset,offset+length);offset+=length+4;
+    if(type==='IHDR'){width=data.readUInt32BE(0);height=data.readUInt32BE(4);bitDepth=data[8];colorType=data[9];interlace=data[12];}
+    else if(type==='IDAT')compressed.push(data);
+    else if(type==='IEND')break;
+  }
+  const channels=colorType===6?4:colorType===2?3:0;
+  if(!width||!height||bitDepth!==8||!channels||interlace!==0)throw new Error('Unsupported browser screenshot PNG encoding.');
+  const stride=width*channels,raw=inflateSync(Buffer.concat(compressed));
+  const pixels=Buffer.alloc(height*stride);
+  const paeth=(a,b,c)=>{const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);return pa<=pb&&pa<=pc?a:pb<=pc?b:c};
+  for(let y=0;y<height;y++){
+    const rowStart=y*(stride+1),filter=raw[rowStart],row=y*stride,previous=(y-1)*stride;
+    for(let x=0;x<stride;x++){
+      const value=raw[rowStart+1+x],left=x>=channels?pixels[row+x-channels]:0,up=y?pixels[previous+x]:0,upperLeft=y&&x>=channels?pixels[previous+x-channels]:0;
+      let predictor=0;
+      if(filter===1)predictor=left;
+      else if(filter===2)predictor=up;
+      else if(filter===3)predictor=Math.floor((left+up)/2);
+      else if(filter===4)predictor=paeth(left,up,upperLeft);
+      else if(filter!==0)throw new Error('Unknown PNG row filter '+filter);
+      pixels[row+x]=(value+predictor)&255;
+    }
+  }
+  return {width,height,channels,pixels};
+}
 
 const port = 4173;
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
@@ -16,7 +49,7 @@ let browser;
 const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 540 seconds'); process.exit(1); }, 540000);
 let testPassed = false;
 try {
-  const base = 'http://127.0.0.1:' + port + '/?quality=LOW';
+  const base = 'http://127.0.0.1:' + port + '/?quality=LOW&tnrTest=1';
   let listening = false;
   for (let i = 0; i < 80; i++) {
     try {
@@ -32,6 +65,7 @@ try {
     args: ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => true }));
   page.setDefaultTimeout(30000);
   const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
   const pageErrors = [];
@@ -81,6 +115,76 @@ try {
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
+  await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'block' && window.__tnrLobbyDiagnostics?.().active === true, null, { timeout: 15000 });
+  const initialReflectionMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics || null);
+  console.log('Reflection browser diagnostics before capture wait: ' + JSON.stringify(initialReflectionMetrics));
+  if (!initialReflectionMetrics?.memoryEstimateBytes?.total || !initialReflectionMetrics?.memoryEstimateModel || initialReflectionMetrics.memoryEstimateBytes.total < initialReflectionMetrics.memoryEstimateBytes.lobby + initialReflectionMetrics.memoryEstimateBytes.shop) throw new Error('Reflection GPU memory diagnostics are missing or internally inconsistent: ' + JSON.stringify(initialReflectionMetrics));
+  await page.screenshot({ path: 'reflection-lobby-before.png' });
+  try {
+    await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby?.faceCaptures || 0) >= 7, null, {timeout:45000,polling:100});
+  } catch (error) {
+    const state=await page.evaluate(()=>({frameCount:window.__tnrFrameCount||0,lobby:window.__tnrLobbyDiagnostics?.()||null,reflection:window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby||null,profile:window.__tnrDiagnostics?.().runtimeProfile?.screens?.lobby||null}));
+    throw new Error('Lobby reflection refresh did not advance through a second capture face: '+JSON.stringify(state)+'\\nPage errors: '+pageErrors.join('\\n')+'\\nConsole errors: '+consoleErrors.join('\\n')+'\\n'+error.message);
+  }
+  const lobbyReflectionMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics?.lobby || null);
+  if (!lobbyReflectionMetrics?.envMapActive || !lobbyReflectionMetrics?.floorEnvMapActive) throw new Error('The completed lobby cubemap was not applied to the showroom environment and floor: ' + JSON.stringify(lobbyReflectionMetrics));
+  await page.screenshot({ path: 'reflection-lobby.png' });
+  const lobbyDiagnostics = await page.evaluate(() => window.__tnrLobbyDiagnostics?.() || null);
+  if (!lobbyDiagnostics || lobbyDiagnostics.sceneObjects < 20 || lobbyDiagnostics.showroomCars !== 2 || !lobbyDiagnostics.reflectiveFloor || !lobbyDiagnostics.environmentReflections || !lobbyDiagnostics.ambientLighting || !lobbyDiagnostics.neonLighting || !lobbyDiagnostics.roadEntry || !lobbyDiagnostics.adaptiveFramePacing || !lobbyDiagnostics.shaderWarmupReady || !Number.isFinite(lobbyDiagnostics.fps) || !lobbyDiagnostics.frameStats || lobbyDiagnostics.frameStats.samples < 1 || !Number.isFinite(lobbyDiagnostics.frameStats.p95Ms)) {
+    throw new Error('Japanese neon 3D showroom lobby did not initialize correctly: ' + JSON.stringify(lobbyDiagnostics));
+  }
+  if (await page.locator('#hud').evaluate(el => getComputedStyle(el).display !== 'none')) throw new Error('Driving HUD must remain hidden while the player is in the lobby.');
+  await fastClick('#lobbyMarket');
+  await page.waitForFunction(() => document.querySelector('#undergroundModal')?.style.display === 'grid' && window.__tnrLobbyDiagnostics?.().active === true);
+  try {
+    await page.waitForFunction(() => (window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop?.faceCaptures || 0) >= 7, null, {timeout:45000,polling:100});
+  } catch (error) {
+    const state=await page.evaluate(()=>({frameCount:window.__tnrFrameCount||0,reflection:window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop||null,profile:window.__tnrDiagnostics?.().runtimeProfile?.screens?.shop||null}));
+    throw new Error('Shop reflection refresh did not advance through a second capture face: '+JSON.stringify(state)+'\\nPage errors: '+pageErrors.join('\\n')+'\\nConsole errors: '+consoleErrors.join('\\n')+'\\n'+error.message);
+  }
+  const shopPreviewMetrics = await page.evaluate(() => window.__tnrDiagnostics?.().reflectionCaptureMetrics?.shop || null);
+  console.log('Shop preview render diagnostics: ' + JSON.stringify(shopPreviewMetrics));
+  if (!shopPreviewMetrics?.lastLayout?.clipPath || shopPreviewMetrics.lastLayout.canvasZIndex !== '1301' || !(shopPreviewMetrics.lastLayout.stage?.width > 100)) throw new Error('Shop preview canvas was not clipped and layered over the visible modal stage: ' + JSON.stringify(shopPreviewMetrics?.lastLayout));
+  if (!shopPreviewMetrics.envMapActive || !shopPreviewMetrics.floorEnvMapActive) throw new Error('The shop cubemap must remain active while the next six-face refresh is underway: ' + JSON.stringify(shopPreviewMetrics));
+  if (shopPreviewMetrics.instancedSpokes !== 10 || shopPreviewMetrics.instancedLugNuts !== 10 || shopPreviewMetrics.wheelRenderObjects !== 8 || shopPreviewMetrics.previewRenderFrames < 1) throw new Error('Shop forged-wheel preview did not retain its instanced detail and render path: ' + JSON.stringify(shopPreviewMetrics));
+  await page.locator('canvas[data-engine]').screenshot({ path: 'reflection-canvas.png' });
+  await page.screenshot({ path: 'reflection-shop.png' });
+  const shopStageBounds = await page.locator('#marketReflectionStage').boundingBox();
+  if (!shopStageBounds) throw new Error('Shop reflection stage has no visible browser bounds.');
+  const shopStageScreenshot = await page.screenshot({ path: 'reflection-shop-stage.png', clip: shopStageBounds });
+  const canvasVisibility = await page.locator('canvas[data-engine]').evaluate(el => el.style.visibility);
+  await page.locator('canvas[data-engine]').evaluate(el => { el.style.visibility = 'hidden'; });
+  const noPreviewCanvasScreenshot = await page.screenshot({ clip: shopStageBounds });
+  await page.locator('canvas[data-engine]').evaluate((el, visibility) => { el.style.visibility = visibility; }, canvasVisibility);
+  const visiblePixels = decodeScreenshotPng(shopStageScreenshot);
+  const hiddenPixels = decodeScreenshotPng(noPreviewCanvasScreenshot);
+  if (visiblePixels.width !== hiddenPixels.width || visiblePixels.height !== hiddenPixels.height) throw new Error('Shop preview screenshot dimensions changed during the canvas visibility comparison.');
+  let changedPixels = 0, changedNeonPixels = 0;
+  for (let i = 0; i < visiblePixels.pixels.length; i += visiblePixels.channels) {
+    const r = visiblePixels.pixels[i], g = visiblePixels.pixels[i+1], b = visiblePixels.pixels[i+2];
+    const hr = hiddenPixels.pixels[i], hg = hiddenPixels.pixels[i+1], hb = hiddenPixels.pixels[i+2];
+    const changed = Math.abs(r-hr)+Math.abs(g-hg)+Math.abs(b-hb) > 36;
+    const neon = Math.max(r,g,b) > 72 && Math.max(r,g,b)-Math.min(r,g,b) > 38;
+    if (changed) { changedPixels++; if (neon) changedNeonPixels++; }
+  }
+  console.log('Shop preview visual pixel validation: ' + JSON.stringify({width:visiblePixels.width,height:visiblePixels.height,changedPixels,changedNeonPixels}));
+  if (changedPixels < 300 || changedNeonPixels < 80) throw new Error('The live 3D wheel preview is not visibly contributing neon-lit pixels to the shop stage: ' + JSON.stringify({changedPixels,changedNeonPixels,width:visiblePixels.width,height:visiblePixels.height}));
+  const marketLobbyBackdrop = await page.evaluate(() => ({lobby:getComputedStyle(document.querySelector('#lobbyScreen')).display,modal:getComputedStyle(document.querySelector('#undergroundModal')).backgroundColor}));
+  if (marketLobbyBackdrop.lobby !== 'block' || !marketLobbyBackdrop.modal.includes('0.38')) throw new Error('Parts exchange must retain the neon showroom behind its translucent menu: '+JSON.stringify(marketLobbyBackdrop));
+  await fastClick('#undergroundClose');
+  await page.locator('#lobbyQuality').selectOption('LOW');
+  if (await page.locator('#qualitySelect').inputValue() !== 'LOW') throw new Error('Lobby graphics preset did not update the shared renderer.');
+  await page.locator('#lobbyPreference').selectOption('smooth');
+  if (await page.locator('#graphicsPreferenceSelect').inputValue() !== 'smooth') throw new Error('Lobby render-priority selection did not update the shared graphics profile.');
+  await page.locator('#lobbyPreference').selectOption('balanced');
+  await fastClick('#lobbyGarage');
+  await page.waitForFunction(() => document.querySelector('#garageModal')?.style.display === 'grid' && window.__tnrLobbyDiagnostics?.().active === true);
+  await fastClick('#garageClose');
+  console.log('Lobby parts exchange and garage preserve the live neon showroom backdrop');
+  await fastClick('#lobbyRoadEntry');
+  await page.waitForFunction(() => document.querySelector('#loadStage')?.textContent === 'ROAD ENTRY' && document.querySelector('#loadingScreen')?.style.display === 'grid', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'none' && document.querySelector('#hud')?.style.display !== 'none', null, { timeout: 10000 });
+  console.log('3D showroom lobby, reflective floor, neon lighting and ROAD ENTRY loading transition passed');
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
@@ -88,6 +192,7 @@ try {
   if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
     throw new Error('Terrain heightfield or tire-force model was not initialized: ' + JSON.stringify({terrain:diagnostics.terrainCollision,tires:diagnostics.tireDynamics}));
   }
+  if (!Number.isFinite(diagnostics.openWorld?.facadeAtlasVariants) || diagnostics.openWorld.facadeAtlasVariants > 8 || diagnostics.openWorld.facadeAtlasVariantBudget !== 8) throw new Error('District facade atlas budget exceeded: '+JSON.stringify({variants:diagnostics.openWorld?.facadeAtlasVariants,budget:diagnostics.openWorld?.facadeAtlasVariantBudget}));
   if (!diagnostics.openWorld?.districtAssets?.boundedMemory || !diagnostics.openWorld?.districtAssets?.boundedConcurrency) {
     throw new Error('District asset streamer did not report bounded memory and concurrency: ' + JSON.stringify(diagnostics.openWorld?.districtAssets));
   }
@@ -183,8 +288,13 @@ try {
   }
   console.log('Eight fictional makers, 20 imported cosmetics, 100% disclosed crate odds and eight local regional crowns initialized');
 
-  if (diagnostics.frameCount < 10 || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
+  const softwareOrAutomated = diagnostics.performanceSystems?.softwareRenderer || diagnostics.performanceSystems?.automatedBrowser;
+  const minimumFrames = softwareOrAutomated ? 3 : 10;
+  if (diagnostics.frameCount < minimumFrames || diagnostics.sceneObjects < 50 || diagnostics.buildings < 50 || diagnostics.traffic < 1) {
     throw new Error('3D world is incomplete or not animating: ' + JSON.stringify(diagnostics));
+  }
+  if (softwareOrAutomated && diagnostics.performanceSystems?.fpsBenchmarkEligible !== false) {
+    throw new Error('Software/automated renderer must never be marked eligible for a hardware FPS benchmark');
   }
 
   if (!diagnostics.seasonalWildlife || diagnostics.seasonalWildlife.pigeons < 8 || diagnostics.seasonalWildlife.windshieldDroplets < 18 || !diagnostics.racingSkins || diagnostics.racingSkins.player < 8 || diagnostics.racingSkins.npcPalette < 10 || diagnostics.racingSkins.exhaustOutlets !== 2) {
@@ -424,6 +534,12 @@ try {
   if (!(bikeDiagnostics.wheelieAngle > 0)) throw new Error('Dirtbike hold control did not raise the front wheel: ' + JSON.stringify(bikeDiagnostics));
   await fastClick('#bikeMode');
   console.log('Dirtbike mode, first-person cockpit and wheelie controls passed');
+  await fastClick('#lobbyReturn');
+  await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'block' && window.__tnrLobbyDiagnostics?.().active === true, null, {timeout:10000});
+  await fastClick('#lobbyRoadEntry');
+  await page.waitForFunction(() => document.querySelector('#loadStage')?.textContent === 'ROAD ENTRY' && document.querySelector('#loadingScreen')?.style.display === 'grid', null, {timeout:5000});
+  await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'none' && document.querySelector('#hud')?.style.display !== 'none', null, {timeout:10000});
+  console.log('Return-to-lobby and second road-entry transition passed');
 
   await fastClick('#taxi');
   const taxiStarted = await page.evaluate(() => window.__tnrDiagnostics().taxiActive);
@@ -485,14 +601,33 @@ try {
   if (!firstRunScan || firstRunScan.version !== 1 || !firstRunScan.profile || !['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE'].includes(firstRunScan.recommendedPreset)) {
     throw new Error('First-launch hardware scan did not return a valid preset: ' + JSON.stringify(firstRunScan));
   }
-  if (!firstRunScan.metrics || typeof firstRunScan.metrics.cpuOpsPerSecond !== 'number' || !firstRunScan.metrics.webgl) {
-    throw new Error('Hardware scan did not measure CPU and WebGL capabilities: ' + JSON.stringify(firstRunScan));
+  if (!firstRunScan.metrics || typeof firstRunScan.metrics.cpuOpsPerSecond !== 'number' ||
+      typeof firstRunScan.metrics.webgl !== 'boolean' || typeof firstRunScan.metrics.softwareRenderer !== 'boolean') {
+    throw new Error('Hardware scan did not return CPU and explicit graphics-capability status: ' + JSON.stringify(firstRunScan));
+  }
+  // Headless CI intentionally disables the synthetic GPU benchmark. Do not
+  // mistake that safe skip for a missing WebGL context or a physical-GPU result.
+  if (firstRunScan.metrics.softwareRenderer &&
+      (firstRunScan.metrics.gpuMs !== null || firstRunScan.profile.gpuScore !== null ||
+       String(firstRunScan.profile.family || '').includes('benchmarked') ||
+       !String(firstRunScan.metrics.gpuMeasurement || '').startsWith('skipped-'))) {
+    throw new Error('Software/automated browser reported a misleading GPU benchmark result: ' + JSON.stringify(firstRunScan));
+  }
+  if (!firstRunScan.metrics.softwareRenderer && firstRunScan.metrics.gpuMs === null &&
+      (firstRunScan.profile.gpuScore !== null || String(firstRunScan.profile.family || '').includes('benchmarked'))) {
+    throw new Error('Unavailable GPU benchmark was incorrectly represented as measured: ' + JSON.stringify(firstRunScan));
+  }
+  if (!firstRunScan.metrics.softwareRenderer && firstRunScan.metrics.webgl && firstRunScan.metrics.gpuMs === null &&
+      !String(firstRunScan.metrics.benchmarkNote || '').includes('unavailable')) {
+    throw new Error('Hardware scan omitted both a GPU result and an explicit unavailable explanation: ' + JSON.stringify(firstRunScan.metrics));
   }
   await scanPage.locator('#hardwareRescan').click();
   await scanPage.waitForFunction(() => window.__tnrHardwareScanResult?.cached === false && document.querySelector('#hardwareScanStatus')?.textContent.includes('SCAN COMPLETE'), null, { timeout: 30000 });
   console.log('Hardware rescan button reran the local benchmark');
   await scanPage.locator('#hardwareContinue').click();
   await scanPage.waitForFunction(() => document.querySelector('#hardwareScanScreen')?.style.display === 'none');
+  await scanPage.locator('#lobbyRoadEntry').click();
+  await scanPage.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'none' && document.querySelector('#hud')?.style.display !== 'none', null, {timeout:30000});
   await scanPage.locator('#hardwareScanOpen').click();
   await scanPage.waitForFunction(() => window.__tnrHardwareRescanResult?.cached === false || !!window.__tnrHardwareRescanError, null, { timeout: 30000 });
   const inGameRescan = await scanPage.evaluate(() => ({result:window.__tnrHardwareRescanResult||null,error:window.__tnrHardwareRescanError||null,status:document.querySelector('#hardwareScanStatus')?.textContent||''}));

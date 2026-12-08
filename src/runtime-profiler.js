@@ -1,11 +1,15 @@
 const PHASES = Object.freeze(['traffic', 'collision', 'streaming', 'pedestrian', 'effects', 'render']);
 const PLATFORM_NAMES = Object.freeze(['web', 'android', 'ios']);
+const SCREEN_NAMES = Object.freeze(['gameplay', 'lobby', 'garage', 'shop', 'rider-store', 'car-meet', 'loading', 'hardware-scan']);
 
 export function createRuntimeProfiler(capacity = 300) {
-  const size = Math.max(30, Math.floor(capacity));
+  const requestedCapacity=Number(capacity);
+  const size=Math.max(30,Math.min(3600,Math.floor(Number.isFinite(requestedCapacity)&&requestedCapacity>0?requestedCapacity:300)));
   const frameSamples = new Float32Array(size);
   const platformSamples = Object.fromEntries(PLATFORM_NAMES.map(name => [name, new Float32Array(size)]));
   const platformCounts = Object.fromEntries(PLATFORM_NAMES.map(name => [name, 0]));
+  const screenSamples = Object.fromEntries(SCREEN_NAMES.map(name => [name, new Float32Array(size)]));
+  const screenCounts = Object.fromEntries(SCREEN_NAMES.map(name => [name, 0]));
   const phases = Object.fromEntries(PHASES.map(name => [name, { lastMs: 0, emaMs: 0, maxMs: 0, samples: 0 }]));
   const counters = Object.assign(Object.create(null), {
     trafficVehiclesUpdated: 0, trafficCollisionCandidates: 0, trafficCollisionTests: 0,
@@ -14,7 +18,7 @@ export function createRuntimeProfiler(capacity = 300) {
   });
   let frameIndex = 0, frameSampleCount = 0, frameTotalMs = 0, frameMaxMs = 0, framesOver50Ms = 0;
 
-  function recordFrame(value, platform = 'web') {
+  function recordFrame(value, platform = 'web', screen = 'gameplay') {
     const ms = Number.isFinite(value) ? Math.max(0, value) : 0;
     if (frameSampleCount === size) frameTotalMs -= frameSamples[frameIndex];
     else frameSampleCount++;
@@ -25,6 +29,8 @@ export function createRuntimeProfiler(capacity = 300) {
     if (ms > 50) framesOver50Ms++;
     const key = PLATFORM_NAMES.includes(platform) ? platform : 'web';
     platformSamples[key][(platformCounts[key]++) % size] = ms;
+    const screenKey = SCREEN_NAMES.includes(screen) ? screen : 'gameplay';
+    screenSamples[screenKey][(screenCounts[screenKey]++) % size] = ms;
   }
 
   function recordPhase(name, value) {
@@ -64,10 +70,12 @@ export function createRuntimeProfiler(capacity = 300) {
     }
     const platforms = {};
     for (const name of PLATFORM_NAMES) platforms[name] = summarize(platformSamples[name], platformCounts[name]);
+    const screens = {};
+    for (const name of SCREEN_NAMES) screens[name] = summarize(screenSamples[name], screenCounts[name]);
     return {
       windowCapacity: size,
       frames: { ...summarize(frameSamples, frameSampleCount), worstMs: Number((frameMaxMs || ordered.at(-1) || 0).toFixed(2)), over50Ms: framesOver50Ms },
-      platforms, phases: phaseSnapshot, counters: { ...counters }
+      platforms, screens, phases: phaseSnapshot, counters: { ...counters }
     };
   }
 

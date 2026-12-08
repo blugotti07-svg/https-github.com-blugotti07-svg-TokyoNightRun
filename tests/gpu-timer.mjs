@@ -13,6 +13,8 @@ function fakeContext(){
  return{gl,deleted};
 }
 const {gl,deleted}=fakeContext(),timer=createGpuTimer(gl);
+const invalidCapacityTimer=createGpuTimer(gl,{capacity:Infinity});
+assert.doesNotThrow(()=>invalidCapacityTimer.snapshot(),'non-finite timer capacity must not allocate an invalid typed array');
 assert.equal(timer.snapshot().supported,true);
 assert.equal(timer.beginFrame(),true);assert.equal(timer.endFrame(),true);
 let result=timer.snapshot();
@@ -21,10 +23,12 @@ assert.deepEqual(deleted,[1]);
 const disabled=createGpuTimer(gl,{enabled:false});
 assert.equal(disabled.beginFrame(),false);assert.equal(disabled.snapshot().supported,false);
 assert.equal(disabled.snapshot().reason,'disabled-for-software-renderer');
+const automated=createGpuTimer(gl,{enabled:false,disabledReason:'disabled-for-automated-browser'});
+assert.equal(automated.snapshot().reason,'disabled-for-automated-browser');
 const unavailable=createGpuTimer({...gl,getExtension:()=>null});
 assert.equal(unavailable.snapshot().supported,false);assert.equal(unavailable.beginFrame(),false);
 const disjoint=createGpuTimer({...fakeContext().gl,getParameter:()=>true});
 disjoint.beginFrame();disjoint.endFrame();
 assert.equal(disjoint.snapshot().samples,0);assert.equal(disjoint.snapshot().reason,'gpu-disjoint-sample-discarded');
-timer.dispose();disabled.dispose();unavailable.dispose();disjoint.dispose();
+timer.dispose();disabled.dispose();automated.dispose();unavailable.dispose();disjoint.dispose();invalidCapacityTimer.dispose();
 console.log('GPU TIMER QUERY AVAILABILITY, CONVERSION, DISJOINT AND FALLBACK TESTS PASSED');

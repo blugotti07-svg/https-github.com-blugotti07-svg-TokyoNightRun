@@ -1,26 +1,12 @@
 # Native mobile performance bridge
 
-The Capacitor iOS and Android projects are generated locally. These source adapters live outside generated projects so regenerating a platform does not overwrite them. The current browser build does not itself contain a generated Xcode or Android Studio project; the bridge becomes active only after it is added to and registered in those native projects.
+The Capacitor iOS and Android projects are generated locally. The Android and iOS bridges are copied into their generated app targets and registered by the platform integration script. `npm run build:android` and `npm run build:ios` run the matching integration after Capacitor sync; CI validates both native build paths.
 
 ## iOS — Apple A-series / Metal capability profile
 
-1. On macOS, run `npm install`, `npm run build`, then `npx cap add ios`.
-2. Add `native/ios/TNRDevicePerformancePlugin.swift` to the Xcode app target and ensure target membership is enabled.
-3. Register it from a custom Capacitor bridge view controller. For the standard Capacitor iOS template, create or update `BridgeViewController.swift`:
-
-```swift
-import Capacitor
-import UIKit
-
-class BridgeViewController: CAPBridgeViewController {
-    override func capacitorDidLoad() {
-        bridge?.registerPluginInstance(TNRDevicePerformancePlugin())
-    }
-}
-```
-
-4. Set the app storyboard's bridge view controller class to `BridgeViewController` if the template does not already instantiate it.
-5. Run `npx cap sync ios`, build in Xcode, and test on physical iPhones across the intended support range.
+1. On macOS, run `npm install`, then `npx cap add ios` once for a new project.
+2. Run `npm run build:ios`. This builds the web bundle, syncs Capacitor, copies the Swift plugin and bridge controller into the app target, updates the storyboard class, and adds both Swift files to the Xcode Sources build phase.
+3. Build and launch the generated app in Xcode, then test on physical iPhones across the intended support range. For an existing generated project, rerun `node scripts/integrate-native-performance.mjs ios` after `npx cap sync ios`.
 
 The plugin probes Metal GPU families through `MTLDevice.supportsFamily`, processor counts, physical memory, `ProcessInfo.thermalState` and Low Power Mode. The JavaScript renderer uses this profile to choose resolution, reflection, shadow, particle, traffic and simulation budgets. It deliberately does not pin CPU cores, force GPU clocks, bypass iOS scheduling or prevent thermal throttling.
 
@@ -28,24 +14,13 @@ The plugin probes Metal GPU families through `MTLDevice.supportsFamily`, process
 
 ## Android — SoC and thermal profile
 
-1. Run `npm install`, `npm run build`, then `npx cap add android`.
-2. Add `native/android/TNRDevicePerformancePlugin.kt` to the Android app source set.
-3. Register the plugin in `MainActivity.kt` using the Capacitor custom-plugin hook:
+1. Run `npm install`, then `npx cap add android` once for a new project.
+2. Run `npm run build:android`. The build syncs Capacitor, copies `native/android/TNRDevicePerformancePlugin.java` into the generated app source set, and registers it in `MainActivity.java` (or `MainActivity.kt`) automatically.
+3. For an existing generated project, run `node scripts/integrate-native-performance.mjs android` after `npx cap sync android`. The integration script is idempotent.
 
-```kotlin
-import android.os.Bundle
-import com.getcapacitor.BridgeActivity
-import com.tokyonightrun.game.performance.TNRDevicePerformancePlugin
+The Android plugin is Java so the generated Capacitor project does not need an additional Kotlin Gradle plugin.
 
-class MainActivity : BridgeActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        registerPlugin(TNRDevicePerformancePlugin::class.java)
-        super.onCreate(savedInstanceState)
-    }
-}
-```
-
-4. Run `npx cap sync android`, build in Android Studio and test on physical Tensor and Snapdragon devices.
+4. Open the generated `android` project in Android Studio, build it, and test on physical Samsung, Redmi and Xiaomi devices.
 
 The adapter reports manufacturer, model, SoC, ABI, available memory, power-save mode and thermal status. Android Performance Hint / ADPF integration is a future native step: it must target the actual render workload thread, not assume the Capacitor bridge/UI thread is the renderer. Use Thermal API and Game Mode where available; do not force CPU/GPU clocks or pin threads to cores.
 
@@ -53,6 +28,6 @@ The adapter reports manufacturer, model, SoC, ABI, available memory, power-save 
 
 - Target 60 FPS (16.67 ms frame cadence) with a 15% workload reserve. The corresponding CPU/GPU work budget is approximately 14.17 ms, measured with platform profilers/GPU timing where supported; JavaScript requestAnimationFrame cadence alone is not a GPU utilization meter.
 - Never attempt to seize 85% of CPU/GPU or override OS scheduling. Submit work efficiently and let iOS/Android schedule it.
-- When thermal state rises or Low Power Mode is enabled, lower resolution, shadows, traffic density, particles and reflection quality before the OS throttles the device.
+- When thermal state or memory pressure rises, lower resolution, shadows, traffic simulation frequency, particles and reflection quality while preserving the authored traffic population; let the OS manage final scheduling and throttling.
 - Keep an efficient fallback for older iPhones and Android devices.
 - Do not claim a device sustains 60 FPS until a physical-device 15-minute thermal test and frame-time capture pass.

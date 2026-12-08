@@ -6,10 +6,11 @@ function summarize(samples,count){
  return{samples:ordered.length,p50Ms:Number(percentile(.5).toFixed(3)),p95Ms:Number(percentile(.95).toFixed(3)),p99Ms:Number(percentile(.99).toFixed(3)),meanMs:Number(mean.toFixed(3)),worstMs:Number((ordered.at(-1)||0).toFixed(3))};
 }
 /** Async WebGL2 GPU execution timer; independent from CPU submission and RAF intervals. */
-export function createGpuTimer(gl,{capacity=DEFAULT_CAPACITY,enabled=true}={}){
- const size=Math.max(30,Math.floor(Number(capacity)||DEFAULT_CAPACITY)),samples=new Float32Array(size);
+export function createGpuTimer(gl,{capacity=DEFAULT_CAPACITY,enabled=true,disabledReason='disabled-for-software-renderer'}={}){
+ const requestedCapacity=Number(capacity);
+ const size=Math.max(30,Math.min(3600,Math.floor(Number.isFinite(requestedCapacity)&&requestedCapacity>0?requestedCapacity:DEFAULT_CAPACITY))),samples=new Float32Array(size);
  let sampleCount=0,sampleIndex=0,pending=[],activeQuery=null,supported=false;
- let reason=enabled?'timer-query-unavailable':'disabled-for-software-renderer',extension=null;
+ let reason=enabled?'timer-query-unavailable':disabledReason,extension=null;
  if(enabled&&gl&&typeof gl.createQuery==='function'&&typeof gl.beginQuery==='function'&&typeof gl.endQuery==='function'){
   try{extension=gl.getExtension('EXT_disjoint_timer_query_webgl2');supported=!!extension;if(supported)reason=null;}catch{supported=false;}
  }
@@ -28,8 +29,9 @@ export function createGpuTimer(gl,{capacity=DEFAULT_CAPACITY,enabled=true}={}){
  }
  function beginFrame(){
   poll();if(!supported||activeQuery||pending.length>=MAX_PENDING_QUERIES)return false;
-  try{const q=gl.createQuery();if(!q)return false;gl.beginQuery(extension.TIME_ELAPSED_EXT,q);activeQuery=q;return true;}
-  catch{activeQuery=null;reason='query-start-failed';return false;}
+  let query=null;
+  try{query=gl.createQuery();if(!query)return false;gl.beginQuery(extension.TIME_ELAPSED_EXT,query);activeQuery=query;return true;}
+  catch{if(query){try{gl.deleteQuery(query);}catch{}}activeQuery=null;reason='query-start-failed';return false;}
  }
  function endFrame(){
   if(!activeQuery)return false;const q=activeQuery;activeQuery=null;

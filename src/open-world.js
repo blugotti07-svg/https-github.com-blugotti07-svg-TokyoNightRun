@@ -139,14 +139,18 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const lowTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:false,curveSegments:2});
   lowTowerGeometry.translate(0,0,-.5); lowTowerGeometry.computeVertexNormals();
   const facadeTextures = new Map();
+  // Reuse four deterministic facade styles across districts; district palettes still
+  // differentiate buildings while avoiding 32 full-size atlas uploads at startup.
+  const facadeStyleByDistrict = new Map(districts.map((district,index)=>[district.id,index%4]));
   const buildingLods = [];
   const towerMaterials = new Map();
   function makeTower(parent, random, district, x, z, warm = false) {
     const w = 9 + random() * 13;
     const d = 10 + random() * 13;
     const h = (12 + random() * 35) * district.height;
-    const textureKey = district.id + (warm ? '-warm' : '-cool');
-    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97, warm, parent));
+    const styleIndex = facadeStyleByDistrict.get(district.id) ?? 0;
+    const textureKey = 'facade-style-' + styleIndex + (warm ? '-warm' : '-cool');
+    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + styleIndex * 97, warm, parent));
     const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
     const materialKey = textureKey + ':' + facadeColor;
     let mat = towerMaterials.get(materialKey);
@@ -394,11 +398,24 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   // Create lightweight district shells immediately, then populate one district per
   // idle slice. This prevents the initial scene build from monopolizing one frame.
-  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
+  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{
+    maxConcurrent:options.assetLoadConcurrency||2,
+    maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,
+    terrainCollision:options.terrainCollision||null,
+    onAssetLoaded:options.onAssetLoaded||null,
+    // Streamed GLBs belong to the same moving/recycled district root as the procedural shell.
+    getParent:asset=>chunks.find(chunk=>chunk.district.id===asset.districtId)?.root||scene,
+    getLocalPosition:(asset,parent)=>{
+      const initial=parent.userData.tnrInitialPosition||{x:0,y:0,z:0};
+      return {x:(asset.position?.x||0)-initial.x,y:(asset.position?.y||0)-initial.y,z:(asset.position?.z||0)-initial.z};
+    }
+  });
   for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{}))districtAssetStreamer.registerDistrict(districtId,manifest);
 
   districts.forEach(district => {
     const root = new T.Group();
+    root.position.z = -districts.indexOf(district) * CHUNK_LENGTH;
+    root.userData.tnrInitialPosition = {x:root.position.x,y:root.position.y,z:root.position.z};
     root.visible = false;
     root.userData.district = district.id;
     scene.add(root);
@@ -550,6 +567,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   let distanceTravelled = 0;
   let streamingEnabled = false;
   let streamingPlayerZ = 0;
+  let visibilityTravelAccumulator = 0;
   let visibilityRefreshes = 0;
   let recycledChunkCount = 0, districtTransitionCount = 0;
   let lastVisibilityRefreshMs = 0, maxVisibilityRefreshMs = 0, lastTransitionMs = 0, maxTransitionMs = 0;
@@ -583,7 +601,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         lod.tier = tier;
       }
     }
-    const visibleDistricts=[],preloadDistricts=[];for(const chunk of chunks){if(chunk.streamingVisible)visibleDistricts.push(chunk.district.id);const center=chunk.root.position.z-CHUNK_LENGTH*.5;if(streamingEnabled&&Math.abs(center-streamingPlayerZ)<=STREAM_RADIUS+CHUNK_LENGTH*1.5)preloadDistricts.push(chunk.district.id)}districtAssetStreamer.update({x:0,z:streamingPlayerZ},visibleDistricts,preloadDistricts);
+    const visibleDistricts=[],preloadDistricts=[];for(const chunk of chunks){if(!chunk.loaded)continue;if(chunk.streamingVisible)visibleDistricts.push(chunk.district.id);const center=chunk.root.position.z-CHUNK_LENGTH*.5;if(streamingEnabled&&Math.abs(center-streamingPlayerZ)<=STREAM_RADIUS+CHUNK_LENGTH*1.5)preloadDistricts.push(chunk.district.id)}districtAssetStreamer.update({x:0,z:streamingPlayerZ},visibleDistricts,preloadDistricts);
     lastVisibilityRefreshMs = performance.now() - visibilityStart;
     maxVisibilityRefreshMs = Math.max(maxVisibilityRefreshMs, lastVisibilityRefreshMs);
     if (isTransition) { lastTransitionMs = lastVisibilityRefreshMs; maxTransitionMs = Math.max(maxTransitionMs, lastTransitionMs); }
@@ -593,12 +611,13 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   function setActive(active, playerZ = 0) {
     streamingEnabled = !!active;
     streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : 0;
+    visibilityTravelAccumulator=0;
     return updateChunkVisibility();
   }
 
   function update(travel, playerZ = streamingPlayerZ) {
     const delta = Number.isFinite(travel) ? travel : 0;
-    distanceTravelled += Math.max(0, delta);
+    distanceTravelled = Math.max(0, distanceTravelled + delta);
     streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
     if (Math.abs(delta) < 1e-6) return;
     let recycled = false;
@@ -608,11 +627,20 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         chunk.root.position.z -= LOOP_LENGTH;
         recycled = true;
         recycledChunkCount++;
+      } else if (chunk.root.position.z < 90-LOOP_LENGTH) {
+        chunk.root.position.z += LOOP_LENGTH;
+        recycled = true;
+        recycledChunkCount++;
       }
     }
-    // Every chunk and the player move by the same delta. Relative distances do
-    // not change until a chunk wraps, so avoid scanning all districts each frame.
-    if (recycled) updateChunkVisibility(true);
+    // The player stays near the origin while expressway chunks scroll past it.
+    // Refresh after bounded travel as well as on recycling so visibility never
+    // remains stale for an entire 320m chunk.
+    visibilityTravelAccumulator+=Math.abs(delta);
+    if(recycled||visibilityTravelAccumulator>=CHUNK_LENGTH*.2){
+      visibilityTravelAccumulator%=CHUNK_LENGTH*.2;
+      updateChunkVisibility(recycled);
+    }
   }
   scheduleDistrictLoad();
   function getDistrictName(distance = distanceTravelled) {
@@ -629,6 +657,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,
-    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), facadeAtlasVariants:facadeTextures.size, facadeAtlasVariantBudget:8, softwareLod:!!options.softwareRenderer })
   };
 }

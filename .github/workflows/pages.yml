@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - audit/android-device-matrix-20261208
   pull_request:
     branches:
       - main
@@ -33,21 +34,35 @@ jobs:
         with:
           node-version: 24
       - name: Install dependencies
-        run: npm install
+        run: npm install --include=optional --no-audit --no-fund
+      - name: Ensure Linux Rollup native binary
+        shell: bash
+        run: |
+          # npm can omit platform optional dependencies in clean Node 24 installs.
+          # Install the exact Rollup-matched Linux binary explicitly before Vite builds.
+          rollup_version="$(node -e 'const fs=require("node:fs"),path=require("node:path");let dir=path.dirname(require.resolve("rollup"));while(true){const file=path.join(dir,"package.json");if(fs.existsSync(file)){const pkg=JSON.parse(fs.readFileSync(file,"utf8"));if(pkg.name==="rollup"){console.log(pkg.version);break;}}const parent=path.dirname(dir);if(parent===dir)process.exit(1);dir=parent;} ')"
+          npm install --no-save --package-lock=false --include=optional --no-audit --no-fund "@rollup/rollup-linux-x64-gnu@${rollup_version}"
       - name: Build game
         run: npm run build
       - name: Install headless browser
         timeout-minutes: 5
-        run: npx playwright install --with-deps --only-shell chromium
+        run: npx playwright install --only-shell chromium
       - name: Verify playable 3D startup in Chromium
         run: npm run test:smoke
+      - name: Upload reflection browser captures
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: reflection-browser-captures
+          path: reflection-*.png
+          if-no-files-found: warn
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     timeout-minutes: 5
     environment:
       name: github-pages

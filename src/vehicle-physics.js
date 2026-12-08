@@ -17,6 +17,10 @@ export function createVehiclePhysics(T, {
   springRate = 112,
   damperRate = 19
 }) {
+  if (![nominalSurfaceHeight, wheelRadius, contactClearance, travel, springRate, damperRate].every(Number.isFinite) ||
+      wheelRadius <= 0 || contactClearance < 0 || travel <= 0 || springRate < 0 || damperRate < 0) {
+    throw new RangeError('Suspension dimensions and coefficients must be finite and within stable ranges.');
+  }
   const worldPosition = new T.Vector3();
   const targetWorldPosition = new T.Vector3();
   const normal = new T.Vector3(0, 1, 0);
@@ -59,6 +63,9 @@ export function createVehiclePhysics(T, {
     speed = 0
   } = {}) {
     const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, .0333);
+    const safeLongitudinalAcceleration = Number.isFinite(longitudinalAcceleration) ? clamp(longitudinalAcceleration, -100, 100) : 0;
+    const safeLateralAcceleration = Number.isFinite(lateralAcceleration) ? clamp(lateralAcceleration, -100, 100) : 0;
+    const safeSteer = Number.isFinite(steer) ? clamp(steer, -1, 1) : 0;
     if (safeDt <= 0 || !chassis || !contacts.length) return diagnostics();
 
     chassis.updateMatrixWorld(true);
@@ -75,11 +82,12 @@ export function createVehiclePhysics(T, {
       const state = contact.state;
       wheel.getWorldPosition(worldPosition);
       const sample = sampleSurface?.(worldPosition.x, worldPosition.z) || fallbackSample;
-      normal.set(sample.normal?.x || 0, sample.normal?.y ?? 1, sample.normal?.z || 0).normalize();
+      normal.set(Number.isFinite(sample.normal?.x) ? sample.normal.x : 0, Number.isFinite(sample.normal?.y) ? sample.normal.y : 1, Number.isFinite(sample.normal?.z) ? sample.normal.z : 0);
+      if (normal.lengthSq() < 1e-8) normal.set(0, 1, 0); else normal.normalize();
       if (normal.y < .25) normal.set(0, 1, 0);
 
-      const frontTransfer = state.front ? -longitudinalAcceleration : longitudinalAcceleration;
-      const sideTransfer = (state.side || 0) * lateralAcceleration;
+      const frontTransfer = state.front ? -safeLongitudinalAcceleration : safeLongitudinalAcceleration;
+      const sideTransfer = (state.side || 0) * safeLateralAcceleration;
       const terrainOffset = (Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight) - nominalSurfaceHeight;
       const loadTransfer = -frontTransfer * .0024 - sideTransfer * .0016;
       const hasContact = sample.contact !== false;
@@ -99,14 +107,14 @@ export function createVehiclePhysics(T, {
         2
       ) : 0;
       state.surface = sample.surface || 'unknown';
-      state.surfaceGrip = clamp(Number.isFinite(sample.grip) ? sample.grip : 1, .1, 1.25);
+      state.surfaceGrip = clamp(Number.isFinite(sample.grip) ? sample.grip : 1, 0, 1.25);
       const surfaceNormal = state.surfaceNormal || (state.surfaceNormal = { x: 0, y: 1, z: 0 });
       surfaceNormal.x = normal.x;
       surfaceNormal.y = normal.y;
       surfaceNormal.z = normal.z;
       state.contact = hasContact;
       state.contactHeight = Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight;
-      state.steerAngle = state.front ? steer * .34 : 0;
+      state.steerAngle = state.front ? safeSteer * .34 : 0;
       wheel.rotation.y = state.steerAngle;
       wheel.rotation.z = Math.atan2(-normal.x, Math.max(.25, normal.y));
 
@@ -130,7 +138,7 @@ export function createVehiclePhysics(T, {
     // sample must not become an invisible ground plane under a free wheel.
     const minimumRideHeight = Number.isFinite(supportHeight)
       ? supportHeight + wheelRadius + contactClearance + .002
-      : nominalSurfaceHeight + wheelRadius + contactClearance;
+      : -Infinity;
     chassis.position.y = Math.max(chassisRestY + bodyOffset, minimumRideHeight);
     chassis.updateMatrixWorld(true);
 
@@ -168,7 +176,7 @@ export function createVehiclePhysics(T, {
       const value = state.compression || 0;
       compression.push(value);
       normals.push(state.surfaceNormal || { x: 0, y: 1, z: 0 });
-      grips.push(state.surfaceGrip || 1);
+      grips.push(Number.isFinite(state.surfaceGrip) ? state.surfaceGrip : 1);
       compressionTotal += value;
     }
     return {

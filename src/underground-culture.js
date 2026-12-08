@@ -101,7 +101,7 @@ export function rollHoodCrate(random = Math.random) {
  return {...HOOD_CRATE_DROPS[HOOD_CRATE_DROPS.length-1]};
 }
 export function getChampionRank(reputation) {
- const score=Math.max(0,Number(reputation)||0);
+ const value=Number(reputation);const score=Number.isFinite(value)?Math.max(0,value):0;
  return [...CHAMPION_RANKS].reverse().find(rank=>score>=rank.min)||CHAMPION_RANKS[0];
 }
 export function getRegionById(id) {

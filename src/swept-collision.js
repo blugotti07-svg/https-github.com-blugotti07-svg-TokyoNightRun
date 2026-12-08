@@ -19,6 +19,22 @@ function pointSegmentDistanceSquared(x, z, x0, z0, dx, dz) {
   return ox * ox + oz * oz;
 }
 
+function segmentSegmentDistanceSquared(ax, az, adx, adz, bx, bz, bdx, bdz) {
+  const cross = adx * bdz - adz * bdx;
+  const qx = bx - ax, qz = bz - az;
+  if (Math.abs(cross) > 1e-12) {
+    const t = (qx * bdz - qz * bdx) / cross;
+    const u = (qx * adz - qz * adx) / cross;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return 0;
+  }
+  return Math.min(
+    pointSegmentDistanceSquared(ax, az, bx, bz, bdx, bdz),
+    pointSegmentDistanceSquared(ax + adx, az + adz, bx, bz, bdx, bdz),
+    pointSegmentDistanceSquared(bx, bz, ax, az, adx, adz),
+    pointSegmentDistanceSquared(bx + bdx, bz + bdz, ax, az, adx, adz)
+  );
+}
+
 export function sweptCircleIntersectsAabb(x0, z0, x1, z1, minX, minZ, maxX, maxZ, radius = 0) {
   if (!Number.isFinite(x0) || !Number.isFinite(z0) ||
       !Number.isFinite(x1) || !Number.isFinite(z1) ||
@@ -54,7 +70,13 @@ export function sweptCircleIntersectsAabb(x0, z0, x1, z1, minX, minZ, maxX, maxZ
     pointSegmentDistanceSquared(left, top, x0, z0, dx, dz),
     pointSegmentDistanceSquared(right, top, x0, z0, dx, dz),
     pointSegmentDistanceSquared(left, bottom, x0, z0, dx, dz),
-    pointSegmentDistanceSquared(right, bottom, x0, z0, dx, dz)
+    pointSegmentDistanceSquared(right, bottom, x0, z0, dx, dz),
+    // Include distance to the interior of each rectangle edge, not only its
+    // corners. Otherwise long parallel sweeps can miss a wall's rounded band.
+    segmentSegmentDistanceSquared(x0, z0, dx, dz, left, top, right - left, 0),
+    segmentSegmentDistanceSquared(x0, z0, dx, dz, left, bottom, right - left, 0),
+    segmentSegmentDistanceSquared(x0, z0, dx, dz, left, top, 0, bottom - top),
+    segmentSegmentDistanceSquared(x0, z0, dx, dz, right, top, 0, bottom - top)
   );
   return nearest <= r * r + 1e-9;
 }
