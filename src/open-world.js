@@ -415,6 +415,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   districts.forEach(district => {
     const root = new T.Group();
+    root.position.z = -districts.indexOf(district) * CHUNK_LENGTH;
     root.visible = false;
     root.userData.district = district.id;
     scene.add(root);
@@ -600,7 +601,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         lod.tier = tier;
       }
     }
-    const visibleDistricts=[],preloadDistricts=[];for(const chunk of chunks){if(chunk.streamingVisible)visibleDistricts.push(chunk.district.id);const center=chunk.root.position.z-CHUNK_LENGTH*.5;if(streamingEnabled&&Math.abs(center-streamingPlayerZ)<=STREAM_RADIUS+CHUNK_LENGTH*1.5)preloadDistricts.push(chunk.district.id)}districtAssetStreamer.update({x:0,z:streamingPlayerZ},visibleDistricts,preloadDistricts);
+    const visibleDistricts=[],preloadDistricts=[];for(const chunk of chunks){if(!chunk.loaded)continue;if(chunk.streamingVisible)visibleDistricts.push(chunk.district.id);const center=chunk.root.position.z-CHUNK_LENGTH*.5;if(streamingEnabled&&Math.abs(center-streamingPlayerZ)<=STREAM_RADIUS+CHUNK_LENGTH*1.5)preloadDistricts.push(chunk.district.id)}districtAssetStreamer.update({x:0,z:streamingPlayerZ},visibleDistricts,preloadDistricts);
     lastVisibilityRefreshMs = performance.now() - visibilityStart;
     maxVisibilityRefreshMs = Math.max(maxVisibilityRefreshMs, lastVisibilityRefreshMs);
     if (isTransition) { lastTransitionMs = lastVisibilityRefreshMs; maxTransitionMs = Math.max(maxTransitionMs, lastTransitionMs); }
