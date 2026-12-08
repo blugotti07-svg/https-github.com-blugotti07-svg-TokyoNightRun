@@ -9,6 +9,9 @@ assert.match(mainSource,/textureWarmupPendingSet=new WeakSet\(\)/,'texture warmu
 assert.match(mainSource,/if\(pending&&visibilityRoot\)\{[\s\S]*?visibilityRoot\.visible=false;textureWarmupVisibilityRoots\.add\(visibilityRoot\)\}/,'streamed assets must stay hidden until their texture maps finish prewarming');
 assert.match(mainSource,/finally\{textureWarmupPendingSet\.delete\(texture\)\}/,'shared texture warmup must release pending state after success or failure');
 assert.match(mainSource,/pendingRoots:textureWarmupVisibilityRoots\.size/,'runtime diagnostics must expose outstanding texture-warmup roots');
+assert.match(mainSource,/object\.skeleton\?\.boneTexture\?\.isTexture/,'streamed skinned-mesh bone textures must be included in texture warmup');
+assert.match(mainSource,/material\.uniforms\|\|\{\}/,'shader uniform textures must be included in texture warmup');
+assert.match(mainSource,/webglcontextrestored[\s\S]*?textureWarmupQueue\.length=0[\s\S]*?textureWarmupSet=new WeakSet\(\)[\s\S]*?queueTextureWarmup\(scene,scene\)/,'context restoration must reset and rewarm GPU textures before scene roots are shown again');
 assert.match(openWorldSource,/const facadeStyleByDistrict = new Map\(districts\.map\(\(district,index\)=>\[district\.id,index%4\]\)\)/,'district facades must share four style groups to cap resident texture memory');
 assert.match(openWorldSource,/getParent:asset=>chunks\.find\(chunk=>chunk\.district\.id===asset\.districtId\)\?\.root\|\|scene/,'streamed GLBs must be children of their moving district chunk');
 assert.match(openWorldSource,/root\.position\.z = -districts\.indexOf\(district\) \* CHUNK_LENGTH/,'district roots must have correct world transforms before their procedural build completes');
