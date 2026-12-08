@@ -19,7 +19,7 @@ async function walk(directory) {
 async function addPbxSource(projectFile, filename) {
   let project = await fs.readFile(projectFile, 'utf8');
   if (project.includes(filename)) return;
-  if (project.includes('PBXFileSystemSynchronizedRootGroup')) return;
+  if (/\/\* App \*\/ = \{\s*isa = PBXFileSystemSynchronizedRootGroup;/.test(project)) return;
 
   const buildId = 'C0FFEE000000000000000001';
   const fileId = 'C0FFEE000000000000000002';
@@ -78,8 +78,11 @@ export async function setupAndroid(root = process.cwd()) {
         const methodEnd = source.indexOf('\n    }', existingOnCreate.index);
         const method = source.slice(existingOnCreate.index, methodEnd < 0 ? source.length : methodEnd);
         if (!method.includes('registerPlugin(TNRDevicePerformancePlugin')) {
-          source = source.slice(0, existingOnCreate.index) +
-            source.slice(existingOnCreate.index).replace('super.onCreate(savedInstanceState)', 'registerPlugin(TNRDevicePerformancePlugin::class.java)\n        super.onCreate(savedInstanceState)');
+          const tail = source.slice(existingOnCreate.index);
+          const superCall = 'super.onCreate(savedInstanceState)';
+          source = source.slice(0, existingOnCreate.index) + (tail.includes(superCall)
+            ? tail.replace(superCall, 'registerPlugin(TNRDevicePerformancePlugin::class.java)\n        ' + superCall)
+            : tail.replace(existingOnCreate[0], existingOnCreate[0] + '\n        registerPlugin(TNRDevicePerformancePlugin::class.java)'));
         }
       } else {
         const declaration = /class MainActivity\s*:\s*BridgeActivity\s*(\{)?/.exec(source);
@@ -94,8 +97,11 @@ export async function setupAndroid(root = process.cwd()) {
         const methodEnd = source.indexOf('\n    }', existingOnCreate.index);
         const method = source.slice(existingOnCreate.index, methodEnd < 0 ? source.length : methodEnd);
         if (!method.includes('registerPlugin(TNRDevicePerformancePlugin')) {
-          source = source.slice(0, existingOnCreate.index) +
-            source.slice(existingOnCreate.index).replace('super.onCreate(savedInstanceState)', 'registerPlugin(TNRDevicePerformancePlugin.class);\n        super.onCreate(savedInstanceState)');
+          const tail = source.slice(existingOnCreate.index);
+          const superCall = 'super.onCreate(savedInstanceState)';
+          source = source.slice(0, existingOnCreate.index) + (tail.includes(superCall)
+            ? tail.replace(superCall, 'registerPlugin(TNRDevicePerformancePlugin.class);\n        ' + superCall)
+            : tail.replace(existingOnCreate[0], existingOnCreate[0] + '\n        registerPlugin(TNRDevicePerformancePlugin.class);'));
         }
       } else {
         const declaration = /class MainActivity\s+extends\s+BridgeActivity\s*\{/.exec(source);
