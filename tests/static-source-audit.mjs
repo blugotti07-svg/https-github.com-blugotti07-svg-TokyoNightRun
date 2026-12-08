@@ -35,7 +35,8 @@ assert.deepEqual(duplicates,[],'HTML must not contain duplicate IDs');
 const main=await fs.readFile(path.join(root,'src/main.js'),'utf8');
 assert.ok(!main.includes('wallet-=')&&!main.includes('wallet+='),'wallet changes must not bypass the persistence setter');
 assert.ok(main.includes('function setWallet(value)'),'the central wallet persistence function must exist');
-assert.ok(main.includes('sweptCircleIntersectsAabb'),'continuous collision detection must be wired into the main game');
+const network=await fs.readFile(path.join(root,'src/free-roam-network.js'),'utf8');
+assert.ok(network.includes('sweptCircleIntersectsAabb')&&main.includes('freeRoamNetwork'),'continuous collision detection must be present in the world collision system');
 assert.ok(main.includes('createVehiclePhysics'),'the suspension solver must be wired into the main game');
 assert.ok(main.includes('createTireDynamics'),'the tire solver must be wired into the main game');
 
