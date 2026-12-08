@@ -163,6 +163,7 @@ assert.ok(main.includes('enabled:!isSoftwareRenderer&&!isAutomatedBrowser'),'GPU
 assert.ok(main.includes('fpsBenchmarkEligible:!isSoftwareRenderer&&!isAutomatedBrowser'),'headless frame rates must never be presented as physical GPU benchmark eligibility');
 const hardwareScan=await readFile(new URL('../src/hardware-scan.js',import.meta.url),'utf8');
 assert.ok(hardwareScan.includes('navigator.webdriver===true')&&hardwareScan.includes('measurement:\'gl.finish-wall-time-including-driver-overhead\''),'hardware scan must skip automated GPU benchmarks and identify completion-wall-time measurements');
+assert.ok(hardwareScan.includes('finally{')&&hardwareScan.includes('gl.deleteShader(vertexShader)')&&hardwareScan.includes('gl.deleteShader(fragmentShader)'),'repeated hardware scans must release all temporary WebGL resources');
 assert.ok(hardwareScan.includes('gpuScore==null?cpuScore*.8+memoryScore*.2')&&hardwareScan.includes("gpuScore:gpuScore==null?null:"),'GPU-unavailable scans must use CPU/memory fallback and never fabricate a GPU score');
 const nativeBridge=await readFile(new URL('../native/android/TNRDevicePerformancePlugin.java',import.meta.url),'utf8');
 assert.ok(nativeBridge.includes('@CapacitorPlugin(name = "TNRDevicePerformance")')&&nativeBridge.includes('getCurrentThermalStatus()'),'Android native bridge must expose device and thermal telemetry');
