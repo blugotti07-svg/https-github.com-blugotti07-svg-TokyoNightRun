@@ -57,4 +57,4 @@ console.log('STREET CREWS, WAGERS, POLICE INTERCEPTS AND PLATFORM HUD CONTRACTS 
 assert.ok(main.includes("const requestedMode=btn.dataset.meet")&&main.includes("!['street','drift','donut'].includes(requestedMode)"),'car meet buttons must validate and start one of the three supported event modes');
 assert.ok(main.includes("LOCAL MEET · 45s · STYLE 0"),'car meet start must immediately publish an active event HUD state');
 assert.ok(main.includes('speed>4.5&&(driftAngle>7||Math.abs(yawRate)>.42)'),'meet scoring must accept attainable drift/yaw input instead of requiring a narrow high-speed drift state');
-assert.ok(main.includes('scene.fog=new THREE.FogExp2(0x081020,0.00165)')&&main.includes('fog*.58'),'base and quality-tier fog must be reduced to prevent the washed-out haze look');
+assert.ok(main.includes('scene.fog=new THREE.FogExp2(0x101b2c,0.00032)')&&main.includes('fog:.00021')&&main.includes('scene.fog.density=qualityPresets[qualityLevel].fog'),'base and quality-tier fog must stay low enough to preserve visibility without removing the snow atmosphere');
