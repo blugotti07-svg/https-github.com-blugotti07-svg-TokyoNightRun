@@ -273,6 +273,9 @@ export function createDirtbike(scene, environment, renderer, performanceProfile 
     if(outfit.bike)plastic.color.set(outfit.bike);
   }
   function drawDisplay(mph,rpm=0,gear='N'){
+    mph=Number.isFinite(mph)?Math.max(0,Math.floor(mph)):0;
+    rpm=Number.isFinite(rpm)?THREE.MathUtils.clamp(rpm,0,1):0;
+    gear=typeof gear==='string'?gear.slice(0,3):'N';
     const red=mph>120,accent=red?'#ff3048':'#8ef5ff';ctx.clearRect(0,0,512,256);
     const gradient=ctx.createLinearGradient(0,0,0,256);gradient.addColorStop(0,'#102638');gradient.addColorStop(1,'#030a12');ctx.fillStyle=gradient;ctx.fillRect(0,0,512,256);
     ctx.strokeStyle='#31556a';ctx.lineWidth=5;ctx.strokeRect(8,8,496,240);
