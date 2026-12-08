@@ -19,7 +19,19 @@ assert.equal(sweptCircleIntersectsAabb(0.5, 0.5, 0.5, 0.5, 0, 0, 1, 1, 0), true,
 assert.equal(sweptCircleIntersectsAabb(NaN, 0, 1, 1, 0, 0, 2, 2, 1), false,
   'invalid coordinates should fail closed');
 
+assert.throws(() => createTerrainCollision({cellSize:0}), /cellSize/);
+assert.throws(() => createTerrainCollision({maxTrianglesPerCell:0}), /triangle budget/);
+const invalidTerrain=createTerrainCollision({cellSize:4});
+assert.throws(()=>invalidTerrain.addTriangleMesh('nan',{positions:new Float32Array([0,0,0,NaN,1,0,0,0,1])}),/finite/);
+assert.throws(()=>invalidTerrain.addTriangleMesh('huge',{positions:new Float32Array([-10000,0,-10000,10000,0,-10000,0,0,10000])}),/too many collision cells/);
+assert.throws(()=>invalidTerrain.addHeightfield('bad',{width:2,height:2,spacing:1,heights:new Float32Array([0,0,NaN,0])}),/finite/);
+invalidTerrain.clear();
+assert.equal(invalidTerrain.diagnostics().triangleTests,0,'clear should reset terrain query counters');
+
 const terrain = createTerrainCollision({ cellSize: 4 });
+const staleHeightfieldRemove=terrain.addHeightfield('replace-safe',{width:2,height:2,spacing:1,heights:new Float32Array([0,0,0,0])});
+terrain.addHeightfield('replace-safe',{width:2,height:2,spacing:1,originX:100,heights:new Float32Array([2,2,2,2])});
+assert.equal(staleHeightfieldRemove(),false,'old heightfield disposer must not remove a replacement registered under the same ID');
 terrain.addHeightfield('slope', {
   originX: 0, originZ: 0, spacing: 1, width: 3, height: 3,
   heights: new Float32Array([0, 0, 0, 0, 1, 2, 0, 2, 4]),
@@ -30,6 +42,9 @@ assert.ok(heightHit && Number.isFinite(heightHit.height), 'heightfield should re
 assert.ok(heightHit.normal.y > .5, 'heightfield should return a normalized upward normal');
 assert.equal(heightHit.source, 'heightfield');
 
+const staleMeshRemove=terrain.addTriangleMesh('replace-safe-mesh',{positions:new Float32Array([0,0,0,1,0,0,0,0,1])});
+terrain.addTriangleMesh('replace-safe-mesh',{positions:new Float32Array([10,0,10,11,0,10,10,0,11])});
+assert.equal(staleMeshRemove(),false,'old triangle-mesh disposer must not remove a replacement registered under the same ID');
 terrain.addTriangleMesh('ramp', {
   positions: new Float32Array([0,0,0, 10,10,0, 0,0,10]),
   indices: new Uint16Array([0,1,2]),
