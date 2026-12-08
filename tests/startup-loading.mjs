@@ -18,7 +18,7 @@ assert.match(html,/STARTUP TIMED OUT/,'Stalled startup must show a visible failu
 assert.match(main,/window\.__tnrStartupProgress=\(\)=>/,'Game must expose texture warmup diagnostics');
 assert.match(main,/tnr-game-ready/,'Game must announce readiness after successful initialization');
 assert.match(main,/ambientFill/,'Global illumination must include ambient fill');
-assert.match(main,/hemisphereLight\.intensity=\(\.34\+daylight\*1\.3\)/,'Sky/ground bounce must respond to day/night');
+assert.match(main,/hemisphereLight\.intensity=\(\.5\+daylight\*1\.3\)/,'Sky/ground bounce must respond to day/night');
 assert.match(main,/scene\.environmentIntensity=qualityPresets\[qualityLevel\]\.reflections\*\(1\.05\+daylight\*\.9\+twilight\*\.12\)/,'Image-based global illumination must track daylight and twilight');
 assert.match(smoke,/timeout:0/,'Browser screenshot capture must not fail solely on Playwright screenshot timeout');
 console.log('Startup/loading lifecycle and global-illumination contracts passed');
