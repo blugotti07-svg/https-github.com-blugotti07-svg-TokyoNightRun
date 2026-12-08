@@ -24,6 +24,10 @@ assert.equal(p.tier,'mobile-balanced');
 // Recent Xiaomi flagship GPU receives a higher, but still bounded, tier.
 p=make({manufacturer:'Xiaomi',model:'Xiaomi 14',socModel:'Snapdragon 8 Gen 3',gpuRenderer:'Adreno (TM) 750'});
 assert.equal(p.tier,'mobile-high');assert.equal(p.shadows,true);
+p=make({manufacturer:'Xiaomi',model:'Xiaomi 14 Ultra',socModel:'Snapdragon 8 Gen 3',gpuRenderer:'Immortalis-G720'});
+assert.equal(p.tier,'mobile-high');
+p=make({manufacturer:'Samsung',model:'Legacy Galaxy',socModel:'Exynos legacy',gpuRenderer:'Mali-T880'});
+assert.equal(p.tier,'mobile-efficient');
 // Unknown renderer must be conservative even when manufacturer is Xiaomi.
 p=make({manufacturer:'Xiaomi',model:'Redmi unknown',socModel:'unknown',gpuRenderer:''});
 assert.equal(p.tier,'mobile-efficient');assert.equal(p.shadows,false);
