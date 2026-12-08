@@ -1133,7 +1133,7 @@ function updateMeet(dt){
  if(!meetMode)return;
  meetTimer=Math.max(0,meetTimer-dt);
  meetLot.position.set(car.position.x,0,car.position.z);
- const valid=speed>7&&driftAngle>10&&(Math.abs(steer)>.18||Math.abs(yawRate)>.35);
+ const valid=Math.abs(speed)>7&&driftAngle>10&&(Math.abs(steer)>.18||Math.abs(yawRate)>.35);
  if(valid){
   meetCombo=Math.min(12,meetCombo+dt*.8);meetBestCombo=Math.max(meetBestCombo,meetCombo);
   const angleFactor=THREE.MathUtils.clamp((driftAngle-8)/42,.15,1.6);
@@ -1199,7 +1199,7 @@ function nearestParked(){let best=null,dist=1e9;for(const p of parkedCars){const
 function doWheelTheft(){
  if(theftHold>0){toast('ALREADY WORKING ON THAT WHEEL');return}
  const near=nearestParked();if(!near){toast('NO PARKED CAR IN REACH');return}
- if(speed>2){toast('STOP THE CAR FIRST');return}
+ if(Math.abs(speed)>2){toast('STOP THE CAR FIRST');return}
  const idx=near.car.stolen.findIndex(v=>!v);if(idx<0){toast('ALL FOUR WHEELS REMOVED');return}
  pendingTheft={target:near.car,index:idx};theftHold=1.65;showDriverBesideCar(near.car);
  toast(snowOn?'REMOVING WHEEL · WATCH FOR SNOWBALLS':'REMOVING WHEEL · HOLD POSITION');
@@ -1218,7 +1218,7 @@ function startDirtbikeRace(){if(taxiTrip>0||raceRun>0||dirtbikeRaceActive){toast
 window.startDirtbikeRace=startDirtbikeRace;
 function tickStreetHustle(dt,travel){
  if(arrested){arrestTimer-=dt;if(arrestTimer<=0){arrested=false;document.querySelector('#arrest').style.display='none';document.querySelector('#status').textContent='NIGHT DRIVE · WET ASPHALT · FREE RUN'}return}
- for(const p of parkedCars){p.group.position.z+=travel;if(p.group.position.z>24||p.group.position.z< -596){p.group.position.z+=p.group.position.z>24?-620:620;p.stolen=[false,false,false,false];p.wheels.forEach(w=>w.visible=true);p.supports.forEach(b=>b.visible=false)}if(p.hitCooldown>0)p.hitCooldown-=dt;if(p.hitCooldown<=0&&Math.abs(p.group.position.z-car.position.z)<2.4&&Math.abs(p.group.position.x-car.position.x)<1.7&&speed>5){const impact=new THREE.Vector3(car.position.x,.72,car.position.z);applyDent(p.shell,p.shell.worldToLocal(impact.clone()),speed/55);applyDent(body,body.worldToLocal(impact.clone()),speed/55);damagePlayerCar(impact,Math.max(.8,speed*.075));speed*=.58;p.hitCooldown=1.5;toast('PARKED CAR IMPACT · BODYWORK ABRADED')}}
+ for(const p of parkedCars){p.group.position.z+=travel;if(p.group.position.z>24||p.group.position.z< -596){p.group.position.z+=p.group.position.z>24?-620:620;p.stolen=[false,false,false,false];p.wheels.forEach(w=>w.visible=true);p.supports.forEach(b=>b.visible=false)}if(p.hitCooldown>0)p.hitCooldown-=dt;if(p.hitCooldown<=0&&Math.abs(p.group.position.z-car.position.z)<2.4&&Math.abs(p.group.position.x-car.position.x)<1.7&&Math.abs(speed)>5){const impact=new THREE.Vector3(car.position.x,.72,car.position.z);applyDent(p.shell,p.shell.worldToLocal(impact.clone()),Math.abs(speed)/55);applyDent(body,body.worldToLocal(impact.clone()),Math.abs(speed)/55);damagePlayerCar(impact,Math.max(.8,Math.abs(speed)*.075));speed*=.58;p.hitCooldown=1.5;toast('PARKED CAR IMPACT · BODYWORK ABRADED')}}
  if(!dirtbikeMode&&keys.KeyE&&!pendingTheft){theftHold+=dt;if(theftHold>1.15){theftHold=0;doWheelTheft();keys.KeyE=false}}else if(!pendingTheft)theftHold=0;
  const near=nearestParked();document.querySelector('#interact').textContent=near?'STEAL WHEEL [E]':'ACTION [E]';
  if(taxiTrip>0){taxiTrip-=travel;if(taxiTrip<=0){taxiTrip=0;addPoints(400,'TAXI SIDE JOB');setActivity('Taxi side job complete · back to street racing')}}
@@ -1230,7 +1230,7 @@ function tickStreetHustle(dt,travel){
   policeCar.rotation.y=THREE.MathUtils.damp(policeCar.rotation.y,car.rotation.y,2,dt);
   if(speed<2)stoppedTimer+=dt;else stoppedTimer=0;
   if(stoppedTimer>2.2||policeTimer>18){pullOver()}
-  else if(policeTimer>12&&speed>38){policeState='idle';policeCar.visible=false;setActivity('Escaped police · free roam');toast('PURSUIT EVADED')}
+  else if(policeTimer>12&&Math.abs(speed)>38){policeState='idle';policeCar.visible=false;setActivity('Escaped police · free roam');toast('PURSUIT EVADED')}
  }
 }
 
@@ -1844,7 +1844,7 @@ function animate(){
  if(rainOn||snowOn){wiperPhase=(wiperPhase+dt*(2.1+wetness*2.8+(snowOn?.8:0)))%(Math.PI*2);const sweep=Math.sin(wiperPhase)*.72;for(const w of wiperArms)w.pivot.rotation.z=sweep*w.side*.72;}else{for(const w of wiperArms)w.pivot.rotation.z=THREE.MathUtils.damp(w.pivot.rotation.z,0,2.8,dt)}
  const lampPulse=(Math.sin(clock.elapsedTime*7)>0)?1:0;const signalOn=hazardLights||turnSignal!=='off';for(let si=0;si<playerIndicators.length;si++){const active=hazardLights||(turnSignal==='left'&&si%4<2)||(turnSignal==='right'&&si%4>=2);playerIndicators[si].material.emissiveIntensity=active?lampPulse*2.4:0;playerIndicators[si].material.color.set(active&&lampPulse?0xffb347:0x6b421c)}
  nitroActive=(down('ShiftLeft')||down('ShiftRight')||touch.nitro||gamepadState.nitro)&&nitro>0&&gas;
- for(let flameIndex=0;flameIndex<exhaustFlames.length;flameIndex++){const flame=exhaustFlames[flameIndex],pulse=Math.sin(clock.elapsedTime*17+flameIndex*1.7);flame.mesh.visible=nitroActive&&speed>8;flame.mesh.scale.set(1,.82+pulse*.18,1);flame.mesh.material.color.setHex(nitroActive&&pulse>.35?0xffa14a:0x4bdfff)}
+ for(let flameIndex=0;flameIndex<exhaustFlames.length;flameIndex++){const flame=exhaustFlames[flameIndex],pulse=Math.sin(clock.elapsedTime*17+flameIndex*1.7);flame.mesh.visible=nitroActive&&Math.abs(speed)>8;flame.mesh.scale.set(1,.82+pulse*.18,1);flame.mesh.material.color.setHex(nitroActive&&pulse>.35?0xffa14a:0x4bdfff)}
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
  const max=dirtbikeMode?Math.min(62,(snowOn?38:rainOn?52:60)+(nitroActive?12:0))*vehicleSpeedMultiplier:((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
