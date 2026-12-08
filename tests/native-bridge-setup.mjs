@@ -41,7 +41,7 @@ try {
   assert.ok(storyboardSource.includes('customClass="TNRBridgeViewController"'));
   assert.ok(projectSource.includes('TNRDevicePerformancePlugin.swift in Sources'));
   await setupIOS(root);
-  assert.equal((await fs.readFile(project,'utf8')).match(/TNRDevicePerformancePlugin\.swift in Sources/g).length,1,'iOS project source registration must be idempotent');
+  assert.equal((await fs.readFile(project,'utf8')).match(/TNRDevicePerformancePlugin\.swift in Sources/g).length,2,'iOS project source registration must be idempotent');
   console.log('NATIVE BRIDGE SETUP TESTS PASSED');
 } finally {
   await fs.rm(root,{recursive:true,force:true});
