@@ -281,6 +281,9 @@ export function createDistrictAssetStreamer(T, scene, {
   function unloadAsset(asset) {
     asset.cancelled = true;
     asset.generation++;
+    // Remove queued references immediately. Leaving them behind lets a quick
+    // district re-entry enqueue the same asset twice while another load is active.
+    for (let i = queue.length - 1; i >= 0; i--) if (queue[i] === asset) queue.splice(i, 1);
     asset.queued = false;
     if (asset.root) { asset.root.parent?.remove(asset.root); asset.root.clear(); asset.root = null; }
     for(const id of asset.collisionIds||[])terrainCollision?.removeTriangleMesh?.(id);
