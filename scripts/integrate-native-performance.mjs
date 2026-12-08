@@ -1,5 +1,5 @@
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 async function findFile(root, filename) {
   for (const entry of await readdir(root, { withFileTypes: true })) {
@@ -16,12 +16,13 @@ async function integrateAndroid() {
   const javaRoot = resolve('android/app/src/main/java');
   const activity = await findFile(javaRoot, 'MainActivity.java') || await findFile(javaRoot, 'MainActivity.kt');
   if (!activity) throw new Error('Capacitor Android MainActivity.java/.kt was not found');
+
   const isKotlin = activity.endsWith('.kt');
   let source = await readFile(activity, 'utf8');
-  const packageMatch = source.match(/^package\s+([\w.]+)/m);
+  const packageMatch = source.match(/^package\\s+([\\w.]+)/m);
   if (!packageMatch) throw new Error('MainActivity is missing its package declaration');
-  const appPackage = packageMatch[1];
-  const pluginPackage = appPackage + '.performance';
+
+  const pluginPackage = packageMatch[1] + '.performance';
   const pluginDir = join(javaRoot, ...pluginPackage.split('.'));
   await mkdir(pluginDir, { recursive: true });
   await copyFile(resolve('native/android/TNRDevicePerformancePlugin.java'), join(pluginDir, 'TNRDevicePerformancePlugin.java'));
@@ -29,37 +30,50 @@ async function integrateAndroid() {
   const imports = isKotlin
     ? ['import android.os.Bundle', 'import ' + pluginPackage + '.TNRDevicePerformancePlugin']
     : ['import android.os.Bundle;', 'import ' + pluginPackage + '.TNRDevicePerformancePlugin;'];
-  for (const statement of imports) if (!source.includes(statement)) {
-    const packageLine = source.match(/^package\s+[\w.]+\s*;?/m);
+  for (const statement of imports) {
+    if (source.includes(statement)) continue;
+    const packageLine = source.match(/^package\\s+[\\w.]+\\s*;?/m);
     const at = packageLine.index + packageLine[0].length;
-    source = source.slice(0, at) + '\n\n' + statement + source.slice(at);
+    source = source.slice(0, at) + '\\n\\n' + statement + source.slice(at);
   }
+
   if (source.includes('registerPlugin(TNRDevicePerformancePlugin')) {
     console.log('Android native performance plugin already registered');
     return;
   }
-  if (isKotlin) {
-    const classMatch = source.match(/class\s+MainActivity\s*:\s*BridgeActivity\s*\{/);
-    if (!classMatch) throw new Error('Unsupported Kotlin MainActivity template');
-    const at = classMatch.index + classMatch[0].length;
-    source = source.slice(0, at) + `
-    override fun onCreate(savedInstanceState: Bundle?) {
-        registerPlugin(TNRDevicePerformancePlugin::class.java)
-        super.onCreate(savedInstanceState)
-    }
-` + source.slice(at);
+
+  const classPattern = isKotlin
+    ? /class\\s+MainActivity\\s*:\\s*BridgeActivity\\s*\\(\\s*\\)\\s*\\{/
+    : /class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{/;
+  const classMatch = source.match(classPattern);
+  if (!classMatch) throw new Error('Unsupported ' + (isKotlin ? 'Kotlin' : 'Java') + ' MainActivity template');
+
+  const registration = isKotlin
+    ? '        registerPlugin(TNRDevicePerformancePlugin::class.java)'
+    : '        registerPlugin(TNRDevicePerformancePlugin.class);';
+  const superCall = isKotlin ? 'super.onCreate(savedInstanceState)' : 'super.onCreate(savedInstanceState);';
+
+  if (source.includes(superCall)) {
+    source = source.replace(superCall, registration + '\\n' + superCall);
   } else {
-    const classMatch = source.match(/class\s+MainActivity\s+extends\s+BridgeActivity\s*\{/);
-    if (!classMatch) throw new Error('Unsupported Java MainActivity template');
     const at = classMatch.index + classMatch[0].length;
-    source = source.slice(0, at) + `
+    const method = isKotlin
+      ? `
+    override fun onCreate(savedInstanceState: Bundle?) {
+        ${registration}
+        ${superCall}
+    }
+`
+      : `
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(TNRDevicePerformancePlugin.class);
-        super.onCreate(savedInstanceState);
+        ${registration}
+        ${superCall}
     }
-` + source.slice(at);
+`;
+    source = source.slice(0, at) + method + source.slice(at);
   }
+
   await writeFile(activity, source);
   console.log('Registered TNRDevicePerformancePlugin in ' + activity);
 }
