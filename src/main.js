@@ -2296,7 +2296,7 @@ function animate(){
     catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
    }else renderer.render(scene,camera);
  }else{renderer.setRenderTarget(null);renderer.clear(true,true,true)}
- updateShopReflectionProbe();shopPreviewClock+=dt;shopWheel.rotation.z=Math.sin(shopPreviewClock)*.035;shopPinkLight.intensity=30+Math.sin(shopPreviewClock*1.4)*4;shopBlueLight.intensity=34+Math.cos(shopPreviewClock*1.2)*4;renderShopPreviewOverlay();
+ updateShopReflectionProbe();shopPreviewClock+=dt;shopWheel.rotation.z=shopPreviewClock*.22;shopPinkLight.intensity=30+Math.sin(shopPreviewClock*1.4)*4;shopBlueLight.intensity=34+Math.cos(shopPreviewClock*1.2)*4;renderShopPreviewOverlay();
  runtimeProfiler.recordPhase('render',performance.now()-renderProfileStart);
  updatePerformanceOverlay();
  if(texturesReady){window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}}
