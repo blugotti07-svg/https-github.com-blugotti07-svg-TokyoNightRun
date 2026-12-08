@@ -155,6 +155,7 @@ assert.ok(main.includes('z=speed<0?18+Math.random()*100:-Math.random()*100')&&ma
 assert.ok(main.includes('speed>=0&&z>18')&&main.includes('speed<0&&z< -120'),'snowflake boundary recycling must not undo a direction-aware respawn');
 assert.ok(streetEffects.includes('Math.abs(speed)>4')&&streetEffects.includes('Math.abs(speed)*.28')&&streetEffects.includes('Math.abs(speed)>7'),'puddle spray and gravel effects must remain direction-independent');
 assert.ok(streetEffects.includes('playerPos.z+(speed<0?180:-180)'),'the free-roam gravel truck must spawn ahead in the current direction of travel');
+assert.ok(streetEffects.includes('speed<0?(truck.position.z<playerPos.z-35||truck.position.z>playerPos.z+360)'),'the reverse gravel truck must not be teleported on every update');
 assert.ok(streetEffects.includes('flagNormalUpdateInterval=mobile?3:2')&&streetEffects.includes('if(refreshFlagNormals)geo.computeVertexNormals()'),'cloth normal recomputation must be throttled below the full render cadence');
 assert.ok(climateSystem.includes('Math.sin(nowMs*.0006+i)'),'mist particles must reuse a single frame timestamp instead of querying the clock per particle');
 assert.ok(seasonalWildlife.includes('const nowMs = performance.now()')&&seasonalWildlife.includes('forwardScratch'),'wildlife simulation must cache one frame timestamp and reuse camera-relative vectors');
