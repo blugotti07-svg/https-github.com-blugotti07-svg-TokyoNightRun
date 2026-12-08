@@ -131,6 +131,6 @@ assert.ok(main.includes('ior:1.5,clearcoat:1,clearcoatRoughness:.02,envMapIntens
 const streetNetwork=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
 const districtWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
 assert.ok(streetNetwork.includes('new T.MeshPhysicalMaterial({ color: 0x596477, roughness: .24')&&streetNetwork.includes('envMapIntensity:2.0'),'street curtain-wall glass must be reflective');
-assert.ok(districtWorld.includes('roughness:.055,metalness:.18,clearcoat:1')&&districtWorld.includes('envMapIntensity:2.8'),'district storefront glass must be reflective');
+assert.ok(districtWorld.includes('roughness:.055, metalness:.18, clearcoat:1')&&districtWorld.includes('envMapIntensity:2.8'),'district storefront glass must be reflective');
 
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
