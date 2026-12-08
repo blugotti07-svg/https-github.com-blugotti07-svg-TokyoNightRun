@@ -39,6 +39,7 @@ const hudDistrictEl=document.querySelector('#districtName');
 const hudMapLabelEl=document.querySelector('#miniMapLabel');
 let hudRefreshAccumulator=0,districtHudRefreshAccumulator=0;
 const scene=new THREE.Scene();
+let lobbyActive=false,lobbyScene=null,lobbyCamera=null,lobbyCar=null,lobbyAccentLight=null,lobbyFloorMaterial=null,lobbyClock=new THREE.Clock();
 const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const devicePerformance=createDevicePerformanceManager();
 const savedHardwareScan=getSavedHardwareScan();
@@ -363,6 +364,8 @@ function applyQuality(level){
  scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});sunLight.intensity=2.25*daylightFactor*q.lights;moon.intensity=.58*(1-daylightFactor)*q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=1.18*q.lights;
  document.querySelector('#qualitySelect').value=qualityLevel;const prioritySelect=document.querySelector('#graphicsPreferenceSelect');if(prioritySelect)prioritySelect.value=graphicsPreference;
  paint.envMapIntensity=q.reflections;glass.envMapIntensity=q.reflections*1.15;scene.environmentIntensity=q.reflections;
+  if(lobbyScene){lobbyScene.environmentIntensity=q.reflections;lobbyFloorMaterial?.envMapIntensity=q.reflections*(qualityLevel==='LOW'?.72:1.25);lobbyFloorMaterial?.roughness=qualityLevel==='LOW'?.28:qualityLevel==='MEDIUM'?.22:qualityLevel==='HIGH'?.17:qualityLevel==='VERY HIGH'?.13:.1;}
+  const lobbyQuality=document.querySelector('#lobbyQuality'),lobbyPreference=document.querySelector('#lobbyPreference');if(lobbyQuality)lobbyQuality.value=qualityLevel;if(lobbyPreference)lobbyPreference.value=graphicsPreference;
  applyHardwareBudget();
 }
 
@@ -775,6 +778,38 @@ vehiclePhysics.step(1/60);
 const exhaustFlames=[];
 for(const side of [-1,1]){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.28,16),new THREE.MeshStandardMaterial({color:0x8995a3,metalness:1,roughness:.2}));pipe.rotation.x=Math.PI/2;pipe.position.set(side*.52,.34,2.2);car.add(pipe);const flame=new THREE.Mesh(new THREE.ConeGeometry(.105,.78,12),new THREE.MeshBasicMaterial({color:0x55dfff,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}));flame.rotation.x=Math.PI/2;flame.position.set(side*.52,.34,2.67);flame.visible=false;car.add(flame);exhaustFlames.push({mesh:flame,side})}
 
+// Dedicated Japanese neon motor-club showroom. The same renderer, PBR materials and device quality caps
+// are used here as on the road; the world simulation pauses while this lighter scene is displayed.
+lobbyScene=new THREE.Scene();lobbyScene.background=new THREE.Color(0x050914);lobbyScene.environment=skyEnvironment;lobbyScene.environmentIntensity=1.25;lobbyScene.fog=new THREE.FogExp2(0x070d1a,.012);
+lobbyCamera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,180);lobbyCamera.position.set(-.45,3.45,-11.2);lobbyCamera.lookAt(.15,.82,1.2);
+lobbyScene.add(new THREE.HemisphereLight(0xa6d9ff,0x120a1d,1.35));
+const lobbyKeyLight=new THREE.DirectionalLight(0xe1f3ff,2.15);lobbyKeyLight.position.set(-5,9,-5);lobbyScene.add(lobbyKeyLight);
+const lobbyPinkLight=new THREE.PointLight(0xff286b,38,34,1.8);lobbyPinkLight.position.set(-5,3,4);lobbyScene.add(lobbyPinkLight);
+const lobbyBlueLight=new THREE.PointLight(0x24cfff,42,38,1.8);lobbyBlueLight.position.set(5,4,5);lobbyScene.add(lobbyBlueLight);
+lobbyAccentLight=new THREE.PointLight(0xffa0bf,24,18,2);lobbyAccentLight.position.set(0,5,10);lobbyScene.add(lobbyAccentLight);
+lobbyFloorMaterial=new THREE.MeshPhysicalMaterial({color:0x101a2b,metalness:.72,roughness:isMobileDevice?.28:.13,clearcoat:1,clearcoatRoughness:.08,envMap:skyEnvironment,envMapIntensity:1.8});
+const lobbyFloor=new THREE.Mesh(new THREE.PlaneGeometry(100,90),lobbyFloorMaterial);lobbyFloor.rotation.x=-Math.PI/2;lobbyFloor.position.set(0,-.52,5);lobbyFloor.receiveShadow=true;lobbyScene.add(lobbyFloor);
+const lobbyFloorLines=new THREE.Group();lobbyScene.add(lobbyFloorLines);
+for(let i=-5;i<=5;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.018,.006,38),new THREE.MeshBasicMaterial({color:i%2?0x1b9ec7:0xd52a60,transparent:true,opacity:.42}));line.position.set(i*2.7,-.505,4);lobbyFloorLines.add(line)}
+const lobbyTowerMat=new THREE.MeshStandardMaterial({color:0x0b1425,metalness:.48,roughness:.5});
+const lobbyWindowMats=[new THREE.MeshBasicMaterial({color:0xff397d}),new THREE.MeshBasicMaterial({color:0x35d9ff}),new THREE.MeshBasicMaterial({color:0xffbf75})];
+for(let i=0;i<22;i++){const side=i%2?-1:1,index=Math.floor(i/2),x=side*(8.5+(index%3)*4.2),height=5+(i*7%13),width=2.1+(i%3)*.55,depth=2.5+(i%4)*.45,z=11+(index%5)*4;const tower=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),lobbyTowerMat);tower.position.set(x,height/2-.5,z);lobbyScene.add(tower);for(let row=0;row<Math.floor(height/1.25);row++){const strip=new THREE.Mesh(new THREE.BoxGeometry(width*.72,.045,.035),lobbyWindowMats[(i+row)%3]);strip.position.set(x,-.25+row*1.1,z-depth/2-.025);lobbyScene.add(strip)}}
+const toriiRed=new THREE.MeshStandardMaterial({color:0x67152e,metalness:.65,roughness:.28,emissive:0x8b173c,emissiveIntensity:.7});
+for(const x of [-6.4,6.4]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,5.7,12),toriiRed);post.position.set(x,2.3,13);lobbyScene.add(post)}
+const toriiTop=new THREE.Mesh(new THREE.BoxGeometry(14.2,.3,.55),toriiRed);toriiTop.position.set(0,5.05,13);lobbyScene.add(toriiTop);
+const toriiLower=new THREE.Mesh(new THREE.BoxGeometry(12.2,.16,.35),new THREE.MeshStandardMaterial({color:0x17283d,metalness:.7,roughness:.22,emissive:0x0a6d94,emissiveIntensity:1.1}));toriiLower.position.set(0,4.25,13);lobbyScene.add(toriiLower);
+const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#07101e';signCtx.fillRect(0,0,1024,256);signCtx.strokeStyle='#ff477f';signCtx.lineWidth=8;signCtx.strokeRect(8,8,1008,240);signCtx.shadowColor='#ff397d';signCtx.shadowBlur=28;signCtx.fillStyle='#fff0f6';signCtx.font='bold 106px sans-serif';signCtx.textAlign='center';signCtx.fillText('東京夜走',512,132);signCtx.shadowBlur=12;signCtx.fillStyle='#73eaff';signCtx.font='bold 29px sans-serif';signCtx.fillText('TOKYO NIGHT MOTOR CLUB',512,202);const lobbySignTexture=new THREE.CanvasTexture(signCanvas);lobbySignTexture.colorSpace=THREE.SRGBColorSpace;const lobbySign=new THREE.Mesh(new THREE.PlaneGeometry(8.6,2.15),new THREE.MeshBasicMaterial({map:lobbySignTexture,transparent:true,side:THREE.DoubleSide}));lobbySign.position.set(0,7.05,13.4);lobbyScene.add(lobbySign);
+for(const x of [-8.2,8.2]){const lantern=new THREE.Mesh(new THREE.BoxGeometry(.62,1.15,.62),new THREE.MeshPhysicalMaterial({color:0xff477c,emissive:0xff1d5f,emissiveIntensity:1.8,metalness:.2,roughness:.28,clearcoat:1}));lantern.position.set(x,2.35,5.4);lobbyScene.add(lantern);const glow=new THREE.PointLight(0xff397b,15,12,2);glow.position.set(x,2.4,5.4);lobbyScene.add(glow)}
+lobbyCar=car.clone(true);lobbyCar.position.set(-1.45,0,.35);lobbyCar.rotation.y=.08;lobbyCar.scale.set(.96,.96,.96);lobbyScene.add(lobbyCar);
+const lobbyAccentCar=car.clone(true),lobbyAccentPaint=paint.clone();lobbyAccentPaint.color.setHex(0x087da9);lobbyAccentPaint.envMap=skyEnvironment;lobbyAccentPaint.envMapIntensity=2.3;lobbyAccentCar.traverse(object=>{if(object.isMesh){if(object.material===paint)object.material=lobbyAccentPaint;else if(Array.isArray(object.material))object.material=object.material.map(material=>material===paint?lobbyAccentPaint:material)}});lobbyAccentCar.position.set(4.35,0,4.1);lobbyAccentCar.rotation.y=-.24;lobbyAccentCar.scale.set(.68,.68,.68);lobbyScene.add(lobbyAccentCar);
+const lobbyRoadReflection=lobbyCar.clone(true);lobbyRoadReflection.position.set(-1.45,-.018,.35);lobbyRoadReflection.scale.set(.96,-.38,.96);lobbyRoadReflection.traverse(object=>{if(!object.isMesh)return;const source=Array.isArray(object.material)?object.material:[object.material];const mirrored=source.map(material=>{const copy=material.clone();copy.transparent=true;copy.opacity=Math.min(copy.opacity??1,.14);copy.depthWrite=false;copy.side=THREE.DoubleSide;copy.roughness=Math.max(.16,copy.roughness??.3);return copy});object.material=Array.isArray(object.material)?mirrored:mirrored[0]});lobbyScene.add(lobbyRoadReflection);
+const lobbyShadow=new THREE.Mesh(new THREE.CircleGeometry(3.1,48),new THREE.MeshBasicMaterial({color:0x02040a,transparent:true,opacity:.72,depthWrite:false}));lobbyShadow.rotation.x=-Math.PI/2;lobbyShadow.scale.set(1.5,.52,1);lobbyShadow.position.set(-1.45,-.49,.35);lobbyScene.add(lobbyShadow);
+const lobbyScreen=document.querySelector('#lobbyScreen'),lobbyHud=document.querySelector('#hud'),lobbyLoadingScreen=document.querySelector('#loadingScreen');
+function showLobby(){if(!lobbyScreen)return;lobbyActive=true;speed=0;steer=0;driftVelocity=0;yawRate=0;car.position.set(0,0,4);car.rotation.set(0,0,0);document.querySelector('#lobbyWelcome').textContent='WELCOME, '+(document.querySelector('#driverName')?.value||'DRIVER').toUpperCase();lobbyScreen.style.display='block';if(lobbyHud)lobbyHud.style.display='none';renderer.domElement.style.display='block';lobbyClock.start();lobbyCamera.aspect=innerWidth/innerHeight;lobbyCamera.updateProjectionMatrix()}
+window.addEventListener('tnr-show-lobby',showLobby);
+function beginRoadEntry(){if(!lobbyActive)return;lobbyScreen.style.display='none';if(lobbyLoadingScreen){lobbyLoadingScreen.style.display='grid';const tip=lobbyLoadingScreen.querySelector('#loadingTip');if(tip)tip.textContent='OPENING THE SHINJUKU STREET NETWORK…'}const percent=document.querySelector('#loadPercent'),fill=document.querySelector('#loadingFill'),track=lobbyLoadingScreen?.querySelector('[role="progressbar"]'),started=performance.now(),minimum=900;const tick=now=>{const progress=Math.min(100,Math.round(((now-started)/minimum)*100));if(percent)percent.textContent=String(progress);if(fill)fill.style.width=progress+'%';if(track)track.setAttribute('aria-valuenow',String(progress));if(progress<100){requestAnimationFrame(tick);return}if(lobbyLoadingScreen)lobbyLoadingScreen.style.display='none';lobbyActive=false;if(lobbyHud)lobbyHud.style.display='block';renderer.domElement.style.display='block';resetCameraOrbit();speed=0;steer=0;driftVelocity=0;yawRate=0;camera.position.set(car.position.x,car.position.y+5.5,car.position.z+12);camera.lookAt(car.position.x,car.position.y+1,car.position.z-7);document.querySelector('#status').textContent='NIGHT DRIVE · WET ASPHALT · FREE RUN';window.dispatchEvent(new Event('tnr-road-entered'))};requestAnimationFrame(tick)}
+document.querySelector('#lobbyRoadEntry')?.addEventListener('click',beginRoadEntry);
+
 // Separate original dirtbike and motocross rider, with its own wheelie and cockpit systems.
 const dirtbike=createDirtbike(scene,skyEnvironment,renderer,()=>devicePerformance.getProfile());
 const streetEffects=createStreetEffects(THREE,scene,{mobile:isMobileDevice});
@@ -1026,6 +1061,10 @@ function selectCultureTab(tab){
 }
 function openUnderground(tab='market'){undergroundModal.style.display='grid';selectCultureTab(tab);if(marketWalletEl)marketWalletEl.textContent=wallet.toLocaleString()}
 document.querySelector('#marketBtn').addEventListener('click',()=>openUnderground('market'));
+document.querySelector('#lobbyGarage')?.addEventListener('click',openGarage);
+document.querySelector('#lobbyMarket')?.addEventListener('click',()=>openUnderground('market'));
+document.querySelector('#lobbyQuality')?.addEventListener('change',event=>{applyQuality(event.target.value);savedGraphicsSettings={quality:qualityLevel,preference:graphicsPreference};safeSetStoredItem('tnr-graphics-settings-v1',JSON.stringify(savedGraphicsSettings));document.querySelector('#qualitySelect').value=qualityLevel});
+document.querySelector('#lobbyPreference')?.addEventListener('change',event=>{graphicsPreference=event.target.value;applyQuality(qualityLevel);savedGraphicsSettings={quality:qualityLevel,preference:graphicsPreference};safeSetStoredItem('tnr-graphics-settings-v1',JSON.stringify(savedGraphicsSettings));document.querySelector('#graphicsPreferenceSelect').value=graphicsPreference});
 document.querySelector('#rankingsBtn').addEventListener('click',()=>openUnderground('leader'));
 document.querySelector('#undergroundClose').addEventListener('click',()=>undergroundModal.style.display='none');
 undergroundModal.addEventListener('click',event=>{if(event.target===undergroundModal)undergroundModal.style.display='none'});
@@ -1790,6 +1829,7 @@ let pageActive=!document.hidden;
 function animate(){
  if(!pageActive||webglContextLost)return;
  animationFrameId=requestAnimationFrame(animate);
+ if(lobbyActive&&lobbyScene&&lobbyCamera){const t=lobbyClock.getElapsedTime();lobbyCar.rotation.y=.08+Math.sin(t*.22)*.075;lobbyAccentLight.intensity=22+Math.sin(t*1.6)*4;renderer.render(lobbyScene,lobbyCamera);return;}
  let gpuQueryStarted=false;
  try{
   // Cover the whole GPU workload: shadow refreshes, reflection faces, uploads and the final scene/composer render.
@@ -2146,7 +2186,7 @@ document.addEventListener('visibilitychange',()=>{
  clock.getDelta(); // discard the time spent in a background tab
  if(!animationFrameId)animate();
 });
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(postProcessingComposer){postProcessingComposer.setSize(innerWidth,innerHeight);postFxaaPass.material.uniforms.resolution.value.set(1/(innerWidth*adaptivePixelRatio),1/(innerHeight*adaptivePixelRatio))}applyQuality(qualityLevel)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(lobbyCamera){lobbyCamera.aspect=innerWidth/innerHeight;lobbyCamera.updateProjectionMatrix()}renderer.setSize(innerWidth,innerHeight);if(postProcessingComposer){postProcessingComposer.setSize(innerWidth,innerHeight);postFxaaPass.material.uniforms.resolution.value.set(1/(innerWidth*adaptivePixelRatio),1/(innerHeight*adaptivePixelRatio))}applyQuality(qualityLevel)});
 rain.visible=true;applyQuality(qualityLevel);
 const initialJapanClimate=seasonalClimate.updateCalendar();
 setWeather(initialJapanClimate.defaultWeather);
