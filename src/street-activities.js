@@ -138,10 +138,10 @@ export function resolveDriftChallenge({
   };
 }
 
-export function getHudProfile(platform = 'desktop', orientation = 'landscape') {
+export function getHudProfile(platform = 'desktop') {
   if (platform === 'ios' || platform === 'android') {
     return {
-      map: orientation === 'landscape' ? 'left-center' : 'top-left',
+      map: 'top-left',
       speed: 'bottom-right',
       actions: 'bottom-left-stack',
       missions: 'top-left-stack',
