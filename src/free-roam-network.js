@@ -76,8 +76,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const lampGlow = new T.MeshBasicMaterial({ color: 0xffd9a0 });
   const buildingMats = [
     new T.MeshPhysicalMaterial({ color: 0x7895b2, roughness: .34, metalness: .38, clearcoat:.72, clearcoatRoughness:.09, envMapIntensity:1.75, reflectivity:1, ior:1.48 }),
-    new T.MeshStandardMaterial({ color: 0x9a8874, roughness: .88, metalness: .08 }),
-    new T.MeshStandardMaterial({ color: 0x956052, roughness: .9, metalness: .08 })
+    new T.MeshStandardMaterial({ color: 0xffffff, roughness: .88, metalness: .08 }),
+    new T.MeshStandardMaterial({ color: 0xffffff, roughness: .9, metalness: .08 })
   ];
 
   // Asphalt ribbons are instanced by orientation: 42 street meshes become two draw calls.
@@ -257,6 +257,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   // repeated glass texture across every building while keeping texture memory bounded.
   buildingMats.forEach((mat,index) => {
     mat.map=index===1?(surfaceTextures?.concreteColor||facade):index===2?(surfaceTextures?.brickColor||facade):facade;
+    if(index===0){mat.emissiveMap=facade;mat.emissive.setHex(0x365a7b);mat.emissiveIntensity=.18;}
     mat.normalMap=index===2?null:(surfaceTextures?.concreteNormal||null);
     mat.normalScale.set(.16,.16);
     mat.roughnessMap=index===0?null:(surfaceTextures?.concreteRoughness||null);
