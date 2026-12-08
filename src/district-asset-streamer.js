@@ -37,8 +37,9 @@ export function createDistrictAssetStreamer(T, scene, {
     }
     for (const texture of textures) {
       const image = texture.image || texture.source?.data;
-      const width = Number(image?.width || image?.videoWidth || 0), height = Number(image?.height || image?.videoHeight || 0);
-      if (width && height) textureBytes += width * height * 4 * (texture.generateMipmaps === false ? 1 : 1.34); else unresolvedTextures++;
+      const width = Number(image?.width || image?.naturalWidth || image?.videoWidth || 0), height = Number(image?.height || image?.naturalHeight || image?.videoHeight || 0);
+      if (width && height) textureBytes += width * height * 4 * (texture.generateMipmaps === false ? 1 : 1.34);
+      else { textureBytes += Number(image?.data?.byteLength || image?.byteLength || 0) || 4 * 1024 * 1024; unresolvedTextures++; }
     }
     return { geometryBytes, textureBytes, textureCount: textures.size, unresolvedTextureCount: unresolvedTextures, geometryCount: geometries.size };
   }
