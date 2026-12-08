@@ -449,7 +449,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     }
     // Irregular water films span carriageways and sidewalk edges in one instanced batch.
     const puddleCount=26,puddleMesh=new T.InstancedMesh(new T.CircleGeometry(1,16),districtPuddleMaterial,puddleCount),puddleDummy=new T.Object3D();
-    puddleMesh.name='DistrictWetRoadAndSidewalkPuddles';
+    puddleMesh.name='DistrictWetRoadAndSidewalkPuddles';puddleMesh.visible=districtPuddleMaterial.opacity>.035;
     for(let p=0;p<puddleCount;p++){
       const side=p%2===0?-1:1,sidewalkPatch=p%5===0;
       const x=side*(sidewalkPatch?45.5+random()*13:48+random()*8),z=-184+random()*166;
