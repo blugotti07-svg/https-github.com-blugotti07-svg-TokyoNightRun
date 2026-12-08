@@ -42,6 +42,13 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
       - name: Verify playable 3D startup in Chromium
         run: npm run test:smoke
+      - name: Upload reflection browser captures
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: reflection-browser-captures
+          path: reflection-*.png
+          if-no-files-found: warn
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
