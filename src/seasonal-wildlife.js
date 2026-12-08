@@ -126,27 +126,27 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
 
     for (const leaf of leaves) if (leaf.visible && leaf.userData.localOffset) { leaf.position.copy(player.localToWorld(leafOffsetScratch.copy(leaf.userData.localOffset))); leaf.rotation.y = player.rotation.y; }
     const forward = forwardScratch.set(0, 0, -1).applyQuaternion(player.quaternion);
-    const front = frontScratch.copy(player.position).addScaledVector(forward, 1.8);
+    const front = frontScratch.copy(player.position).addScaledVector(forward, speed<0?-1.8:1.8);
     for (const p of birds) {
       const b = p.bird;
       if (p.cooldown > 0) p.cooldown -= dt;
       if (p.respawn > 0) {
         p.respawn -= dt;
-        if (p.respawn <= 0) { p.hit = false; p.flying = false; b.visible = true; b.position.set(player.position.x + (Math.random() - .5) * 16, .22, player.position.z + (travel<0?1:-1) * (12 + Math.random() * 65)); }
+        if (p.respawn <= 0) { p.hit = false; p.flying = false; b.visible = true; b.position.set(player.position.x + (Math.random() - .5) * 16, .22, player.position.z + (speed<0?1:-1) * (12 + Math.random() * 65)); }
         continue;
       }
       if (!b.visible) continue;
       if (!freeRoam) b.position.z += travel;
       else if (!p.flying) { b.position.x += Math.sin(p.phase + nowMs * .0004) * dt * .22; b.position.z += Math.cos(p.phase) * dt * .18; }
       if (freeRoam && !p.flying && Math.hypot(b.position.x-player.position.x,b.position.z-player.position.z)>95) {
-        b.position.set(player.position.x+(Math.random()-.5)*18,.22,player.position.z-18-Math.random()*58);
+        b.position.set(player.position.x+(Math.random()-.5)*18,.22,player.position.z+(speed<0?1:-1)*(18+Math.random()*58));
       }
       const dx = b.position.x - front.x, dz = b.position.z - front.z;
       const distance = Math.hypot(dx, dz);
-      if (!p.flying && distance < 11 && speed > 2 && !p.bravery) {
-        p.flying = true; p.vx = Math.sign(dx || (p.phase % 2 ? 1 : -1)) * (2.1 + Math.random() * 2.5); p.vz = 1.8 + Math.random() * 2.5; b.position.y = .8 + Math.random() * .35;
+      if (!p.flying && distance < 11 && Math.abs(speed) > 2 && !p.bravery) {
+        p.flying = true; p.vx = Math.sign(dx || (p.phase % 2 ? 1 : -1)) * (2.1 + Math.random() * 2.5); p.vz = (speed<0?1:-1) * (1.8 + Math.random() * 2.5); b.position.y = .8 + Math.random() * .35;
       }
-      if (distance < 1.55 && p.cooldown <= 0 && speed > 4) {
+      if (distance < 1.55 && p.cooldown <= 0 && Math.abs(speed) > 4) {
         p.hit = true; p.cooldown = 5; p.respawn = 5.5; b.visible = false;
         if (b.position.y > .62 || p.flying) { hitCount++; onWindshieldImpact(new T.Vector3(b.position.x, 1.3, b.position.z), speed); }
         else runoverCount++;
@@ -163,8 +163,8 @@ export function createSeasonalWildlife(THREERef, scene, { mobile = false, paint 
         for (const w of p.wings) w.pivot.rotation.z = 0;
       }
       b.rotation.y = Math.atan2(p.vx, -Math.max(.1, p.vz)) + (p.flying ? 0 : Math.sin(p.phase) * .15);
-      if (b.position.z > player.position.z + 20) b.position.z = player.position.z - 90 - Math.random() * 55;
-      else if (b.position.z < player.position.z - 145) b.position.z = player.position.z + 20 + Math.random() * 55;
+      if(speed<0){if(b.position.z<player.position.z-20)b.position.z=player.position.z+90+Math.random()*55;else if(b.position.z>player.position.z+145)b.position.z=player.position.z-20-Math.random()*55}
+      else{if(b.position.z>player.position.z+20)b.position.z=player.position.z-90-Math.random()*55;else if(b.position.z<player.position.z-145)b.position.z=player.position.z+20+Math.random()*55}
     }
   }
   return {
