@@ -43,6 +43,7 @@ assert.match(main,/if\(!claimLobbyShopReflectionCapture\(\)\)\{shopReflectionFra
 assert.match(main,/updateShopReflectionProbe\(\);updateLobbyReflectionProbe\(\)/,'the visible shop preview must receive capture priority over the lobby probe');
 assert.match(main,/reflectionCaptureMetrics:\{memoryEstimateModel:'RGBA8 cubemap color storage with six faces and full mip chain; excludes depth buffers and driver overhead'[\s\S]*?gpuFrameScope:'all-screen-frames-including-reflection-probe-faces-and-shop-preview'/,'reflection diagnostics must include estimated cubemap memory and full-frame GPU timing scope');
 assert.match(main,/lobbyReflectionFaceCaptures\+\+;[\s\S]*?shopReflectionFaceCaptures\+\+;/,'both reflection probes must expose actual completed face counts');
+assert.match(main,/envMapActive:lobbyScene\.environment===lobbyReflectionTarget\.texture[\s\S]*?envMapActive:shopPreviewScene\.environment===shopReflectionTarget\.texture/,'runtime diagnostics must confirm completed cubemaps are assigned to both preview scenes');
 assert.match(main,/function refreshShopPreviewLayout\(\)[\s\S]*?shopPreviewLayoutAt<100/,'shop stage geometry reads must be throttled to 10 Hz');
 assert.match(main, /shopWheel=new THREE\.Group\(\)/);
 assert.match(main,/shopPreviewCamera\.position\.set\(1\.4,1\.05,2\.9\)/,'shop preview camera must frame the enlarged forged wheel at a readable scale');
