@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {STREET_DRIFT_CREWS,STREET_EVENT_RULES,getCrewById,getDriftWager,resolveDriftChallenge,getHudProfile,createStreetActivitySystem} from '../src/street-activities.js';
 assert.equal(STREET_DRIFT_CREWS.length,6);
 assert.equal(new Set(STREET_DRIFT_CREWS.map(x=>x.id)).size,6);
@@ -12,4 +13,12 @@ const win=resolveDriftChallenge({playerScore:5000,opponentSkill:50,wager:200,ran
 const loss=resolveDriftChallenge({playerScore:0,opponentSkill:99,wager:200,random:()=>.99});assert.equal(loss.won,false);assert.equal(loss.tokenDelta,-200);
 const system=createStreetActivitySystem({random:()=>0});assert.equal(system.startWanted('npc-1',0),true);assert.equal(system.startWanted('npc-2',1),false);assert.equal(system.interceptWanted('npc-2'),false);assert.equal(system.interceptWanted('npc-1'),true);assert.equal(system.getGoodCitizen(),true);
 const challenge=system.beginChallenge({crewId:STREET_DRIFT_CREWS[0].id,wager:300,wallet:1000});assert.equal(challenge.ok,true);assert.equal(system.getChallenge().wager,300);assert.ok(system.finishChallenge(10000));assert.equal(system.getChallenge(),null);
+const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+assert.ok(main.includes('const wantedNpc=traffic[2]'),'a live wanted NPC must be assigned');
+assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
+assert.ok(main.includes('GOOD CITIZEN REWARD'),'successful wanted-driver intercept must award tokens');
+assert.ok(main.includes('wantedPoliceUnit'),'wanted driver needs an independent patrol vehicle');
+assert.ok(main.includes('nearbyCrewCars[0].distance>92'),'crew challenge must require proximity');
+assert.ok(html.includes('body[data-device="console"]')&&html.includes('body[data-device="ios"]')&&html.includes('body[data-device="android"]'),'HUD must have device-specific placement');
 console.log('STREET CREWS, WAGERS, POLICE INTERCEPTS AND PLATFORM HUD CONTRACTS PASSED');
