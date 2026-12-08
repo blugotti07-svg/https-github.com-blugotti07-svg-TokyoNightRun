@@ -67,9 +67,8 @@ export function createDistrictAssetStreamer(T, scene, {
     return Math.hypot(dx, dz);
   }
   function disposeObject(root) {
-    const geometries = new Set(), materials = new Set(), textures = new Set();
+    const geometries = new Set(), materials = new Set(), textures = new Set(), imageBitmaps = new Set();
     root?.traverse?.(object => {
-      if (!object.isMesh) return;
       if (object.geometry) geometries.add(object.geometry);
       const objectMaterials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of objectMaterials) {
@@ -78,7 +77,8 @@ export function createDistrictAssetStreamer(T, scene, {
         for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
       }
     });
-    for (const texture of textures) texture.dispose();
+    for (const texture of textures) { const image = texture.image || texture.source?.data; if (typeof image?.close === 'function') imageBitmaps.add(image); texture.dispose(); }
+    for (const image of imageBitmaps) { try { image.close(); } catch {} }
     for (const material of materials) material.dispose?.();
     for (const geometry of geometries) geometry.dispose?.();
   }
@@ -125,7 +125,7 @@ export function createDistrictAssetStreamer(T, scene, {
       });
     }
     asset.loaded = true; asset.loading = false; asset.lastDistance = distanceTo(asset);
-    entry.refs++; entry.lastUsed = performance.now(); asset.cacheUrl = asset.url;
+    entry.refs++; entry.lastUsed = performance.now(); asset.cacheUrl = asset.url; asset.cacheEntry = entry;
     loadedCount++;
   }
   function pump() {
@@ -208,14 +208,17 @@ export function createDistrictAssetStreamer(T, scene, {
           }
           for (const id of asset.collisionIds || []) terrainCollision?.removeTriangleMesh?.(id);
           asset.collisionIds = [];
-          cache.delete(asset.url);
-          residentBytes = Math.max(0, residentBytes - entry.bytes);
-          residentTextureBytes = Math.max(0, residentTextureBytes - entry.textureBytes);
-          residentGeometryBytes = Math.max(0, residentGeometryBytes - entry.geometryBytes);
+          if (entry.refs === 0) {
+            if (cache.get(asset.url) === entry) cache.delete(asset.url);
+            residentBytes = Math.max(0, residentBytes - entry.bytes);
+            residentTextureBytes = Math.max(0, residentTextureBytes - entry.textureBytes);
+            residentGeometryBytes = Math.max(0, residentGeometryBytes - entry.geometryBytes);
+            disposeObject(entry.scene);
+          }
           asset.loading = false;
           asset.loaded = false;
           asset.cacheUrl = null;
-          disposeObject(entry.scene);
+          asset.cacheEntry = null;
           reportError(error, asset);
         }
         pump();
@@ -235,7 +238,7 @@ export function createDistrictAssetStreamer(T, scene, {
       if (!record?.id || !record.url) throw new TypeError('Every district asset needs an id and url.');
       const key = id + ':' + record.id;
       if (assets.has(key)) continue;
-      const asset = { ...record, id: key, districtId: id, position: record.position || { x: 0, z: 0 }, priority: Infinity, loaded: false, loading: false, cancelled: false, queued:false, generation:0, root: null, cacheUrl: null };
+      const asset = { ...record, id: key, districtId: id, position: record.position || { x: 0, z: 0 }, priority: Infinity, loaded: false, loading: false, cancelled: false, queued:false, generation:0, root: null, cacheUrl: null, cacheEntry: null };
       assets.set(key, asset); registered.push(key);
     }
     return registered;
@@ -264,10 +267,22 @@ export function createDistrictAssetStreamer(T, scene, {
     for(const id of asset.collisionIds||[])terrainCollision?.removeTriangleMesh?.(id);
     asset.collisionIds=[];
     if (asset.cacheUrl) {
-      const entry = cache.get(asset.cacheUrl);
-      if (entry) { entry.refs = Math.max(0, entry.refs - 1); entry.lastUsed = performance.now(); }
+      const entry = asset.cacheEntry || cache.get(asset.cacheUrl);
+      if (entry) {
+        entry.refs = Math.max(0, entry.refs - 1);
+        entry.lastUsed = performance.now();
+        // A duplicate URL may have completed a second request and replaced
+        // the cache index while this asset still references the first entry.
+        // Dispose that orphan only after its final scene instance is detached.
+        if (entry.refs === 0 && cache.get(asset.cacheUrl) !== entry) {
+          residentBytes = Math.max(0, residentBytes - entry.bytes);
+          residentTextureBytes = Math.max(0, residentTextureBytes - (entry.textureBytes || 0));
+          residentGeometryBytes = Math.max(0, residentGeometryBytes - (entry.geometryBytes || 0));
+          disposeObject(entry.scene);
+        }
+      }
     }
-    asset.loaded = false; asset.loading = false; asset.cacheUrl = null;
+    asset.loaded = false; asset.loading = false; asset.cacheUrl = null; asset.cacheEntry = null;
   }
   function unloadDistrict(id) {
     for (const asset of assets.values()) if (asset.districtId === id) { asset.visibleWanted = false; unloadAsset(asset); }
