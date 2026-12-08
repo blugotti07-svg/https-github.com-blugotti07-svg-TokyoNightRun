@@ -104,6 +104,7 @@ assert.ok(main.includes('glassCrackPool.find(item=>!item.userData.tnrActive)'),'
 assert.ok(main.includes('collisionScuffPoolCursor'),'collision scuffs must reuse a bounded mesh pool');
 assert.ok(districtStreamer.includes('residentTextureBytes')&&districtStreamer.includes('loadLatencyStats()'),'district streamer must expose texture residency and load latency estimates');
 assert.ok(districtStreamer.includes('inFlightUrls.has(asset.url)'),'duplicate district asset URLs must share a single active request');
+assert.ok(districtStreamer.indexOf('if (bytes > maxResidentBytes)')<districtStreamer.indexOf('evictUntilBudget(bytes)'),'oversized district assets must be rejected before evicting cached assets');
 assert.ok(districtStreamer.includes('loadedTextureCount = Math.max(0, loadedTextureCount - Math.max(0,(entry.textureCount || 0)-(entry.unresolvedTextureCount || 0)))'),'resident texture counts must decrease when LRU entries are evicted');
 assert.ok(districtStreamer.includes('function reportError(error, asset)'),'throwing asset error callbacks must not break the streaming pump');
 const terrainCollision=await readFile(new URL('../src/terrain-collision.js',import.meta.url),'utf8');
