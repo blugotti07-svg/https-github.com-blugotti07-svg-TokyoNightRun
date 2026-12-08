@@ -50,18 +50,22 @@ try {
   },label);
   const uiFramePacing=[];
   const uiTransitions=[];
-  const clickAndMeasureOpacityTransition=async (buttonSelector,modalSelector,label)=>{
+  const clickAndMeasureDialogTransition=async (buttonSelector,modalSelector,label)=>{
     const transition=page.evaluate(({modalSelector})=>new Promise(resolve=>{
-      const el=document.querySelector(modalSelector);let settled=false;
-      const finish=value=>{if(settled)return;settled=true;el.removeEventListener('transitionend',onEnd);clearTimeout(timer);resolve(value);};
-      const onEnd=event=>{if(event.target===el&&event.propertyName==='opacity')finish(+((performance.now()-started).toFixed(2)));};
-      const started=performance.now();el.addEventListener('transitionend',onEnd);
+      const modal=document.querySelector(modalSelector);
+      const card=modal?.querySelector('.utility-card,.garage-card,.meet-card,.texture-card');
+      if(!card){resolve(null);return;}
+      let settled=false;
+      const started=performance.now();
+      const finish=value=>{if(settled)return;settled=true;card.removeEventListener('transitionend',onEnd);clearTimeout(timer);resolve(value);};
+      const onEnd=event=>{if(event.target===card&&event.propertyName==='transform')finish(+((performance.now()-started).toFixed(2)));};
+      card.addEventListener('transitionend',onEnd);
       const timer=setTimeout(()=>finish(null),1200);
     }),{modalSelector});
     await fastClick(buttonSelector);
     const durationMs=await transition;
-    if(durationMs===null)throw new Error(label+' did not emit an opacity transitionend event.');
-    uiTransitions.push({label,durationMs});
+    if(durationMs===null)throw new Error(label+' did not complete its dialog-card transform transition.');
+    uiTransitions.push({label,durationMs,property:'transform'});
   };
   await mkdir('artifacts', { recursive: true });
   const captureAuditScreenshot = async name => {
@@ -380,7 +384,7 @@ try {
   const overlayStack = await page.evaluate(() => ({hud:Number(getComputedStyle(document.querySelector('#hud')).zIndex),controls:Number(getComputedStyle(document.querySelector('#controlsModal')).zIndex),systems:Number(getComputedStyle(document.querySelector('#systemsModal')).zIndex),garage:Number(getComputedStyle(document.querySelector('#garageModal')).zIndex),meet:Number(getComputedStyle(document.querySelector('#meetModal')).zIndex),texture:Number(getComputedStyle(document.querySelector('#textureModal')).zIndex),hardware:Number(getComputedStyle(document.querySelector('#hardwareScanScreen')).zIndex)}));
   if (Object.entries(overlayStack).some(([name,z]) => name!=='hud' && z<=overlayStack.hud)) throw new Error('A modal is hidden beneath the interactive HUD: '+JSON.stringify(overlayStack));
   console.log('Opening controls modal');
-  await clickAndMeasureOpacityTransition('#controlsBtn','#controlsModal','controls-modal-open');
+  await clickAndMeasureDialogTransition('#controlsBtn','#controlsModal','controls-modal-open');
   await page.waitForFunction(() => document.querySelector('#controlsModal')?.style.display === 'grid');
   await captureAuditScreenshot('03-controls-menu');
   uiFramePacing.push(await measureUiFramePacing('controls-menu-steady-state'));
@@ -393,7 +397,7 @@ try {
   await page.keyboard.up('i');
   if (!remappedThrottle) throw new Error('Remapped accelerator key did not drive the car.');
   console.log('Closing controls modal');
-  await clickAndMeasureOpacityTransition('#controlsClose','#controlsModal','controls-modal-close');
+  await clickAndMeasureDialogTransition('#controlsClose','#controlsModal','controls-modal-close');
   console.log('Testing systems modal');
   await fastClick('#systemsBtn');
   await page.waitForFunction(() => document.querySelector('#systemsModal')?.style.display === 'grid');
