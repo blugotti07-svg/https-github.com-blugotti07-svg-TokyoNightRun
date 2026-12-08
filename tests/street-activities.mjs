@@ -19,6 +19,6 @@ assert.ok(main.includes('const wantedNpc=traffic[2]'),'a live wanted NPC must be
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
 assert.ok(main.includes('GOOD CITIZEN REWARD'),'successful wanted-driver intercept must award tokens');
 assert.ok(main.includes('wantedPoliceUnit'),'wanted driver needs an independent patrol vehicle');
-assert.ok(main.includes('nearbyCrewCars[0].distance>92'),'crew challenge must require proximity');
+assert.ok(main.includes('nearbyCrewCars[0]?.distance<=92')&&main.includes('atLiveMeet'),'crew challenge must be available from a nearby live meet or crew vehicle');
 assert.ok(html.includes('body[data-device="console"]')&&html.includes('body[data-device="ios"]')&&html.includes('body[data-device="android"]'),'HUD must have device-specific placement');
 console.log('STREET CREWS, WAGERS, POLICE INTERCEPTS AND PLATFORM HUD CONTRACTS PASSED');
