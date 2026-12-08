@@ -24,6 +24,8 @@ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(main.includes('const wantedNpcIndex=Math.floor(Math.random()*6)')&&main.includes('wantedVehicleId'),'a random live crew NPC must be selected as the wanted driver');
 assert.ok(main.includes("i<6?'drift-coupe':null"),'crew traffic must use the drift-coupe vehicle profile');
 assert.ok(main.includes('npcMeetGroup'),'ambient curbside meet staging must be present');
+assert.ok(main.includes('npcMeetRotation%4'),'relocated meet sites must rotate featured crews rather than repeatedly selecting one crew');
+assert.ok(html.includes('body[data-device="touch"] #miniMap'),'large touch tablets must receive mobile HUD placement even above the narrow-screen breakpoint');
 assert.ok(main.includes('GOOD CITIZEN REWARD')&&main.includes('intercepted=true'),'successful wanted-driver intercept must award tokens and stop the NPC vehicle');
 assert.ok(main.includes('wantedPoliceUnit'),'wanted driver needs an independent patrol vehicle');
 assert.ok(main.includes('nearbyCrewCars[0]?.distance<=STREET_EVENT_RULES.meetRadius')&&main.includes('atLiveMeet')&&main.includes("querySelector('#challengeWager')"),'crew challenge must be proximity-gated and use the selected token wager');
