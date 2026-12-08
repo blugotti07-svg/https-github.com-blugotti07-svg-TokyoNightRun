@@ -63,7 +63,7 @@ try {
       const transform=cardStyle.transform;
       const atRest=transform==='none'||transform==='matrix(1, 0, 0, 1, 0, 0)'||transform==='matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)';
       return visible&&atRest?{duration:cardStyle.transitionDuration,property:cardStyle.transitionProperty}:false;
-    },{modalSelector},{timeout:1800});
+    },{modalSelector},{timeout:1800}).then(handle=>handle.jsonValue());
     const durationMs=Date.now()-started;
     if(!state)throw new Error(label+' did not reach its visible, settled dialog state.');
     if(!state.duration.includes('0.2s')&&!state.duration.includes('0.18s'))throw new Error(label+' lost its CSS motion contract: '+JSON.stringify(state));
