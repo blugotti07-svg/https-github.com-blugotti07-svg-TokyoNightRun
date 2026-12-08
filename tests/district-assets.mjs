@@ -7,6 +7,7 @@ const mainSource=await readFile(join(root,'src/main.js'),'utf8');
 assert.match(mainSource,/textureWarmupPendingSet=new WeakSet\(\)/,'texture warmup must distinguish queued textures from already prepared textures');
 assert.match(mainSource,/if\(pending&&visibilityRoot\)\{[\s\S]*?visibilityRoot\.visible=false;textureWarmupVisibilityRoots\.add\(visibilityRoot\)\}/,'streamed assets must stay hidden until their texture maps finish prewarming');
 assert.match(mainSource,/finally\{textureWarmupPendingSet\.delete\(texture\)\}/,'shared texture warmup must release pending state after success or failure');
+assert.match(mainSource,/pendingRoots:textureWarmupVisibilityRoots\.size/,'runtime diagnostics must expose outstanding texture-warmup roots');
 assert.match(openWorldSource,/const facadeStyleByDistrict = new Map\(districts\.map\(\(district,index\)=>\[district\.id,index%4\]\)\)/,'district facades must share four style groups to cap resident texture memory');
 assert.match(openWorldSource,/getParent:asset=>chunks\.find\(chunk=>chunk\.district\.id===asset\.districtId\)\?\.root\|\|scene/,'streamed GLBs must be children of their moving district chunk');
 assert.match(openWorldSource,/root\.position\.z = -districts\.indexOf\(district\) \* CHUNK_LENGTH/,'district roots must have correct world transforms before their procedural build completes');
