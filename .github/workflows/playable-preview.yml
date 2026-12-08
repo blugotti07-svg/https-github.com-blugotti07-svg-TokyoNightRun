@@ -1,0 +1,43 @@
+name: Publish Tokyo Night Run playable preview
+
+on:
+  push:
+    branches:
+      - feature/depth-fov-camera
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: tnr-playable-preview
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build playable web demo
+        run: npm run build
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload playable site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - name: Deploy playable preview
+        id: deployment
+        uses: actions/deploy-pages@v4
