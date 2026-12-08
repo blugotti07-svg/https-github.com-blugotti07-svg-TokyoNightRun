@@ -24,6 +24,8 @@ assert.equal(sweptCircleIntersectsAabb(NaN, 0, 1, 1, 0, 0, 2, 2, 1), false,
   'invalid coordinates should fail closed');
 
 assert.throws(() => createTerrainCollision({cellSize:0}), /cellSize/);
+assert.throws(() => createVehiclePhysics(THREE, {wheelRadius:NaN}), /finite/);
+assert.throws(() => createVehiclePhysics(THREE, {travel:0}), /stable ranges/);
 assert.throws(() => createTerrainCollision({maxTrianglesPerCell:0}), /triangle budget/);
 const invalidTerrain=createTerrainCollision({cellSize:4});
 assert.throws(()=>invalidTerrain.addTriangleMesh('nan',{positions:new Float32Array([0,0,0,NaN,1,0,0,0,1])}),/finite/);
