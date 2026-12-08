@@ -4,6 +4,8 @@ import { join } from 'node:path';
 const root=process.cwd(),manifest=JSON.parse(await readFile(join(root,'src/district-asset-manifest.json'),'utf8'));
 const openWorldSource=await readFile(join(root,'src/open-world.js'),'utf8');
 assert.match(openWorldSource,/const facadeStyleByDistrict = new Map\(districts\.map\(\(district,index\)=>\[district\.id,index%4\]\)\)/,'district facades must share four style groups to cap resident texture memory');
+assert.match(openWorldSource,/getParent:asset=>chunks\.find\(chunk=>chunk\.district\.id===asset\.districtId\)\?\.root\|\|scene/,'streamed GLBs must be children of their moving district chunk');
+assert.match(openWorldSource,/getLocalPosition:\(asset,parent\)=>\(\{[\s\S]*?z:\(asset\.position\?\.z\|\|0\)-\(parent\.position\?\.z\|\|0\)/,'manifest world coordinates must be converted to chunk-local offsets');
 assert.match(openWorldSource,/const textureKey = 'facade-style-' \+ styleIndex \+ \(warm \? '-warm' : '-cool'\)/,'warm/cool facade variants must be shared by style rather than duplicated for every district');
 assert.match(openWorldSource,/facadeAtlasVariantBudget:8/,'runtime diagnostics must expose the eight-atlas budget');
 const expected=["shinjuku","akihabara","asakusa","rail","bay","roppongi","ikebukuro","odaiba","ueno","yokohama","hakone","fuji","kyoto","osaka","hokkaido","okinawa"];
