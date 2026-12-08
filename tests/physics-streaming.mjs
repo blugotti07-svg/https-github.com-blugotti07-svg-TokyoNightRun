@@ -298,12 +298,16 @@ sharedStreamer.dispose();
 
 // A collision-registration failure while reattaching a cached GLB must not abort later district loads.
 const cachedCollisionRoot=new THREE.Group();
-cachedCollisionRoot.add(new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([
+const cachedSharedGeometry=new THREE.BufferGeometry().setFromPoints([
  new THREE.Vector3(0,0,0),new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,1)
-]),new THREE.MeshBasicMaterial()));
+]);
+let cachedSharedGeometryDisposed=false;
+cachedSharedGeometry.addEventListener('dispose',()=>{cachedSharedGeometryDisposed=true});
+cachedCollisionRoot.add(new THREE.Mesh(cachedSharedGeometry,new THREE.MeshBasicMaterial()));
 const cachedLoadErrors=[];
+let cachedLoaderRequests=0;
 const cachedAttachStreamer=createDistrictAssetStreamer(THREE,new THREE.Scene(),{
- loader:{load(url,onLoad){onLoad({scene:url==='/shared.glb'?cachedCollisionRoot:new THREE.Group()})}},
+ loader:{load(url,onLoad){cachedLoaderRequests++;onLoad({scene:url==='/shared.glb'?cachedCollisionRoot:new THREE.Group()})}},
  maxConcurrent:1,maxResidentBytes:1024*1024,
  terrainCollision:{addTriangleMesh(){throw new Error('collision budget exceeded')},removeTriangleMesh(){}},
  onError(error,asset){cachedLoadErrors.push(asset.id)}
@@ -317,7 +321,13 @@ cachedAttachStreamer.update({x:0,z:0},['cached-attach']);
 assert.deepEqual(cachedLoadErrors,['cached-attach:collision-failure']);
 assert.equal(cachedAttachStreamer.diagnostics().loadedAssets,2,'cached attachment failure must not prevent following assets from loading');
 assert.equal(cachedAttachStreamer.diagnostics().failedCount,1);
+assert.equal(cachedSharedGeometryDisposed,false,'failed attachment must not dispose geometry still referenced by another district asset');
+assert.equal(cachedAttachStreamer.diagnostics().cacheEntries,2,'shared cached geometry must remain resident while its first attachment is loaded');
+cachedAttachStreamer.update({x:0,z:0},['cached-attach']);
+assert.equal(cachedLoaderRequests,2,'deterministic attachment failures must not trigger a new download every frame');
+assert.equal(cachedSharedGeometryDisposed,false,'repeated visibility updates must preserve shared resident geometry');
 cachedAttachStreamer.dispose();
+assert.equal(cachedSharedGeometryDisposed,true,'shared geometry should be disposed after its final reference is released');
 
 // An asset larger than the whole cache budget must be rejected without evicting reusable entries.
 const oversizedErrors=[];
