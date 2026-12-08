@@ -81,6 +81,15 @@ try {
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
+  await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'block' && window.__tnrLobbyDiagnostics?.().active === true, null, { timeout: 15000 });
+  const lobbyDiagnostics = await page.evaluate(() => window.__tnrLobbyDiagnostics?.() || null);
+  if (!lobbyDiagnostics || lobbyDiagnostics.sceneObjects < 25 || lobbyDiagnostics.showroomCars !== 2 || !lobbyDiagnostics.reflectiveFloor || !lobbyDiagnostics.environmentReflections || !lobbyDiagnostics.ambientLighting || !lobbyDiagnostics.neonLighting || !lobbyDiagnostics.roadEntry) {
+    throw new Error('Japanese neon 3D showroom lobby did not initialize correctly: ' + JSON.stringify(lobbyDiagnostics));
+  }
+  if (await page.locator('#hud').evaluate(el => getComputedStyle(el).display !== 'none')) throw new Error('Driving HUD must remain hidden while the player is in the lobby.');
+  await fastClick('#lobbyRoadEntry');
+  await page.waitForFunction(() => document.querySelector('#lobbyScreen')?.style.display === 'none' && document.querySelector('#hud')?.style.display !== 'none', null, { timeout: 10000 });
+  console.log('3D showroom lobby, reflective floor, neon lighting and ROAD ENTRY loading transition passed');
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
