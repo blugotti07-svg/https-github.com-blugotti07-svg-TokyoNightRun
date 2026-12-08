@@ -26,6 +26,7 @@ for(const [id,event] of [['lobbyRoadEntry','click'],['lobbyGarage','click'],['lo
 }
 for(const token of ['lobbyScene=new THREE.Scene()','lobbyScene.environment=skyEnvironment','new THREE.HemisphereLight','new THREE.PointLight','new THREE.MeshPhysicalMaterial','lobbyReflectionTarget','updateLobbyReflectionProbe','lobbyAccentCar','queueTextureWarmup(lobbyScene)','renderer.compileAsync(lobbyScene,lobbyCamera)','function beginRoadEntry()'])assert.ok(main.includes(token),'showroom feature missing: '+token);
 assert.match(main,/if\(lobbyActive&&lobbyScene&&lobbyCamera\)[\s\S]*?renderer\.render\(lobbyScene,lobbyCamera\);[\s\S]*?return;/,'lobby must render independently while pausing the driving simulation');
+assert.match(main,/if\(lobbyActive&&lobbyScene&&lobbyCamera\)[\s\S]*?processTextureWarmup\(\);[\s\S]*?updateLobbyReflectionProbe\(\)/,'lobby must continue bounded texture prewarming for streamed districts so ROAD ENTRY cannot deadlock');
 assert.match(main,/document\.querySelector\('#lobbyGarage'\)[\s\S]*?addEventListener\('click',openGarage\)/,'lobby garage must open the existing garage');
 assert.match(main,/function returnToLobby\(\)[\s\S]*?lobbyActive=true[\s\S]*?lobbyScreen\.style\.display='block'/,'players must be able to return to the lobby between active events');
 assert.match(main,/document\.querySelector\('#lobbyMarket'\)[\s\S]*?addEventListener\('click',\(\)=>openUnderground\('market'\)\)/,'lobby parts exchange must open the existing store');
