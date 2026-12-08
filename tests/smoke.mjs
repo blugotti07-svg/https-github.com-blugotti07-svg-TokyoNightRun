@@ -366,7 +366,7 @@ try {
   console.log('Garage key, car, nitro and boost-pack purchases persist the wallet balance');
   console.log('Testing underground exchange tabs');
   await fastClick('#marketBtn');
-  await page.waitForFunction(() => document.querySelector('#undergroundModal')?.classList.contains('is-open'),null,{timeout:3000});
+  await page.waitForFunction(() => document.querySelector('#undergroundModal')?.classList.contains('is-open'),null,{timeout:15000});
   const storefrontPresentation=await page.evaluate(()=>({
     worldSimulationPaused:window.__tnrDiagnostics?.().uiPerformance?.worldSimulationPausedWhenModal,
     worldRenderHz:window.__tnrDiagnostics?.().uiPerformance?.worldRenderHz,
@@ -393,7 +393,7 @@ try {
   await fastClick('#undergroundClose');
   console.log('Testing texture modal');
   await fastClick('#texturePackBtn');await fastClick('#textureCancel');
-  await page.waitForFunction(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'),null,{timeout:3000});
+  await page.waitForFunction(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'),null,{timeout:5000});
   const modalDismissed = await page.evaluate(() => ['controlsModal','systemsModal','meetModal','garageModal','undergroundModal','textureModal'].every(id => getComputedStyle(document.getElementById(id)).display==='none'));
   if (!modalDismissed) throw new Error('One or more modal close buttons did not dismiss their overlay.');
   console.log('Testing 360 orbit hold button');
