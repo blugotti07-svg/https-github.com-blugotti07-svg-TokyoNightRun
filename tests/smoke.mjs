@@ -115,6 +115,7 @@ try {
   if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
     throw new Error('Terrain heightfield or tire-force model was not initialized: ' + JSON.stringify({terrain:diagnostics.terrainCollision,tires:diagnostics.tireDynamics}));
   }
+  if (!Number.isFinite(diagnostics.openWorld?.facadeAtlasVariants) || diagnostics.openWorld.facadeAtlasVariants > 8 || diagnostics.openWorld.facadeAtlasVariantBudget !== 8) throw new Error('District facade atlas budget exceeded: '+JSON.stringify({variants:diagnostics.openWorld?.facadeAtlasVariants,budget:diagnostics.openWorld?.facadeAtlasVariantBudget}));
   if (!diagnostics.openWorld?.districtAssets?.boundedMemory || !diagnostics.openWorld?.districtAssets?.boundedConcurrency) {
     throw new Error('District asset streamer did not report bounded memory and concurrency: ' + JSON.stringify(diagnostics.openWorld?.districtAssets));
   }
