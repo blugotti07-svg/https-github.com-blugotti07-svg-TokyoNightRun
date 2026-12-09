@@ -2048,9 +2048,14 @@ function animate(){
  const engineAcceleration=(dirtbikeMode?5.8:6.8)*powerBand*rpmBand*boostTorque*(.78+gearRatio*.12);
  lastDifferentialSplit=vehicleBodyDynamics.distributeRearTorque(gas?engineAcceleration*210:0,
   tireDynamics.getState(2)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72);
+ const frontAxleArmM=2.65*.52,rearAxleArmM=2.65-frontAxleArmM;
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
-  input.longitudinalVelocity=speed;input.lateralVelocity=driftVelocity;
+  input.longitudinalVelocity=speed;
+  // Each contact patch has its own lateral velocity from chassis translation
+  // plus yaw rotation about the CG; omitting this term distorts axle slip and
+  // makes countersteer/rear-grip recovery behave incorrectly.
+  input.lateralVelocity=driftVelocity+(front?frontAxleArmM:-rearAxleArmM)*yawRate;
   input.angularVelocity=Number.isFinite(input.angularVelocity)?input.angularVelocity:speed/.448;
   input.dt=dt;
   input.normalLoad=(Number.isFinite(suspension?.normalLoad)?suspension.normalLoad:1)*(1350*9.81/4);
