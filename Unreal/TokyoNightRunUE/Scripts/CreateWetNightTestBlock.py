@@ -87,22 +87,68 @@ def write_gray_png(path, pixels, width, height):
         stream.write(png)
 
 
+def _find_source_map(source_dir, role, preferred_names):
+    """Find one map by semantic filename tokens; reject ambiguous matches."""
+    files = [name for name in os.listdir(source_dir)
+             if os.path.isfile(os.path.join(source_dir, name))]
+    by_lower = {name.lower(): name for name in files}
+    for name in preferred_names:
+        if name.lower() in by_lower:
+            return os.path.join(source_dir, by_lower[name.lower()])
+
+    matches = []
+    for name in files:
+        lower = name.lower()
+        stem, ext = os.path.splitext(lower)
+        if ext not in (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".exr"):
+            continue
+        if "asphalt_05" not in stem and "asphalt05" not in stem:
+            continue
+        if role == "BaseColor" and any(token in stem for token in ("diff", "color", "albedo")):
+            matches.append(name)
+        elif role == "NormalDX" and ("nor_dx" in stem or "normal_dx" in stem):
+            matches.append(name)
+        elif role == "Roughness" and ("rough" in stem):
+            matches.append(name)
+
+    if len(matches) > 1:
+        # Prefer 2K maps, then PNG/JPEG; remaining ties are genuinely ambiguous.
+        matches.sort(key=lambda n: (("2k" not in n.lower()), (not n.lower().endswith(".png")), n.lower()))
+        best_key = ("2k" not in matches[0].lower(), not matches[0].lower().endswith(".png"))
+        tied = [n for n in matches if
+                ("2k" not in n.lower(), not n.lower().endswith(".png")) == best_key]
+        if len(tied) > 1:
+            unreal.log_warning("Ambiguous " + role + " source maps: " + ", ".join(tied) +
+                               ". Using " + matches[0])
+    return os.path.join(source_dir, matches[0]) if matches else None
+
+
 def import_asphalt_source_maps():
-    """Import downloaded Poly Haven 2K maps from Saved/TNRAsphalt05 when present."""
+    """Import Poly Haven maps from Saved/TNRAsphalt05 using tolerant filename discovery."""
     source_dir = os.path.join(unreal.Paths.project_saved_dir(), "TNRAsphalt05")
+    os.makedirs(source_dir, exist_ok=True)
     candidates = {
-        "T_Asphalt05_BaseColor": ("asphalt_05_diff_2k.jpg", "asphalt_05_diff_2k.png"),
-        "T_Asphalt05_Normal_DX": ("asphalt_05_nor_dx_2k.png", "asphalt_05_nor_dx_2k.jpg"),
-        "T_Asphalt05_Roughness": ("asphalt_05_rough_2k.png", "asphalt_05_rough_2k.jpg"),
+        "T_Asphalt05_BaseColor": ("BaseColor",
+            ("asphalt_05_diff_2k.jpg", "asphalt_05_diff_2k.png",
+             "asphalt_05_diff_2k.exr")),
+        "T_Asphalt05_Normal_DX": ("NormalDX",
+            ("asphalt_05_nor_dx_2k.png", "asphalt_05_nor_dx_2k.jpg",
+             "asphalt_05_nor_dx_2k.exr")),
+        "T_Asphalt05_Roughness": ("Roughness",
+            ("asphalt_05_rough_2k.png", "asphalt_05_rough_2k.jpg",
+             "asphalt_05_rough_2k.exr")),
     }
     tasks = []
-    for asset_name, filenames in candidates.items():
-        source = next((os.path.join(source_dir, name) for name in filenames
-                       if os.path.isfile(os.path.join(source_dir, name))), None)
+    selected = {}
+    for asset_name, (role, preferred) in candidates.items():
+        source = _find_source_map(source_dir, role, preferred)
         if not source:
-            unreal.log_warning("Missing optional Poly Haven source map: " + asset_name +
-                               " (expected in " + source_dir + ")")
+            unreal.log_warning("SOURCE MAP NOT FOUND: " + asset_name +
+                               ". Place the Poly Haven 2K map in " + source_dir +
+                               ". Accepted patterns: " + role)
             continue
+        selected[asset_name] = source
+        unreal.log("SOURCE MAP FOUND: " + asset_name + " <- " + os.path.basename(source))
         task = unreal.AssetImportTask()
         task.set_editor_property("filename", source)
         task.set_editor_property("destination_path", TEXTURE_DIR)
@@ -113,18 +159,27 @@ def import_asphalt_source_maps():
         tasks.append(task)
     if tasks:
         unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
+
     settings = {
         "T_Asphalt05_BaseColor": (True, unreal.TextureCompressionSettings.TC_DEFAULT),
         "T_Asphalt05_Normal_DX": (False, unreal.TextureCompressionSettings.TC_NORMALMAP),
         "T_Asphalt05_Roughness": (False, unreal.TextureCompressionSettings.TC_MASKS),
     }
+    imported = []
     for asset_name, (srgb, compression) in settings.items():
         texture = unreal.EditorAssetLibrary.load_asset(TEXTURE_DIR + "/" + asset_name)
         if texture:
             texture.set_editor_property("srgb", srgb)
             texture.set_editor_property("compression_settings", compression)
             unreal.EditorAssetLibrary.save_loaded_asset(texture)
-    unreal.log("Poly Haven texture intake complete; absent maps remain optional fallback inputs.")
+            imported.append(asset_name)
+        elif asset_name in selected:
+            unreal.log_error("IMPORT FAILED: " + asset_name + " was discovered but is not loadable")
+    missing = [name for name in settings if name not in imported]
+    unreal.log("ASPHALT INTAKE REPORT: imported=" + str(imported) +
+               "; unavailable_or_missing=" + str(missing) +
+               "; source_folder=" + source_dir)
+    return imported
 
 
 def generate_surface_masks():
