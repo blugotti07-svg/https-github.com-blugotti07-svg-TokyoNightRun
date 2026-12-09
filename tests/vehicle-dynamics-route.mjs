@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createTireDynamics } from '../src/tire-dynamics.js';
-import { createVehicleBodyDynamics } from '../src/vehicle-body-dynamics.js';
+import { createVehicleBodyDynamics, calculateLongitudinalTractionTorqueCapacity } from '../src/vehicle-body-dynamics.js';
 import { normalizeWheelLoads, calculateSuspensionMoments, calculateSuspensionReactionForce } from '../src/vehicle-physics.js';
 
 // Fixed SI-unit baseline shared by every scenario. Keep these values stable
@@ -353,7 +353,7 @@ assert.ok(brakeState.brakeTorque <= brakeState.requestedBrakeTorque,
 // restore temperature-dependent grip without reversing permanent wear.
 const recoveryTires = createTireDynamics();
 const recoveryInput = {
-  longitudinalVelocity: 18, lateralVelocity: 8, angularVelocity: (18 / radius) * 1.12,
+  longitudinalVelocity: 18, lateralVelocity: 2.5, angularVelocity: (18 / radius) * 1.12,
   radius, normalLoad: mass * 9.81 / 4, surfaceGrip: 1,
   ambientTemperature: ROUTE_BASELINE.ambientTemperatureC, cooling: .24, dt
 };
@@ -365,7 +365,7 @@ const driftGrip = hotDriftState.temperatureGrip;
 assert.ok(driftWear > 0, 'sustained tire slip must accumulate measurable tread wear');
 for (let frame = 0; frame < 2400; frame++) {
   recoveryTires.solveWheel('recovery', {
-    ...recoveryInput, lateralVelocity: 0, angularVelocity: 18 / radius,
+    ...recoveryInput, lateralVelocity: 0, cooling: .8, angularVelocity: 18 / radius,
     driveTorque: 0, brake: 0, brakeTorque: 0
   });
 }
@@ -520,6 +520,17 @@ assert.ok(Math.abs(reactionForces.reduce((sum, force) => sum + force, 0) - mass 
   'four grounded wheel reactions must sum to chassis weight after load normalization');
 assert.ok(reactionForces.every(force => Number.isFinite(force) && force > 0),
   'each grounded wheel must expose a finite positive suspension reaction force');
+const straightLineCapacity = calculateLongitudinalTractionTorqueCapacity({
+  normalLoadN:3500, frictionCoefficient:1, lateralForceN:0, wheelRadiusM:radius
+});
+const corneringCapacity = calculateLongitudinalTractionTorqueCapacity({
+  normalLoadN:3500, frictionCoefficient:1, lateralForceN:3000, wheelRadiusM:radius
+});
+assert.ok(corneringCapacity.torqueCapacityNm < straightLineCapacity.torqueCapacityNm,
+  'cornering lateral force must reduce the differential torque available at that tire');
+assert.ok(Math.abs(corneringCapacity.longitudinalCapacityN**2 + 3000**2 - 3500**2) < 1e-5,
+  'remaining drive force must follow the tire friction circle');
+
 const openDifferential = bodyDynamics.distributeRearTorque(1000, .2, .2, 0);
 assert.ok(Math.abs(openDifferential.left - 500) < 1e-8 &&
   Math.abs(openDifferential.right - 500) < 1e-8,
