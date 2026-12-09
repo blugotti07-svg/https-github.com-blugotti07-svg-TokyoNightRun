@@ -163,6 +163,20 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
+  // District identity changes the facade's physical response as well as its color:
+  // glass-heavy business cores, weathered historic masonry and coastal concrete
+  // should not all share one generic metallic/clearcoat response.
+  const districtMaterialProfiles = Object.fromEntries(districts.map(district => {
+    if (['shinjuku','roppongi','ikebukuro','akihabara'].includes(district.id))
+      return [district.id, { roughness:.34, metalness:.46, clearcoat:.62, clearcoatRoughness:.16, envMapIntensity:1.62, family:'commercial-glass' }];
+    if (['asakusa','kyoto','osaka'].includes(district.id))
+      return [district.id, { roughness:.68, metalness:.12, clearcoat:.16, clearcoatRoughness:.42, envMapIntensity:1.08, family:'historic-masonry' }];
+    if (['bay','odaiba','yokohama','okinawa'].includes(district.id))
+      return [district.id, { roughness:.43, metalness:.3, clearcoat:.48, clearcoatRoughness:.22, envMapIntensity:1.48, family:'coastal-concrete' }];
+    if (['ueno','hakone','fuji','hokkaido'].includes(district.id))
+      return [district.id, { roughness:.74, metalness:.08, clearcoat:.1, clearcoatRoughness:.5, envMapIntensity:.96, family:'weathered-natural' }];
+    return [district.id, { roughness:.52, metalness:.28, clearcoat:.34, clearcoatRoughness:.3, envMapIntensity:1.25, family:'urban-mixed' }];
+  }));
   function makeTower(parent, random, district, x, z, warm = false) {
     const w = 9 + random() * 13;
     const d = 10 + random() * 13;
@@ -174,12 +188,15 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97 + facadeVariant * 7919, warm, parent));
     const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
     const materialKey = textureKey + ':' + facadeColor;
+    const surfaceProfile = districtMaterialProfiles[district.id];
     let mat = towerMaterials.get(materialKey);
     if (!mat) {
       mat = new T.MeshPhysicalMaterial({
         color: facadeColor, map: facadeTextures.get(textureKey),
         emissive: district.palette[0], emissiveIntensity: .12,
-        roughness: .48, metalness: .34, clearcoat:.42, clearcoatRoughness:.28, envMapIntensity:1.45
+        roughness: surfaceProfile.roughness, metalness: surfaceProfile.metalness,
+        clearcoat:surfaceProfile.clearcoat, clearcoatRoughness:surfaceProfile.clearcoatRoughness,
+        envMapIntensity:surfaceProfile.envMapIntensity
       });
       towerMaterials.set(materialKey, mat);
     }
@@ -851,6 +868,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,
-    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), brushedMetalDirectionalRoughness:!!surfaceTextures?.brushedMetalRoughness, steelUsesDirectionalRoughness:!!steel.roughnessMap, softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), districtMaterialProfiles, asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), brushedMetalDirectionalRoughness:!!surfaceTextures?.brushedMetalRoughness, steelUsesDirectionalRoughness:!!steel.roughnessMap, softwareLod:!!options.softwareRenderer })
   };
 }
