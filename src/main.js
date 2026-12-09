@@ -2042,6 +2042,7 @@ function animate(){
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
  const max=dirtbikeMode?Math.min(62,(snowOn?38:rainOn?52:60)+(nitroActive?12:0))*vehicleSpeedMultiplier:((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
+ const playerPhysicsProfileStart=physicsSmokeRenderSuppressed?performance.now():0;
  const tireCondition=THREE.MathUtils.clamp(1-Math.max(0,tireHeat-90)*.0012,.62,1);
  const waterPenalty = snowOn ? 0.48 + snowAccumulation * 0.2 : 0; // Rain film is applied per tire with temporal hysteresis below.
  const asphaltTextureGrip=1-Math.abs(Math.sin(car.position.z*.31)*Math.cos(car.position.x*.47))*.035;
@@ -2230,6 +2231,7 @@ function animate(){
  car.rotation.z=dirtbikeMode
   ? THREE.MathUtils.damp(car.rotation.z,-steer*.12-driftVelocity*.009,4.2,dt)
   : bodyFrame.rollAngleRad;
+ if(physicsSmokeRenderSuppressed)window.__tnrLastVehiclePhysicsMs=performance.now()-playerPhysicsProfileStart;
  if(!physicsSmokeRenderSuppressed){updateAirSuspensionScrape(dt);updateScrapeMarkAging(dt);}
  for(let wi=0;wi<carWheels.length;wi++){
   const wheel=carWheels[wi],s=wheel.userData.suspension;
@@ -2480,6 +2482,7 @@ if(isAutomatedBrowser){
  // Keep the driving smoke poll lightweight: the full diagnostics snapshot also
  // walks streamed districts, traffic, terrain and renderer resources, which can
  // dominate a software-renderer test even when rasterization is disabled.
+ window.__tnrDrivingSmokeProfile=()=>({vehiclePhysicsMs:Number((window.__tnrLastVehiclePhysicsMs||0).toFixed(2)),runtime:runtimeProfiler.snapshot()});
  window.__tnrDrivingSmokeSnapshot=()=>({
   heading:car.rotation.y,speed,frameCount:window.__tnrFrameCount||0,
   animationTickCount:window.__tnrAnimationTickCount||0,
