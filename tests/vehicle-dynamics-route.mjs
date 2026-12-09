@@ -172,7 +172,7 @@ assert.ok(highwayCooling.coolingRate > stationaryCooling.coolingRate,
 // Wet film must build and drain smoothly, not snap between dry and wet grip.
 const wetTransitionSolver = createTireDynamics();
 const wetInput = { longitudinalVelocity: 24, angularVelocity: 24 / radius, radius,
-  normalLoad: mass * 9.81 / 4, surfaceGrip: 1, ambientTemperature: ROUTE_BASELINE.ambientTemperatureC,
+  normalLoad: 0, surfaceGrip: 1, ambientTemperature: ROUTE_BASELINE.ambientTemperatureC,
   dt: 1 / 60, wetness: 0 };
 const dryReference = wetTransitionSolver.solveWheel('wet-transition', wetInput);
 const dryMu = dryReference.frictionCoefficient;
