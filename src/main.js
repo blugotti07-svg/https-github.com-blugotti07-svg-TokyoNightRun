@@ -2419,7 +2419,7 @@ function animate(){
     catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
    }else renderer.render(scene,camera);
   }
- }else{renderer.setRenderTarget(null);renderer.clear(true,true,true)}
+ }else if(!physicsSmokeRenderSuppressed){renderer.setRenderTarget(null);renderer.clear(true,true,true)}
  runtimeProfiler.recordPhase('render',performance.now()-renderProfileStart);
  if(!physicsSmokeRenderSuppressed)updatePerformanceOverlay();
  if(texturesReady){window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}}
