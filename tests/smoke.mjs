@@ -114,7 +114,7 @@ try {
   // accelerate into a turn, countersteer, then inspect live body/drivetrain
   // telemetry rather than relying only on isolated physics-unit tests.
   await page.bringToFront();
-  await page.locator('canvas').click({position:{x:700,y:450}});
+  await page.locator('canvas[data-engine]').click({position:{x:700,y:450}});
   const driveStart = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
     return { heading: d?.heading ?? 0, speed: d?.speed ?? 0 };
