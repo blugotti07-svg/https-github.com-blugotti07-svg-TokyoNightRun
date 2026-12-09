@@ -17,6 +17,8 @@ public:
     explicit ATNRVehiclePawn(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
     virtual void BeginPlay() override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+    virtual void PossessedBy(AController* NewController) override;
+    virtual void OnRep_Controller() override;
 
     UFUNCTION(BlueprintCallable, Category="Mobile Controls")
     void SetTouchThrottle(float Value);
@@ -58,6 +60,9 @@ private:
     UFUNCTION()
     void HandleApplicationResumed();
     bool bPausedForApplicationLifecycle = false;
+    UPROPERTY()
+    TObjectPtr<UTNRMobileControlsWidget> ActiveMobileControls;
+    void CreateMobileControls();
     void ApplyThrottle(float Value);
     void ApplySteering(float Value);
     void ApplyBrake(float Value);
