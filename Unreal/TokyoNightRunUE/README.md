@@ -22,6 +22,10 @@ References:
 - [Epic: Lumen Technical Details](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine)
 - [Epic: Lumen Performance Guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-performance-guide-for-unreal-engine)
 
+## Desktop ray tracing and rendering quality
+
+The renderer configuration enables project-level Hardware Ray Tracing and Compute Skin Cache support. `Config/Windows/WindowsEngine.ini` selects DX12 + SM6 and enables runtime ray tracing for supported Windows GPUs. Lumen GI/reflections and Virtual Shadow Maps remain enabled in `DefaultEngine.ini`. Android/iOS retain separate mobile profiles and do not inherit the Windows hardware-ray-tracing switch. See [`RENDERING_QUALITY.md`](RENDERING_QUALITY.md) for editor verification, material/shadow/lighting standards, mobile fallbacks and profiling requirements. These are configuration changes, not proof of a completed UE 5.7 render or measured performance.
+
 ## Environment production plan
 
 The detailed first-district production specification is in [`ENVIRONMENT_BUILD_SPEC.md`](ENVIRONMENT_BUILD_SPEC.md), with machine-readable district and quality targets in [`Config/TNRWorldDesign.json`](Config/TNRWorldDesign.json). Follow the free-only asset intake rules in [`FREE_ASSET_MANIFEST.md`](FREE_ASSET_MANIFEST.md). These documents define the intended build and validation gates; they do not mean the World Partition map or imported art assets already exist.
