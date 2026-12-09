@@ -107,6 +107,26 @@ const secondTireSummary=tires.step([{id:'reuse-check',longitudinalVelocity:13,an
 assert.equal(firstTireSummary,secondTireSummary,'tire step summary should be reused rather than reallocated');
 assert.equal(secondTireSummary.wheels,1);
 
+// Wheel rotational inertia must respond to engine torque and service brakes,
+// rather than deriving wheel animation directly from chassis speed.
+const rotationalTires=createTireDynamics({wheelInertia:1.35});
+const poweredWheel=rotationalTires.solveWheel('rear-drive',{
+  longitudinalVelocity:0,angularVelocity:0,radius:.448,normalLoad:3500,
+  surfaceGrip:1,driveTorque:1450,dt:1/60
+});
+assert.ok(poweredWheel.angularVelocity>0,'engine torque should accelerate the driven wheel');
+const spinningBeforeBrake=rotationalTires.solveWheel('rear-drive',{
+  longitudinalVelocity:8,angularVelocity:poweredWheel.angularVelocity,radius:.448,
+  normalLoad:3500,surfaceGrip:1,brakeTorque:2600,brake:1,dt:1/60
+});
+assert.ok(spinningBeforeBrake.angularVelocity<poweredWheel.angularVelocity,
+  'service brake torque should slow the wheel rotational speed');
+const lockedWheel=rotationalTires.solveWheel('rear-drive',{
+  longitudinalVelocity:8,angularVelocity:spinningBeforeBrake.angularVelocity,radius:.448,
+  normalLoad:3500,surfaceGrip:1,brakeTorque:2600,brake:1,dt:1/60
+});
+assert.ok(lockedWheel.angularVelocity>=0,
+  'braking must not spin a forward-moving wheel backwards through zero');
 
 const scene = new THREE.Scene();
 const mockLoader = {
