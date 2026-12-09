@@ -14,6 +14,7 @@ import { createAirSuspension } from './air-suspension.js';
 import { createVehicleRubDamage } from './vehicle-rub-damage.js';
 import { getOrientedSideRubContact } from './vehicle-contact.js';
 import { createTireDynamics } from './tire-dynamics.js';
+import { createVehicleBodyDynamics } from './vehicle-body-dynamics.js';
 import { createVehicleTestTrack } from './vehicle-test-track.js';
 import { createTerrainCollision } from './terrain-collision.js';
 import { createDevicePerformanceManager } from './device-performance.js';
@@ -863,6 +864,7 @@ function updateAirSuspensionScrape(dt){
 }
 function updateScrapeMarkAging(dt){for(let i=scrapeMarks.length-1;i>=0;i--){const mark=scrapeMarks[i];if(mark.attached)continue;mark.life+=dt;mark.mesh.material.opacity=Math.max(0,mark.mesh.material.opacity-dt*.018);if(mark.life>=mark.maxLife){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();scrapeMarks.splice(i,1)}}}
 const tireDynamics=createTireDynamics({peakFriction:1.12,longitudinalStiffness:10.5,corneringStiffness:7.8});
+const vehicleBodyDynamics=createVehicleBodyDynamics({massKg:1350,wheelbaseM:2.65,trackWidthM:1.68,yawInertiaScale:1.08,rearDifferentialBias:2.5});
 const tireFrameInputs=carWheels.map((wheel,index)=>({id:index,radius:.448}));
 
 const playerHeadlights=[],playerHeadlightBeams=[],playerTailLights=[],playerIndicators=[],wiperArms=[];
@@ -2057,7 +2059,9 @@ function animate(){
   input.brake=brake?1:(hand&&!front?1:0);
   input.brakeTorque=brake?2600:hand&&!front?3200:0;
   // Rear-wheel drive gives the drift chassis a believable rear-axle power path.
-  input.driveTorque=gas&&!front?engineAcceleration*210:0;
+  const differentialSplit=vehicleBodyDynamics.distributeRearTorque(engineAcceleration*210,
+   tireDynamics.getState(2)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72);
+  input.driveTorque=gas&&!front?(wheelIndex===2?differentialSplit.left:differentialSplit.right):0;
  }
  const tireFrame=tireDynamics.step(tireFrameInputs);
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
@@ -2086,16 +2090,19 @@ function animate(){
  steer=THREE.MathUtils.damp(steer,steerInput,12.5,dt);
  // Speed-sensitive steering and a friction circle keep cornering demand inside available tire grip.
  const wheelbase=dirtbikeMode?1.42:2.65;
-  const steeringAngle=steer*(.43/(1+speed*.018));
+  const steeringAngle=steer*(.43/(1+Math.abs(speed)*.018));
   const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
+  const bodyFrame=vehicleBodyDynamics.step(dt,{speedMps:speed,lateralVelocityMps:driftVelocity,
+   yawRateRadS:yawRate,steeringAngleRad:steeringAngle,surfaceGrip,handbrake:hand,
+   counterSteer:steer*driftVelocity<-.05});
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip)*suspensionLoadFactor;
   if(freeRoam){
    const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*(hand?1.22:1)*surfaceGrip;
    const freeRoamCornering=THREE.MathUtils.clamp(tireLateralAcceleration,-lateralLimit,lateralLimit);
-   driftVelocity+=(freeRoamCornering-driftVelocity*(hand?1.05:4.6))*dt;
+   driftVelocity+=(freeRoamCornering-driftVelocity*bodyFrame.lateralRecoveryRate)*dt;
    driftVelocity=THREE.MathUtils.clamp(driftVelocity,-Math.abs(speed)*.34,Math.abs(speed)*.34);
    const slipYaw=THREE.MathUtils.clamp(driftVelocity/Math.max(7,Math.abs(speed)),-.28,.28);
-   yawRate=THREE.MathUtils.damp(yawRate,turnRate-slipYaw*.32,hand?6.2:10.5,dt);car.rotation.y+=yawRate*dt;
+   yawRate=THREE.MathUtils.damp(yawRate,bodyFrame.yawRate+(turnRate-bodyFrame.targetYawRate)*.35,hand?6.2:10.5,dt);car.rotation.y+=yawRate*dt;
    const heading=car.rotation.y,forward=speed*dt*.72,previousX=car.position.x,previousZ=car.position.z;
    car.position.x-=Math.sin(heading)*forward;car.position.z-=Math.cos(heading)*forward;
    car.position.x+=Math.cos(heading)*driftVelocity*dt*.24;car.position.z-=Math.sin(heading)*driftVelocity*dt*.24;
@@ -2125,9 +2132,9 @@ function animate(){
    lateral=car.position.x;
   }else{
    const maxYawRate=lateralLimit/Math.max(2.5,speed),targetYaw=THREE.MathUtils.clamp(desiredYaw,-maxYawRate,maxYawRate)*(hand?1.18:1);
-   yawRate=THREE.MathUtils.damp(yawRate,targetYaw,hand?6.5:11.5,dt);
+   yawRate=bodyFrame.yawRate;
    const corneringAccel=THREE.MathUtils.clamp(steer*speed*speed*.105,-lateralLimit,lateralLimit);
-   driftVelocity+=(corneringAccel-driftVelocity*(hand?1.05:3.8))*dt;driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.48,speed*.48);
+   driftVelocity+=(corneringAccel-driftVelocity*bodyFrame.lateralRecoveryRate)*dt;driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.48,speed*.48);
    lateral+=driftVelocity*dt;lateral=THREE.MathUtils.clamp(lateral,-8.4,8.4);car.position.x=lateral;
    const yawSlip=THREE.MathUtils.clamp(driftVelocity/Math.max(5,speed),-.38,.38);
    car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-yawSlip+yawRate*.12,hand?2.8:5.5,dt);car.rotation.y+=yawRate*dt;
@@ -2136,7 +2143,7 @@ function animate(){
  car.rotation.x=THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*(dirtbikeMode?.005:.0035),-.12,.15),3.8,dt);
  car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*(dirtbikeMode?.12:.045)-driftVelocity*.009,4.2,dt);
  // Four-corner surface sampling drives independent suspension travel and tire contact.
- const lateralLoad=steer*speed*speed*.045;
+ const lateralLoad=THREE.MathUtils.clamp(tireLateralAcceleration,-12,12);
  const suspensionFrame=vehiclePhysics.step(dt,{
   longitudinalAcceleration:longitudinalAccel,
   lateralAcceleration:lateralLoad,
