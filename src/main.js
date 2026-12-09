@@ -14,7 +14,7 @@ import { createAirSuspension } from './air-suspension.js';
 import { createVehicleRubDamage } from './vehicle-rub-damage.js';
 import { getOrientedSideRubContact } from './vehicle-contact.js';
 import { createTireDynamics } from './tire-dynamics.js';
-import { createVehicleBodyDynamics } from './vehicle-body-dynamics.js';
+import { createVehicleBodyDynamics, calculateLongitudinalTractionTorqueCapacity } from './vehicle-body-dynamics.js';
 import { createVehicleTestTrack } from './vehicle-test-track.js';
 import { createTerrainCollision } from './terrain-collision.js';
 import { createDevicePerformanceManager } from './device-performance.js';
@@ -870,13 +870,11 @@ const tireFrameInputs=carWheels.map((wheel,index)=>({id:index,radius:.448}));
 function getRearWheelTractionTorqueCapacity(wheelIndex){
  const wheelState=carWheels[wheelIndex]?.userData.suspension;
  const tireState=tireDynamics.getState(wheelIndex);
- const loadN=(Number.isFinite(wheelState?.normalLoad)?wheelState.normalLoad:1)*(1350*9.81/4);
- const mu=Math.max(.05,Number.isFinite(tireState?.frictionCoefficient)?tireState.frictionCoefficient:baseSurfaceGrip*1.12);
- const lateralForce=Math.abs(tireState?.lateralForce||0);
- // Cornering already consumes part of the friction circle; only the remaining
- // longitudinal force can be converted into drive torque at this wheel.
- const longitudinalCapacity=Math.sqrt(Math.max(0,(mu*loadN)**2-lateralForce**2));
- return longitudinalCapacity*.448;
+ const normalLoadN=(Number.isFinite(wheelState?.normalLoad)?wheelState.normalLoad:1)*(1350*9.81/4);
+ const frictionCoefficient=Number.isFinite(tireState?.frictionCoefficient)?tireState.frictionCoefficient:baseSurfaceGrip*1.12;
+ return calculateLongitudinalTractionTorqueCapacity({
+  normalLoadN, frictionCoefficient, lateralForceN:tireState?.lateralForce||0, wheelRadiusM:.448
+ }).torqueCapacityNm;
 }
 
 const playerHeadlights=[],playerHeadlightBeams=[],playerTailLights=[],playerIndicators=[],wiperArms=[];
