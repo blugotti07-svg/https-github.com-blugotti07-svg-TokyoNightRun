@@ -156,6 +156,13 @@ const debugRendererInfo=glContext.getExtension('WEBGL_debug_renderer_info');
 const rendererName=debugRendererInfo?String(glContext.getParameter(debugRendererInfo.UNMASKED_RENDERER_WEBGL)||''):'';
 const isSoftwareRenderer=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(rendererName);
 const isAutomatedBrowser=navigator.webdriver===true;
+// SwiftShader can take around a second to rasterize a single frame. The browser
+// smoke first proves a real frame was rendered, then may suppress only further
+// rasterization while exercising the unchanged live simulation/input loop.
+let physicsSmokeRenderSuppressed=false;
+if(isAutomatedBrowser&&isSoftwareRenderer){
+ window.__tnrUsePhysicsSmokeMode=()=>{physicsSmokeRenderSuppressed=true;return true};
+}
 // Avoid a high-DPI framebuffer spike during startup; adaptive quality can raise this
 // only after the frame-time monitor confirms sustained headroom.
 renderer.setPixelRatio(Math.min(devicePixelRatio,isMobileDevice?.9:isSoftwareRenderer?.5:1.15));
@@ -2406,10 +2413,12 @@ function animate(){
  const texturesReady=textureWarmupQueue.length===0;
  const renderProfileStart=performance.now();
  if(texturesReady){
-  if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
-   try{postProcessingComposer.render(dt)}
-   catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
-  }else renderer.render(scene,camera);
+  if(!physicsSmokeRenderSuppressed){
+   if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
+    try{postProcessingComposer.render(dt)}
+    catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
+   }else renderer.render(scene,camera);
+  }
  }else{renderer.setRenderTarget(null);renderer.clear(true,true,true)}
  runtimeProfiler.recordPhase('render',performance.now()-renderProfileStart);
  updatePerformanceOverlay();
