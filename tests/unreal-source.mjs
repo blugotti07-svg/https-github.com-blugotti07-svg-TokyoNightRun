@@ -51,3 +51,9 @@ for(const token of ['MaterialExpressionMultiply','rain_scale','wetness_multiply'
 assert.ok(!wetNightScript.includes('rain_gate'),'stale disconnected rain graph node remains');
 
 console.log('UNREAL 5.7 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
+
+const sakuraHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRCherryBlossomTree.h'),'utf8');
+const sakuraCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRCherryBlossomTree.cpp'),'utf8');
+for(const token of ['BranchSwayDegrees','WindStrength','GustFrequency','PetalCount','PetalGravity','PetalWindDrift'])assert.ok(sakuraHeader.includes(token),'missing sakura tuning property '+token);
+for(const token of ['UInstancedStaticMeshComponent','UpdateBranchSway','UpdatePetals','FMath::Sin','FMath::Exp','PetalGravity','PetalWindDrift','UpdateInstanceTransform','SetCollisionEnabled(ECollisionEnabled::NoCollision)'])assert.ok(sakuraCpp.includes(token),'missing sakura motion/efficient petal simulation '+token);
+assert.ok(sakuraCpp.includes('BuildPetals()')&&sakuraCpp.includes('ResetPetal(Index, false)'));
