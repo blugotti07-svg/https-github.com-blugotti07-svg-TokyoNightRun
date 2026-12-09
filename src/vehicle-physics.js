@@ -55,6 +55,8 @@ export function createVehiclePhysics(T, {
   let lastContactCount = 0;
   let lastAverageLoad = 1;
   let lastSurface = 'unknown';
+  let filteredLateralAcceleration = 0;
+  let filteredLongitudinalAcceleration = 0;
 
   const clamp = T.MathUtils.clamp;
   const damp = T.MathUtils.damp;
@@ -70,6 +72,13 @@ export function createVehiclePhysics(T, {
     const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, .0333);
     if (safeDt <= 0 || !chassis || !contacts.length) return diagnostics();
 
+    // Chassis roll/pitch inertia delays load transfer during fast steering and
+    // braking reversals. This prevents tire normal loads from teleporting from
+    // one side of the car to the other in a single frame.
+    const lateralTransferAlpha = 1 - Math.exp(-safeDt / .115);
+    const longitudinalTransferAlpha = 1 - Math.exp(-safeDt / .085);
+    filteredLateralAcceleration += (lateralAcceleration - filteredLateralAcceleration) * lateralTransferAlpha;
+    filteredLongitudinalAcceleration += (longitudinalAcceleration - filteredLongitudinalAcceleration) * longitudinalTransferAlpha;
     chassis.updateMatrixWorld(true);
     let compressionSum = 0;
     let offsetSum = 0;
@@ -90,9 +99,9 @@ export function createVehiclePhysics(T, {
       // Quasi-static load transfer from CG height and track/wheelbase geometry.
       // Per-wheel loads are normalized to the static quarter-car load (1.0).
       const frontTransfer = state.front
-        ? -longitudinalAcceleration * (2 * .55 / 2.7) / 9.81
-        : longitudinalAcceleration * (2 * .55 / 2.7) / 9.81;
-      const sideTransfer = (state.side || 0) * lateralAcceleration * (2 * .55 / 2.08) / 9.81;
+        ? -filteredLongitudinalAcceleration * (2 * .55 / 2.7) / 9.81
+        : filteredLongitudinalAcceleration * (2 * .55 / 2.7) / 9.81;
+      const sideTransfer = (state.side || 0) * filteredLateralAcceleration * (2 * .55 / 2.08) / 9.81;
       const terrainOffset = (Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight) - nominalSurfaceHeight;
       const previousTerrainOffset = Number.isFinite(state.previousTerrainOffset) ? state.previousTerrainOffset : terrainOffset;
       const terrainVelocity = safeDt > 0 ? clamp((terrainOffset - previousTerrainOffset) / safeDt, -12, 12) : 0;
@@ -219,6 +228,10 @@ export function createVehiclePhysics(T, {
       averageCompressionMeters: compressionTotal / Math.max(1, contacts.length),
       chassisRideHeightOffset: bodyOffset,
       averageNormalLoad: lastAverageLoad,
+      filteredLateralAcceleration,
+      filteredLongitudinalAcceleration,
+      lateralTransferTimeConstantSeconds: .115,
+      longitudinalTransferTimeConstantSeconds: .085,
       surface: lastSurface,
       sampledSurfaceNormals: normals,
       springRate,
@@ -242,6 +255,8 @@ export function createVehiclePhysics(T, {
     lastContactCount = 0;
     lastAverageLoad = 1;
     lastSurface = 'unknown';
+    filteredLateralAcceleration = 0;
+    filteredLongitudinalAcceleration = 0;
     lastStepSummary.bodyOffset = 0;
     lastStepSummary.averageCompression = 0;
     lastStepSummary.averageNormalLoad = 1;
