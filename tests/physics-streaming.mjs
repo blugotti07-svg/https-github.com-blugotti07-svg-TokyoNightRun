@@ -311,6 +311,7 @@ const rubDamage = createVehicleRubDamage({ glassDelay: 1, shatterDelay: 3, vinyl
 let rubFrame;
 for (let i = 0; i < 12; i++) rubFrame = rubDamage.step('player:traffic-a', { touching: true, dt: .1, relativeSpeed: 12, pressure: 1.2 });
 assert.ok(rubFrame.sparks > 0, 'continuous metal contact should emit sparks');
+assert.ok(rubFrame.paintTransfer > 0, 'friction should accumulate a measurable opposing-paint transfer amount');
 assert.ok(rubFrame.vinylBurn > 0, 'sustained sparks should progressively burn nearby vinyl');
 assert.ok(rubFrame.glassDamage > 0 && rubFrame.glassDamage < 1, 'window damage should progress through a crack stage');
 for (let i = 0; i < 20; i++) rubFrame = rubDamage.step('player:traffic-a', { touching: true, dt: .1, relativeSpeed: 12, pressure: 1.2 });
