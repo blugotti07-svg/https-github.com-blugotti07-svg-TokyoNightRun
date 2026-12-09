@@ -317,6 +317,35 @@ assert.ok(bumpDiagnostics.bumpStopWheels > 0 && bumpDiagnostics.peakBumpStopEnga
 assert.ok(bumpStates.every(state => Number.isFinite(state.velocity) && Number.isFinite(state.offset)),
   'uneven-terrain suspension state must remain finite');
 
+// Anti-roll coupling should resist body roll while retaining independent wheel travel.
+function measureAxleRoll(antiRollRate) {
+  const chassis = new THREE.Group();
+  const wheels = [];
+  for (const x of [-1.04, 1.04]) for (const z of [-1.35, 1.35]) {
+    const wheel = new THREE.Group();
+    wheel.position.set(x, .45, z);
+    wheel.userData.suspension = { front: z < 0, side: Math.sign(x) };
+    chassis.add(wheel); wheels.push(wheel);
+  }
+  const physics = createVehiclePhysics(THREE, {
+    chassis, wheels, antiRollRate,
+    sampleSurface: x => ({ height: x > 0 ? .12 : -.12,
+      normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'roll-test', contact: true })
+  });
+  for (let frame = 0; frame < 180; frame++) physics.step(1 / 60);
+  const left = wheels.filter(w => w.userData.suspension.side < 0);
+  const right = wheels.filter(w => w.userData.suspension.side > 0);
+  const leftMean = left.reduce((sum,w) => sum+w.userData.suspension.offset,0)/left.length;
+  const rightMean = right.reduce((sum,w) => sum+w.userData.suspension.offset,0)/right.length;
+  return { roll: Math.abs(leftMean-rightMean), diagnostics: physics.diagnostics() };
+}
+const freeRoll = measureAxleRoll(0);
+const controlledRoll = measureAxleRoll(112 * .28);
+assert.ok(controlledRoll.roll < freeRoll.roll,
+  'anti-roll coupling must reduce left/right suspension displacement under split-height loading');
+assert.ok(controlledRoll.diagnostics.antiRollActiveWheels > 0,
+  'suspension diagnostics must confirm the anti-roll bar is contributing force');
+
 // ABS must pulse/reduce brake torque before a wheel remains deeply locked;
 // disabling ABS retains full requested brake torque for comparison.
 const absTires = createTireDynamics();
