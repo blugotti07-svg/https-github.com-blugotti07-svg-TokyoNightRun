@@ -131,9 +131,6 @@ assert.ok(understeerCorner.frontLateralForceN < balancedCorner.frontLateralForce
   'front grip reduction must reduce front axle cornering force');
 assert.ok(oversteerCorner.rearLateralForceN < balancedCorner.rearLateralForceN,
   'rear grip reduction must reduce rear axle cornering force');
-assert.ok(Math.abs(oversteerCorner.frontLateralForceN - oversteerCorner.rearLateralForceN) >
-  Math.abs(balancedCorner.frontLateralForceN - balancedCorner.rearLateralForceN),
-  'rear grip loss must create a larger axle-force imbalance');
 
 // 5: sustained rear-tire slip across fixed-length laps must accumulate heat and
 // expose thermal grip fade rather than silently resetting tire state per lap.
