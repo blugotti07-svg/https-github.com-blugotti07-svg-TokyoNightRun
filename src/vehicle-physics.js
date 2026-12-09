@@ -94,7 +94,18 @@ export function createVehiclePhysics(T, {
         : travel * .54;
 
       // Semi-implicit spring integration remains stable with the frame delta cap.
-      const acceleration = (targetOffset - (state.offset || 0)) * springRate * clamp(springRateScale, .65, 1.65) - (state.velocity || 0) * damperRate * clamp(springRateScale, .72, 1.5);
+      const compressionRatio = clamp((-(state.offset || 0)) / Math.max(.01, travel * .86), 0, 1);
+      const extensionRatio = clamp((state.offset || 0) / Math.max(.01, travel * .54), 0, 1);
+      // Progressive jounce/rebound stops resist the final part of travel without
+      // making the normal ride-height spring excessively stiff.
+      const bumpStopForce = Math.pow(clamp((compressionRatio - .68) / .32, 0, 1), 2) * springRate * 2.4;
+      const reboundStopForce = Math.pow(clamp((extensionRatio - .72) / .28, 0, 1), 2) * springRate * 1.35;
+      const relativeDamperVelocity = (state.velocity || 0) - terrainVelocity;
+      const acceleration = (targetOffset - (state.offset || 0)) * springRate * clamp(springRateScale, .65, 1.65)
+        - relativeDamperVelocity * damperRate * clamp(springRateScale, .72, 1.5)
+        + bumpStopForce - reboundStopForce;
+      state.bumpStopEngagement = clamp((compressionRatio - .68) / .32, 0, 1);
+      state.reboundStopEngagement = clamp((extensionRatio - .72) / .28, 0, 1);
       state.velocity = clamp((state.velocity || 0) + acceleration * safeDt, -3.2, 3.2);
       state.offset = clamp((state.offset || 0) + state.velocity * safeDt, -travel * .86, travel * .54);
       state.compression = clamp(-state.offset, 0, travel * .86);
@@ -187,6 +198,10 @@ export function createVehiclePhysics(T, {
       springRate,
       damperRate,
       travelMeters: travel,
+      bumpStopWheels: contacts.filter(contact => (contact.state.bumpStopEngagement || 0) > .01).length,
+      reboundStopWheels: contacts.filter(contact => (contact.state.reboundStopEngagement || 0) > .01).length,
+      peakBumpStopEngagement: Math.max(0, ...contacts.map(contact => contact.state.bumpStopEngagement || 0)),
+      peakTerrainVelocityMps: Math.max(0, ...contacts.map(contact => Math.abs(contact.state.terrainVelocity || 0))),
       contactRadiusMeters: wheelRadius,
       perWheelSurfaceGrip: grips,
       independentWheelTravel: true,
