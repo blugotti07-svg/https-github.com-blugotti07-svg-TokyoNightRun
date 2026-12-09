@@ -1865,14 +1865,21 @@ function animate(){
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
   input.longitudinalVelocity=speed;input.lateralVelocity=driftVelocity;
-  input.angularVelocity=(speed/.448)*(hand&&!front?1.42:gas?1.035:1);
+  input.angularVelocity=Number.isFinite(input.angularVelocity)?input.angularVelocity:speed/.448;
+  input.dt=dt;
   input.normalLoad=(suspension?.normalLoad||1)*3500;
-  input.surfaceGrip=(suspension?.surfaceGrip||terrainGrip)*baseSurfaceGrip;
-  input.steerAngle=front?steer*.43:0;
-  input.brake=brake?1:(hand&&!front?0.72:0);
-  input.driveTorque=gas?engineAcceleration*210:0;
+  input.surfaceGrip=(suspension?.surfaceGrip||1)*baseSurfaceGrip;
+  input.steerAngle=front?steer*(.43/(1+Math.abs(speed)*.018)):0;
+  input.brake=brake?1:(hand&&!front?1:0);
+  input.brakeTorque=brake?2600:hand&&!front?3200:0;
+  // Rear-wheel drive gives the drift chassis a believable rear-axle power path.
+  input.driveTorque=gas&&!front?engineAcceleration*210:0;
  }
  const tireFrame=tireDynamics.step(tireFrameInputs);
+ for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
+  const state=tireDynamics.getState(wheelIndex);
+  if(state)tireFrameInputs[wheelIndex].angularVelocity=state.angularVelocity;
+ }
  const tireTractionFactor=THREE.MathUtils.clamp(1-Math.max(0,tireFrame.peakSlipRatio-.08)*.15-Math.max(0,tireFrame.peakSlipAngle-.22)*.18,.62,1);
  const tireLongitudinalAcceleration=tireFrame.totalLongitudinalForce/1350;
  const tireLateralAcceleration=tireFrame.totalLateralForce/1350;
@@ -1954,7 +1961,8 @@ function animate(){
  });
  for(let wi=0;wi<carWheels.length;wi++){
   const wheel=carWheels[wi],s=wheel.userData.suspension;
-  s.spinAngle=Math.atan2(Math.sin((s.spinAngle||0)-speed*dt/.448),Math.cos((s.spinAngle||0)-speed*dt/.448));
+  const wheelOmega=tireFrameInputs[wi].angularVelocity||0;
+  s.spinAngle=Math.atan2(Math.sin((s.spinAngle||0)+wheelOmega*dt),Math.cos((s.spinAngle||0)+wheelOmega*dt));
   wheel.userData.spinPivot.rotation.x=s.spinAngle;
  }
  if(dirtbikeMode){dirtbike.root.position.set(car.position.x,0,car.position.z);dirtbike.root.rotation.y=car.rotation.y;const bikeResult=dirtbike.update(dt,{wheelie:down('KeyQ')||touch.wheelie,emote:down('KeyE')||touch.emote,mph:Math.round(speed*2.236936),steer:steerInput,roadHeight:activeRoadHeight});if(bikeResult.combo)addPoints(50,'WHEELIE EMOTE COMBO');if(dirtbikeRaceActive){dirtbikeRaceDistance+=speed*dt*.72;dirtbikeRaceTimer-=dt;if(dirtbikeRaceDistance>=1100){dirtbikeRaceActive=false;addPoints(1400,'DIRTBIKE RACE VICTORY');setActivity('Dirtbike race won · '+Math.round(dirtbikeRaceDistance)+' m');toast('DIRTBIKE CHAMPION · +1,400 POINTS')}else if(dirtbikeRaceTimer<=0){dirtbikeRaceActive=false;const reward=Math.floor(dirtbikeRaceDistance*.65);if(reward>0)addPoints(reward,'DIRTBIKE RACE FINISH');setActivity('Dirtbike race complete · '+Math.round(dirtbikeRaceDistance)+' m');toast('RACE FINISHED · '+reward+' POINTS')}}bikeDashTimer+=dt;if(bikeDashTimer>.12){const mph=Math.round(speed*2.236936),rpm=THREE.MathUtils.clamp((mph/Math.max(1,max*2.236936))*.92,0,1);dirtbike.drawDisplay(mph,rpm,speed<1?'N':String(Math.min(6,Math.floor(Math.abs(speed)/9)+1)));bikeDashTimer=0}}
