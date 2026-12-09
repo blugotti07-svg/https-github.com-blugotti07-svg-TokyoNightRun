@@ -130,6 +130,58 @@ assert.ok(wet.distanceM > dry.distanceM * 1.05, 'wet asphalt must produce a long
 assert.ok(snow.distanceM > wet.distanceM * 1.05,
   'low-grip snow surface must produce a longer stopping distance than wet asphalt');
 
+// Combined longitudinal and lateral demand on each road material. Rear drive
+// torque and front braking share the same tire friction circle with cornering.
+function runCombinedManeuver(surfaceGrip) {
+  const tires = createTireDynamics();
+  const observations = [];
+  for (let frame = 0; frame < 180; frame++) {
+    const wheels = wheelIds.map((id, index) => {
+      const front = index === 0 || index === 2;
+      return {
+        id, radius, normalLoad: mass * 9.81 / 4, surfaceGrip,
+        longitudinalVelocity: 18, lateralVelocity: 3.2,
+        angularVelocity: tires.getState(id)?.angularVelocity ?? 18 / radius,
+        steerAngle: front ? .16 : 0,
+        driveTorque: !front ? 620 : 0,
+        brake: front ? .28 : 0,
+        brakeTorque: front ? 520 : 0,
+        abs: true, ambientTemperature: ROUTE_BASELINE.ambientTemperatureC, dt
+      };
+    });
+    tires.step(wheels);
+    for (const id of wheelIds) {
+      const state = tires.getState(id);
+      const forceMagnitude = Math.hypot(state.longitudinalForce, state.lateralForce);
+      observations.push({ state, forceMagnitude });
+    }
+  }
+  const lastStates = wheelIds.map(id => tires.getState(id));
+  return {
+    longitudinal: lastStates.reduce((sum, state) => sum + Math.abs(state.longitudinalForce), 0),
+    lateral: lastStates.reduce((sum, state) => sum + Math.abs(state.lateralForce), 0),
+    insideFrictionCircle: lastStates.every(state =>
+      Math.hypot(state.longitudinalForce, state.lateralForce) <= state.frictionCoefficient * state.normalLoad + 1e-4),
+    averageTemperature: lastStates.reduce((sum, state) => sum + state.temperature, 0) / 4,
+    averageWear: lastStates.reduce((sum, state) => sum + state.wear, 0) / 4
+  };
+}
+const combinedDry = runCombinedManeuver(1);
+const combinedWet = runCombinedManeuver(.58);
+const combinedSnow = runCombinedManeuver(.34);
+for (const [surface, result] of [['dry', combinedDry], ['wet', combinedWet], ['snow', combinedSnow]]) {
+  assert.ok(result.longitudinal > 0 && result.lateral > 0,
+    surface + ' combined maneuver must retain both longitudinal and lateral tire forces');
+  assert.ok(result.insideFrictionCircle,
+    surface + ' combined drive/brake/cornering forces must stay inside the friction circle');
+}
+assert.ok(combinedDry.longitudinal > combinedWet.longitudinal &&
+  combinedWet.longitudinal > combinedSnow.longitudinal,
+  'combined longitudinal authority must decrease from dry to wet to snow');
+assert.ok(combinedDry.lateral > combinedWet.lateral &&
+  combinedWet.lateral > combinedSnow.lateral,
+  'combined lateral authority must decrease from dry to wet to snow');
+
 // 3: braking while cornering must produce a measurable lateral force response.
 const combinedBrake = runBraking(1, 0.12);
 assert.ok(combinedBrake.peakLateralAccelerationProxy > 0, 'combined braking/cornering must produce lateral tire forces');
@@ -296,6 +348,33 @@ assert.ok(brakeState.brakeFade < 1,
   'high brake temperature must reduce available brake torque');
 assert.ok(brakeState.brakeTorque <= brakeState.requestedBrakeTorque,
   'thermal brake fade and ABS must never amplify requested brake torque');
+
+// A sustained drift heats and wears the tread; a low-slip cooldown phase must
+// restore temperature-dependent grip without reversing permanent wear.
+const recoveryTires = createTireDynamics();
+const recoveryInput = {
+  longitudinalVelocity: 18, lateralVelocity: 8, angularVelocity: (18 / radius) * 1.12,
+  radius, normalLoad: mass * 9.81 / 4, surfaceGrip: 1,
+  ambientTemperature: ROUTE_BASELINE.ambientTemperatureC, cooling: .24, dt
+};
+let hotDriftState = null;
+for (let frame = 0; frame < 3600; frame++) hotDriftState = recoveryTires.solveWheel('recovery', recoveryInput);
+const driftWear = hotDriftState.wear;
+const driftTemperature = hotDriftState.temperature;
+const driftGrip = hotDriftState.temperatureGrip;
+for (let frame = 0; frame < 2400; frame++) {
+  recoveryTires.solveWheel('recovery', {
+    ...recoveryInput, lateralVelocity: 0, angularVelocity: 18 / radius,
+    driveTorque: 0, brake: 0, brakeTorque: 0
+  });
+}
+const cooledState = recoveryTires.getState('recovery');
+assert.ok(cooledState.temperature < driftTemperature,
+  'low-slip cooldown must reduce sustained-drift tire temperature');
+assert.ok(cooledState.wear >= driftWear,
+  'tire wear must remain permanent during cooldown');
+assert.ok(cooledState.temperatureGrip >= driftGrip,
+  'thermal grip should recover as an overheated tire cools');
 
 // 5: sustained rear-tire slip across fixed-length laps must accumulate heat and
 // expose thermal grip fade rather than silently resetting tire state per lap.
