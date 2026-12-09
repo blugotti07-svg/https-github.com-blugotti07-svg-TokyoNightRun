@@ -113,23 +113,25 @@ try {
   // Exercise the actual Playwright-controlled car in the rendered 3D scene:
   // accelerate into a turn, countersteer, then inspect live body/drivetrain
   // telemetry rather than relying only on isolated physics-unit tests.
+  await page.bringToFront();
+  await page.locator('canvas').click({position:{x:700,y:450}});
   const driveStart = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
     return { heading: d?.heading ?? 0, speed: d?.speed ?? 0 };
   });
-  await page.keyboard.down('ArrowUp');
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('KeyW');
+  await page.keyboard.down('KeyD');
   await page.waitForTimeout(1400);
   const driveTurn = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
     return { heading: d?.heading ?? 0, speed: d?.speed ?? 0,
-      body: d?.vehicleBody || null, differential: d?.rearDifferential || null };
+      body: d?.vehicleBody || null, differential: d?.rearDifferential || null, input: d?.input || null };
   });
-  await page.keyboard.up('ArrowRight');
-  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.up('KeyD');
+  await page.keyboard.down('KeyA');
   await page.waitForTimeout(650);
-  await page.keyboard.up('ArrowLeft');
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up('KeyA');
+  await page.keyboard.up('KeyW');
   await page.waitForTimeout(350);
   const driveEnd = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
