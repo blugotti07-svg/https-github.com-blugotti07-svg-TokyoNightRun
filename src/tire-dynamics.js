@@ -52,7 +52,7 @@ export function createTireDynamics({
     if(dt>0){
       state.angularVelocity+=netWheelTorque/Math.max(.15,wheelInertia)*dt;
       // A locked wheel cannot continue spinning backwards under a held brake.
-      if(brake>0&&Math.sign(state.angularVelocity)!==brakeDirection&&Math.abs(wheelVx)<1.2)state.angularVelocity=0;
+      if(brake>0&&Math.sign(state.angularVelocity)!==brakeDirection)state.angularVelocity=0;
       state.angularVelocity=clamp(state.angularVelocity,-260,260);
     }
     state.slipRatio=slipRatio;state.slipAngle=slipAngle;state.frictionCoefficient=mu;
