@@ -29,13 +29,23 @@ export function createTireDynamics({
     const wheelVy = -vx * sin + vy * cos;
     const wheelSurfaceSpeed = omega * radius;
     const slipRatio = (wheelSurfaceSpeed - wheelVx) / Math.max(2.5, Math.abs(wheelVx), Math.abs(wheelSurfaceSpeed));
-    const slipAngle = Math.atan2(wheelVy, Math.max(1.5, Math.abs(wheelVx)));
+    const rawSlipAngle = Math.atan2(wheelVy, Math.max(1.5, Math.abs(wheelVx)));
+    // Tire carcass relaxation delays force buildup after steering or torque
+    // changes. The time constant scales with speed and is bounded at low speed.
+    const relaxationLength = clamp(input.relaxationLength ?? 0.42, 0.12, 1.2);
+    const relaxationTime = relaxationLength / Math.max(5, Math.abs(wheelVx));
+    const relaxationAlpha = dt > 0 ? 1 - Math.exp(-dt / relaxationTime) : 0;
+    state.filteredSlipRatio = (state.filteredSlipRatio || 0) + (slipRatio - (state.filteredSlipRatio || 0)) * relaxationAlpha;
+    state.filteredSlipAngle = (state.filteredSlipAngle || 0) + (rawSlipAngle - (state.filteredSlipAngle || 0)) * relaxationAlpha;
+    const effectiveSlipRatio = state.filteredSlipRatio;
+    const slipAngle = state.filteredSlipAngle;
     const normalizedLoad = clamp(load / 3500, .12, 2.2);
     const dt = clamp(Number.isFinite(input.dt) ? input.dt : 0, 0, .0333);
     const ambientTemperature = Number.isFinite(input.ambientTemperature) ? input.ambientTemperature : 22;
     let state = states.get(id);
     if (!state) {
       state = { angularVelocity: omega, temperature: ambientTemperature,
+        brakeTemperature: ambientTemperature, filteredSlipRatio: 0, filteredSlipAngle: 0,
         wetness: clamp(input.wetness ?? 0, 0, 1), wear: clamp(input.wear ?? 0, 0, 1) };
       states.set(id, state);
     }
@@ -63,17 +73,19 @@ export function createTireDynamics({
     const driveTorque = Number.isFinite(input.driveTorque) ? input.driveTorque : 0;
     const requestedBrakeTorque = Math.max(0, Number.isFinite(input.brakeTorque)
       ? input.brakeTorque : brake * 2400);
+    const brakeTemperature = Number.isFinite(state.brakeTemperature) ? state.brakeTemperature : ambientTemperature;
+    const brakeFade = clamp(1 - Math.max(0, brakeTemperature - 420) * .00072, .58, 1);
     // A lightweight ABS controller releases brake pressure as the tire approaches
     // lock. It targets a useful braking slip band instead of allowing sustained lock.
     // Disable ABS below 2.5 m/s (9 km/h). At parking-lot speeds the
     // wheel-speed denominator is intentionally floored for numerical stability;
     // continuing ABS pulsing there can hold a small residual crawl indefinitely.
     const absEnabled = input.abs !== false && brake > 0 && Math.abs(wheelVx) > 2.5;
-    const brakingSlip = Math.max(0, -slipRatio);
+    const brakingSlip = Math.max(0, -effectiveSlipRatio);
     const absFactor = absEnabled
       ? clamp(1 - Math.max(0, brakingSlip - .12) / .2, .12, 1)
       : 1;
-    const brakeTorque = requestedBrakeTorque * absFactor;
+    const brakeTorque = requestedBrakeTorque * absFactor * brakeFade;
     fx -= wheelVx * rollingResistance * load;
     const finalMagnitude = Math.hypot(fx, fy);
     if (finalMagnitude > limit && finalMagnitude > 0) { const scale = limit / finalMagnitude; fx *= scale; fy *= scale; }
@@ -88,6 +100,12 @@ export function createTireDynamics({
     }
     const tireTemperature = Number.isFinite(state.temperature) ? state.temperature : ambientTemperature;
     const slipPower = Math.abs(fx * wheelVx) + Math.abs(fy * wheelVy);
+    // Brake rotor heat follows friction work; airflow cools it, while sustained
+    // high-energy stops progressively fade torque instead of staying constant.
+    const brakeWork = brakeTorque * Math.abs(state.angularVelocity || omega) * dt;
+    const brakeCooling = (0.012 + Math.abs(wheelVx) * .0008) * Math.max(0, brakeTemperature - ambientTemperature);
+    state.brakeTemperature = clamp(brakeTemperature + brakeWork * .000018 - brakeCooling * dt, ambientTemperature, 900);
+    state.brakeFade = brakeFade;
     const cooling = clamp(Number.isFinite(input.cooling) ? input.cooling : .24, .08, 1.5);
     // Airflow cools a rolling tire more effectively than a stationary one.
     // Keep this bounded so speed changes cannot produce an unstable thermal snap.
@@ -108,9 +126,9 @@ export function createTireDynamics({
       ? .88 + .12 * clamp((state.temperature - 15) / 40, 0, 1)
       : state.temperature <= 95 ? 1
       : clamp(1 - (state.temperature - 95) * .006, .72, 1);
-    state.slipRatio=slipRatio;state.slipAngle=slipAngle;state.frictionCoefficient=mu;
+    state.slipRatio=slipRatio;state.slipAngle=rawSlipAngle;state.effectiveSlipRatio=effectiveSlipRatio;state.effectiveSlipAngle=slipAngle;state.frictionCoefficient=mu;
     state.temperatureGrip=thermalGrip;state.heatGeneration=heatGeneration;state.coolingRate=coolingRate;state.wearGrip=1-state.wear*.18;state.wetGrip=waterGrip*hydroplaneGrip;state.wearRate=state.wearRate||0;state.absActive=absEnabled && absFactor<.995;
-    state.absFactor=absFactor;state.requestedBrakeTorque=requestedBrakeTorque;
+    state.absFactor=absFactor;state.requestedBrakeTorque=requestedBrakeTorque;state.brakeTemperature=state.brakeTemperature;state.brakeFade=brakeFade;
     state.longitudinalForce=fx;state.lateralForce=fy;state.normalLoad=load;
     state.brakeTorque=brakeTorque;state.driveTorque=driveTorque;
     state.saturated=finalMagnitude>=limit*.995;
@@ -118,7 +136,7 @@ export function createTireDynamics({
   }
 
   function step(wheels = []) {
-    let fx = 0, fy = 0, ratio = 0, angle = 0, saturatedWheels = 0, absWheels = 0, averageTemperature = 0;
+    let fx = 0, fy = 0, ratio = 0, angle = 0, saturatedWheels = 0, absWheels = 0, averageTemperature = 0, averageBrakeTemperature = 0;
     for (let i = 0; i < wheels.length; i++) {
       const state = solveWheel(wheels[i].id ?? i, wheels[i]);
       fx += state.longitudinalForce; fy += state.lateralForce;
@@ -126,11 +144,11 @@ export function createTireDynamics({
       angle = Math.max(angle, Math.abs(state.slipAngle));
       if(state.saturated)saturatedWheels++;
       if(state.absActive)absWheels++;
-      averageTemperature+=state.temperature||22;
+      averageTemperature+=state.temperature||22; averageBrakeTemperature+=state.brakeTemperature||22;
     }
     last.wheels=wheels.length;last.totalLongitudinalForce=fx;last.totalLateralForce=fy;
     last.peakSlipRatio=ratio;last.peakSlipAngle=angle;last.saturatedWheels=saturatedWheels;
-    last.absActiveWheels=absWheels;last.averageTireTemperature=averageTemperature/Math.max(1,wheels.length);last.averageTireWear=wheels.reduce((sum,w,index)=>sum+(states.get(w.id??index)?.wear||0),0)/Math.max(1,wheels.length);
+    last.absActiveWheels=absWheels;last.averageTireTemperature=averageTemperature/Math.max(1,wheels.length);last.averageTireWear=wheels.reduce((sum,w,index)=>sum+(states.get(w.id??index)?.wear||0),0)/Math.max(1,wheels.length);last.averageBrakeTemperature=averageBrakeTemperature/Math.max(1,wheels.length);last.minimumBrakeFade=wheels.reduce((value,w,index)=>Math.min(value,states.get(w.id??index)?.brakeFade??1),1);
     return last;
   }
 
