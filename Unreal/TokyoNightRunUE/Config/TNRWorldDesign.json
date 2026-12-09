@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "project": "Tokyo Night Run",
+  "budget": "free-only",
+  "world": {
+    "map": "/Game/Maps/TNR_Tokyo_WP",
+    "partitioned": true,
+    "streaming": {
+      "strategy": "World Partition + HLOD + deterministic partitioned PCG",
+      "prioritizeRoadCollision": true,
+      "preloadAheadOfVehicle": true
+    },
+    "trafficConvention": "left-hand traffic",
+    "lightingPresets": [
+      "day",
+      "dusk",
+      "night",
+      "wet-road",
+      "rain"
+    ],
+    "districts": [
+      {
+        "id": "shibuya_core",
+        "inspiration": "Shibuya",
+        "character": "dense mixed-use commercial core",
+        "elements": [
+          "wide crossings",
+          "busy junctions",
+          "localized digital signage",
+          "mid-rise storefronts",
+          "pedestrian islands"
+        ]
+      },
+      {
+        "id": "shinjuku_nightlife",
+        "inspiration": "Shinjuku",
+        "character": "office towers and compact nightlife alleys",
+        "elements": [
+          "hotel frontages",
+          "restaurant alleys",
+          "warm window grids",
+          "service lanes",
+          "selective red-blue signage"
+        ]
+      },
+      {
+        "id": "akihabara_electronics",
+        "inspiration": "Akihabara",
+        "character": "narrow electronics retail streets",
+        "elements": [
+          "stacked signboards",
+          "upper-floor shops",
+          "cable trays",
+          "loading bays",
+          "compact blocks"
+        ]
+      },
+      {
+        "id": "residential_outskirts",
+        "inspiration": "Tokyo residential neighborhoods",
+        "character": "low-rise quiet streets",
+        "elements": [
+          "small apartments",
+          "balconies",
+          "fences",
+          "utility poles",
+          "parked cars",
+          "speed calming"
+        ]
+      },
+      {
+        "id": "industrial_docks",
+        "inspiration": "Tokyo waterfront industrial areas",
+        "character": "warehouse and logistics district",
+        "elements": [
+          "loading doors",
+          "service roads",
+          "containers",
+          "drainage channels",
+          "gantries"
+        ]
+      }
+    ]
+  },
+  "environmentSystems": {
+    "roadSurface": [
+      "asphalt aggregate",
+      "patch repairs",
+      "cracks",
+      "faded paint",
+      "wetness response",
+      "puddles",
+      "tire-polish variation"
+    ],
+    "sidewalks": [
+      "curb stones",
+      "tactile paving",
+      "drainage grates",
+      "utility covers",
+      "patched concrete",
+      "driveway transitions"
+    ],
+    "buildingDetail": [
+      "window recesses",
+      "mullions",
+      "balconies",
+      "canopies",
+      "shutters",
+      "vents",
+      "pipes",
+      "rooftop HVAC",
+      "water tanks",
+      "antennas",
+      "parapets"
+    ],
+    "streetProps": [
+      "vending machines",
+      "bicycle racks",
+      "bollards",
+      "utility cabinets",
+      "guardrails",
+      "bins",
+      "planters",
+      "street lamps",
+      "overhead cables",
+      "traffic signals"
+    ],
+    "weather": [
+      "rain",
+      "wet-road reflections",
+      "tire spray",
+      "snow particles",
+      "snow accumulation state",
+      "wind-driven petals"
+    ],
+    "reflections": {
+      "desktop": "profiled Lumen path; hardware ray tracing is opt-in only after measurement",
+      "mobile": "reflection captures or supported mobile-compatible method"
+    }
+  },
+  "qualityTiers": {
+    "desktop_ultimate": {
+      "geometry": "full near-field detail",
+      "textures": "selective 2K-4K",
+      "reflections": "profiled high-quality desktop path",
+      "weather": "full effects"
+    },
+    "desktop_high": {
+      "geometry": "reduced distant detail",
+      "textures": "2K hero and 1K background",
+      "reflections": "software tracing or captures",
+      "weather": "reduced particles"
+    },
+    "mobile_high": {
+      "geometry": "simplified LODs",
+      "textures": "mostly 1K",
+      "reflections": "captures",
+      "weather": "scaled effects"
+    },
+    "mobile_balanced": {
+      "geometry": "aggressive LOD and culling",
+      "textures": "512-1K",
+      "reflections": "reduced captures",
+      "weather": "minimal particles"
+    }
+  },
+  "validation": {
+    "targetFrameRate": 60,
+    "frameBudgetMs": 16.67,
+    "requiredCaptures": [
+      "median/P95/P99 frame time",
+      "game thread",
+      "render thread",
+      "GPU time",
+      "resident texture memory",
+      "streaming hitches",
+      "thermal state"
+    ],
+    "doNotClaimUnverified": true
+  }
+}
