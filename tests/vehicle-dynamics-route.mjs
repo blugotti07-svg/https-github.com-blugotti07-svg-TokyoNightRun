@@ -209,6 +209,43 @@ for (let frame = 0; frame < 1800; frame++) {
 assert.ok(wornState.wear >= accumulatedWear, 'tread wear must not decrease when the tire cools or stops slipping');
 assert.ok(wornState.wearGrip < 1, 'tread wear must reduce available grip');
 
+// Tire carcass relaxation prevents instantaneous lateral-force steps after steering input.
+const transientSolver = createTireDynamics();
+const transientInput = { longitudinalVelocity: 22, lateralVelocity: 0, angularVelocity: 22 / radius,
+  radius, normalLoad: 3500, surfaceGrip: 1, dt: 1 / 120 };
+const straightState = transientSolver.solveWheel('transient', transientInput);
+const firstTurn = transientSolver.solveWheel('transient', { ...transientInput, lateralVelocity: 8 });
+assert.ok(Math.abs(firstTurn.effectiveSlipAngle) < Math.abs(firstTurn.slipAngle),
+  'tire lateral force should lag a sudden steering/slip-angle change');
+let settledTurn = firstTurn;
+for (let frame = 0; frame < 120; frame++) {
+  settledTurn = transientSolver.solveWheel('transient', { ...transientInput, lateralVelocity: 8 });
+}
+assert.ok(Math.abs(settledTurn.effectiveSlipAngle) > Math.abs(firstTurn.effectiveSlipAngle),
+  'relaxed slip angle should converge toward steady-state cornering');
+assert.ok(Math.abs(settledTurn.effectiveSlipAngle) <= Math.abs(settledTurn.slipAngle) + 1e-8,
+  'relaxed slip angle must remain bounded by the requested slip');
+
+// Brake rotors heat under sustained brake work and fade smoothly at high temperature.
+const brakeHeatSolver = createTireDynamics();
+let brakeState = brakeHeatSolver.solveWheel('brake-heat', {
+  longitudinalVelocity: 28, angularVelocity: 60, radius, normalLoad: 3500,
+  ambientTemperature: 22, dt: 0
+});
+const initialBrakeTemperature = brakeState.brakeTemperature;
+for (let frame = 0; frame < 3600; frame++) {
+  brakeState = brakeHeatSolver.solveWheel('brake-heat', {
+    longitudinalVelocity: 28, angularVelocity: 60, radius, normalLoad: 3500,
+    ambientTemperature: 22, brake: 1, brakeTorque: 2600, driveTorque: 5200, dt: 1 / 120
+  });
+}
+assert.ok(brakeState.brakeTemperature > initialBrakeTemperature + 80,
+  'sustained braking work must heat the brake rotor');
+assert.ok(brakeState.brakeFade < 1,
+  'high brake temperature must reduce available brake torque');
+assert.ok(brakeState.brakeTorque <= brakeState.requestedBrakeTorque,
+  'thermal brake fade and ABS must never amplify requested brake torque');
+
 // 5: sustained rear-tire slip across fixed-length laps must accumulate heat and
 // expose thermal grip fade rather than silently resetting tire state per lap.
 const driftLaps = runDriftLaps();
