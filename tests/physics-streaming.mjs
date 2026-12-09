@@ -345,7 +345,7 @@ assert.ok(Math.abs(contactTraffic.worldToLocal(straightSideContact.otherPoint.cl
 contactTraffic.position.set(0,0,-4.05);
 assert.equal(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),null,
   'front-to-rear overlap must not be classified as side rubbing');
-contactTraffic.position.set(2.0,0,0); contactTraffic.rotation.y=.38;
+contactTraffic.position.set(2.65,0,0); contactTraffic.rotation.y=.38;
 assert.ok(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),
   'angled drifting vehicles should retain side contact detection');
 contactTraffic.position.set(3.5,0,0); contactTraffic.rotation.y=0;
