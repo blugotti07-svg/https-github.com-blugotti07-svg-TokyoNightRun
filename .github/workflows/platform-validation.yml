@@ -139,6 +139,8 @@ jobs:
           node-version: 24
       - name: Validate Unreal project descriptor, plugins, modules and input contracts
         run: node tests/unreal-source.mjs
+      - name: Validate cross-platform readiness and release gates
+        run: node tests/platform-readiness.mjs
       - name: Package Unreal source scaffold
         run: tar -czf TokyoNightRunUE-5.7-source-scaffold.tar.gz -C Unreal TokyoNightRunUE
       - name: Upload Unreal source scaffold
