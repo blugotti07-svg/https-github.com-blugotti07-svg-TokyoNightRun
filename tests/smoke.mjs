@@ -117,7 +117,8 @@ try {
   await page.evaluate(() => window.focus());
   const physicsSmokeMode = await page.evaluate(() => window.__tnrUsePhysicsSmokeMode?.() === true);
   if (!physicsSmokeMode) throw new Error('SwiftShader-only physics smoke mode was not enabled; live rendering remains enabled.');
-  if (!(await page.evaluate(() => typeof window.__tnrDrivingSmokeSnapshot === 'function'))) throw new Error('Lightweight live-driving  const preDriveFrame = await page.evaluate(() => window.__tnrDrivingSmokeSnapshot?.().animationTickCount || 0);
+  if (!(await page.evaluate(() => typeof window.__tnrDrivingSmokeSnapshot === 'function'))) throw new Error('Lightweight live-driving telemetry snapshot was not installed.');
+  const preDriveFrame = await page.evaluate(() => window.__tnrDrivingSmokeSnapshot?.().animationTickCount || 0);
   await page.waitForFunction(previous => {
     const d = window.__tnrDrivingSmokeSnapshot?.();
     return d?.pageActive === true && d?.visibilityState === 'visible' && d?.animationTickCount > previous;
