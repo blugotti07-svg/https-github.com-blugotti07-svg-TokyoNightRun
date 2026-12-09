@@ -6,6 +6,45 @@
  * Scratch contacts, normals and the step summary are reused to avoid per-step
  * garbage collection pressure on browser, Android and iOS runtimes.
  */
+/**
+ * Renormalize supported wheel loads after transfer/clamping so grounded
+ * contact patches carry the requested total vehicle load. A bounded water-fill
+ * keeps each tire inside its configured minimum/maximum share.
+ */
+export function normalizeWheelLoads(contacts, totalLoad = 4, minLoad = .08, maxLoad = 2.2) {
+  const active = [];
+  for (let i = 0; i < contacts.length; i++) {
+    const state = contacts[i].state || contacts[i];
+    if (state.contact === false || !Number.isFinite(state.normalLoad) || state.normalLoad <= 0) continue;
+    active.push(state);
+  }
+  if (!active.length) return { contactCount: 0, totalLoad: 0 };
+  const target = Math.max(active.length * minLoad,
+    Math.min(active.length * maxLoad, Number.isFinite(totalLoad) ? totalLoad : active.length));
+  let remaining = target;
+  let free = active.slice();
+  while (free.length) {
+    const weightSum = free.reduce((sum, state) => sum + Math.max(.001, state.normalLoad), 0);
+    let clampedIndex = -1;
+    let clampedValue = 0;
+    for (let i = 0; i < free.length; i++) {
+      const proposed = remaining * Math.max(.001, free[i].normalLoad) / weightSum;
+      if (proposed < minLoad) { clampedIndex = i; clampedValue = minLoad; break; }
+      if (proposed > maxLoad) { clampedIndex = i; clampedValue = maxLoad; break; }
+    }
+    if (clampedIndex < 0) {
+      for (const state of free) state.normalLoad = remaining * Math.max(.001, state.normalLoad) / weightSum;
+      break;
+    }
+    free[clampedIndex].normalLoad = clampedValue;
+    remaining -= clampedValue;
+    free.splice(clampedIndex, 1);
+  }
+  let supportedLoad = 0;
+  for (const state of active) supportedLoad += state.normalLoad;
+  return { contactCount: active.length, totalLoad: supportedLoad };
+}
+
 export function createVehiclePhysics(T, {
   chassis,
   wheels,
@@ -166,6 +205,10 @@ export function createVehiclePhysics(T, {
       if (!firstSurface || state.surface < firstSurface) firstSurface = state.surface;
     }
 
+    // Renormalize after per-corner limits so load transfer cannot create or
+    // destroy the total normal load supported by grounded tires.
+    const normalizedLoads = normalizeWheelLoads(contacts, 4, .08, 2.2);
+    loadSum = normalizedLoads.totalLoad;
     const averageOffset = offsetSum / contacts.length;
     bodyOffset = damp(bodyOffset, averageOffset * .72, 9, safeDt);
     // Only confirmed contacts may support the chassis. A missing bridge/terrain
@@ -232,6 +275,8 @@ export function createVehiclePhysics(T, {
       averageCompressionMeters: compressionTotal / Math.max(1, contacts.length),
       chassisRideHeightOffset: bodyOffset,
       averageNormalLoad: lastAverageLoad,
+      totalNormalLoadUnits: lastAverageLoad * contacts.length,
+      normalizedGroundedWheelLoads: true,
       filteredLateralAcceleration,
       filteredLongitudinalAcceleration,
       lateralTransferTimeConstantSeconds: .115,
