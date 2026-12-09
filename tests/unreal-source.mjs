@@ -28,4 +28,8 @@ for(const setting of ['r.DynamicGlobalIlluminationMethod=1','r.ReflectionMethod=
 const buildScript=await readFile(join(base,'Build-TokyoNightRunUE.bat'),'utf8');
 assert.ok(buildScript.includes('Build.bat')&&buildScript.includes('TokyoNightRunUEEditor'));
 assert.ok(buildScript.includes('TNR_Tokyo_WP.umap')&&buildScript.includes('RunUAT.bat'),'packaging must require the authored playable map');
+const wetRoadHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRWetRoadController.h'),'utf8');
+const wetRoadCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRWetRoadController.cpp'),'utf8');
+for(const api of ['SetWeatherTargets','RefreshWetRoadMaterials','GetCurrentWetness','TNR_Wetness','TNR_PuddleAmount','TNR_RainIntensity'])assert.ok(wetRoadHeader.includes(api)||wetRoadCpp.includes(api),'missing wet-road API/parameter '+api);
+for(const behavior of ['TActorIterator','ActorHasTag','CreateAndSetMaterialInstanceDynamic','FInterpTo','SetScalarParameterValue','SetActorTickEnabled(false)'])assert.ok(wetRoadCpp.includes(behavior),'missing wet-road runtime behavior '+behavior);
 console.log('UNREAL 5.7 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
