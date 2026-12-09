@@ -31,13 +31,29 @@ export function createTireDynamics({
     const slipRatio = (wheelSurfaceSpeed - wheelVx) / Math.max(2.5, Math.abs(wheelVx), Math.abs(wheelSurfaceSpeed));
     const slipAngle = Math.atan2(wheelVy, Math.max(1.5, Math.abs(wheelVx)));
     const normalizedLoad = clamp(load / 3500, .12, 2.2);
-    const priorTemperature = states.get(id)?.temperature
-      ?? (Number.isFinite(input.ambientTemperature) ? input.ambientTemperature : 22);
+    const dt = clamp(Number.isFinite(input.dt) ? input.dt : 0, 0, .0333);
+    const ambientTemperature = Number.isFinite(input.ambientTemperature) ? input.ambientTemperature : 22;
+    let state = states.get(id);
+    if (!state) {
+      state = { angularVelocity: omega, temperature: ambientTemperature,
+        wetness: clamp(input.wetness ?? 0, 0, 1), wear: clamp(input.wear ?? 0, 0, 1) };
+      states.set(id, state);
+    }
+    state.wetness = clamp(state.wetness + (clamp(input.wetness ?? 0, 0, 1) - state.wetness) * (1 - Math.exp(-dt / .65)), 0, 1);
+    state.wear = Math.max(state.wear || 0, clamp(input.wear ?? 0, 0, 1));
+    const priorTemperature = state.temperature;
     const priorThermalGrip = priorTemperature < 55
       ? .88 + .12 * clamp((priorTemperature - 15) / 40, 0, 1)
       : priorTemperature <= 95 ? 1
       : clamp(1 - (priorTemperature - 95) * .006, .72, 1);
-    const mu = peakFriction * grip * (1 - loadSensitivity * Math.max(0, normalizedLoad - 1)) * priorThermalGrip;
+    // Water film builds and drains continuously; high-speed deep water adds a
+    // bounded hydroplaning penalty instead of switching grip on/off with rain.
+    const waterGrip = 1 - state.wetness * .32;
+    const hydroplaneRisk = clamp((Math.abs(wheelVx) - 22) / 18, 0, 1) * clamp((state.wetness - .58) / .42, 0, 1);
+    const hydroplaneGrip = 1 - hydroplaneRisk * .12;
+    const wearGrip = 1 - clamp(state.wear, 0, 1) * .18;
+    const mu = peakFriction * grip * waterGrip * hydroplaneGrip * wearGrip
+      * (1 - loadSensitivity * Math.max(0, normalizedLoad - 1)) * priorThermalGrip;
     let fx = longitudinalStiffness * slipRatio * load;
     let fy = -corneringStiffness * Math.tan(slipAngle) * load;
     const requested = Math.hypot(fx, fy);
@@ -61,9 +77,7 @@ export function createTireDynamics({
     fx -= wheelVx * rollingResistance * load;
     const finalMagnitude = Math.hypot(fx, fy);
     if (finalMagnitude > limit && finalMagnitude > 0) { const scale = limit / finalMagnitude; fx *= scale; fy *= scale; }
-    let state=states.get(id);
-    if(!state){state={angularVelocity:omega};states.set(id,state)}
-    const dt=clamp(Number.isFinite(input.dt)?input.dt:0,0,.0333);
+    
     const brakeDirection=Math.sign(state.angularVelocity || wheelVx || 1);
     const netWheelTorque=driveTorque-fx*radius-brakeDirection*brakeTorque;
     if(dt>0){
@@ -72,7 +86,6 @@ export function createTireDynamics({
       if(brake>0&&Math.sign(state.angularVelocity)!==brakeDirection)state.angularVelocity=0;
       state.angularVelocity=clamp(state.angularVelocity,-260,260);
     }
-    const ambientTemperature = Number.isFinite(input.ambientTemperature) ? input.ambientTemperature : 22;
     const tireTemperature = Number.isFinite(state.temperature) ? state.temperature : ambientTemperature;
     const slipPower = Math.abs(fx * wheelVx) + Math.abs(fy * wheelVy);
     const cooling = clamp(Number.isFinite(input.cooling) ? input.cooling : .24, .08, 1.5);
@@ -83,12 +96,20 @@ export function createTireDynamics({
     const heatGeneration = slipPower * .000075;
     state.temperature = clamp(tireTemperature + (heatGeneration
       - (tireTemperature - ambientTemperature) * coolingRate * .018) * dt, ambientTemperature, 180);
+    // Wear is accumulated from dissipated slip work and rises faster when the
+    // tread is overheated. It is permanent for the life of this tire state.
+    const wearTemperatureFactor = 1 + clamp((state.temperature - 80) / 80, 0, 1.25);
+    const wearIncrement = slipPower * dt * 1.5e-9 * wearTemperatureFactor;
+    state.wear = clamp(state.wear + wearIncrement, 0, 1);
+    state.wearRate = dt > 0 ? wearIncrement / dt : 0;
+    state.wearGrip = 1 - state.wear * .18;
+    state.wetGrip = waterGrip * hydroplaneGrip;
     const thermalGrip = state.temperature < 55
       ? .88 + .12 * clamp((state.temperature - 15) / 40, 0, 1)
       : state.temperature <= 95 ? 1
       : clamp(1 - (state.temperature - 95) * .006, .72, 1);
     state.slipRatio=slipRatio;state.slipAngle=slipAngle;state.frictionCoefficient=mu;
-    state.temperatureGrip=thermalGrip;state.heatGeneration=heatGeneration;state.coolingRate=coolingRate;state.absActive=absEnabled && absFactor<.995;
+    state.temperatureGrip=thermalGrip;state.heatGeneration=heatGeneration;state.coolingRate=coolingRate;state.wearGrip=wearGrip;state.wearRate=state.wearRate||0;state.absActive=absEnabled && absFactor<.995;
     state.absFactor=absFactor;state.requestedBrakeTorque=requestedBrakeTorque;
     state.longitudinalForce=fx;state.lateralForce=fy;state.normalLoad=load;
     state.brakeTorque=brakeTorque;state.driveTorque=driveTorque;
@@ -109,7 +130,7 @@ export function createTireDynamics({
     }
     last.wheels=wheels.length;last.totalLongitudinalForce=fx;last.totalLateralForce=fy;
     last.peakSlipRatio=ratio;last.peakSlipAngle=angle;last.saturatedWheels=saturatedWheels;
-    last.absActiveWheels=absWheels;last.averageTireTemperature=averageTemperature/Math.max(1,wheels.length);
+    last.absActiveWheels=absWheels;last.averageTireTemperature=averageTemperature/Math.max(1,wheels.length);last.averageTireWear=wheels.reduce((sum,w)=>sum+(states.get(w.id??w)?.wear||0),0)/Math.max(1,wheels.length);
     return last;
   }
 
