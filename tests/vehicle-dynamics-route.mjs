@@ -57,21 +57,26 @@ function runBraking(surfaceGrip, turnInput = 0) {
 
 function runCorner(frontGrip, rearGrip, lateralVelocity = 5.5) {
   const tires = createTireDynamics();
-  const wheels = wheelIds.map((id, index) => {
-    const front = index < 2;
-    return {
-      id,
-      longitudinalVelocity: ROUTE_BASELINE.cornerSpeedMps,
-      lateralVelocity,
-      angularVelocity: ROUTE_BASELINE.cornerSpeedMps / radius,
-      radius,
-      normalLoad: mass * 9.81 / 4,
-      surfaceGrip: front ? frontGrip : rearGrip,
-      steerAngle: front ? 0.18 : 0,
-      dt
-    };
-  });
-  const states = tires.step(wheels);
+  let states = null;
+  // Hold a constant-radius corner long enough for carcass relaxation to reach
+  // steady state; a one-frame pulse should not be used to compare axle grip.
+  for (let frame = 0; frame < 120; frame++) {
+    const wheels = wheelIds.map((id, index) => {
+      const front = index < 2;
+      return {
+        id,
+        longitudinalVelocity: ROUTE_BASELINE.cornerSpeedMps,
+        lateralVelocity,
+        angularVelocity: tires.getState(id)?.angularVelocity ?? ROUTE_BASELINE.cornerSpeedMps / radius,
+        radius,
+        normalLoad: mass * 9.81 / 4,
+        surfaceGrip: front ? frontGrip : rearGrip,
+        steerAngle: front ? 0.18 : 0,
+        dt
+      };
+    });
+    states = tires.step(wheels);
+  }
   const frontLateralForce = wheelIds.slice(0, 2).reduce((sum, id) => sum + Math.abs(tires.getState(id).lateralForce), 0);
   const rearLateralForce = wheelIds.slice(2).reduce((sum, id) => sum + Math.abs(tires.getState(id).lateralForce), 0);
   return { frontLateralForceN: frontLateralForce, rearLateralForceN: rearLateralForce, totalLateralForceN: states.totalLateralForce };
