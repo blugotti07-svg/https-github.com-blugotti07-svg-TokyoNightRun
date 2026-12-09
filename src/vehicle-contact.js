@@ -13,7 +13,7 @@ export function getOrientedSideRubContact(THREE,player,other){
  if(!sideAxis||minOverlap>.42)return null;
  const midpoint=p.clone().add(q).multiplyScalar(.5);midpoint.y=.82;
  const playerPoint=player.worldToLocal(midpoint.clone());const otherPoint=other.worldToLocal(midpoint.clone());
- const playerSide=Math.sign(playerPoint.x)||1,otherSide=Math.sign(otherPoint.x)||1;
+ const playerSide=Math.sign(otherLocal.x)||1;const playerLocal=other.worldToLocal(p.clone());const otherSide=Math.sign(playerLocal.x)||1;
  playerPoint.x=playerSide*1.02;playerPoint.y=THREE.MathUtils.clamp(playerPoint.y,.48,1.08);playerPoint.z=THREE.MathUtils.clamp(playerPoint.z,-1.55,1.55);
  otherPoint.x=otherSide*1.0;otherPoint.y=THREE.MathUtils.clamp(otherPoint.y,.48,1.08);otherPoint.z=THREE.MathUtils.clamp(otherPoint.z,-1.45,1.45);
  return {overlap:minOverlap,playerPoint:player.localToWorld(playerPoint),otherPoint:other.localToWorld(otherPoint),playerSide,otherSide};
