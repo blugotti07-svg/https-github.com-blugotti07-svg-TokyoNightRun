@@ -241,6 +241,12 @@ export function createVehiclePhysics(T, {
     // destroy the total normal load supported by grounded tires.
     const normalizedLoads = normalizeWheelLoads(contacts, 4, .08, 2.2);
     loadSum = normalizedLoads.totalLoad;
+    // Normalization is the final load-transfer constraint, so publish reaction
+    // forces only after it has conserved the grounded chassis load.
+    for (let i = 0; i < contacts.length; i++) {
+      const state = contacts[i].state;
+      state.reactionForceN = state.contact ? state.normalLoad * (massKg * 9.81 / 4) : 0;
+    }
     const suspensionMoments = calculateSuspensionMoments(contacts, { massKg, wheelbaseM, trackWidthM });
     const averageOffset = offsetSum / contacts.length;
     bodyOffset = damp(bodyOffset, averageOffset * .72, 9, safeDt);
