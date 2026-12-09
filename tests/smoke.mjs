@@ -217,7 +217,7 @@ try {
   if (!physicsSmokeFinished) throw new Error('Physics-only smoke mode did not return to the full world simulation.');
 
   if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
-  if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
+  if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-peak-and-post-peak-friction-circle-brush') {
     throw new Error('Terrain heightfield or tire-force model was not initialized: ' + JSON.stringify({terrain:diagnostics.terrainCollision,tires:diagnostics.tireDynamics}));
   }
   if (!diagnostics.openWorld?.districtAssets?.boundedMemory || !diagnostics.openWorld?.districtAssets?.boundedConcurrency) {
