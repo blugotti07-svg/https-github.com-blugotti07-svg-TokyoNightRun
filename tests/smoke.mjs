@@ -213,6 +213,8 @@ try {
       JSON.stringify({driveStart,driveTurn,driveCounter,driveEnd,headingChange,pageErrors,consoleErrors}));
   }
   console.log('Live Chromium drive trace passed: acceleration, steering reversal, yaw-moment telemetry and conserved LSD torque');
+  const physicsSmokeFinished = await page.evaluate(() => window.__tnrFinishDrivingSmokeMode?.() === true);
+  if (!physicsSmokeFinished) throw new Error('Physics-only smoke mode did not return to the full world simulation.');
 
   if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
   if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
