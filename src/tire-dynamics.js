@@ -64,7 +64,7 @@ export function createTireDynamics({
     const wearGrip = 1 - clamp(state.wear, 0, 1) * .18;
     const mu = peakFriction * grip * waterGrip * hydroplaneGrip * wearGrip
       * (1 - loadSensitivity * Math.max(0, normalizedLoad - 1)) * priorThermalGrip;
-    let fx = longitudinalStiffness * slipRatio * load;
+    let fx = longitudinalStiffness * effectiveSlipRatio * load;
     let fy = -corneringStiffness * Math.tan(slipAngle) * load;
     const requested = Math.hypot(fx, fy);
     const limit = mu * load;
@@ -104,7 +104,7 @@ export function createTireDynamics({
     // high-energy stops progressively fade torque instead of staying constant.
     const brakeWork = brakeTorque * Math.abs(state.angularVelocity || omega) * dt;
     const brakeCooling = (0.012 + Math.abs(wheelVx) * .0008) * Math.max(0, brakeTemperature - ambientTemperature);
-    state.brakeTemperature = clamp(brakeTemperature + brakeWork * .000018 - brakeCooling * dt, ambientTemperature, 900);
+    state.brakeTemperature = clamp(brakeTemperature + brakeWork * .00008 - brakeCooling * dt, ambientTemperature, 900);
     state.brakeFade = brakeFade;
     const cooling = clamp(Number.isFinite(input.cooling) ? input.cooling : .24, .08, 1.5);
     // Airflow cools a rolling tire more effectively than a stationary one.
