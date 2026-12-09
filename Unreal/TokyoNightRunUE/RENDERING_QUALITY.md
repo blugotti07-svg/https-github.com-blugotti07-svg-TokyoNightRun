@@ -49,7 +49,19 @@ The Windows config enables ray tracing at runtime, but the editor verification a
 - Add reflection captures for mobile and fallback paths, with careful placement and update policy.
 - Use a Post Process Volume in the authored map to set exposure, Lumen scene detail/quality, reflection roughness cutoff, color grading and local exposure. Project defaults alone cannot make the scene look accurate without correct lights, material values, geometry and exposure.
 
-### Lighting accuracy
+### Runtime wet-road controller (source scaffold)
+
+The C++ actor `ATNRWetRoadController` provides the runtime bridge between weather state and road material instances:
+
+- Place one `TNRWetRoadController` actor in the authored level.
+- Add the actor tag `TNR_WetRoad` to each road actor whose materials should respond to rain.
+- Add scalar parameters `TNR_RainIntensity`, `TNR_Wetness` and `TNR_PuddleAmount` to those road materials. The controller does not create the material graph or invent puddle masks; the material must use these values to blend its authored dry/wet roughness, normal and puddle detail.
+- Call `SetWeatherTargets(RainIntensity, Wetness, PuddleAmount)` from the weather/time-of-day Blueprint or C++ system. Values are clamped to 0–1 and interpolated smoothly.
+- Call `RefreshWetRoadMaterials()` after a streamed district adds road actors, so newly loaded road sections are registered.
+
+The controller updates registered dynamic material instances at a 10 Hz cadence while a transition is active and disables its own tick when settled. This is source implementation only: no road material assets, puddle masks, street-light actors, authored level, or UE Editor render captures have been committed yet. A source-contract test checks the controller's registration, interpolation and parameter-update paths; that static test is not a UE 5.7 compile or visual validation.
+
+## Lighting accuracy
 - Use a physically scaled directional sun, sky atmosphere, skylight and local lights with plausible intensity, temperature and inverse-square falloff.
 - Calibrate exposure using neutral grey and known reference surfaces before artistic grading; lock exposure during reference comparisons so auto-exposure does not hide lighting/material errors.
 - Tune headlight and streetlight intensity, source size, color temperature and attenuation independently. Do not compensate for weak lighting by raising global exposure or emissive brightness.
