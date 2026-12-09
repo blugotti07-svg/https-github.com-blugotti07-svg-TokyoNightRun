@@ -83,7 +83,9 @@ bool UTNRPlatformSubsystem::AddCoins(int64 Amount)
     if (!CurrentSave || Amount <= 0 || CurrentSave->Coins > MAX_int64 - Amount) return false;
     CurrentSave->Coins += Amount;
     bSaveDirty = true;
-    return SaveProgress();
+    if (SaveProgress()) return true;
+    CurrentSave->Coins -= Amount;
+    return false;
 }
 
 int64 UTNRPlatformSubsystem::GetVehiclePrice(const FString& VehicleId) const
@@ -103,6 +105,7 @@ bool UTNRPlatformSubsystem::BuyVehicle(const FString& VehicleId)
     if (Price < 0 || CurrentSave->OwnedVehicleIds.Contains(VehicleId) || CurrentSave->Coins < Price) return false;
 
     const int64 PreviousCoins = CurrentSave->Coins;
+    const FString PreviousSelection = CurrentSave->SelectedVehicleId;
     CurrentSave->Coins -= Price;
     CurrentSave->OwnedVehicleIds.Add(VehicleId);
     CurrentSave->SelectedVehicleId = VehicleId;
@@ -112,7 +115,7 @@ bool UTNRPlatformSubsystem::BuyVehicle(const FString& VehicleId)
     // Roll back the in-memory transaction if persistence fails.
     CurrentSave->Coins = PreviousCoins;
     CurrentSave->OwnedVehicleIds.Remove(VehicleId);
-    CurrentSave->SelectedVehicleId = TEXT("starter");
+    CurrentSave->SelectedVehicleId = PreviousSelection;
     return false;
 }
 
@@ -143,7 +146,7 @@ bool UTNRPlatformSubsystem::RemapAxisKey(FName AxisName, FKey NewKey, float Scal
     if (!Settings) return false;
     const TArray<FInputAxisKeyMapping> Existing = Settings->GetAxisMappings();
     for (const FInputAxisKeyMapping& Mapping : Existing)
-        if (Mapping.AxisName == AxisName) Settings->RemoveAxisMapping(Mapping, false);
+        if (Mapping.AxisName == AxisName && FMath::Sign(Mapping.Scale) == FMath::Sign(Scale)) Settings->RemoveAxisMapping(Mapping, false);
     Settings->AddAxisMapping(FInputAxisKeyMapping(AxisName, NewKey, FMath::Clamp(Scale, -1.0f, 1.0f)), true);
     Settings->SaveKeyMappings();
     Settings->SaveConfig();
