@@ -387,6 +387,8 @@ assert.ok(driftLaps.at(-1).averageTireTemperatureC > driftLaps[0].averageTireTem
   'repeated drift laps must accumulate tire heat');
 assert.ok(driftLaps.at(-1).averageThermalGrip <= driftLaps[0].averageThermalGrip,
   'thermal grip must not increase as the tires overheat');
+assert.ok(driftLaps.at(-1).averageTireTemperatureC < 180,
+  'five-lap drift baseline must not drive every tire into the hard thermal ceiling');
 
 console.log(JSON.stringify({
   route: 'TNR repeatable vehicle dynamics route',
