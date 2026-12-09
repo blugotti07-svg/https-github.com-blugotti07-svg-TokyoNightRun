@@ -195,3 +195,50 @@ disposeLoads[0]({ scene: disposedRoot });
 assert.equal(disposeStreamer.diagnostics().residentBytes, 0, 'completion after dispose must not repopulate cache');
 
 console.log('Terrain heightfield/mesh, tire friction-circle and bounded district-streaming tests passed.');
+
+
+// Load transfer should move normal load to the outside/front tires while
+// conserving the four-corner normalized load on a flat, fully grounded car.
+const loadChassis = new THREE.Group();
+const loadWheels = [];
+for (let i = 0; i < 4; i++) {
+  const wheel = new THREE.Group();
+  wheel.position.set(i % 2 ? 1.04 : -1.04, .45, i < 2 ? -1.35 : 1.35);
+  wheel.userData.suspension = { front: i < 2, side: i % 2 ? 1 : -1 };
+  loadChassis.add(wheel); loadWheels.push(wheel);
+}
+const loadPhysics = createVehiclePhysics(THREE, {
+  chassis: loadChassis, wheels: loadWheels,
+  sampleSurface: () => ({ height: 0, normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'dry', contact: true })
+});
+loadPhysics.step(1 / 60, { longitudinalAcceleration: -8, lateralAcceleration: 7 });
+const transferredLoads = loadWheels.map(w => w.userData.suspension.normalLoad);
+assert.ok(transferredLoads[0] > transferredLoads[2], 'braking should transfer load to the front axle');
+assert.ok(transferredLoads[1] > transferredLoads[0], 'cornering should load the outside wheels');
+assert.ok(Math.abs(transferredLoads.reduce((a, b) => a + b, 0) - 4) < .03,
+  'longitudinal and lateral transfer should conserve total normalized tire load');
+
+// ABS must pulse/reduce brake torque before a wheel remains deeply locked;
+// disabling ABS retains full requested brake torque for comparison.
+const absTires = createTireDynamics();
+const absWheel = absTires.solveWheel('abs-wheel', {
+  longitudinalVelocity: 20, angularVelocity: 10, radius: .34, normalLoad: 3500,
+  surfaceGrip: 1, brake: 1, brakeTorque: 2600, abs: true, dt: 1 / 60
+});
+const lockedReference = createTiresForAbsReference();
+function createTiresForAbsReference() {
+  return createTireDynamics().solveWheel('locked', {
+    longitudinalVelocity: 20, angularVelocity: 10, radius: .34, normalLoad: 3500,
+    surfaceGrip: 1, brake: 1, brakeTorque: 2600, abs: false, dt: 1 / 60
+  });
+}
+assert.ok(absWheel.absFactor < 1, 'ABS should reduce brake pressure when wheel slip indicates lock');
+assert.ok(lockedReference.brakeTorque >= absWheel.brakeTorque,
+  'ABS pressure modulation must not exceed the non-ABS brake request');
+assert.ok(Number.isFinite(absWheel.temperature) && absWheel.temperature >= 22,
+  'tire temperature should integrate slip energy and cooling');
+const hotTire = absTires.solveWheel('abs-wheel', {
+  longitudinalVelocity: 22, lateralVelocity: 5, angularVelocity: 20, radius: .34,
+  normalLoad: 3500, surfaceGrip: 1, brake: 0, dt: .033, ambientTemperature: 22
+});
+assert.ok(hotTire.temperature >= absWheel.temperature, 'sustained slip should heat the tire');
