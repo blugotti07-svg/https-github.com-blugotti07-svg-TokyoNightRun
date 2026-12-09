@@ -92,7 +92,7 @@ export function createVehiclePhysics(T, {
         : travel * .54;
 
       // Semi-implicit spring integration remains stable with the frame delta cap.
-      const acceleration = (targetOffset - (state.offset || 0)) * springRate - (state.velocity || 0) * damperRate;
+      const acceleration = (targetOffset - (state.offset || 0)) * springRate * clamp(springRateScale, .65, 1.65) - (state.velocity || 0) * damperRate * clamp(springRateScale, .72, 1.5);
       state.velocity = clamp((state.velocity || 0) + acceleration * safeDt, -3.2, 3.2);
       state.offset = clamp((state.offset || 0) + state.velocity * safeDt, -travel * .86, travel * .54);
       state.compression = clamp(-state.offset, 0, travel * .86);
@@ -129,9 +129,9 @@ export function createVehiclePhysics(T, {
     // Only confirmed contacts may support the chassis. A missing bridge/terrain
     // sample must not become an invisible ground plane under a free wheel.
     const minimumRideHeight = Number.isFinite(supportHeight)
-      ? supportHeight + wheelRadius + contactClearance + .002
-      : nominalSurfaceHeight + wheelRadius + contactClearance;
-    chassis.position.y = Math.max(chassisRestY + bodyOffset, minimumRideHeight);
+      ? supportHeight + wheelRadius + contactClearance + .002 - clamp(rideHeightMeters, 0, .22)
+      : nominalSurfaceHeight + wheelRadius + contactClearance - clamp(rideHeightMeters, 0, .22);
+    chassis.position.y = Math.max(chassisRestY + bodyOffset - clamp(rideHeightMeters, 0, .22), minimumRideHeight);
     chassis.updateMatrixWorld(true);
 
     // Place each tire centre along its sampled surface normal, then convert back
