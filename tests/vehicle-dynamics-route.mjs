@@ -169,6 +169,46 @@ assert.ok(highwayCooling.temperature < stationaryCooling.temperature,
 assert.ok(highwayCooling.coolingRate > stationaryCooling.coolingRate,
   'tire telemetry must expose speed-dependent cooling rate');
 
+// Wet film must build and drain smoothly, not snap between dry and wet grip.
+const wetTransitionSolver = createTireDynamics();
+const wetInput = { longitudinalVelocity: 24, angularVelocity: 24 / radius, radius,
+  normalLoad: mass * 9.81 / 4, surfaceGrip: 1, ambientTemperature: ROUTE_BASELINE.ambientTemperatureC,
+  dt: 1 / 60, wetness: 0 };
+const dryReference = wetTransitionSolver.solveWheel('wet-transition', wetInput);
+const dryMu = dryReference.frictionCoefficient;
+let previousWetMu = dryMu;
+for (let frame = 0; frame < 90; frame++) {
+  const state = wetTransitionSolver.solveWheel('wet-transition', { ...wetInput, wetness: 1 });
+  assert.ok(state.frictionCoefficient <= previousWetMu + 1e-8,
+    'grip must decrease monotonically while water film builds');
+  previousWetMu = state.frictionCoefficient;
+}
+assert.ok(previousWetMu < dryMu * .75, 'fully developed water film must materially reduce tire grip');
+let previousDryingMu = previousWetMu;
+for (let frame = 0; frame < 240; frame++) {
+  const state = wetTransitionSolver.solveWheel('wet-transition', { ...wetInput, wetness: 0 });
+  assert.ok(state.frictionCoefficient >= previousDryingMu - 1e-8,
+    'grip must recover monotonically while the road dries');
+  previousDryingMu = state.frictionCoefficient;
+}
+assert.ok(previousDryingMu > previousWetMu, 'drying must restore grip without an instantaneous jump');
+
+// Tread wear accumulates from slip work, accelerates with heat, and never repairs itself.
+const wearSolver = createTireDynamics();
+const wearInput = { longitudinalVelocity: 18, lateralVelocity: 8, angularVelocity: 18 / radius,
+  radius, normalLoad: 3500, surfaceGrip: 1, ambientTemperature: 22, dt: 1 / 60 };
+let wornState = null;
+for (let frame = 0; frame < 1800; frame++) {
+  wornState = wearSolver.solveWheel('wear-test', wearInput);
+}
+const accumulatedWear = wornState.wear;
+assert.ok(accumulatedWear > 0 && accumulatedWear < 1, 'sustained slip must produce bounded, measurable tread wear');
+for (let frame = 0; frame < 1800; frame++) {
+  wornState = wearSolver.solveWheel('wear-test', { ...wearInput, longitudinalVelocity: 0, lateralVelocity: 0, angularVelocity: 0 });
+}
+assert.ok(wornState.wear >= accumulatedWear, 'tread wear must not decrease when the tire cools or stops slipping');
+assert.ok(wornState.wearGrip < 1, 'tread wear must reduce available grip');
+
 // 5: sustained rear-tire slip across fixed-length laps must accumulate heat and
 // expose thermal grip fade rather than silently resetting tire state per lap.
 const driftLaps = runDriftLaps();
