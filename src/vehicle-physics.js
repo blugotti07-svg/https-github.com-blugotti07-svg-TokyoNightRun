@@ -206,6 +206,11 @@ export function createVehiclePhysics(T, {
       state.extension = Math.max(0, state.offset);
       const staticAxleLoad = state.front ? .96 : 1.04;
       state.normalLoad = hasContact ? clamp(staticAxleLoad + frontTransfer + sideTransfer, .08, 2.2) : 0;
+      // Per-corner normal reaction is the chassis load carried by this contact.
+      // It is exported in newtons for tire capacity and suspension diagnostics.
+      state.reactionForceN = state.normalLoad * (massKg * 9.81 / 4);
+      state.longitudinalLoadTransfer = frontTransfer;
+      state.lateralLoadTransfer = sideTransfer;
       state.surface = sample.surface || 'unknown';
       state.surfaceGrip = clamp(Number.isFinite(sample.grip) ? sample.grip : 1, .1, 1.25);
       const surfaceNormal = state.surfaceNormal || (state.surfaceNormal = { x: 0, y: 1, z: 0 });
@@ -266,6 +271,8 @@ export function createVehiclePhysics(T, {
     lastStepSummary.pitchMomentNm = suspensionMoments.pitchMomentNm;
     lastStepSummary.rollMomentNm = suspensionMoments.rollMomentNm;
     lastStepSummary.frontLoadN = suspensionMoments.frontLoadN;
+    lastStepSummary.perWheelReactionForcesN = contacts.map(contact => contact.state.reactionForceN || 0);
+    lastStepSummary.totalReactionForceN = lastStepSummary.perWheelReactionForcesN.reduce((sum, force) => sum + force, 0);
     lastStepSummary.rearLoadN = suspensionMoments.rearLoadN;
     lastStepSummary.leftLoadN = suspensionMoments.leftLoadN;
     lastStepSummary.rightLoadN = suspensionMoments.rightLoadN;
@@ -334,6 +341,10 @@ export function createVehiclePhysics(T, {
       antiRollRate,
       contactRadiusMeters: wheelRadius,
       perWheelSurfaceGrip: grips,
+      perWheelReactionForcesN: contacts.map(contact => contact.state.reactionForceN || 0),
+      totalReactionForceN: contacts.reduce((sum, contact) => sum + (contact.state.reactionForceN || 0), 0),
+      perWheelLongitudinalLoadTransfer: contacts.map(contact => contact.state.longitudinalLoadTransfer || 0),
+      perWheelLateralLoadTransfer: contacts.map(contact => contact.state.lateralLoadTransfer || 0),
       independentWheelTravel: true,
       worldToChassisContactProjection: true
     };
