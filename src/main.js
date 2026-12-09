@@ -401,7 +401,7 @@ const roadMat=new THREE.MeshPhysicalMaterial({color:0x292f3a,map:asphaltMap,bump
 // Broad, unmistakable asphalt ribbon centred on the playable start area.
 const road=new THREE.Mesh(new THREE.PlaneGeometry(22,900),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,0,-390);road.receiveShadow=true;scene.add(road);
 // Shallow irregular rain pools: low-profile physical surfaces catch nearby lamps and signs.
-const wetRoadMaterial=new THREE.MeshPhysicalMaterial({color:0x263b4b,metalness:.34,roughness:.12,clearcoat:1,clearcoatRoughness:.055,transparent:true,opacity:.48,depthWrite:false,envMapIntensity:2.2});
+const wetRoadMaterial=new THREE.MeshPhysicalMaterial({color:0x263b4b,metalness:.08,roughness:.16,clearcoat:1,clearcoatRoughness:.045,transparent:true,opacity:.44,depthWrite:false,envMapIntensity:2.7});
 const wetRoadGroup=new THREE.Group();scene.add(wetRoadGroup);
 for(let i=0;i<34;i++){
  const x=-9.2+((i*37)%183)/10,z=-18-i*24.5+(i%3)*4;
@@ -595,7 +595,7 @@ function makeMetallicFlakeTexture(seed=101){
 const paintFlake=makeMetallicFlakeTexture(101);
 const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0035,metalness:.9,roughness:.19,clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1});
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
-const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughness:.075,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.25,reflectivity:1});
+const glass=new THREE.MeshPhysicalMaterial({color:0x24445c,metalness:.06,roughness:.052,transparent:true,opacity:.84,clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.65,reflectivity:1});
 let windowTintLevel=0; // 0 = clear factory glass, 1 = deep street tint.
 const smokeColorPalette=[0xc7d0d7,0x36d9ff,0xff42b8,0x9b65ff,0x53e28b,0xff9b35];
 let smokeColorIndex=0,highBeamActive=false;
@@ -1994,7 +1994,12 @@ function animate(){
  if(!physicsSmokeFastPath&&renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  // Reflection probes add extra scene renders. Drop them automatically when the main
  // frame budget is already missed, rather than making a slow frame even slower.
- const reflectionHeadroom=smoothedFrameMs<16.5&&!webglContextLost;
+ // Budget each probe face against measured CPU/GPU capture cost. A cube face is
+ // an additional full scene render; leave real frame-time headroom for physics,
+ // traffic and input instead of capturing merely because the last frame was <16.5 ms.
+ const measuredReflectionCost=Math.max(reflectionCpuLastMs,reflectionGpuLastMs);
+ const reflectionQueryBacklog=reflectionGpuQueries.length;
+ const reflectionHeadroom=!webglContextLost&&smoothedFrameMs+Math.min(measuredReflectionCost,5.5)<16.0&&reflectionQueryBacklog<4;
  // Never run both cube probes in one game frame. Each capture is an extra scene
  // render, so serialize world and vehicle faces to protect the 60 FPS budget.
  if(reflectionHeadroom&&!dirtbikeMode&&!isSoftwareRenderer&&++worldReflectionFrames>=worldReflectionFaceInterval){
