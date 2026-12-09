@@ -127,7 +127,7 @@ try {
     throw new Error('Player paint cubemap is not bound or reflection capture scheduling is incomplete: ' + JSON.stringify(reflectionProbes));
   }
   const reflectionProfiler=diagnostics.performanceSystems?.reflectionCaptureProfiler;
-  if (!reflectionProfiler || !reflectionProfiler.cpuSubmit || !Number.isFinite(reflectionProfiler.cpuSubmit.p95Ms) || !Number.isFinite(reflectionProfiler.cpuLastMs) || typeof reflectionProfiler.gpuTimerAvailable !== 'boolean') {
+  if (!reflectionProfiler || !reflectionProfiler.cpuSubmit || !Number.isFinite(reflectionProfiler.cpuSubmit.p95Ms) || !Number.isFinite(reflectionProfiler.cpuLastMs) || typeof reflectionProfiler.gpuTimerAvailable !== 'boolean' || typeof reflectionProfiler.gpuTimingHardwareRepresentative !== 'boolean') {
     throw new Error('Reflection capture CPU/GPU timing diagnostics are missing or malformed: ' + JSON.stringify(reflectionProfiler));
   }
   if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 34 || diagnostics.roadSurface.roadWidth < 25) {
