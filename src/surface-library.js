@@ -77,15 +77,7 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
  const concreteRoughness=texture(heightAtlas(905,'concrete'),false,4);
  const rubberRoughness=texture(heightAtlas(906,'rubber'),false,3);
  // Mortar is chalky and highly rough; fired brick faces are slightly less rough.
- const brickRoughnessCanvas=document.createElement('canvas');brickRoughnessCanvas.width=brickRoughnessCanvas.height=size;
- const brickRoughnessContext=brickRoughnessCanvas.getContext('2d'),brickRoughnessRandom=makeRng(908);
- brickRoughnessContext.fillStyle='rgb(244,244,244)';brickRoughnessContext.fillRect(0,0,size,size);
- const brickRows=12,brickCols=8,brickW=size/brickCols,brickH=size/brickRows;
- for(let row=0;row<brickRows;row++)for(let col=0;col<brickCols;col++){
-  const xx=col*brickW+(row%2)*brickW*.5,yy=row*brickH,w=brickW-3,h=brickH-3,base=202+Math.floor(brickRoughnessRandom()*24);
-  brickRoughnessContext.fillStyle='rgb('+base+','+base+','+base+')';brickRoughnessContext.fillRect(xx,yy,w,h);
- }
- const brickRoughness=texture(brickRoughnessCanvas,false,2);brickRoughness.name='brick-roughness';
+ const brickRoughness=texture(brickRoughnessAtlas(),false,2);brickRoughness.name='brick-roughness';
  const brickNormal=texture(normalFromHeight(brickHeight,.9),false,2);brickNormal.name='brick-mortar-normal';
  return {
   asphaltColor:texture(colorAtlas('asphalt',909),true,5),
