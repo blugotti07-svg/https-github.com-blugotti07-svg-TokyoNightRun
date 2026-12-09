@@ -1,6 +1,7 @@
 #include "TNRSettingsWidget.h"
 #include "TNRPlatformSubsystem.h"
 #include "TNRSaveGame.h"
+#include "TNRVehiclePawn.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -54,6 +55,9 @@ void UTNRSettingsWidget::PersistSettings()
     Save->SteeringSensitivity=SensitivitySlider->GetValue();
     Save->SteeringDeadZone=DeadZoneSlider->GetValue();
     Save->bInvertSteering=InvertCheckBox->IsChecked();
+    if (APlayerController* PC = GetOwningPlayer())
+        if (ATNRVehiclePawn* Vehicle = Cast<ATNRVehiclePawn>(PC->GetPawn()))
+            Vehicle->SetSteeringAccessibility(Save->SteeringSensitivity, Save->SteeringDeadZone, Save->bInvertSteering);
     if (Platform->SaveProgress() && StatusText) StatusText->SetText(FText::FromString(TEXT("SETTINGS SAVED")));
 }
 void UTNRSettingsWidget::ResetSettings()
