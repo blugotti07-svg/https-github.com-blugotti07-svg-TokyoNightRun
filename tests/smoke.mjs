@@ -122,8 +122,12 @@ try {
     throw new Error('Global environment reflections or wind-driven street flags did not initialize: ' + JSON.stringify({reflections:diagnostics.performanceSystems?.reflections,streetEffects:diagnostics.streetEffects}));
   }
   const reflectionProbes=diagnostics.performanceSystems?.reflectionProbes;
-  if (!reflectionProbes?.playerBoundToPaint || reflectionProbes.playerMaterials < 1 || reflectionProbes.playerResolution < 32 || reflectionProbes.worldResolution < 32 || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('frozen-position face')) {
+  if (!reflectionProbes?.playerBoundToPaint || reflectionProbes.playerMaterials < 1 || reflectionProbes.playerResolution < 32 || reflectionProbes.worldResolution < 32 || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('quality-adaptive')) {
     throw new Error('Player paint cubemap is not bound or reflection capture scheduling is incomplete: ' + JSON.stringify(reflectionProbes));
+  }
+  const reflectionProfiler=diagnostics.performanceSystems?.reflectionCaptureProfiler;
+  if (!reflectionProfiler || !reflectionProfiler.cpuSubmit || !Number.isFinite(reflectionProfiler.cpuSubmit.p95Ms) || !Number.isFinite(reflectionProfiler.cpuLastMs) || typeof reflectionProfiler.gpuTimerAvailable !== 'boolean') {
+    throw new Error('Reflection capture CPU/GPU timing diagnostics are missing or malformed: ' + JSON.stringify(reflectionProfiler));
   }
   if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 34 || diagnostics.roadSurface.roadWidth < 25) {
     throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(diagnostics.roadSurface));
