@@ -85,7 +85,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     parent.add(mesh);
     return mesh;
   }
-  function makeFacadeTexture(seed, warm, visibilityRoot) {
+  function makeFacadeTexture(seed, warm, visibilityRoot, facadeFamily='urban-mixed') {
     // Facade atlases are deliberately tiered: 32 district variants can otherwise
     // reserve hundreds of MB of GPU texture memory before the player starts driving.
     const canvas = document.createElement('canvas');
@@ -151,6 +151,22 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         }
       }
     }
+    // District-specific construction language is baked into the shared facade atlas:
+    // curtain-wall mullions, historic timber/stone bands, coastal slab ledges, and
+    // weathered residential louvers. This adds identity without per-window draw calls.
+    if(facadeFamily==='commercial-glass'){
+      for(let x=8;x<512;x+=63){ctx.fillStyle='rgba(7,15,25,.68)';ctx.fillRect(x,0,3,1024);ctx.fillStyle='rgba(190,216,232,.18)';ctx.fillRect(x+3,0,1,1024)}
+      for(let y=0;y<1024;y+=112){ctx.fillStyle='rgba(5,12,20,.42)';ctx.fillRect(0,y,512,4)}
+    }else if(facadeFamily==='historic-masonry'){
+      for(let y=0;y<1024;y+=56){ctx.fillStyle='rgba(24,15,12,.42)';ctx.fillRect(0,y,512,5);ctx.fillStyle='rgba(222,174,126,.12)';ctx.fillRect(0,y+5,512,2)}
+      for(let x=18;x<512;x+=126){ctx.fillStyle='rgba(36,22,18,.28)';ctx.fillRect(x,0,5,1024)}
+    }else if(facadeFamily==='coastal-concrete'){
+      for(let y=44;y<1024;y+=112){ctx.fillStyle='rgba(9,24,34,.48)';ctx.fillRect(0,y,512,5);ctx.fillStyle='rgba(179,207,218,.2)';ctx.fillRect(0,y+5,512,2)}
+      for(let x=32;x<512;x+=126){ctx.fillStyle='rgba(14,33,43,.25)';ctx.fillRect(x,0,2,1024)}
+    }else if(facadeFamily==='weathered-natural'){
+      for(let x=12;x<512;x+=31){ctx.fillStyle='rgba(30,42,35,.3)';ctx.fillRect(x,0,3,1024);ctx.fillStyle='rgba(206,184,143,.1)';ctx.fillRect(x+3,0,1,1024)}
+      for(let y=96;y<1024;y+=168){ctx.fillStyle='rgba(13,22,18,.35)';ctx.fillRect(0,y,512,7)}
+    }
     for (let x = 3; x < 512; x += 63) { ctx.fillStyle = 'rgba(5,11,18,.6)'; ctx.fillRect(x, 0, 4, 1024); }
     // High-resolution facade wear: concrete seams, rain streaks, dusty ledges and subtle glass grime.
     ctx.setTransform(1,0,0,1,0,0);
@@ -206,8 +222,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     // Three shared deterministic facade atlases vary room lighting and curtains
     // without creating a unique high-resolution texture for every building.
     const facadeVariant=Math.floor(random()*3);
-    const textureKey = district.id + (warm ? '-warm-' : '-cool-') + facadeVariant;
-    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97 + facadeVariant * 7919, warm, parent));
+    const textureKey = district.id + (warm ? '-warm-' : '-cool-') + facadeVariant + '-' + districtMaterialProfiles[district.id].family;
+    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97 + facadeVariant * 7919, warm, parent, districtMaterialProfiles[district.id].family));
     const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
     const materialKey = textureKey + ':' + facadeColor;
     const surfaceProfile = districtMaterialProfiles[district.id];
