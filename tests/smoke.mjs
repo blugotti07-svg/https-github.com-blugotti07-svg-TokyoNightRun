@@ -117,14 +117,13 @@ try {
   await page.evaluate(() => window.focus());
   const physicsSmokeMode = await page.evaluate(() => window.__tnrUsePhysicsSmokeMode?.() === true);
   if (!physicsSmokeMode) throw new Error('SwiftShader-only physics smoke mode was not enabled; live rendering remains enabled.');
-  console.log('SwiftShader first-frame render passed; isolating player physics/input from rasterization and ambient world updates');
-  const preDriveFrame = await page.evaluate(() => window.__tnrDiagnostics?.().animationTickCount || 0);
+  if (!(await page.evaluate(() => typeof window.__tnrDrivingSmokeSnapshot === 'function'))) throw new Error('Lightweight live-driving  const preDriveFrame = await page.evaluate(() => window.__tnrDrivingSmokeSnapshot?.().animationTickCount || 0);
   await page.waitForFunction(previous => {
-    const d = window.__tnrDiagnostics?.();
+    const d = window.__tnrDrivingSmokeSnapshot?.();
     return d?.pageActive === true && d?.visibilityState === 'visible' && d?.animationTickCount > previous;
   }, preDriveFrame, { timeout: 10000, polling: 100 });
   const driveStart = await page.evaluate(() => {
-    const d = window.__tnrDiagnostics?.();
+    const d = window.__tnrDrivingSmokeSnapshot?.();
     return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount, animationTickCount:d?.animationTickCount,
       pageActive:d?.pageActive, visibilityState:d?.visibilityState };
   });
@@ -134,7 +133,7 @@ try {
   const driveDeadline = Date.now() + 12000;
   while (Date.now() < driveDeadline) {
     const sample = await page.evaluate(() => {
-      const d = window.__tnrDiagnostics?.();
+      const d = window.__tnrDrivingSmokeSnapshot?.();
       return { heading:d?.heading ?? 0, speed:d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
         animationTickCount:d?.animationTickCount ?? 0, frameTimeMs:d?.performanceSystems?.frameTimeMs ?? null,
         pageActive:d?.pageActive, visibilityState:d?.visibilityState,
@@ -146,7 +145,7 @@ try {
     }
     if (sample.speed > 1.2 && Math.abs(sample.yawRate) > .05) {
       driveTurn = await page.evaluate(() => {
-        const d = window.__tnrDiagnostics?.();
+        const d = window.__tnrDrivingSmokeSnapshot?.();
         return { heading:d?.heading ?? 0, speed:d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
           animationTickCount:d?.animationTickCount ?? 0, pageActive:d?.pageActive, visibilityState:d?.visibilityState,
           body:d?.vehicleBody || null, differential:d?.rearDifferential || null, input:d?.input || null };
@@ -160,13 +159,13 @@ try {
       JSON.stringify({driveStart,driveTrace,pageErrors,consoleErrors}));
   }
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD',key:'d',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA',key:'a',bubbles:true})); });
-  const countersteerStart = await page.evaluate(() => Math.abs(window.__tnrDiagnostics?.().vehicleBody?.yawRate || 0));
+  const countersteerStart = await page.evaluate(() => Math.abs(window.__tnrDrivingSmokeSnapshot?.().vehicleBody?.yawRate || 0));
   const countersteerTrace = [];
   let driveCounter = null;
   const countersteerDeadline = Date.now() + 8000;
   while (Date.now() < countersteerDeadline) {
     const sample = await page.evaluate(() => {
-      const d = window.__tnrDiagnostics?.();
+      const d = window.__tnrDrivingSmokeSnapshot?.();
       return { animationTickCount:d?.animationTickCount ?? 0, yawRate:d?.vehicleBody?.yawRate ?? 0,
         steerLeft:d?.input?.steerLeft === true, pageActive:d?.pageActive, visibilityState:d?.visibilityState };
     });
@@ -176,7 +175,7 @@ try {
     }
     if (sample.steerLeft && Math.abs(sample.yawRate) < countersteerStart * .8) {
       driveCounter = await page.evaluate(() => {
-        const d = window.__tnrDiagnostics?.();
+        const d = window.__tnrDrivingSmokeSnapshot?.();
         return { frameCount:d?.frameCount ?? 0, animationTickCount:d?.animationTickCount ?? 0,
           pageActive:d?.pageActive, visibilityState:d?.visibilityState,
           body:d?.vehicleBody || null, input:d?.input || null };
@@ -192,8 +191,12 @@ try {
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyA',key:'a',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW',key:'w',bubbles:true})); });
   await page.waitForTimeout(350);
   const driveEnd = await page.evaluate(() => {
-    const d = window.__tnrDiagnostics?.();
+    const d = window.__tnrDrivingSmokeSnapshot?.();
     return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
+      pageActive:d?.pageActive, visibilityState:d?.visibilityState,
+      body: d?.vehicleBody || null, differential: d?.rearDifferential || null };
+  });
+d?.frameCount ?? 0,
       pageActive:d?.pageActive, visibilityState:d?.visibilityState,
       body: d?.vehicleBody || null, differential: d?.rearDifferential || null };
   });
