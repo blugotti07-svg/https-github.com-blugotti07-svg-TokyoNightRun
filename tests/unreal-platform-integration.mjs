@@ -11,6 +11,10 @@ const pawn=await source('TNRVehiclePawn.cpp');
 const pawnH=await source('TNRVehiclePawn.h');
 const mobile=await source('TNRMobileControlsWidget.cpp');
 const mobileH=await source('TNRMobileControlsWidget.h');
+const garage=await source('TNRGarageWidget.cpp');
+const garageH=await source('TNRGarageWidget.h');
+const settings=await source('TNRSettingsWidget.cpp');
+const settingsH=await source('TNRSettingsWidget.h');
 
 for(const token of ['TNR_PlayerProgress_A','TNR_PlayerProgress_B','SaveGeneration','LoadGameFromSlot','SaveGameToSlot','TNR_PlayerProgress'])
   assert.ok(platform.includes(token),'missing redundant-save/recovery behavior: '+token);
@@ -35,4 +39,12 @@ assert.ok(pawn.includes('OnApplicationSuspended.AddDynamic') && pawn.includes('O
 for(const control of ['ThrottleButton','BrakeButton','HandbrakeButton','SteeringSlider'])assert.ok(mobile.includes(control),'missing mobile HUD control '+control);
 for(const action of ['OnPressed.AddDynamic','OnReleased.AddDynamic','OnValueChanged.AddDynamic','OnMouseCaptureEnd.AddDynamic'])assert.ok(mobile.includes(action),'missing mobile input event '+action);
 assert.ok(mobileH.includes('NativeConstruct'));
+assert.ok(garage.includes('GetVehiclePrice') && garage.includes('BuyVehicle') && garage.includes('SelectVehicle'),'garage screen must call real garage subsystem APIs');
+assert.ok(garage.includes('OwnedVehicleIds') && garage.includes('SelectedVehicleId'),'garage must display owned and equipped state');
+assert.ok(garage.includes('s13') && garage.includes('supra') && garage.includes('rx7') && garage.includes('evo') && garage.includes('silvia_s15'),'garage catalog entries missing');
+assert.ok(garageH.includes('UTNRGarageWidget'));
+assert.ok(settings.includes('SteeringSensitivity') && settings.includes('SteeringDeadZone') && settings.includes('bInvertSteering'),'settings screen must expose persisted steering accessibility');
+assert.ok(settings.includes('Remap') === false,'do not imply controller remapping UI exists until key capture UI is implemented');
+assert.ok(settings.includes('SaveProgress') && settings.includes('RESET TO DEFAULTS'));
+assert.ok(pawn.includes('ToggleGarage') && pawn.includes('ToggleSettings') && pawn.includes('EKeys::F1') && pawn.includes('EKeys::F2'),'garage/settings screens must have gameplay entry points');
 console.log('UNREAL PLATFORM INTEGRATION CONTRACT PASSED (static source checks; editor compilation and device tests still required)');
