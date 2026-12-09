@@ -11,6 +11,7 @@ import districtAssetManifest from './district-asset-manifest.json';
 import { createFreeRoamNetwork } from './free-roam-network.js';
 import { createVehiclePhysics } from './vehicle-physics.js';
 import { createAirSuspension } from './air-suspension.js';
+import { createVehicleRubDamage } from './vehicle-rub-damage.js';
 import { createTireDynamics } from './tire-dynamics.js';
 import { createVehicleTestTrack } from './vehicle-test-track.js';
 import { createTerrainCollision } from './terrain-collision.js';
@@ -743,6 +744,13 @@ const vehiclePhysics=createVehiclePhysics(THREE,{
   :{height:.014,normal:{x:0,y:1,z:0},grip:1,surface:'expressway-asphalt',contact:true}
 });
 const airSuspension=createAirSuspension({minHeight:0,maxHeight:.22,initialHeight:0,step:.01});
+const vehicleRubDamage=createVehicleRubDamage({glassDelay:1.35,shatterDelay:4.8,vinylBurnDelay:.9});
+const rubSparkPool=[];const rubSparkGeometry=new THREE.SphereGeometry(.018,5,4);const rubSparkMaterial=new THREE.MeshBasicMaterial({color:0xffb84d,toneMapped:false});
+function spawnRubSparks(point,intensity,count){for(let i=0;i<Math.min(8,count);i++){let spark=rubSparkPool.find(item=>!item.active);if(!spark&&rubSparkPool.length<72){const mesh=new THREE.Mesh(rubSparkGeometry,rubSparkMaterial);spark={mesh,velocity:new THREE.Vector3(),life:0,active:false};rubSparkPool.push(spark)}if(!spark)continue;spark.active=true;spark.life=.12+Math.random()*.22;spark.mesh.position.copy(point);spark.mesh.visible=true;spark.mesh.scale.setScalar(.7+Math.random()*Math.min(2.5,intensity));spark.velocity.set((Math.random()-.5)*2.8,.7+Math.random()*2.6,(Math.random()-.5)*2.8).multiplyScalar(.45+intensity*.16);if(!spark.mesh.parent)scene.add(spark.mesh)}}
+function updateRubSparks(dt){for(const spark of rubSparkPool){if(!spark.active)continue;spark.life-=dt;spark.velocity.y-=7.5*dt;spark.mesh.position.addScaledVector(spark.velocity,dt);spark.mesh.scale.multiplyScalar(Math.max(0,1-dt*3.8));if(spark.life<=0){spark.active=false;spark.mesh.visible=false;spark.mesh.position.set(0,-1000,0)}}}
+function applyRubVinylBurn(vehicle,worldPoint,amount){if(amount<=0)return;const local=vehicle.worldToLocal(worldPoint.clone());const side=Math.sign(local.x)||1;vehicle.userData.vinylBurn=THREE.MathUtils.clamp((vehicle.userData.vinylBurn||0)+amount*.012,0,1);let patches=vehicle.userData.vinylBurnPatches||(vehicle.userData.vinylBurnPatches=[]);if(patches.length<18&&Math.random()<amount*.12){const patch=new THREE.Mesh(new THREE.CircleGeometry(.07+Math.random()*.12,8),new THREE.MeshBasicMaterial({color:0x171719,transparent:true,opacity:.18+vehicle.userData.vinylBurn*.58,depthWrite:false,side:THREE.DoubleSide}));patch.position.set(local.x+side*.014,Math.max(.42,local.y),local.z);patch.rotation.y=side*Math.PI/2;patch.scale.set(1,.55+Math.random()*.7,1);vehicle.add(patch);patches.push(patch)}for(const patch of patches)patch.material.opacity=Math.min(.82,.18+vehicle.userData.vinylBurn*.58)}
+function applyRubGlassDamage(vehicle,worldPoint,damage,shouldShatter){const panes=vehicle.userData.glassPanels;if(!panes)return;const local=vehicle.worldToLocal(worldPoint.clone());const paneName=Math.abs(local.z)<.8?'windshield':local.z>0?'rearWindow':'windshield';const pane=panes[paneName];if(!pane||pane.userData.broken)return;const level=THREE.MathUtils.clamp(damage,0,1);if(level>0&&!pane.userData.rubCracks){const crackMat=new THREE.LineBasicMaterial({color:0xd9e6ee,transparent:true,opacity:0});const points=[];for(let i=0;i<9;i++){const a=i/8*Math.PI*2;points.push(new THREE.Vector3(0,0,.008),new THREE.Vector3(Math.cos(a)*.18,Math.sin(a)*.18,.008))}const geometry=new THREE.BufferGeometry().setFromPoints(points);const cracks=new THREE.LineSegments(geometry,crackMat);cracks.position.z=.012;pane.add(cracks);pane.userData.rubCracks=cracks}if(pane.userData.rubCracks)pane.userData.rubCracks.material.opacity=Math.min(.95,level*.95);if(shouldShatter)shatterVehicleWindow(vehicle,paneName,local.x*.3,4.6)}
+
 const scrapeMarks=[];
 let scrapeCooldown=0;
 function updateAirSuspensionScrape(dt){
@@ -2108,13 +2116,18 @@ function animate(){
   const projection=segmentLengthSq>1e-6?THREE.MathUtils.clamp(((car.position.x-previousTrafficX)*segmentX+(car.position.z-previousTrafficZ)*segmentZ)/segmentLengthSq,0,1):1;
   const closestTrafficX=previousTrafficX+segmentX*projection,closestTrafficZ=previousTrafficZ+segmentZ*projection;
   const dx=closestTrafficX-car.position.x,dz=closestTrafficZ-car.position.z;
+  const sideGap=Math.abs(dx),longitudinalGap=Math.abs(dz),sideRub=sideGap>1.62&&sideGap<2.55&&longitudinalGap<1.9&&Math.abs(speed)>2;
+  const rubPoint=new THREE.Vector3((car.position.x+closestTrafficX)*.5,.88,(car.position.z+closestTrafficZ)*.5);
+  const rubState=vehicleRubDamage.step('player:'+t.group.uuid,{touching:sideRub,dt:trafficDt,relativeSpeed:Math.abs(speed)+(t.routeSpeed||0),pressure:1.15});
+  if(sideRub&&rubState){if(rubState.sparks>0)spawnRubSparks(rubPoint,rubState.intensity,rubState.sparks);applyRubVinylBurn(car,rubPoint,rubState.vinylBurn);applyRubVinylBurn(t.group,rubPoint,rubState.vinylBurn);applyRubGlassDamage(car,rubPoint,rubState.glassDamage,rubState.shouldShatter);applyRubGlassDamage(t.group,rubPoint,rubState.glassDamage,rubState.shouldShatter)}
+
   runtimeProfiler.increment('trafficCollisionCandidates');
   // Cheap axis-aligned broad phase rejects distant traffic before the radial
   // narrow-phase test. Cooldown/low-speed candidates also skip the square root.
   if(t.hitCooldown<=0&&speed>2&&Math.abs(dx)<2.55&&Math.abs(dz)<2.55){
    runtimeProfiler.increment('trafficCollisionTests');
    const distanceSq=dx*dx+dz*dz;
-   if(distanceSq<6.5025){
+   if(distanceSq<6.5025&&!sideRub){
     runtimeProfiler.increment('trafficCollisionHits');
     const collisionDamageStart=performance.now();
     const impact=new THREE.Vector3((car.position.x+closestTrafficX)*.5,.86,(car.position.z+closestTrafficZ)*.5);
