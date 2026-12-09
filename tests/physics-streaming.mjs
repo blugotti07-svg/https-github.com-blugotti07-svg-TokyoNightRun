@@ -128,6 +128,12 @@ const lockedWheel=rotationalTires.solveWheel('rear-drive',{
 });
 assert.ok(lockedWheel.angularVelocity>=0,
   'braking must not spin a forward-moving wheel backwards through zero');
+const lowSpeedBrake = rotationalTires.solveWheel('low-speed-stop',{
+  longitudinalVelocity:1.2,angularVelocity:0,radius:.448,normalLoad:3500,
+  surfaceGrip:1,brakeTorque:2600,brake:1,abs:true,dt:1/60
+});
+assert.equal(lowSpeedBrake.absActive,false,
+  'ABS modulation should disengage below the low-speed cutoff so the car can settle to a complete stop');
 
 
 // Repeatable straight-line stopping runs: lower surface grip must increase
