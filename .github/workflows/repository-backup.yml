@@ -1,6 +1,8 @@
 name: Repository backup
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "23 5 * * 0"
