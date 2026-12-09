@@ -132,6 +132,43 @@ assert.ok(understeerCorner.frontLateralForceN < balancedCorner.frontLateralForce
 assert.ok(oversteerCorner.rearLateralForceN < balancedCorner.rearLateralForceN,
   'rear grip reduction must reduce rear axle cornering force');
 
+// Tire force telemetry must report the exact coefficient used to clamp the combined-force circle.
+const hotTireSolver = createTireDynamics();
+const hotTire = hotTireSolver.solveWheel('hot-corner', {
+  longitudinalVelocity: 12, lateralVelocity: 9, angularVelocity: 0,
+  radius, normalLoad: mass * 9.81 / 4, surfaceGrip: 0.8,
+  ambientTemperature: ROUTE_BASELINE.ambientTemperatureC, dt: 0
+});
+hotTire.temperature = 118;
+const hotSlip = hotTireSolver.solveWheel('hot-corner', {
+  longitudinalVelocity: 12, lateralVelocity: 9, angularVelocity: 0,
+  radius, normalLoad: mass * 9.81 / 4, surfaceGrip: 0.8,
+  ambientTemperature: ROUTE_BASELINE.ambientTemperatureC, dt
+});
+assert.ok(Math.hypot(hotSlip.longitudinalForce, hotSlip.lateralForce) <=
+  hotSlip.frictionCoefficient * hotSlip.normalLoad + 1e-4,
+  'reported hot-tire friction coefficient must match the force limiter');
+
+// With matched wheel/road speed and no normal load, airflow alone must cool a hot tire faster.
+function coolAtSpeed(speedMps) {
+  const solver = createTireDynamics();
+  const initial = solver.solveWheel('airflow', {
+    longitudinalVelocity: 0, angularVelocity: 0, radius,
+    normalLoad: 0, ambientTemperature: ROUTE_BASELINE.ambientTemperatureC, dt: 0
+  });
+  initial.temperature = 110;
+  return solver.solveWheel('airflow', {
+    longitudinalVelocity: speedMps, angularVelocity: speedMps / radius, radius,
+    normalLoad: 0, ambientTemperature: ROUTE_BASELINE.ambientTemperatureC, dt: 1
+  });
+}
+const stationaryCooling = coolAtSpeed(0);
+const highwayCooling = coolAtSpeed(30);
+assert.ok(highwayCooling.temperature < stationaryCooling.temperature,
+  'airflow must increase tire cooling at highway speed');
+assert.ok(highwayCooling.coolingRate > stationaryCooling.coolingRate,
+  'tire telemetry must expose speed-dependent cooling rate');
+
 // 5: sustained rear-tire slip across fixed-length laps must accumulate heat and
 // expose thermal grip fade rather than silently resetting tire state per lap.
 const driftLaps = runDriftLaps();
