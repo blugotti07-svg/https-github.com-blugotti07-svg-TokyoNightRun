@@ -348,6 +348,15 @@ assert.equal(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),null,
 contactTraffic.position.set(2.65,0,0); contactTraffic.rotation.y=.38;
 assert.ok(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),
   'angled drifting vehicles should retain side contact detection');
+for (const angle of [-.38, .2, -.2]) {
+  contactTraffic.position.set(2.65,0,0);
+  contactTraffic.rotation.y=angle;
+  assert.ok(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),
+    `side contact should remain detectable at drift angle ${angle}`);
+}
+contactTraffic.position.set(-2.05,0,0); contactTraffic.rotation.y=0;
+assert.ok(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),
+  'opposite-side contact must also register on the left side');
 contactTraffic.position.set(3.5,0,0); contactTraffic.rotation.y=0;
 assert.equal(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),null,
   'separated vehicles must not emit rubbing effects');
