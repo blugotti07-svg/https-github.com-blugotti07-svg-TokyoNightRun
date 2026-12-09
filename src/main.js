@@ -2477,6 +2477,19 @@ window.__tnrBenchmarkReflections=async(durationMs=2000)=>{
  }finally{applyQuality(originalQuality);reflectionBenchmarkRunning=false}
 };
 if(isAutomatedBrowser){
+ // Keep the driving smoke poll lightweight: the full diagnostics snapshot also
+ // walks streamed districts, traffic, terrain and renderer resources, which can
+ // dominate a software-renderer test even when rasterization is disabled.
+ window.__tnrDrivingSmokeSnapshot=()=>({
+  heading:car.rotation.y,speed,frameCount:window.__tnrFrameCount||0,
+  animationTickCount:window.__tnrAnimationTickCount||0,
+  pageActive,visibilityState:document.visibilityState,
+  performanceSystems:{frameTimeMs:smoothedFrameMs},
+  vehicleBody:vehicleBodyDynamics.diagnostics(),
+  rearDifferential:lastDifferentialSplit,
+  input:{throttle:actionDown('accelerate'),steerLeft:actionDown('left'),
+   steerRight:actionDown('right'),yawRate:Number(yawRate.toFixed(3))}
+ });
  // Real renderer-backed create/dispose/recreate regression. This uses an isolated
  // scene and unique collision IDs so the live street grid and its heightfield remain untouched.
  window.__tnrRunStreetNetworkLifecycleTest=()=>{
