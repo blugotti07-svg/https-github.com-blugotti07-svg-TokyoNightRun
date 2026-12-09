@@ -4,6 +4,7 @@ import { createTerrainCollision } from '../src/terrain-collision.js';
 import { sweptCircleIntersectsAabb } from '../src/swept-collision.js';
 import { createTireDynamics } from '../src/tire-dynamics.js';
 import { createVehiclePhysics } from '../src/vehicle-physics.js';
+import { createAirSuspension } from '../src/air-suspension.js';
 import { createDistrictAssetStreamer } from '../src/district-asset-streamer.js';
 
 // Continuous collision coverage: fast sweeps cannot tunnel through walls,
@@ -280,3 +281,13 @@ const hotTire = absTires.solveWheel('abs-wheel', {
   normalLoad: 3500, surfaceGrip: 1, brake: 0, dt: .033, ambientTemperature: 22
 });
 assert.ok(hotTire.temperature >= absWheel.temperature, 'sustained slip should heat the tire');
+
+// Air suspension stance, scrape threshold and progressive paint abrasion.
+const air=createAirSuspension({maxHeight:.22,initialHeight:0,step:.01});
+assert.equal(air.height,0);
+assert.equal(air.raise(),0,'suspension cannot raise beyond factory height');
+assert.equal(air.lower(),.01);
+assert.equal(air.setHeight(.5),.22,'stance height is safely clamped');
+assert.equal(air.getScrapeIntensity(.2,40),0,'normal ride height should not scrape');
+assert.ok(air.getScrapeIntensity(.04,20)>0,'low chassis at speed should scrape');
+assert.equal(air.getScrapeIntensity(.04,0),0,'stationary chassis should not paint a road streak');
