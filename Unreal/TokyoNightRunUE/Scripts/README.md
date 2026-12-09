@@ -7,13 +7,13 @@
 Use the official Poly Haven **Asphalt 05** material (CC0):
 https://polyhaven.com/a/asphalt_05
 
-Download the 2K maps for the first test pass to keep iteration light. Place the downloaded files in `Saved/TNRAsphalt05/` inside the Unreal project using these filenames:
+Download the 2K maps for the first test pass to keep iteration light. Place the files in `Saved/TNRAsphalt05/` inside the Unreal project. The importer scans filenames case-insensitively and accepts common extensions (`.jpg`, `.jpeg`, `.png`, `.tif`, `.tiff`, `.exr`) when the Asphalt 05 stem and map role are recognizable:
 
-- `asphalt_05_diff_2k.jpg` (or `.png`)
-- `asphalt_05_nor_dx_2k.png` (or `.jpg`)
-- `asphalt_05_rough_2k.png` (or `.jpg`)
+- Base color: filename contains `diff`, `color`, or `albedo` (preferred alias: `asphalt_05_diff_2k.jpg`)
+- DirectX normal: filename contains `nor_dx` or `normal_dx` (preferred alias: `asphalt_05_nor_dx_2k.png`)
+- Roughness: filename contains `rough` (preferred alias: `asphalt_05_rough_2k.png`)
 
-The generator imports any of these files it finds and applies the appropriate sRGB/compression settings. The two project-authored masks are generated and imported automatically on every run. If you already imported the source maps manually, keep their asset names matching the paths below.
+When multiple matches exist, the importer prefers 2K and then PNG, and logs a warning if the best candidates remain tied. It deliberately does not treat an OpenGL normal map as DirectX; supply the DirectX normal variant to avoid inverted green-channel detail. Check the Unreal Output Log for `SOURCE MAP FOUND`, `SOURCE MAP NOT FOUND`, and the final `ASPHALT INTAKE REPORT`. A discovered file that fails to import is reported as an error. Missing source maps remain optional and use explicit material fallbacks where available; the log report identifies which maps were actually imported. The two project-authored masks are generated and imported automatically on every run. If you already imported source maps manually, keep their asset names matching the paths below.
 
 | Imported asset path | Source map | UE texture setting |
 |---|---|---|
