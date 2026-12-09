@@ -311,3 +311,48 @@ assert.ok(limitedSlip.left >= 1000 / 3.5 && limitedSlip.right <= 1000 * 2.5 / 3.
 assert.ok(Math.abs(limitedSlip.left + limitedSlip.right - 1000) < 1e-8,
   'differential must conserve total rear axle torque');
 
+
+
+// Repeatable turn-in / handbrake drift / countersteer exit scenario. This is a
+// closed-loop planar drive trace rather than a single-input assertion: axle
+// forces feed yaw, yaw feeds lateral velocity, and the exit phase restores grip.
+function runDriftExit(countersteerEnabled) {
+  const model = createVehicleBodyDynamics({
+    massKg: mass, wheelbaseM: ROUTE_BASELINE.wheelbaseM,
+    trackWidthM: ROUTE_BASELINE.trackWidthM, maxYawRate: 2.4
+  });
+  let yaw = 0, lateralVelocity = 0;
+  const scenarioDt = ROUTE_BASELINE.fixedStepSeconds;
+  const speedMps = 18;
+  for (let frame = 0; frame < 90; frame++) {
+    const frameState = model.step(scenarioDt, {
+      speedMps, yawRateRadS: yaw, lateralVelocityMps: lateralVelocity,
+      steeringAngleRad: .22, surfaceGrip: 1, handbrake: true
+    });
+    yaw = frameState.yawRate;
+    lateralVelocity += (frameState.lateralAcceleration - speedMps * yaw
+      - lateralVelocity * frameState.lateralRecoveryRate) * scenarioDt;
+  }
+  const driftState = { yawRate: yaw, lateralVelocity };
+  for (let frame = 0; frame < 240; frame++) {
+    const frameState = model.step(scenarioDt, {
+      speedMps, yawRateRadS: yaw, lateralVelocityMps: lateralVelocity,
+      steeringAngleRad: countersteerEnabled ? -.12 : 0, surfaceGrip: 1,
+      handbrake: false, counterSteer: countersteerEnabled
+    });
+    yaw = frameState.yawRate;
+    lateralVelocity += (frameState.lateralAcceleration - speedMps * yaw
+      - lateralVelocity * frameState.lateralRecoveryRate) * scenarioDt;
+  }
+  return { driftState, finalYawRate: yaw, finalLateralVelocity: lateralVelocity };
+}
+const countersteerExit = runDriftExit(true);
+const straightExit = runDriftExit(false);
+assert.ok(Math.abs(countersteerExit.driftState.yawRate) > .1,
+  'handbrake turn-in should generate measurable yaw rotation');
+assert.ok(Math.abs(countersteerExit.driftState.lateralVelocity) > .5,
+  'drift phase should build lateral velocity rather than only rotate the visual body');
+assert.ok(Math.abs(countersteerExit.finalLateralVelocity) < Math.abs(straightExit.finalLateralVelocity),
+  'countersteer plus restored rear grip should recover lateral velocity faster than simply straightening');
+assert.ok(Math.abs(countersteerExit.finalYawRate) <= 2.4,
+  'yaw rate must remain bounded throughout the drift exit');
