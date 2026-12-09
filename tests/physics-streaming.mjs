@@ -290,6 +290,33 @@ assert.ok(transferredLoads[1] > transferredLoads[0], 'cornering should load the 
 assert.ok(Math.abs(transferredLoads.reduce((a, b) => a + b, 0) - 4) < .03,
   'longitudinal and lateral transfer should conserve total normalized tire load');
 
+// Uneven terrain must move each corner independently and engage progressive bump stops.
+const bumpChassis = new THREE.Group();
+const bumpWheels = [];
+for (const x of [-1.04, 1.04]) {
+  for (const z of [-1.35, 1.35]) {
+    const wheel = new THREE.Group();
+    wheel.position.set(x, .45, z);
+    wheel.userData.suspension = { front: z < 0, side: Math.sign(x) };
+    bumpChassis.add(wheel);
+    bumpWheels.push(wheel);
+  }
+}
+const bumpPhysics = createVehiclePhysics(THREE, {
+  chassis: bumpChassis, wheels: bumpWheels,
+  sampleSurface: x => ({ height: x > 0 ? .19 : -.15,
+    normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'split-height-bump', contact: true })
+});
+for (let frame = 0; frame < 180; frame++) bumpPhysics.step(1 / 60);
+const bumpStates = bumpWheels.map(w => w.userData.suspension);
+assert.ok(Math.abs(bumpStates[0].offset - bumpStates[2].offset) > .025,
+  'left and right wheels must respond independently to different terrain heights');
+const bumpDiagnostics = bumpPhysics.diagnostics();
+assert.ok(bumpDiagnostics.bumpStopWheels > 0 && bumpDiagnostics.peakBumpStopEngagement > .05,
+  'large terrain compression must engage the progressive jounce stop');
+assert.ok(bumpStates.every(state => Number.isFinite(state.velocity) && Number.isFinite(state.offset)),
+  'uneven-terrain suspension state must remain finite');
+
 // ABS must pulse/reduce brake torque before a wheel remains deeply locked;
 // disabling ABS retains full requested brake torque for comparison.
 const absTires = createTireDynamics();
