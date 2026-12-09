@@ -15,7 +15,8 @@ export function createVehiclePhysics(T, {
   contactClearance = .007,
   travel = .14,
   springRate = 112,
-  damperRate = 19
+  damperRate = 19,
+  antiRollRate = springRate * .28
 }) {
   const worldPosition = new T.Vector3();
   const targetWorldPosition = new T.Vector3();
@@ -35,6 +36,12 @@ export function createVehiclePhysics(T, {
     x: 0,
     z: 0
   }));
+  for (let i = 0; i < contacts.length; i++) {
+    const state = contacts[i].state;
+    contacts[i].antiRollIndex = contacts.findIndex((other, index) => index !== i
+      && other.state.front === state.front
+      && (other.state.side || 0) === -(state.side || 0));
+  }
   const lastStepSummary = {
     bodyOffset: 0,
     averageCompression: 0,
@@ -105,9 +112,14 @@ export function createVehiclePhysics(T, {
       const bumpStopForce = Math.pow(clamp((compressionRatio - .68) / .32, 0, 1), 2) * springRate * 2.4;
       const reboundStopForce = Math.pow(clamp((extensionRatio - .72) / .28, 0, 1), 2) * springRate * 1.35;
       const relativeDamperVelocity = (state.velocity || 0) - terrainVelocity;
+      const oppositeState = contact.antiRollIndex >= 0 ? contacts[contact.antiRollIndex].state : null;
+      const antiRollAcceleration = oppositeState
+        ? clamp(((oppositeState.offset || 0) - (state.offset || 0)) * antiRollRate, -8, 8)
+        : 0;
+      state.antiRollAcceleration = antiRollAcceleration;
       const acceleration = (targetOffset - (state.offset || 0)) * springRate * clamp(springRateScale, .65, 1.65)
         - relativeDamperVelocity * damperRate * clamp(springRateScale, .72, 1.5)
-        + bumpStopForce - reboundStopForce;
+        + bumpStopForce - reboundStopForce + antiRollAcceleration;
       state.bumpStopEngagement = clamp((compressionRatio - .68) / .32, 0, 1);
       state.reboundStopEngagement = clamp((extensionRatio - .72) / .28, 0, 1);
       state.velocity = clamp((state.velocity || 0) + acceleration * safeDt, -3.2, 3.2);
@@ -181,7 +193,7 @@ export function createVehiclePhysics(T, {
     const grips = [];
     let compressionTotal = 0;
     let bumpStopWheels = 0, reboundStopWheels = 0;
-    let peakBumpStopEngagement = 0, peakTerrainVelocityMps = 0;
+    let peakBumpStopEngagement = 0, peakTerrainVelocityMps = 0, antiRollActiveWheels = 0;
     for (let i = 0; i < contacts.length; i++) {
       const state = contacts[i].state;
       const value = state.compression || 0;
@@ -192,6 +204,7 @@ export function createVehiclePhysics(T, {
       const bump = state.bumpStopEngagement || 0;
       const rebound = state.reboundStopEngagement || 0;
       const terrainSpeed = Math.abs(state.terrainVelocity || 0);
+      if (Math.abs(state.antiRollAcceleration || 0) > .01) antiRollActiveWheels++;
       if (bump > .01) bumpStopWheels++;
       if (rebound > .01) reboundStopWheels++;
       if (bump > peakBumpStopEngagement) peakBumpStopEngagement = bump;
@@ -215,6 +228,8 @@ export function createVehiclePhysics(T, {
       reboundStopWheels,
       peakBumpStopEngagement,
       peakTerrainVelocityMps,
+      antiRollActiveWheels,
+      antiRollRate,
       contactRadiusMeters: wheelRadius,
       perWheelSurfaceGrip: grips,
       independentWheelTravel: true,
@@ -238,6 +253,8 @@ export function createVehiclePhysics(T, {
       state.velocity = 0;
       state.compression = 0;
       state.extension = 0;
+      state.antiRollAcceleration = 0;
+      state.previousTerrainOffset = undefined;
       state.contact = false;
     }
   }
