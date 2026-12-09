@@ -748,7 +748,7 @@ let scrapeCooldown=0;
 function updateAirSuspensionScrape(dt){
  scrapeCooldown=Math.max(0,scrapeCooldown-dt);
  if(dirtbikeMode||airSuspension.height<.055||Math.abs(speed)<2||scrapeCooldown>0)return;
- const underbody=car.localToWorld(new THREE.Vector3(0,-.02,0));
+ const underbody=car.localToWorld(new THREE.Vector3(0,-.32,0));
  const surface=freeRoam?freeRoamNetwork.getSurfaceInfo(underbody.x,underbody.z):{height:.014,normal:{x:0,y:1,z:0},surface:'expressway-asphalt'};
  const clearance=underbody.y-surface.height;
  const scrape=airSuspension.getScrapeIntensity(clearance,Math.abs(speed));
