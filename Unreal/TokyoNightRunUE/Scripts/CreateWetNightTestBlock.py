@@ -129,6 +129,12 @@ def generate_surface_masks():
         task.set_editor_property("save", True)
         tasks.append(task)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
+    for asset_name in ("T_TNR_PuddleMask", "T_TNR_TireWearMask"):
+        texture = unreal.EditorAssetLibrary.load_asset(TEXTURE_DIR + "/" + asset_name)
+        if texture:
+            texture.set_editor_property("srgb", False)
+            texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+            unreal.EditorAssetLibrary.save_loaded_asset(texture)
     unreal.log("Generated and imported independent 512x512 puddle and tire-wear masks.")
 
 
@@ -185,7 +191,7 @@ def create_wet_asphalt():
     # Tire tracks subtly alter roughness and albedo independently of puddles.
     tire_strength = expression(material, unreal.MaterialExpressionMultiply, -250, 820)
     connect(tire_mask, "R", tire_strength, "A")
-    connect(constant(material, 0.12, -500, 1000), "", tire_strength, "B")
+    connect(constant(material, -0.12, -500, 1000), "", tire_strength, "B")
     tire_rough = expression(material, unreal.MaterialExpressionAdd, 560, 350)
     connect(final_rough, "", tire_rough, "A")
     connect(tire_strength, "", tire_rough, "B")
