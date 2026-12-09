@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createTireDynamics } from '../src/tire-dynamics.js';
+import { createVehicleBodyDynamics } from '../src/vehicle-body-dynamics.js';
 
 // Fixed SI-unit baseline shared by every scenario. Keep these values stable
 // when comparing changes to the tire/vehicle model.
@@ -263,3 +264,50 @@ console.log(JSON.stringify({
   results: { dryBraking: dry, wetBraking: wet, brakingWhileTurning: combinedBrake,
     balancedCorner, understeerCorner, oversteerCorner, driftLaps }
 }, null, 2));
+
+
+// Planar body dynamics: yaw inertia bounds response, grip limits the target,
+// countersteer improves lateral recovery, and the rear LSD biases torque away
+// from the wheel with greater slip without creating or losing torque.
+const bodyDynamics = createVehicleBodyDynamics({
+  massKg: ROUTE_BASELINE.vehicleMassKg,
+  wheelbaseM: ROUTE_BASELINE.wheelbaseM,
+  trackWidthM: ROUTE_BASELINE.trackWidthM,
+  yawInertiaScale: 1.08,
+  rearDifferentialBias: 2.5
+});
+const bodyStart = bodyDynamics.step(dt, {
+  speedMps: 22, yawRateRadS: 0, steeringAngleRad: .24, surfaceGrip: 1
+});
+assert.ok(bodyStart.yawInertiaKgM2 > 0, 'body model must expose a positive physical yaw inertia');
+assert.ok(bodyStart.yawRate > 0 && bodyStart.yawRate < bodyStart.targetYawRate,
+  'yaw inertia should prevent an instantaneous heading-rate jump');
+assert.ok(Math.abs(bodyStart.yawAcceleration) <= 8.5,
+  'yaw angular acceleration must remain within the stability limit');
+const lowGripBody = bodyDynamics.step(dt, {
+  speedMps: 22, yawRateRadS: bodyStart.yawRate, steeringAngleRad: .24, surfaceGrip: .35
+});
+assert.ok(Math.abs(lowGripBody.targetYawRate) < Math.abs(bodyStart.targetYawRate),
+  'low grip must limit achievable yaw response');
+const recoveryNormal = bodyDynamics.step(dt, {
+  speedMps: 16, yawRateRadS: lowGripBody.yawRate, lateralVelocityMps: 7,
+  steeringAngleRad: -.12, surfaceGrip: .9, handbrake: false, counterSteer: false
+});
+const recoveryCounter = bodyDynamics.step(dt, {
+  speedMps: 16, yawRateRadS: recoveryNormal.yawRate, lateralVelocityMps: 7,
+  steeringAngleRad: -.12, surfaceGrip: .9, handbrake: false, counterSteer: true
+});
+assert.ok(recoveryCounter.lateralRecoveryRate > recoveryNormal.lateralRecoveryRate,
+  'countersteer should increase controlled lateral-velocity recovery');
+const openDifferential = bodyDynamics.distributeRearTorque(1000, .2, .2, 0);
+assert.ok(Math.abs(openDifferential.left - 500) < 1e-8 &&
+  Math.abs(openDifferential.right - 500) < 1e-8,
+  'open differential baseline should split rear torque equally');
+const limitedSlip = bodyDynamics.distributeRearTorque(1000, .82, .12, .9);
+assert.ok(limitedSlip.right > limitedSlip.left,
+  'limited-slip differential should bias torque toward the lower-slip rear tire');
+assert.ok(limitedSlip.left >= 1000 / 3.5 && limitedSlip.right <= 1000 * 2.5 / 3.5,
+  'differential torque bias must respect its configured 2.5:1 limit');
+assert.ok(Math.abs(limitedSlip.left + limitedSlip.right - 1000) < 1e-8,
+  'differential must conserve total rear axle torque');
+
