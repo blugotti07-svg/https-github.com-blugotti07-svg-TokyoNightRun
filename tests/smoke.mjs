@@ -92,7 +92,9 @@ try {
   await page.waitForTimeout(1200);
   const trackActive = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack || null);
   if (!trackActive?.active || !trackActive.lastSnapshot) {
-    throw new Error('Developer test track did not connect to live vehicle telemetry: ' + JSON.stringify(trackActive));
+    const runtimeState = await page.evaluate(() => ({ hidden: document.hidden, visibility: document.visibilityState,
+      frameTimeMs: window.__tnrDiagnostics?.().performanceSystems?.frameTimeMs }));
+    throw new Error('Developer test track did not connect to live vehicle telemetry: ' + JSON.stringify({trackActive,runtimeState,pageErrors,consoleErrors}));
   }
   await fastClick('#tnrTestWet');
   await fastClick('#tnrTestDry');
