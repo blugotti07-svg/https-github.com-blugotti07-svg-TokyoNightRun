@@ -37,4 +37,12 @@ const wetNightSpec=await readFile(join(base,'WET_NIGHT_MATERIAL_AND_LIGHTING_SPE
 for(const term of ['TNR_RainIntensity','TNR_Wetness','TNR_PuddleAmount','FinalRough','PuddleMask','moving-headlight','Surface Cache','Hit Lighting','16.67 ms','UE 5.7 editor compile/load success'])assert.ok(wetNightSpec.includes(term),'missing wet-night material/test contract '+term);
 assert.ok(wetNightSpec.includes('Never set the whole wet road to zero roughness'));
 
+
+const headlightHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRHeadlightTestRig.h'),'utf8');
+const headlightCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRHeadlightTestRig.cpp'),'utf8');
+for(const token of ['LeftHeadlight','RightHeadlight','TravelDistance','TravelSpeed','PathCenter'])assert.ok(headlightHeader.includes(token),'missing headlight rig property '+token);
+for(const token of ['USpotLightComponent','SetIntensity','SetOuterConeAngle','SetAttenuationRadius','SetActorLocation','SetActorRotation'])assert.ok(headlightCpp.includes(token),'missing moving headlight behavior '+token);
+const editorScript=await readFile(join(base,'Scripts/CreateWetNightTestBlock.py'),'utf8');
+for(const token of ['M_TNR_WetAsphalt','TNR_Wetness','TNR_PuddleAmount','TNR_RainIntensity','TNR_WetNight_Test','Streetlight_A','Streetlight_B','TNRHeadlightTestRig','save_current_level'])assert.ok(editorScript.includes(token),'missing editor test-block authoring step '+token);
+
 console.log('UNREAL 5.7 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
