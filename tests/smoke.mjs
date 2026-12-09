@@ -119,19 +119,19 @@ try {
     const d = window.__tnrDiagnostics?.();
     return { heading: d?.heading ?? 0, speed: d?.speed ?? 0 };
   });
-  await page.keyboard.down('KeyW');
-  await page.keyboard.down('KeyD');
+  await page.keyboard.down('w');
+  await page.keyboard.down('d');
   await page.waitForTimeout(1400);
   const driveTurn = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
     return { heading: d?.heading ?? 0, speed: d?.speed ?? 0,
       body: d?.vehicleBody || null, differential: d?.rearDifferential || null, input: d?.input || null };
   });
-  await page.keyboard.up('KeyD');
-  await page.keyboard.down('KeyA');
+  await page.keyboard.up('d');
+  await page.keyboard.down('a');
   await page.waitForTimeout(650);
-  await page.keyboard.up('KeyA');
-  await page.keyboard.up('KeyW');
+  await page.keyboard.up('a');
+  await page.keyboard.up('w');
   await page.waitForTimeout(350);
   const driveEnd = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
