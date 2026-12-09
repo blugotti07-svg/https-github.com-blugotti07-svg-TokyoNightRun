@@ -45,6 +45,27 @@ export function normalizeWheelLoads(contacts, totalLoad = 4, minLoad = .08, maxL
   return { contactCount: active.length, totalLoad: supportedLoad };
 }
 
+export function calculateSuspensionMoments(contacts, {
+  massKg = 1350, wheelbaseM = 2.7, trackWidthM = 2.08
+} = {}) {
+  const quarterLoadN = massKg * 9.81 / 4;
+  const frontArm = wheelbaseM * .52;
+  const rearArm = wheelbaseM - frontArm;
+  let frontLoadN = 0, rearLoadN = 0, leftLoadN = 0, rightLoadN = 0;
+  for (const contact of contacts) {
+    const state = contact.state || contact;
+    if (state.contact === false) continue;
+    const loadN = Math.max(0, state.normalLoad || 0) * quarterLoadN;
+    if (state.front) frontLoadN += loadN; else rearLoadN += loadN;
+    if ((state.side || 0) < 0) leftLoadN += loadN; else rightLoadN += loadN;
+  }
+  return {
+    pitchMomentNm: frontLoadN * frontArm - rearLoadN * rearArm,
+    rollMomentNm: (rightLoadN - leftLoadN) * trackWidthM * .5,
+    frontLoadN, rearLoadN, leftLoadN, rightLoadN
+  };
+}
+
 export function createVehiclePhysics(T, {
   chassis,
   wheels,
@@ -55,7 +76,10 @@ export function createVehiclePhysics(T, {
   travel = .14,
   springRate = 112,
   damperRate = 19,
-  antiRollRate = springRate * .08
+  antiRollRate = springRate * .08,
+  massKg = 1350,
+  wheelbaseM = 2.7,
+  trackWidthM = 2.08
 }) {
   const worldPosition = new T.Vector3();
   const targetWorldPosition = new T.Vector3();
@@ -87,6 +111,8 @@ export function createVehiclePhysics(T, {
   }
   const lastStepSummary = {
     bodyOffset: 0,
+    pitchMomentNm: 0,
+    rollMomentNm: 0,
     averageCompression: 0,
     averageNormalLoad: 1,
     groundedWheels: 0,
@@ -178,7 +204,8 @@ export function createVehiclePhysics(T, {
       state.offset = clamp((state.offset || 0) + state.velocity * safeDt, -travel * .86, travel * .54);
       state.compression = clamp(-state.offset, 0, travel * .86);
       state.extension = Math.max(0, state.offset);
-      state.normalLoad = hasContact ? clamp(1 + frontTransfer + sideTransfer, .08, 2.2) : 0;
+      const staticAxleLoad = state.front ? .96 : 1.04;
+      state.normalLoad = hasContact ? clamp(staticAxleLoad + frontTransfer + sideTransfer, .08, 2.2) : 0;
       state.surface = sample.surface || 'unknown';
       state.surfaceGrip = clamp(Number.isFinite(sample.grip) ? sample.grip : 1, .1, 1.25);
       const surfaceNormal = state.surfaceNormal || (state.surfaceNormal = { x: 0, y: 1, z: 0 });
@@ -209,6 +236,7 @@ export function createVehiclePhysics(T, {
     // destroy the total normal load supported by grounded tires.
     const normalizedLoads = normalizeWheelLoads(contacts, 4, .08, 2.2);
     loadSum = normalizedLoads.totalLoad;
+    const suspensionMoments = calculateSuspensionMoments(contacts, { massKg, wheelbaseM, trackWidthM });
     const averageOffset = offsetSum / contacts.length;
     bodyOffset = damp(bodyOffset, averageOffset * .72, 9, safeDt);
     // Only confirmed contacts may support the chassis. A missing bridge/terrain
@@ -235,6 +263,12 @@ export function createVehiclePhysics(T, {
     lastAverageLoad = loadSum / contacts.length;
     lastSurface = firstSurface || 'unknown';
     lastStepSummary.bodyOffset = bodyOffset;
+    lastStepSummary.pitchMomentNm = suspensionMoments.pitchMomentNm;
+    lastStepSummary.rollMomentNm = suspensionMoments.rollMomentNm;
+    lastStepSummary.frontLoadN = suspensionMoments.frontLoadN;
+    lastStepSummary.rearLoadN = suspensionMoments.rearLoadN;
+    lastStepSummary.leftLoadN = suspensionMoments.leftLoadN;
+    lastStepSummary.rightLoadN = suspensionMoments.rightLoadN;
     lastStepSummary.averageCompression = compressionSum / contacts.length;
     lastStepSummary.averageNormalLoad = lastAverageLoad;
     lastStepSummary.groundedWheels = lastContactCount;
@@ -277,6 +311,12 @@ export function createVehiclePhysics(T, {
       averageNormalLoad: lastAverageLoad,
       totalNormalLoadUnits: lastAverageLoad * contacts.length,
       normalizedGroundedWheelLoads: true,
+      pitchMomentNm: lastStepSummary.pitchMomentNm,
+      rollMomentNm: lastStepSummary.rollMomentNm,
+      frontLoadN: lastStepSummary.frontLoadN,
+      rearLoadN: lastStepSummary.rearLoadN,
+      leftLoadN: lastStepSummary.leftLoadN,
+      rightLoadN: lastStepSummary.rightLoadN,
       filteredLateralAcceleration,
       filteredLongitudinalAcceleration,
       lateralTransferTimeConstantSeconds: .115,
@@ -307,6 +347,12 @@ export function createVehiclePhysics(T, {
     filteredLateralAcceleration = 0;
     filteredLongitudinalAcceleration = 0;
     lastStepSummary.bodyOffset = 0;
+    lastStepSummary.pitchMomentNm = 0;
+    lastStepSummary.rollMomentNm = 0;
+    lastStepSummary.frontLoadN = 0;
+    lastStepSummary.rearLoadN = 0;
+    lastStepSummary.leftLoadN = 0;
+    lastStepSummary.rightLoadN = 0;
     lastStepSummary.averageCompression = 0;
     lastStepSummary.averageNormalLoad = 1;
     lastStepSummary.groundedWheels = 0;
