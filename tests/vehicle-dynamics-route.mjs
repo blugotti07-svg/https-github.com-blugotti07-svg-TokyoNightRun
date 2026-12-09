@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createTireDynamics } from '../src/tire-dynamics.js';
 import { createVehicleBodyDynamics } from '../src/vehicle-body-dynamics.js';
+import { normalizeWheelLoads } from '../src/vehicle-physics.js';
 
 // Fixed SI-unit baseline shared by every scenario. Keep these values stable
 // when comparing changes to the tire/vehicle model.
@@ -272,8 +273,34 @@ console.log(JSON.stringify({
 }, null, 2));
 
 
+// Suspension load transfer must conserve total normal load across grounded
+// contact patches, including when an individual corner reaches a clamp.
+const transferredLoads = [
+  { contact: true, normalLoad: 10 },
+  { contact: true, normalLoad: 1 },
+  { contact: true, normalLoad: .01 },
+  { contact: true, normalLoad: .01 }
+];
+const loadSummary = normalizeWheelLoads(transferredLoads, 4, .08, 2.2);
+assert.equal(loadSummary.contactCount, 4, 'all grounded wheels must participate in load normalization');
+assert.ok(Math.abs(loadSummary.totalLoad - 4) < 1e-8,
+  'per-wheel load clamping must conserve the four-wheel static load');
+assert.ok(transferredLoads.every(wheel => wheel.normalLoad >= .08 && wheel.normalLoad <= 2.2),
+  'normalized wheel loads must remain inside solver bounds');
+const threeContactLoads = [
+  { contact: true, normalLoad: .2 },
+  { contact: true, normalLoad: 1.8 },
+  { contact: true, normalLoad: 2 },
+  { contact: false, normalLoad: 0 }
+];
+const threeContactSummary = normalizeWheelLoads(threeContactLoads, 4, .08, 2.2);
+assert.equal(threeContactSummary.contactCount, 3,
+  'airborne wheels must not receive normal load');
+assert.ok(Math.abs(threeContactSummary.totalLoad - 4) < 1e-8,
+  'remaining grounded tires must support the vehicle load when one wheel is airborne');
+
 // Planar body dynamics: yaw inertia bounds response, grip limits the target,
-// countersteer improves lateral recovery, and the rear LSD biases torque away
+// measured tire forces govern drift recovery, and the rear LSD biases torque away
 // from the wheel with greater slip without creating or losing torque.
 const bodyDynamics = createVehicleBodyDynamics({
   massKg: ROUTE_BASELINE.vehicleMassKg,
