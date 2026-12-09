@@ -2180,7 +2180,7 @@ function animate(){
       targetYawRate:desiredYaw,lateralRecoveryRate:hand?1.05:3.8}
    : vehicleBodyDynamics.step(dt,{speedMps:speed,lateralVelocityMps:driftVelocity,
       yawRateRadS:yawRate,steeringAngleRad:steeringAngle,surfaceGrip,handbrake:hand,
-      counterSteer:steer*driftVelocity<-.05,
+      counterSteer:countersteerInput,
       frontLateralForceN:frontTireLateralForce,rearLateralForceN:rearTireLateralForce,
       pitchMomentNm:suspensionFrame.pitchMomentNm,rollMomentNm:suspensionFrame.rollMomentNm});
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip)*suspensionLoadFactor;
@@ -2189,7 +2189,7 @@ function animate(){
    driftVelocity+=bodyFrame.lateralAcceleration*dt;
    driftVelocity=THREE.MathUtils.clamp(driftVelocity,-Math.abs(speed)*.34,Math.abs(speed)*.34);
    const slipYaw=THREE.MathUtils.clamp(driftVelocity/Math.max(7,Math.abs(speed)),-.28,.28);
-   const countersteering=steer*driftVelocity<-.05;
+   const countersteering=countersteerInput;
    // Countersteer should arrest the existing yaw before building opposite yaw.
    // Reduce the secondary kinematic correction and soften its response while the
    // measured tire forces reverse the yaw moment; do not add artificial yaw damping.
