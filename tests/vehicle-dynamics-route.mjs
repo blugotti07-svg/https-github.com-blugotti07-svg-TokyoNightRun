@@ -362,6 +362,7 @@ for (let frame = 0; frame < 3600; frame++) hotDriftState = recoveryTires.solveWh
 const driftWear = hotDriftState.wear;
 const driftTemperature = hotDriftState.temperature;
 const driftGrip = hotDriftState.temperatureGrip;
+assert.ok(driftWear > 0, 'sustained tire slip must accumulate measurable tread wear');
 for (let frame = 0; frame < 2400; frame++) {
   recoveryTires.solveWheel('recovery', {
     ...recoveryInput, lateralVelocity: 0, angularVelocity: 18 / radius,
