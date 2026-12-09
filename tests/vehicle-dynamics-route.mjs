@@ -408,7 +408,9 @@ function runDriftExit(countersteerEnabled) {
       const front = wheel < 2;
       const input = inputs[wheel];
       input.longitudinalVelocity = speedMps;
-      input.lateralVelocity = lateralVelocity;
+      input.lateralVelocity = lateralVelocity + (front
+        ? ROUTE_BASELINE.wheelbaseM * .52
+        : -ROUTE_BASELINE.wheelbaseM * .48) * yaw;
       input.angularVelocity = wheelOmega[wheel];
       input.steerAngle = front ? steeringAngleRad : 0;
       input.brake = handbrake && !front ? 1 : 0;
