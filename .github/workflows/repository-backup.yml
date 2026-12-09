@@ -1,0 +1,52 @@
+name: Repository backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout complete Git history and refs
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Create and verify Git bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p backup-output
+          git bundle create backup-output/tokyo-night-run.bundle --all
+          git bundle verify backup-output/tokyo-night-run.bundle
+          git rev-parse HEAD > backup-output/HEAD.txt
+          git show -s --format='%H%n%T%n%P%n%an%n%aI%n%s' HEAD > backup-output/HEAD-metadata.txt
+          git branch -a > backup-output/branches.txt
+          git tag --list > backup-output/tags.txt
+          sha256sum backup-output/tokyo-night-run.bundle > backup-output/SHA256SUMS
+
+      - name: Archive checked-out source snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git archive --format=tar.gz --output=backup-output/source-snapshot.tar.gz HEAD
+          sha256sum backup-output/source-snapshot.tar.gz >> backup-output/SHA256SUMS
+
+      - name: Upload recoverable backup
+        uses: actions/upload-artifact@v5
+        with:
+          name: tokyo-night-run-backup-${{ github.sha }}
+          path: backup-output/
+          if-no-files-found: error
+          retention-days: 90
