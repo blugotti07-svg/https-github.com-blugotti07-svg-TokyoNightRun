@@ -38,7 +38,7 @@ export function createVehicleBodyDynamics({
     const limitedShare = clamp(idealLeft, minShare, maxShare);
     const leftShare = .5 + (limitedShare - .5) * clamp(lock, 0, 1);
     const torque = Number.isFinite(totalTorque) ? totalTorque : 0;
-    return { left: torque * leftShare, right: torque * (1 - leftShare),
+    return { left: torque * leftShare, right: torque * (1 - leftShare), totalTorque: torque,
       leftShare, rightShare: 1 - leftShare, torqueConserved: true };
   }
 
