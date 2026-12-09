@@ -197,10 +197,6 @@ try {
       pageActive:d?.pageActive, visibilityState:d?.visibilityState,
       body: d?.vehicleBody || null, differential: d?.rearDifferential || null };
   });
-d?.frameCount ?? 0,
-      pageActive:d?.pageActive, visibilityState:d?.visibilityState,
-      body: d?.vehicleBody || null, differential: d?.rearDifferential || null };
-  });
   const headingChange = Math.abs(driveEnd.heading - driveStart.heading);
   if (!(driveTurn.speed > .1) || !(headingChange > .01) ||
       !driveTurn.input?.throttle || !driveTurn.input?.steerRight ||
