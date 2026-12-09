@@ -44,7 +44,7 @@ UTNRSaveGame* UTNRPlatformSubsystem::LoadProgress()
 
     if (CurrentSave)
     {
-        CurrentSave->SchemaVersion = FMath::Max(CurrentSave->SchemaVersion, 1);
+        CurrentSave->SchemaVersion = FMath::Max(CurrentSave->SchemaVersion, 1);\n        CurrentSave->SteeringSensitivity = FMath::Clamp(CurrentSave->SteeringSensitivity, 0.25f, 2.0f);\n        CurrentSave->SteeringDeadZone = FMath::Clamp(CurrentSave->SteeringDeadZone, 0.0f, 0.4f);
         if (!CurrentSave->OwnedVehicleIds.Contains(TEXT("starter")))
             CurrentSave->OwnedVehicleIds.Insert(TEXT("starter"), 0);
         if (!CurrentSave->OwnedVehicleIds.Contains(CurrentSave->SelectedVehicleId))
