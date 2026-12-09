@@ -43,9 +43,13 @@ void ATNRHeadlightTestRig::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
 
     MotionPhase = FMath::Fmod(MotionPhase + DeltaSeconds * TravelSpeed, 1.0f);
-    const float PathX = (MotionPhase * 2.0f - 1.0f) * TravelDistance;
-    const float Heading = (MotionPhase < 0.5f) ? 0.0f : 180.0f;
+    const float Angle = MotionPhase * 2.0f * PI;
+    const float PathX = FMath::Sin(Angle) * TravelDistance;
+    const float PathVelocity = FMath::Cos(Angle);
+    const float Heading = (PathVelocity >= 0.0f) ? 0.0f : 180.0f;
 
+    // Sinusoidal travel turns around smoothly at each end instead of teleporting
+    // from one endpoint to the other when the phase wraps.
     SetActorLocation(PathCenter + FVector(PathX, 0.0f, 0.0f));
     SetActorRotation(FRotator(0.0f, Heading, 0.0f));
 }
