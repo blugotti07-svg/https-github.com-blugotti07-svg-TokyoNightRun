@@ -104,6 +104,8 @@ assert.ok(main.includes('glassCrackPool.find(item=>!item.userData.tnrActive)'),'
 assert.ok(main.includes('collisionScuffPoolCursor'),'collision scuffs must reuse a bounded mesh pool');
 assert.ok(districtStreamer.includes('residentTextureBytes')&&districtStreamer.includes('loadLatencyStats()'),'district streamer must expose texture residency and load latency estimates');
 assert.ok(openWorld.includes('districtTransitionCount')&&openWorld.includes('maxTransitionMs'),'district transition refresh spikes must be measured');
+assert.ok(openWorld.includes('metalness: .045, roughness: .065')&&openWorld.includes('envMapIntensity:2.15'),'district windows must use reflective architectural glazing');
+assert.ok(openWorld.includes('metalness: .78, roughness: .26')&&openWorld.includes('envMapIntensity:1.55'),'district steel trim must retain brushed-metal reflections');
 assert.ok(profiler.includes('platforms, phases: phaseSnapshot'),'runtime snapshots must expose separate platform windows');
 
 
