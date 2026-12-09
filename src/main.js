@@ -863,7 +863,7 @@ function updateAirSuspensionScrape(dt){
  scrapeCooldown=THREE.MathUtils.clamp(.12-scrape*.004,.035,.12);
 }
 function updateScrapeMarkAging(dt){for(let i=scrapeMarks.length-1;i>=0;i--){const mark=scrapeMarks[i];if(mark.attached)continue;mark.life+=dt;mark.mesh.material.opacity=Math.max(0,mark.mesh.material.opacity-dt*.018);if(mark.life>=mark.maxLife){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();scrapeMarks.splice(i,1)}}}
-const tireDynamics=createTireDynamics({peakFriction:1.12,longitudinalStiffness:10.5,corneringStiffness:7.8});
+const tireDynamics=createTireDynamics({peakFriction:1.12,longitudinalStiffness:10.5,corneringStiffness:7.8,referenceLoad:1350*9.81/4});
 const vehicleBodyDynamics=createVehicleBodyDynamics({massKg:1350,wheelbaseM:2.65,trackWidthM:1.68,yawInertiaScale:1.08,rearDifferentialBias:2.5});
 let lastDifferentialSplit={left:0,right:0,leftShare:.5,rightShare:.5,torqueConserved:true};
 const tireFrameInputs=carWheels.map((wheel,index)=>({id:index,radius:.448}));
@@ -2053,7 +2053,7 @@ function animate(){
   input.longitudinalVelocity=speed;input.lateralVelocity=driftVelocity;
   input.angularVelocity=Number.isFinite(input.angularVelocity)?input.angularVelocity:speed/.448;
   input.dt=dt;
-  input.normalLoad=(Number.isFinite(suspension?.normalLoad)?suspension.normalLoad:1)*3500;
+  input.normalLoad=(Number.isFinite(suspension?.normalLoad)?suspension.normalLoad:1)*(1350*9.81/4);
   input.surfaceGrip=(suspension?.surfaceGrip||1)*baseSurfaceGrip;
   input.wetness=vehicleTestTrack.active?(testTrackWetSurface?.85:0):(snowOn?.25+snowAccumulation*.5:wetness);
   input.wear=tireWear/100;
