@@ -2184,7 +2184,11 @@ function animate(){
    driftVelocity+=bodyFrame.lateralAcceleration*dt;
    driftVelocity=THREE.MathUtils.clamp(driftVelocity,-Math.abs(speed)*.34,Math.abs(speed)*.34);
    const slipYaw=THREE.MathUtils.clamp(driftVelocity/Math.max(7,Math.abs(speed)),-.28,.28);
-   yawRate=THREE.MathUtils.damp(yawRate,bodyFrame.yawRate+(turnRate-bodyFrame.targetYawRate)*.35,hand?6.2:10.5,dt);car.rotation.y+=yawRate*dt;
+   const countersteering=steer*driftVelocity<-.05;
+   // Countersteer should arrest the existing yaw before building opposite yaw.
+   // Reduce the secondary kinematic correction and soften its response while the
+   // measured tire forces reverse the yaw moment; do not add artificial yaw damping.
+   yawRate=THREE.MathUtils.damp(yawRate,bodyFrame.yawRate+(turnRate-bodyFrame.targetYawRate)*(countersteering?.12:.35),countersteering?5.8:hand?6.2:10.5,dt);car.rotation.y+=yawRate*dt;
    const heading=car.rotation.y,forward=speed*dt*.72,previousX=car.position.x,previousZ=car.position.z;
    car.position.x-=Math.sin(heading)*forward;car.position.z-=Math.cos(heading)*forward;
    car.position.x+=Math.cos(heading)*driftVelocity*dt*.24;car.position.z-=Math.sin(heading)*driftVelocity*dt*.24;
