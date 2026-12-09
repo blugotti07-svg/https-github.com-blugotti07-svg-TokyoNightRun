@@ -419,6 +419,11 @@ const slalomSuspensionMoments = calculateSuspensionMoments([
 ]);
 assert.ok(slalomSuspensionMoments.rollMomentNm > 0,
   'slalom load transfer must produce roll moment');
+const reactionForces = transferredLoads.map(wheel => wheel.normalLoad * mass * 9.81 / 4);
+assert.ok(Math.abs(reactionForces.reduce((sum, force) => sum + force, 0) - mass * 9.81) < 1e-6,
+  'four grounded wheel reactions must sum to chassis weight after load normalization');
+assert.ok(reactionForces.every(force => Number.isFinite(force) && force > 0),
+  'each grounded wheel must expose a finite positive suspension reaction force');
 const openDifferential = bodyDynamics.distributeRearTorque(1000, .2, .2, 0);
 assert.ok(Math.abs(openDifferential.left - 500) < 1e-8 &&
   Math.abs(openDifferential.right - 500) < 1e-8,
@@ -430,6 +435,17 @@ assert.ok(limitedSlip.left >= 1000 / 3.5 && limitedSlip.right <= 1000 * 2.5 / 3.
   'differential torque bias must respect its configured 2.5:1 limit');
 assert.ok(Math.abs(limitedSlip.left + limitedSlip.right - 1000) < 1e-8,
   'differential must conserve total rear axle torque');
+const tractionLimitedDiff = bodyDynamics.distributeRearTorque(1800, .1, .1, .9, 1, 1, 450, 700);
+assert.ok(Math.abs(tractionLimitedDiff.left) <= 450 + 1e-8 &&
+  Math.abs(tractionLimitedDiff.right) <= 700 + 1e-8,
+  'each rear wheel torque must remain below its own tire traction capacity');
+assert.ok(Math.abs(tractionLimitedDiff.deliveredTorque) <= 1150 + 1e-8 &&
+  tractionLimitedDiff.untransmittedTorque > 0,
+  'the differential must leave excess engine torque untransmitted when both tires saturate');
+const singleWheelCapacity = bodyDynamics.distributeRearTorque(1000, .1, .1, 1, 1, 1, 250, 2000);
+assert.ok(Math.abs(singleWheelCapacity.left) <= 250 + 1e-8 &&
+  Math.abs(singleWheelCapacity.right) <= 750 + 1e-8,
+  'LSD must reallocate torque only up to the receiving tire capacity');
 const unloadedInsideWheel = bodyDynamics.distributeRearTorque(1000, .2, .2, 1, .12, 1.88);
 assert.ok(unloadedInsideWheel.right > unloadedInsideWheel.left,
   'limited-slip differential must bias torque away from the unloaded inside wheel');
