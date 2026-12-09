@@ -10,6 +10,13 @@ for(const name of ['Core','CoreUObject','Engine','InputCore','ChaosVehicles','Ch
 const pawn=await readFile(join(base,'Source/TokyoNightRunUE/TNRVehiclePawn.cpp'),'utf8');
 for(const name of ['Throttle','Steering','Brake','Handbrake'])assert.ok(pawn.includes('"'+name+'"'),'missing input '+name);
 assert.ok(pawn.includes('EnableStreamingSource'));
+const input=await readFile(join(base,'Config/DefaultInput.ini'),'utf8');
+for(const key of ['Gamepad_RightTriggerAxis','Gamepad_LeftTriggerAxis','Gamepad_LeftX','Gamepad_FaceButton_Bottom'])assert.ok(input.includes(key),'missing controller mapping '+key);
+assert.ok(input.includes('bUseMouseForTouch=True'));
+const saveHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRSaveGame.h'),'utf8');
+for(const field of ['Coins','SelectedVehicleId','OwnedVehicleIds','LastDistrictId','GraphicsQuality'])assert.ok(saveHeader.includes(field),'missing save field '+field);
+const lifecycle=await readFile(join(base,'Source/TokyoNightRunUE/TNRPlatformSubsystem.cpp'),'utf8');
+for(const hook of ['ApplicationWillEnterBackgroundDelegate','ApplicationHasEnteredForegroundDelegate','SaveGameToSlot','LoadGameFromSlot','OnApplicationSuspended.Broadcast','OnApplicationResumed.Broadcast'])assert.ok(lifecycle.includes(hook),'missing lifecycle/save integration '+hook);
 const config=await readFile(join(base,'Config/DefaultEngine.ini'),'utf8');
 assert.ok(config.includes('GlobalDefaultGameMode=/Script/TokyoNightRunUE.TNRGameMode')&&config.includes('bSubstepping=True'));
 for(const setting of ['r.DynamicGlobalIlluminationMethod=1','r.ReflectionMethod=1','r.Shadow.Virtual.Enable=1','r.Nanite.ProjectEnabled=True','r.VirtualTextures=True','r.TextureStreaming=True','r.Streaming.PoolSize=3072'])assert.ok(config.includes(setting),'missing renderer baseline '+setting);
