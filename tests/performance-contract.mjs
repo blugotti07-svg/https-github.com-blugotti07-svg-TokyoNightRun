@@ -124,7 +124,7 @@ assert.ok(districtStreamer.includes('setConcurrency')&&openWorld.includes('prelo
 assert.ok(openWorld.includes('onTextureCreated?.(texture,visibilityRoot)')&&openWorld.includes('STREAM_RADIUS+CHUNK_LENGTH*1.5'),'district textures and adjacent districts must be prepared before visibility');
 assert.ok(openWorld.includes('tnrTextureWarmupPending')&&openWorld.includes('tnrStreamVisible'),'districts must stay hidden until texture warmup completes');
 assert.ok(districtStreamer.includes('onAssetLoaded?.(instance,asset,asset.root)'),'streamed assets must be texture-prepared before becoming visible');
-console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
+
 
 assert.ok(main.includes('wheelWellArchGeometry')&&main.includes('suspensionDamperGeometry'),'player car must include shared wheel-well liners and suspension dampers');
 assert.ok(freeRoamNetwork.includes('puddleNormalMap')&&freeRoamNetwork.includes('metalness:.025')&&freeRoamNetwork.includes('puddleCount = mobile ? 180 : 520'),'wet-road pools must use water-like ripple normals and a bounded mobile instance budget');
@@ -135,3 +135,5 @@ assert.ok(main.includes('metalness:.72,roughness:.22')&&main.includes('envMapInt
 assert.ok(openWorld.includes('canvas.width = options.mobile ? 384 : 768')&&openWorld.includes('options.mobile?2:3'),'mobile facade atlases must use reduced resolution and variant count');
 assert.ok(openWorld.includes('maxConcurrent:options.assetLoadConcurrency||(options.mobile?1:2)')&&openWorld.includes('(options.mobile?160:384)*1024*1024'),'mobile district asset streaming must use lower concurrency and resident-memory budget');
 assert.ok(openWorld.includes('options.mobile?320:420'),'mobile district visibility radius must be reduced to limit active geometry');
+
+console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
