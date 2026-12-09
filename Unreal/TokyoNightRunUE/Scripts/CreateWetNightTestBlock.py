@@ -10,7 +10,7 @@ import os
 import struct
 import zlib
 
-ASSET_TOOLS = unreal.Asset_tools_helpers.get_asset_tools() if hasattr(unreal, "Asset_tools_helpers") else unreal.AssetToolsHelpers.get_asset_tools()
+ASSET_TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 MATERIAL_DIR = "/Game/Materials"
 TEXTURE_DIR = "/Game/Textures/Asphalt05"
 MAP_PACKAGE = "/Game/Maps/TNR_WetNight_Test"
@@ -154,11 +154,16 @@ def create_wet_asphalt():
     if not material:
         raise RuntimeError("Could not create M_TNR_WetAsphalt")
 
+    uv = expression(material, unreal.MaterialExpressionTextureCoordinate, -1400, -700)
+    uv.set_editor_property("u_tiling", 4.0)
+    uv.set_editor_property("v_tiling", 4.0)
     base = texture_parameter(material, "TNR_AsphaltBaseColor", TEXTURES["BaseColor"], -1100, -350, True)
     normal = texture_parameter(material, "TNR_AsphaltNormal", TEXTURES["Normal"], -1100, -100, False)
     dry_rough = texture_parameter(material, "TNR_AsphaltRoughness", TEXTURES["Roughness"], -1100, 150, False)
     puddle_mask = texture_parameter(material, "TNR_PuddleMask", TEXTURES["PuddleMask"], -1100, 500, False)
     tire_mask = texture_parameter(material, "TNR_TireWearMask", TEXTURES["TireWearMask"], -1100, 750, False)
+    for sample in (base, normal, dry_rough, puddle_mask, tire_mask):
+        connect(uv, "", sample, "Coordinates")
 
     wetness = scalar(material, "TNR_Wetness", 0.0, -850, 900)
     puddle_amount = scalar(material, "TNR_PuddleAmount", 0.0, -850, 1080)
@@ -176,10 +181,11 @@ def create_wet_asphalt():
     rough_fallback = constant(material, 0.84, -800, 300)
     wet_target = constant(material, 0.48, -800, 420)
     puddle_target = constant(material, 0.26, -800, 540)
-    dry_source = dry_rough if unreal.EditorAssetLibrary.load_asset(TEXTURES["Roughness"]) else rough_fallback
+    has_roughness = unreal.EditorAssetLibrary.load_asset(TEXTURES["Roughness"]) is not None
+    dry_source = dry_rough if has_roughness else rough_fallback
 
     film = expression(material, unreal.MaterialExpressionLinearInterpolate, 0, 350)
-    connect(dry_source, "R" if dry_source == dry_rough else "", film, "A")
+    connect(dry_source, "R" if has_roughness else "", film, "A")
     connect(wet_target, "", film, "B")
     connect(film_alpha, "", film, "Alpha")
 
@@ -339,6 +345,7 @@ def build_level(material):
 
 
 if __name__ == "__main__":
+    generate_surface_masks()
     material = create_wet_asphalt()
     build_level(material)
     unreal.log("Wet-night test block regenerated. Inspect the material graph and shader compile output.")
