@@ -770,10 +770,10 @@ function updateAirSuspensionScrape(dt){
   const side=ci%2===0?-1:1;
   const z=.92+(Math.random()-.5)*1.35;
   const w=.018+Math.random()*.035,h=.012+Math.random()*.025;
-  const vertices=new Float32Array([0,0,0,w,h*.35,0,w*.28,h,0,-w*.55,h*.55,0]);
+  const vertices=new Float32Array([0,0,0,0,h*.35,w,0,h,w*.28,0,h*.55,-w*.55]);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(vertices,3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
   const chip=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x252b34,metalness:.62,roughness:.78,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
-  chip.position.set(side*1.019,.55+Math.random()*.08,z);chip.userData.scrapeChip=true;car.add(chip);
+  chip.position.set(side*1.018,.55+Math.random()*.08,z);chip.userData.scrapeChip=true;car.add(chip);
   scrapeMarks.push({mesh:chip,life:0,maxLife:9999,attached:true});
  }
  while(scrapeMarks.filter(mark=>mark.attached).length>72){const index=scrapeMarks.findIndex(mark=>mark.attached);const old=scrapeMarks.splice(index,1)[0];old.mesh.parent?.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose()}
