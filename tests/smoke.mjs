@@ -115,18 +115,21 @@ try {
   // telemetry rather than relying only on isolated physics-unit tests.
   await page.bringToFront();
   await page.evaluate(() => window.focus());
-  const preDriveFrame = await page.evaluate(() => window.__tnrDiagnostics?.().frameCount || 0);
+  const preDriveFrame = await page.evaluate(() => window.__tnrDiagnostics?.().animationTickCount || 0);
   await page.waitForFunction(previous => {
     const d = window.__tnrDiagnostics?.();
-    return d?.pageActive === true && d?.visibilityState === 'visible' && d?.frameCount > previous;
+    return d?.pageActive === true && d?.visibilityState === 'visible' && d?.animationTickCount > previous;
   }, preDriveFrame, { timeout: 10000, polling: 100 });
   const driveStart = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
-    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount,
+    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount, animationTickCount:d?.animationTickCount,
       pageActive:d?.pageActive, visibilityState:d?.visibilityState };
   });
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',key:'w',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyD',key:'d',bubbles:true})); });
-  await page.waitForTimeout(1400);
+  await page.waitForFunction(() => {
+    const d = window.__tnrDiagnostics?.();
+    return (d?.speed || 0) > 1.2 && Math.abs(d?.vehicleBody?.yawRate || 0) > .05;
+  }, null, { timeout: 12000, polling: 100 });
   const driveTurn = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
     return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
@@ -134,7 +137,11 @@ try {
       body: d?.vehicleBody || null, differential: d?.rearDifferential || null, input: d?.input || null };
   });
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD',key:'d',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA',key:'a',bubbles:true})); });
-  await page.waitForTimeout(650);
+  const countersteerStart = await page.evaluate(() => Math.abs(window.__tnrDiagnostics?.().vehicleBody?.yawRate || 0));
+  await page.waitForFunction(previous => {
+    const d = window.__tnrDiagnostics?.();
+    return d?.input?.steerLeft === true && Math.abs(d?.vehicleBody?.yawRate || 0) < previous * .8;
+  }, countersteerStart, { timeout: 8000, polling: 100 });
   const driveCounter = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
     return { frameCount:d?.frameCount ?? 0, pageActive:d?.pageActive, visibilityState:d?.visibilityState,
