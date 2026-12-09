@@ -36,7 +36,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="Garage")
     bool AddCoins(int64 Amount);
     UFUNCTION(BlueprintCallable, Category="Garage")
-    bool BuyVehicle(const FString& VehicleId, int64 Price);
+    bool BuyVehicle(const FString& VehicleId);
+    UFUNCTION(BlueprintPure, Category="Garage")
+    int64 GetVehiclePrice(const FString& VehicleId) const;
     UFUNCTION(BlueprintCallable, Category="Garage")
     bool SelectVehicle(const FString& VehicleId);
     UFUNCTION(BlueprintCallable, Category="Progress")
