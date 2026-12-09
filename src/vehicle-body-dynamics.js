@@ -56,6 +56,7 @@ export function createVehicleBodyDynamics({
     const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, .0333);
     const speed = Number.isFinite(speedMps) ? speedMps : 0;
     yawRate = Number.isFinite(yawRateRadS) ? yawRateRadS : yawRate;
+    const yawRateBeforeIntegration = yawRate;
     const grip = clamp(Number.isFinite(surfaceGrip) ? surfaceGrip : 1, .12, 1.35);
     const steering = clamp(Number.isFinite(steeringAngleRad) ? steeringAngleRad : 0, -.62, .62);
     const desired = Math.abs(speed) > .25 ? speed / wheelbaseM * Math.tan(steering) : 0;
@@ -85,7 +86,8 @@ export function createVehicleBodyDynamics({
     // Lateral velocity follows Newton's second law in the rotating vehicle
     // frame. Countersteer helps only by changing tire forces, not by magic damping.
     const lateralForce = lastFrontLateralForce + lastRearLateralForce;
-    const lateralAcceleration = lateralForce / Math.max(1, massKg) - speed * yawRate;
+    const averageYawRate = (yawRateBeforeIntegration + yawRate) * .5;
+    const lateralAcceleration = lateralForce / Math.max(1, massKg) - speed * averageYawRate;
     lastRecovery = 0;
     return {
       yawRate, yawAcceleration, targetYawRate: gripLimitedTarget,
