@@ -6,6 +6,7 @@
 
 class UWorldPartitionStreamingSourceComponent;
 class UTNRPlatformSubsystem;
+class UTNRMobileControlsWidget;
 
 UCLASS()
 class TOKYONIGHTRUNUE_API ATNRVehiclePawn : public AWheeledVehiclePawn
@@ -34,6 +35,9 @@ public:
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="World Partition", meta=(AllowPrivateAccess="true"))
     TObjectPtr<UWorldPartitionStreamingSourceComponent> DistrictStreamingSource;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Mobile Controls")
+    TSubclassOf<UTNRMobileControlsWidget> MobileControlsWidgetClass;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Accessibility", meta=(ClampMin="0.25",ClampMax="2.0"))
     float SteeringSensitivity = 1.0f;
