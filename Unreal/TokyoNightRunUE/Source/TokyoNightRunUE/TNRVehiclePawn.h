@@ -7,6 +7,8 @@
 class UWorldPartitionStreamingSourceComponent;
 class UTNRPlatformSubsystem;
 class UTNRMobileControlsWidget;
+class UTNRGarageWidget;
+class UTNRSettingsWidget;
 
 UCLASS()
 class TOKYONIGHTRUNUE_API ATNRVehiclePawn : public AWheeledVehiclePawn
@@ -63,6 +65,10 @@ private:
     UPROPERTY()
     TObjectPtr<UTNRMobileControlsWidget> ActiveMobileControls;
     void CreateMobileControls();
+    UPROPERTY() TObjectPtr<UTNRGarageWidget> GarageWidget;
+    UPROPERTY() TObjectPtr<UTNRSettingsWidget> SettingsWidget;
+    void ToggleGarage();
+    void ToggleSettings();
     void ApplyThrottle(float Value);
     void ApplySteering(float Value);
     void ApplyBrake(float Value);
