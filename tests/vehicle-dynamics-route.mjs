@@ -54,7 +54,7 @@ function runBraking(surfaceGrip, turnInput = 0) {
   return { distanceM: distance, stoppingTimeS: elapsed, finalSpeedMps: speed, peakLateralAccelerationProxy: peakYawProxy };
 }
 
-function runCorner(frontGrip, rearGrip, lateralVelocity = 3.2) {
+function runCorner(frontGrip, rearGrip, lateralVelocity = 5.5) {
   const tires = createTireDynamics();
   const wheels = wheelIds.map((id, index) => {
     const front = index < 2;
