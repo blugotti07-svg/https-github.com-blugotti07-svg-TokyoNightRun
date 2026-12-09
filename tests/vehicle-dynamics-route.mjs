@@ -369,28 +369,54 @@ function runDriftExit(countersteerEnabled) {
     massKg: mass, wheelbaseM: ROUTE_BASELINE.wheelbaseM,
     trackWidthM: ROUTE_BASELINE.trackWidthM, maxYawRate: 2.4
   });
+  const tires = createTireDynamics();
   let yaw = 0, lateralVelocity = 0;
   const scenarioDt = ROUTE_BASELINE.fixedStepSeconds;
   const speedMps = 18;
-  for (let frame = 0; frame < 90; frame++) {
+  const wheelOmega = [0, 0, 0, 0].map(() => speedMps / radius);
+  const inputs = wheelIds.map((id, index) => ({
+    id, radius, normalLoad: mass * 9.81 / 4, surfaceGrip: 1,
+    longitudinalVelocity: speedMps, lateralVelocity: 0,
+    angularVelocity: speedMps / radius, ambientTemperature: 22,
+    dt: scenarioDt
+  }));
+  function advance(steeringAngleRad, handbrake) {
+    let frontForce = 0, rearForce = 0;
+    for (let wheel = 0; wheel < inputs.length; wheel++) {
+      const front = wheel < 2;
+      const input = inputs[wheel];
+      input.longitudinalVelocity = speedMps;
+      input.lateralVelocity = lateralVelocity;
+      input.angularVelocity = wheelOmega[wheel];
+      input.steerAngle = front ? steeringAngleRad : 0;
+      input.brake = handbrake && !front ? 1 : 0;
+      input.brakeTorque = handbrake && !front ? 1800 : 0;
+      input.driveTorque = !front ? 120 : 0;
+    }
+    tires.step(inputs);
+    for (let wheel = 0; wheel < inputs.length; wheel++) {
+      const state = tires.getState(wheelIds[wheel]);
+      wheelOmega[wheel] = state.angularVelocity;
+      const steerAngle = inputs[wheel].steerAngle || 0;
+      const chassisLateralForce = state.longitudinalForce * Math.sin(steerAngle)
+        + state.lateralForce * Math.cos(steerAngle);
+      if (wheel < 2) frontForce += chassisLateralForce;
+      else rearForce += chassisLateralForce;
+    }
     const frameState = model.step(scenarioDt, {
       speedMps, yawRateRadS: yaw, lateralVelocityMps: lateralVelocity,
-      steeringAngleRad: .22, surfaceGrip: 1, handbrake: true
+      steeringAngleRad, surfaceGrip: 1, handbrake,
+      counterSteer: steeringAngleRad * lateralVelocity < 0,
+      frontLateralForceN: frontForce, rearLateralForceN: rearForce
     });
     yaw = frameState.yawRate;
     lateralVelocity = Math.max(-speedMps * .48,
       Math.min(speedMps * .48, lateralVelocity + frameState.lateralAcceleration * scenarioDt));
   }
+  for (let frame = 0; frame < 90; frame++) advance(.22, true);
   const driftState = { yawRate: yaw, lateralVelocity };
   for (let frame = 0; frame < 240; frame++) {
-    const frameState = model.step(scenarioDt, {
-      speedMps, yawRateRadS: yaw, lateralVelocityMps: lateralVelocity,
-      steeringAngleRad: countersteerEnabled ? -.12 : 0, surfaceGrip: 1,
-      handbrake: false, counterSteer: countersteerEnabled
-    });
-    yaw = frameState.yawRate;
-    lateralVelocity = Math.max(-speedMps * .48,
-      Math.min(speedMps * .48, lateralVelocity + frameState.lateralAcceleration * scenarioDt));
+    advance(countersteerEnabled ? -.12 : 0, false);
   }
   return { driftState, finalYawRate: yaw, finalLateralVelocity: lateralVelocity };
 }
