@@ -79,8 +79,8 @@ function runCorner(frontGrip, rearGrip, lateralVelocity = 5.5) {
     });
     states = tires.step(wheels);
   }
-  const frontLateralForce = wheelIds.slice(0, 2).reduce((sum, id) => sum + Math.abs(tires.getState(id).lateralForce), 0);
-  const rearLateralForce = wheelIds.slice(2).reduce((sum, id) => sum + Math.abs(tires.getState(id).lateralForce), 0);
+  const frontLateralForce = [0, 2].reduce((sum, index) => sum + Math.abs(tires.getState(wheelIds[index]).lateralForce), 0);
+  const rearLateralForce = [1, 3].reduce((sum, index) => sum + Math.abs(tires.getState(wheelIds[index]).lateralForce), 0);
   return { frontLateralForceN: frontLateralForce, rearLateralForceN: rearLateralForce, totalLateralForceN: states.totalLateralForce };
 }
 
@@ -122,9 +122,13 @@ function runDriftLaps() {
 // 1–2: same car, speed, brake command and route distance; only surface grip changes.
 const dry = runBraking(1);
 const wet = runBraking(0.58);
-assert.ok(dry.finalSpeedMps <= 0.15 && wet.finalSpeedMps <= 0.15, 'both braking runs must reach a stop');
+const snow = runBraking(0.34);
+assert.ok(dry.finalSpeedMps <= 0.15 && wet.finalSpeedMps <= 0.15 && snow.finalSpeedMps <= 0.15,
+  'dry, wet and snow braking runs must all reach a stop');
 assert.ok(dry.distanceM > 0 && Number.isFinite(dry.distanceM), 'dry stopping distance must be finite and positive');
 assert.ok(wet.distanceM > dry.distanceM * 1.05, 'wet asphalt must produce a longer stopping distance');
+assert.ok(snow.distanceM > wet.distanceM * 1.05,
+  'low-grip snow surface must produce a longer stopping distance than wet asphalt');
 
 // 3: braking while cornering must produce a measurable lateral force response.
 const combinedBrake = runBraking(1, 0.12);
@@ -269,7 +273,7 @@ assert.ok(driftLaps.at(-1).averageThermalGrip <= driftLaps[0].averageThermalGrip
 console.log(JSON.stringify({
   route: 'TNR repeatable vehicle dynamics route',
   baseline: ROUTE_BASELINE,
-  results: { dryBraking: dry, wetBraking: wet, brakingWhileTurning: combinedBrake,
+  results: { dryBraking: dry, wetBraking: wet, snowBraking: snow, brakingWhileTurning: combinedBrake,
     balancedCorner, understeerCorner, oversteerCorner, driftLaps }
 }, null, 2));
 
