@@ -117,7 +117,7 @@ try {
   await page.evaluate(() => window.focus());
   const physicsSmokeMode = await page.evaluate(() => window.__tnrUsePhysicsSmokeMode?.() === true);
   if (!physicsSmokeMode) throw new Error('SwiftShader-only physics smoke mode was not enabled; live rendering remains enabled.');
-  console.log('SwiftShader first-frame render passed; suppressing subsequent rasterization to isolate live simulation/input timing');
+  console.log('SwiftShader first-frame render passed; isolating player physics/input from rasterization and ambient world updates');
   const preDriveFrame = await page.evaluate(() => window.__tnrDiagnostics?.().animationTickCount || 0);
   await page.waitForFunction(previous => {
     const d = window.__tnrDiagnostics?.();
