@@ -35,6 +35,12 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
   const density=kind==='asphalt'?size*32:size*18;
   for(let i=0;i<density;i++){const v=kind==='asphalt'?75+rand()*105:95+rand()*70;x.fillStyle='rgba('+v+','+v+','+v+','+(.18+rand()*.42)+')';const r=.5+rand()*(kind==='asphalt'?2:3);x.fillRect(rand()*size,rand()*size,r,r)}
   if(kind==='concrete'){for(let y=0;y<size;y+=size/4){x.fillStyle='rgba(55,55,55,.5)';x.fillRect(0,y,size,2)}}
+  if(kind==='brick'){
+   const rows=12,cols=8,bw=size/cols,bh=size/rows;
+   x.fillStyle='rgba(34,29,29,.82)';
+   for(let row=0;row<=rows;row++)x.fillRect(0,row*bh-1,size,3);
+   for(let row=0;row<rows;row++)for(let col=0;col<=cols;col++)x.fillRect((col+(row%2)*.5)*bw-1,row*bh,3,bh);
+  }
   return c;
  }
  function normalFromHeight(height,scale=.65){
@@ -48,16 +54,19 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
   }
   ctx.putImageData(img,0,0);return out;
  }
- const asphaltHeight=heightAtlas(901,'asphalt'),concreteHeight=heightAtlas(902,'concrete'),rubberHeight=heightAtlas(903,'rubber');
+ const asphaltHeight=heightAtlas(901,'asphalt'),concreteHeight=heightAtlas(902,'concrete'),rubberHeight=heightAtlas(903,'rubber'),brickHeight=heightAtlas(907,'brick');
  const asphaltRoughness=texture(heightAtlas(904,'asphalt'),false,5);
  const concreteRoughness=texture(heightAtlas(905,'concrete'),false,4);
  const rubberRoughness=texture(heightAtlas(906,'rubber'),false,3);
+ // Mortar grooves share one deterministic height source for matching brick normals and roughness.
+ const brickRoughness=texture(brickHeight,false,2);
  return {
   asphaltColor:texture(colorAtlas('asphalt',909),true,5),
   asphaltNormal:texture(normalFromHeight(asphaltHeight,.85),false,5),
   concreteNormal:texture(normalFromHeight(concreteHeight,.62),false,4),
   rubberNormal:texture(normalFromHeight(rubberHeight,.42),false,3),
-  asphaltRoughness,concreteRoughness,rubberRoughness,
+  brickNormal:texture(normalFromHeight(brickHeight,.9),false,2),
+  asphaltRoughness,concreteRoughness,rubberRoughness,brickRoughness,
   concreteColor:texture(colorAtlas('concrete',910),true,4),
   brickColor:texture(colorAtlas('brick',911),true,2),
   brushedMetal:texture(colorAtlas('metal',912),true,2),
