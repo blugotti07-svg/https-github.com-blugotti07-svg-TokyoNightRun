@@ -17,6 +17,11 @@ const saveHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRSaveGame.h'
 for(const field of ['Coins','SelectedVehicleId','OwnedVehicleIds','LastDistrictId','GraphicsQuality'])assert.ok(saveHeader.includes(field),'missing save field '+field);
 const lifecycle=await readFile(join(base,'Source/TokyoNightRunUE/TNRPlatformSubsystem.cpp'),'utf8');
 for(const hook of ['ApplicationWillEnterBackgroundDelegate','ApplicationHasEnteredForegroundDelegate','SaveGameToSlot','LoadGameFromSlot','OnApplicationSuspended.Broadcast','OnApplicationResumed.Broadcast'])assert.ok(lifecycle.includes(hook),'missing lifecycle/save integration '+hook);
+const profiles=await readFile(join(base,'Config/DefaultDeviceProfiles.ini'),'utf8');
+for(const platform of ['[Windows DeviceProfile]','[Android DeviceProfile]','[IOS DeviceProfile]'])assert.ok(profiles.includes(platform),'missing device profile '+platform);
+assert.ok(profiles.includes('r.MobileHDR=0')&&profiles.includes('r.Streaming.PoolSize=512'));
+const scalability=await readFile(join(base,'Config/DefaultScalability.ini'),'utf8');
+for(const group of ['[ViewDistanceQuality@0]','[ViewDistanceQuality@3]','[ShadowQuality@0]','[ShadowQuality@3]','[TextureQuality@0]','[TextureQuality@3]'])assert.ok(scalability.includes(group),'missing scalability tier '+group);
 const config=await readFile(join(base,'Config/DefaultEngine.ini'),'utf8');
 assert.ok(config.includes('GlobalDefaultGameMode=/Script/TokyoNightRunUE.TNRGameMode')&&config.includes('bSubstepping=True'));
 for(const setting of ['r.DynamicGlobalIlluminationMethod=1','r.ReflectionMethod=1','r.Shadow.Virtual.Enable=1','r.Nanite.ProjectEnabled=True','r.VirtualTextures=True','r.TextureStreaming=True','r.Streaming.PoolSize=3072'])assert.ok(config.includes(setting),'missing renderer baseline '+setting);
