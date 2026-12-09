@@ -78,10 +78,14 @@ export function createVehiclePhysics(T, {
       normal.set(sample.normal?.x || 0, sample.normal?.y ?? 1, sample.normal?.z || 0).normalize();
       if (normal.y < .25) normal.set(0, 1, 0);
 
-      const frontTransfer = state.front ? -longitudinalAcceleration : longitudinalAcceleration;
-      const sideTransfer = (state.side || 0) * lateralAcceleration;
+      // Quasi-static load transfer from CG height and track/wheelbase geometry.
+      // Per-wheel loads are normalized to the static quarter-car load (1.0).
+      const frontTransfer = state.front
+        ? -longitudinalAcceleration * (2 * .55 / 2.7) / 9.81
+        : longitudinalAcceleration * (2 * .55 / 2.7) / 9.81;
+      const sideTransfer = (state.side || 0) * lateralAcceleration * (2 * .55 / 2.08) / 9.81;
       const terrainOffset = (Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight) - nominalSurfaceHeight;
-      const loadTransfer = -frontTransfer * .0024 - sideTransfer * .0016;
+      const loadTransfer = 0; // Geometry-based transfer is applied to tire normal load below.
       const hasContact = sample.contact !== false;
       const targetOffset = hasContact
         ? clamp(terrainOffset + loadTransfer, -travel * .86, travel * .54)
@@ -93,11 +97,7 @@ export function createVehiclePhysics(T, {
       state.offset = clamp((state.offset || 0) + state.velocity * safeDt, -travel * .86, travel * .54);
       state.compression = clamp(-state.offset, 0, travel * .86);
       state.extension = Math.max(0, state.offset);
-      state.normalLoad = hasContact ? clamp(
-        1 + frontTransfer * .035 - sideTransfer * .012,
-        .2,
-        2
-      ) : 0;
+      state.normalLoad = hasContact ? clamp(1 + frontTransfer + sideTransfer, .08, 2.2) : 0;
       state.surface = sample.surface || 'unknown';
       state.surfaceGrip = clamp(Number.isFinite(sample.grip) ? sample.grip : 1, .1, 1.25);
       const surfaceNormal = state.surfaceNormal || (state.surfaceNormal = { x: 0, y: 1, z: 0 });
