@@ -16,7 +16,7 @@ export function createAirSuspension({minHeight=0,maxHeight=.22,initialHeight=0,s
   return clamp(penetration*(.35+Math.max(0,speed-2)*.075),0,8);
  }
  function applyPaintAbrasion(vehicle,amount){
-  if(!vehicle||!Number.isFinite(amount)||amount<=0)return 0;
+  if(!vehicle||!Number.isFinite(amount)||amount<=0)return vehicle?.userData?.paintAbrasion||0;
   const next=clamp((vehicle.userData.paintAbrasion||0)+amount,0,1);
   vehicle.userData.paintAbrasion=next;
   vehicle.traverse(object=>{
