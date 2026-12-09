@@ -2065,9 +2065,17 @@ function animate(){
   input.driveTorque=gas&&!front?(wheelIndex===2?lastDifferentialSplit.left:lastDifferentialSplit.right):0;
  }
  const tireFrame=tireDynamics.step(tireFrameInputs);
+ let frontTireLateralForce=0,rearTireLateralForce=0;
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const state=tireDynamics.getState(wheelIndex);
   if(state)tireFrameInputs[wheelIndex].angularVelocity=state.angularVelocity;
+  if(state){
+   const steerAngle=tireFrameInputs[wheelIndex].steerAngle||0;
+   const chassisLateralForce=state.longitudinalForce*Math.sin(steerAngle)
+     +state.lateralForce*Math.cos(steerAngle);
+   if(wheelIndex<2)frontTireLateralForce+=chassisLateralForce;
+   else rearTireLateralForce+=chassisLateralForce;
+  }
  }
  const tireTractionFactor=THREE.MathUtils.clamp(1-Math.max(0,tireFrame.peakSlipRatio-.08)*.15-Math.max(0,tireFrame.peakSlipAngle-.22)*.18,.62,1);
  const tireLongitudinalAcceleration=tireFrame.totalLongitudinalForce/1350;
@@ -2098,12 +2106,12 @@ function animate(){
       targetYawRate:desiredYaw,lateralRecoveryRate:hand?1.05:3.8}
    : vehicleBodyDynamics.step(dt,{speedMps:speed,lateralVelocityMps:driftVelocity,
       yawRateRadS:yawRate,steeringAngleRad:steeringAngle,surfaceGrip,handbrake:hand,
-      counterSteer:steer*driftVelocity<-.05});
+      counterSteer:steer*driftVelocity<-.05,
+      frontLateralForceN:frontTireLateralForce,rearLateralForceN:rearTireLateralForce});
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip)*suspensionLoadFactor;
   if(freeRoam){
    const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*(hand?1.22:1)*surfaceGrip;
-   const freeRoamCornering=THREE.MathUtils.clamp(tireLateralAcceleration,-lateralLimit,lateralLimit);
-   driftVelocity+=(freeRoamCornering-driftVelocity*bodyFrame.lateralRecoveryRate)*dt;
+   driftVelocity+=bodyFrame.lateralAcceleration*dt;
    driftVelocity=THREE.MathUtils.clamp(driftVelocity,-Math.abs(speed)*.34,Math.abs(speed)*.34);
    const slipYaw=THREE.MathUtils.clamp(driftVelocity/Math.max(7,Math.abs(speed)),-.28,.28);
    yawRate=THREE.MathUtils.damp(yawRate,bodyFrame.yawRate+(turnRate-bodyFrame.targetYawRate)*.35,hand?6.2:10.5,dt);car.rotation.y+=yawRate*dt;
@@ -2135,10 +2143,8 @@ function animate(){
    runtimeProfiler.recordPhase('collision',performance.now()-collisionProfileStart);
    lateral=car.position.x;
   }else{
-   const maxYawRate=lateralLimit/Math.max(2.5,speed),targetYaw=THREE.MathUtils.clamp(desiredYaw,-maxYawRate,maxYawRate)*(hand?1.18:1);
    yawRate=bodyFrame.yawRate;
-   const corneringAccel=THREE.MathUtils.clamp(steer*speed*speed*.105,-lateralLimit,lateralLimit);
-   driftVelocity+=(corneringAccel-driftVelocity*bodyFrame.lateralRecoveryRate)*dt;driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.48,speed*.48);
+   driftVelocity+=bodyFrame.lateralAcceleration*dt;driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.48,speed*.48);
    lateral+=driftVelocity*dt;lateral=THREE.MathUtils.clamp(lateral,-8.4,8.4);car.position.x=lateral;
    const yawSlip=THREE.MathUtils.clamp(driftVelocity/Math.max(5,speed),-.38,.38);
    car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-yawSlip+yawRate*.12,hand?2.8:5.5,dt);car.rotation.y+=yawRate*dt;
