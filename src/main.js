@@ -774,6 +774,7 @@ const wiperMetal=new THREE.MeshStandardMaterial({color:0x111923,metalness:.82,ro
 for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.22,1.12,-.705);car.add(pivot);const arm=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.025),wiperMetal);arm.position.x=side*.36;pivot.add(arm);const blade=new THREE.Mesh(new THREE.BoxGeometry(.78,.055,.04),new THREE.MeshStandardMaterial({color:0x080b10,roughness:.88}));blade.position.set(side*.68,-.015,.012);pivot.add(blade);wiperArms.push({pivot,side})}
 car.position.set(0,0,4);
 const vehicleTestTrack=createVehicleTestTrack(THREE,scene,car);
+let testTrackWetSurface=false;
 car.scale.set(1.08,1,1.12); // Larger, wider stance and longer GT proportions.
 // Initialize four-wheel contact before the first rendered frame (whose delta may be zero).
 vehiclePhysics.step(1/60);
@@ -1294,6 +1295,7 @@ function setVehicleTestTrackMode(enabled){
   car.position.set(0,0,4);car.rotation.set(0,0,0);resetCameraOrbit();
   traffic.forEach(t=>{t.group.visible=false});
   vehicleTestTrack.resetSession();
+  testTrackWetSurface=false;
   vehicleTestTrack.setActive(true);
   setWeather('clear');
   document.querySelector('#testTrackToggle').textContent='TEST TRACK · ACTIVE [F9]';
@@ -1305,8 +1307,8 @@ function setVehicleTestTrackMode(enabled){
 }
 document.querySelector('#testTrackToggle').addEventListener('click',()=>setVehicleTestTrackMode(!vehicleTestTrack.active));
 document.querySelector('#tnrTestExit').addEventListener('click',()=>setVehicleTestTrackMode(false));
-document.querySelector('#tnrTestDry').addEventListener('click',()=>setWeather('clear'));
-document.querySelector('#tnrTestWet').addEventListener('click',()=>setWeather('rain'));
+document.querySelector('#tnrTestDry').addEventListener('click',()=>{testTrackWetSurface=false;setWeather('clear')});
+document.querySelector('#tnrTestWet').addEventListener('click',()=>{testTrackWetSurface=true;setWeather('rain')});
 document.querySelector('#tnrTestRecord').addEventListener('click',()=>{
  const lap=vehicleTestTrack.recordLap();
  if(lap)toast('LAP '+lap.lap+' RECORDED · '+lap.averageTireTemperatureC+'°C');
@@ -1875,7 +1877,7 @@ function animate(){
  const max=dirtbikeMode?Math.min(62,(snowOn?38:rainOn?52:60)+(nitroActive?12:0))*vehicleSpeedMultiplier:((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
  const tireCondition=THREE.MathUtils.clamp(1-tireWear*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
- const waterPenalty=snowOn ? .48+snowAccumulation*.2 : rainOn ? wetness*.38 : wetness*.12;
+ const waterPenalty=vehicleTestTrack.active?(testTrackWetSurface?.38:0):snowOn?.48+snowAccumulation*.2:rainOn?wetness*.38:wetness*.12;
  const asphaltTextureGrip=1-Math.abs(Math.sin(car.position.z*.31)*Math.cos(car.position.x*.47))*.035;
  const wornRuttingGrip=1-Math.min(.045,tireWear*.00045);
  const terrainGrip=freeRoam?freeRoamNetwork.getSurfaceInfo(car.position.x,car.position.z).grip:1;
