@@ -33,10 +33,28 @@ void ATNRVehiclePawn::BeginPlay()
             }
         }
 
-    if (FPlatformProperties::IsMobilePlatform() && MobileControlsWidgetClass)
-        if (APlayerController* PC = Cast<APlayerController>(GetController()))
-            if (UTNRMobileControlsWidget* Controls = CreateWidget<UTNRMobileControlsWidget>(PC, MobileControlsWidgetClass))
-                Controls->AddToViewport(100);
+    CreateMobileControls();
+}
+
+void ATNRVehiclePawn::PossessedBy(AController* NewController)
+{
+    Super::PossessedBy(NewController);
+    CreateMobileControls();
+}
+
+void ATNRVehiclePawn::OnRep_Controller()
+{
+    Super::OnRep_Controller();
+    CreateMobileControls();
+}
+
+void ATNRVehiclePawn::CreateMobileControls()
+{
+    if (!FPlatformProperties::IsMobilePlatform() || !MobileControlsWidgetClass || ActiveMobileControls) return;
+    APlayerController* PC = Cast<APlayerController>(GetController());
+    if (!PC || !PC->IsLocalController()) return;
+    ActiveMobileControls = CreateWidget<UTNRMobileControlsWidget>(PC, MobileControlsWidgetClass);
+    if (ActiveMobileControls) ActiveMobileControls->AddToViewport(100);
 }
 
 void ATNRVehiclePawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
