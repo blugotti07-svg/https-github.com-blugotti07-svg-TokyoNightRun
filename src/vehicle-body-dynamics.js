@@ -14,10 +14,18 @@ export function createVehicleBodyDynamics({
   yawDamping = 0.22,
   maxYawAcceleration = 8.5,
   maxYawRate = 2.4,
-  rearDifferentialBias = 2.5
+  rearDifferentialBias = 2.5,
+  pitchNaturalFrequencyHz = 2.0,
+  rollNaturalFrequencyHz = 1.8,
+  bodyDampingRatio = .9
 } = {}) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const yawInertia = Math.max(1, massKg * (wheelbaseM * wheelbaseM + trackWidthM * trackWidthM) / 12 * yawInertiaScale);
+  const pitchInertia = Math.max(1, massKg * wheelbaseM * wheelbaseM / 12);
+  const rollInertia = Math.max(1, massKg * trackWidthM * trackWidthM / 12);
+  const pitchOmega = 2 * Math.PI * pitchNaturalFrequencyHz;
+  const rollOmega = 2 * Math.PI * rollNaturalFrequencyHz;
+  let pitchAngle = 0, pitchRate = 0, rollAngle = 0, rollRate = 0;
   let yawRate = 0;
   let yawAcceleration = 0;
   let lastTargetYawRate = 0;
@@ -26,9 +34,11 @@ export function createVehicleBodyDynamics({
   let lastFrontLateralForce = 0;
   let lastRearLateralForce = 0;
 
-  function distributeRearTorque(totalTorque, leftSlipRatio = 0, rightSlipRatio = 0, lock = 0.72) {
-    const demandL = 1 / (1 + Math.abs(leftSlipRatio) * 4);
-    const demandR = 1 / (1 + Math.abs(rightSlipRatio) * 4);
+  function distributeRearTorque(totalTorque, leftSlipRatio = 0, rightSlipRatio = 0, lock = 0.72,
+    leftNormalLoad = 1, rightNormalLoad = 1) {
+    // Vertical load approximates each rear tire's available drive capacity.
+    const demandL = Math.max(.001, clamp(leftNormalLoad, 0, 2.2)) / (1 + Math.abs(leftSlipRatio) * 4);
+    const demandR = Math.max(.001, clamp(rightNormalLoad, 0, 2.2)) / (1 + Math.abs(rightSlipRatio) * 4);
     const idealLeft = demandL / Math.max(1e-6, demandL + demandR);
     // Blend open-differential equality with a limited-slip response. The bias
     // cap prevents the low-slip tire receiving an implausible unlimited share.
@@ -51,7 +61,9 @@ export function createVehicleBodyDynamics({
     handbrake = false,
     counterSteer = false,
     frontLateralForceN = NaN,
-    rearLateralForceN = NaN
+    rearLateralForceN = NaN,
+    pitchMomentNm = 0,
+    rollMomentNm = 0
   } = {}) {
     const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, .0333);
     const speed = Number.isFinite(speedMps) ? speedMps : 0;
@@ -83,6 +95,19 @@ export function createVehicleBodyDynamics({
     yawAcceleration = clamp(lastYawMoment / yawInertia - yawDamping * yawRate,
       -maxYawAcceleration, maxYawAcceleration);
     if (safeDt > 0) yawRate = clamp(yawRate + yawAcceleration * safeDt, -maxYawRate, maxYawRate);
+    // Four-corner suspension reaction moments drive damped sprung-mass pitch and roll.
+    const safePitchMoment = Number.isFinite(pitchMomentNm) ? pitchMomentNm : 0;
+    const safeRollMoment = Number.isFinite(rollMomentNm) ? rollMomentNm : 0;
+    const pitchAcceleration = -safePitchMoment / pitchInertia
+      - 2 * bodyDampingRatio * pitchOmega * pitchRate - pitchOmega * pitchOmega * pitchAngle;
+    const rollAcceleration = -safeRollMoment / rollInertia
+      - 2 * bodyDampingRatio * rollOmega * rollRate - rollOmega * rollOmega * rollAngle;
+    if (safeDt > 0) {
+      pitchRate = clamp(pitchRate + pitchAcceleration * safeDt, -2.8, 2.8);
+      rollRate = clamp(rollRate + rollAcceleration * safeDt, -3.2, 3.2);
+      pitchAngle = clamp(pitchAngle + pitchRate * safeDt, -.18, .18);
+      rollAngle = clamp(rollAngle + rollRate * safeDt, -.22, .22);
+    }
     // Lateral velocity follows Newton's second law in the rotating vehicle
     // frame. Countersteer helps only by changing tire forces, not by magic damping.
     const lateralForce = lastFrontLateralForce + lastRearLateralForce;
@@ -92,6 +117,8 @@ export function createVehicleBodyDynamics({
     return {
       yawRate, yawAcceleration, targetYawRate: gripLimitedTarget,
       yawInertiaKgM2: yawInertia, lateralRecoveryRate: 0, lateralAcceleration,
+      pitchAngleRad: pitchAngle, pitchRateRadS: pitchRate,
+      rollAngleRad: rollAngle, rollRateRadS: rollRate,
       measuredAxleForces: hasMeasuredAxleForces,
       gripLimited: Math.abs(desired - gripLimitedTarget) > .001
     };
@@ -100,6 +127,7 @@ export function createVehicleBodyDynamics({
   function reset() {
     yawRate = 0;
     yawAcceleration = 0;
+    pitchAngle = 0; pitchRate = 0; rollAngle = 0; rollRate = 0;
     lastTargetYawRate = 0;
     lastRecovery = 0;
     lastYawMoment = 0;
@@ -112,7 +140,10 @@ export function createVehicleBodyDynamics({
       yawRate, yawAcceleration, targetYawRate: lastTargetYawRate,
       lateralRecoveryRate: lastRecovery, yawMomentNm: lastYawMoment,
       frontLateralForceN: lastFrontLateralForce, rearLateralForceN: lastRearLateralForce,
-      recoveryModel: 'tire-force-and-yaw-coupling', rearDifferentialBias };
+      recoveryModel: 'tire-force-and-yaw-coupling', rearDifferentialBias,
+      pitchAngleRad: pitchAngle, pitchRateRadS: pitchRate,
+      rollAngleRad: rollAngle, rollRateRadS: rollRate,
+      pitchInertiaKgM2: pitchInertia, rollInertiaKgM2: rollInertia };
   }
 
   return { step, reset, diagnostics, distributeRearTorque };
