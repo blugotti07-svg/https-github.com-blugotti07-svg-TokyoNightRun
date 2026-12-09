@@ -129,6 +129,38 @@ const lockedWheel=rotationalTires.solveWheel('rear-drive',{
 assert.ok(lockedWheel.angularVelocity>=0,
   'braking must not spin a forward-moving wheel backwards through zero');
 
+
+// Repeatable straight-line stopping runs: lower surface grip must increase
+// stopping distance, while both cases must settle to a stop without reversing.
+function stoppingRun(surfaceGrip) {
+  const solver = createTireDynamics();
+  const wheelRadius = .448, mass = 1350, dt = 1 / 120;
+  let velocity = 30, distance = 0, frames = 0;
+  const wheelInputs = [0, 1, 2, 3].map(id => ({
+    id, radius: wheelRadius, normalLoad: 3500, surfaceGrip,
+    brake: 1, brakeTorque: 2600, abs: true, dt
+  }));
+  for (; frames < 2400 && velocity > .15; frames++) {
+    for (const input of wheelInputs) {
+      input.longitudinalVelocity = velocity;
+      input.angularVelocity = solver.getState(input.id)?.angularVelocity ?? velocity / wheelRadius;
+    }
+    const frame = solver.step(wheelInputs);
+    const acceleration = frame.totalLongitudinalForce / mass;
+    velocity = Math.max(0, velocity + acceleration * dt);
+    distance += velocity * dt;
+  }
+  return { distance, frames, finalVelocity: velocity };
+}
+const dryStop = stoppingRun(1);
+const wetStop = stoppingRun(.58);
+assert.ok(dryStop.finalVelocity <= .15 && wetStop.finalVelocity <= .15,
+  'ABS-equipped vehicle should complete both dry and wet braking runs');
+assert.ok(wetStop.distance > dryStop.distance * 1.12,
+  'reduced wet-road grip should measurably increase stopping distance');
+assert.ok(dryStop.distance > 0 && dryStop.distance < 300,
+  'dry stopping distance should remain finite and within the test track');
+
 const scene = new THREE.Scene();
 const mockLoader = {
   load(url, onLoad) {
