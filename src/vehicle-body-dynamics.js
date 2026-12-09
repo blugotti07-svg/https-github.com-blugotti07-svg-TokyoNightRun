@@ -35,21 +35,36 @@ export function createVehicleBodyDynamics({
   let lastRearLateralForce = 0;
 
   function distributeRearTorque(totalTorque, leftSlipRatio = 0, rightSlipRatio = 0, lock = 0.72,
-    leftNormalLoad = 1, rightNormalLoad = 1) {
-    // Vertical load approximates each rear tire's available drive capacity.
+    leftNormalLoad = 1, rightNormalLoad = 1,
+    leftTractionTorque = Infinity, rightTractionTorque = Infinity) {
+    // Load and slip determine the LSD's preferred split; each output is then
+    // hard-limited by that tire's current mu * Fz * radius traction capacity.
     const demandL = Math.max(.001, clamp(leftNormalLoad, 0, 2.2)) / (1 + Math.abs(leftSlipRatio) * 4);
     const demandR = Math.max(.001, clamp(rightNormalLoad, 0, 2.2)) / (1 + Math.abs(rightSlipRatio) * 4);
     const idealLeft = demandL / Math.max(1e-6, demandL + demandR);
-    // Blend open-differential equality with a limited-slip response. The bias
-    // cap prevents the low-slip tire receiving an implausible unlimited share.
     const bias = clamp(rearDifferentialBias, 1, 4);
-    const minShare = 1 / (1 + bias);
-    const maxShare = bias / (1 + bias);
+    const minShare = 1 / (1 + bias), maxShare = bias / (1 + bias);
     const limitedShare = clamp(idealLeft, minShare, maxShare);
     const leftShare = .5 + (limitedShare - .5) * clamp(lock, 0, 1);
-    const torque = Number.isFinite(totalTorque) ? totalTorque : 0;
-    return { left: torque * leftShare, right: torque * (1 - leftShare), totalTorque: torque,
-      leftShare, rightShare: 1 - leftShare, torqueConserved: true };
+    const requested = Number.isFinite(totalTorque) ? totalTorque : 0;
+    const sign = Math.sign(requested) || 1, magnitude = Math.abs(requested);
+    const leftCap = Number.isFinite(leftTractionTorque) ? Math.max(0, leftTractionTorque) : Infinity;
+    const rightCap = Number.isFinite(rightTractionTorque) ? Math.max(0, rightTractionTorque) : Infinity;
+    let left = Math.min(magnitude * leftShare, leftCap);
+    let right = Math.min(magnitude * (1 - leftShare), rightCap);
+    // Reallocate only torque the opposite tire can actually transmit.
+    let remainder = magnitude - left - right;
+    const leftRoom = Math.max(0, leftCap - left), rightRoom = Math.max(0, rightCap - right);
+    const addRight = Math.min(remainder, rightRoom); right += addRight; remainder -= addRight;
+    const addLeft = Math.min(remainder, leftRoom); left += addLeft; remainder -= addLeft;
+    left *= sign; right *= sign;
+    const delivered = left + right;
+    return { left, right, totalTorque: requested, requestedTorque: requested,
+      deliveredTorque: delivered, untransmittedTorque: requested - delivered,
+      leftTractionCapacity: leftCap, rightTractionCapacity: rightCap,
+      leftShare: Math.abs(delivered) > 1e-8 ? Math.abs(left / delivered) : 0.5,
+      rightShare: Math.abs(delivered) > 1e-8 ? Math.abs(right / delivered) : 0.5,
+      torqueConserved: Math.abs(delivered + (requested - delivered) - requested) < 1e-8 };
   }
 
   function step(dt, {
