@@ -266,6 +266,15 @@ try {
     throw new Error('Mobile render profile exceeded its pixel-ratio cap: ' + JSON.stringify({mobile: diagnostics.mobile, pixelRatio: diagnostics.pixelRatio}));
   }
   console.log('Free-roam and mobile diagnostics passed: ' + JSON.stringify({streetGrid: diagnostics.streetGrid, mobile: diagnostics.mobile, quality: diagnostics.quality, pixelRatio: diagnostics.pixelRatio, estimatedFps: diagnostics.estimatedFps}));
+  const streetLifecycle = await page.evaluate(() => window.__tnrRunStreetNetworkLifecycleTest?.() || null);
+  if (!streetLifecycle?.passed || streetLifecycle.cycles?.length !== 3 ||
+      streetLifecycle.cycles.some(cycle => cycle.after.textures !== streetLifecycle.baseline.textures ||
+        cycle.after.geometries !== streetLifecycle.baseline.geometries ||
+        cycle.after.heightfields !== streetLifecycle.baseline.heightfields) ||
+      streetLifecycle.sharedTextureDisposeEvents !== 0) {
+    throw new Error('Street network create/dispose/recreate resource lifecycle regression failed: ' + JSON.stringify(streetLifecycle));
+  }
+  console.log('Street network renderer-backed create/dispose/recreate lifecycle passed: ' + JSON.stringify(streetLifecycle));
   if (!diagnostics.surfaceDetail || !diagnostics.surfaceDetail.asphaltWearTexture || !diagnostics.surfaceDetail.cracks || !diagnostics.surfaceDetail.repairPatches || !diagnostics.surfaceDetail.fadedAbrasion || diagnostics.surfaceDetail.tireTreadBlocks !== 320 || !diagnostics.surfaceDetail.tireSidewallLayers) {
     throw new Error('High-detail asphalt wear or tire tread geometry failed to initialize: ' + JSON.stringify(diagnostics.surfaceDetail));
   }
