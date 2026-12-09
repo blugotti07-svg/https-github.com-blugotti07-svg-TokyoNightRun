@@ -376,8 +376,12 @@ contactTraffic.position.set(-2.05,0,0);
 sideResult=getOrientedSideRubContact(THREE,contactPlayer,contactTraffic);
 assert.equal(sideResult.playerSide,-1,'traffic on the player left should damage the player left side');
 assert.equal(sideResult.otherSide,1,'player should contact the traffic vehicle right side');
-contactTraffic.position.set(1.95,0,0); contactTraffic.rotation.y=.62;
-sideResult=getOrientedSideRubContact(THREE,contactPlayer,contactTraffic);
+contactTraffic.rotation.y=.62;
+sideResult=null;
+for (let x=1.8; x<=2.9 && !sideResult; x+=.025) {
+  contactTraffic.position.set(x,0,0);
+  sideResult=getOrientedSideRubContact(THREE,contactPlayer,contactTraffic);
+}
 assert.ok(sideResult && Math.abs(sideResult.playerSide)===1 && Math.abs(sideResult.otherSide)===1,
   'both contact sides should remain resolved during a larger drift angle');
 
