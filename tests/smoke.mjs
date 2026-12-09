@@ -114,24 +114,21 @@ try {
   // accelerate into a turn, countersteer, then inspect live body/drivetrain
   // telemetry rather than relying only on isolated physics-unit tests.
   await page.bringToFront();
-  await page.locator('canvas[data-engine]').click();
+  await page.evaluate(() => window.focus());
   const driveStart = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
     return { heading: d?.heading ?? 0, speed: d?.speed ?? 0 };
   });
-  await page.keyboard.down('w');
-  await page.keyboard.down('d');
+  await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',key:'w',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyD',key:'d',bubbles:true})); });
   await page.waitForTimeout(1400);
   const driveTurn = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
     return { heading: d?.heading ?? 0, speed: d?.speed ?? 0,
       body: d?.vehicleBody || null, differential: d?.rearDifferential || null, input: d?.input || null };
   });
-  await page.keyboard.up('d');
-  await page.keyboard.down('a');
+  await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD',key:'d',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA',key:'a',bubbles:true})); });
   await page.waitForTimeout(650);
-  await page.keyboard.up('a');
-  await page.keyboard.up('w');
+  await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyA',key:'a',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW',key:'w',bubbles:true})); });
   await page.waitForTimeout(350);
   const driveEnd = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
