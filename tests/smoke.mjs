@@ -203,7 +203,7 @@ try {
   if (!(driveTurn.speed > .1) || !(headingChange > .01) ||
       !driveTurn.input?.throttle || !driveTurn.input?.steerRight ||
       !(driveTurn.body?.yawRate > .05) || !(driveTurn.body?.yawInertiaKgM2 > 0) ||
-      !driveCounter.input?.steerLeft || !(driveCounter.input?.steeringResponseRate <= 4.8) ||
+      !driveCounter.input?.steerLeft || !(driveCounter.input?.steeringResponseRate >= 12.5) ||
       !(Math.abs(driveCounter.body?.yawRate) < Math.abs(driveTurn.body?.yawRate)) ||
       !(driveTurn.differential?.totalTorque > 0) || !driveTurn.differential?.torqueConserved ||
       Math.abs((driveTurn.differential.left + driveTurn.differential.right) -
