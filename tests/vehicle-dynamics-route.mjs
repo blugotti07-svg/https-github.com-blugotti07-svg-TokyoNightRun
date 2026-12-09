@@ -514,11 +514,11 @@ assert.ok(limitedSlip.left >= 1000 / 3.5 && limitedSlip.right <= 1000 * 2.5 / 3.
   'differential torque bias must respect its configured 2.5:1 limit');
 assert.ok(Math.abs(limitedSlip.left + limitedSlip.right - 1000) < 1e-8,
   'differential must conserve total rear axle torque');
-const tractionLimitedDiff = bodyDynamics.distributeRearTorque(1800, .1, .1, .9, 1, 1, 450, 700);
-assert.ok(Math.abs(tractionLimitedDiff.left) <= 450 + 1e-8 &&
-  Math.abs(tractionLimitedDiff.right) <= 700 + 1e-8,
+const tractionLimitedDiff = bodyDynamics.distributeRearTorque(1800, .1, .1, .9, 1, 1, 350, 500);
+assert.ok(Math.abs(tractionLimitedDiff.left) <= 350 + 1e-8 &&
+  Math.abs(tractionLimitedDiff.right) <= 500 + 1e-8,
   'each rear wheel torque must remain below its own tire traction capacity');
-assert.ok(Math.abs(tractionLimitedDiff.deliveredTorque) <= 1150 + 1e-8 &&
+assert.ok(Math.abs(tractionLimitedDiff.deliveredTorque) <= 850 + 1e-8 &&
   tractionLimitedDiff.untransmittedTorque > 0,
   'the differential must leave excess engine torque untransmitted when both tires saturate');
 const singleWheelCapacity = bodyDynamics.distributeRearTorque(1000, .1, .1, 1, 1, 1, 250, 2000);
@@ -618,7 +618,7 @@ function runDriftExit(countersteerEnabled) {
   for (let frame = 0; frame < 90; frame++) advance(.22, true);
   const driftState = { yawRate: yaw, lateralVelocity };
   for (let frame = 0; frame < 240; frame++) {
-    advance(countersteerEnabled ? -.12 : 0, false);
+    advance(countersteerEnabled ? (lateralVelocity >= 0 ? -.12 : .12) : 0, false);
   }
   return { driftState, finalYawRate: yaw, finalLateralVelocity: lateralVelocity };
 }
