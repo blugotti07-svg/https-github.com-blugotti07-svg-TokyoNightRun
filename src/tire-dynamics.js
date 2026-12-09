@@ -11,9 +11,21 @@ export function createTireDynamics({
   rollingResistance = .014,
   maxSteerAngle = .58,
   wheelInertia = 1.35,
-  referenceLoad = 3500
+  referenceLoad = 3500,
+  peakSlipRatio = .12,
+  peakSlipAngleRad = .14,
+  postPeakFalloff = .65
 } = {}) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const curveWithPeak = (slip, peakSlip, stiffness, mu) => {
+    const peak = Math.max(.01, peakSlip);
+    const magnitude = Math.abs(slip);
+    const peakResponse = Math.tanh(stiffness * peak / Math.max(.05, mu));
+    const normalizedResponse = Math.tanh(stiffness * Math.min(magnitude, peak) / Math.max(.05, mu))
+      / Math.max(1e-6, peakResponse);
+    const postPeak = Math.exp(-Math.max(0, postPeakFalloff) * Math.max(0, magnitude / peak - 1));
+    return Math.sign(slip) * normalizedResponse * postPeak;
+  };
   const states = new Map();
   let last = { wheels: 0, totalLongitudinalForce: 0, totalLateralForce: 0, peakSlipRatio: 0, peakSlipAngle: 0 };
 
@@ -70,8 +82,11 @@ export function createTireDynamics({
     // a hard linear-to-clamp corner. The combined-force circle remains the final cap.
     const limit = mu * load;
     const safeMu = Math.max(.05, mu);
-    const longitudinalCurve = Math.tanh(longitudinalStiffness * effectiveSlipRatio / safeMu);
-    const lateralCurve = Math.tanh(corneringStiffness * Math.tan(slipAngle) / safeMu);
+    // Tire force rises to a measurable peak slip, then falls progressively as
+    // the contact patch slides. This captures the post-peak loss of grip that a
+    // monotonic tanh saturation cannot represent.
+    const longitudinalCurve = curveWithPeak(effectiveSlipRatio, peakSlipRatio, longitudinalStiffness, safeMu);
+    const lateralCurve = curveWithPeak(Math.tan(slipAngle), Math.tan(peakSlipAngleRad), corneringStiffness, safeMu);
     let fx = limit * longitudinalCurve;
     let fy = -limit * lateralCurve;
     const requested = Math.hypot(fx, fy);
@@ -135,6 +150,8 @@ export function createTireDynamics({
       : clamp(1 - (state.temperature - 95) * .006, .72, 1);
     state.slipRatio=slipRatio;state.slipAngle=rawSlipAngle;state.effectiveSlipRatio=effectiveSlipRatio;state.effectiveSlipAngle=slipAngle;state.frictionCoefficient=mu;
     state.longitudinalCurveUtilization=longitudinalCurve;state.lateralCurveUtilization=lateralCurve;
+    state.longitudinalPostPeak = Math.abs(effectiveSlipRatio) > peakSlipRatio;
+    state.lateralPostPeak = Math.abs(Math.tan(slipAngle)) > Math.tan(peakSlipAngleRad);
     state.temperatureGrip=thermalGrip;state.heatGeneration=heatGeneration;state.coolingRate=coolingRate;state.wearGrip=1-state.wear*.18;state.wetGrip=waterGrip*hydroplaneGrip;state.wearRate=state.wearRate||0;state.absActive=absEnabled && absFactor<.995;
     state.absFactor=absFactor;state.requestedBrakeTorque=requestedBrakeTorque;state.brakeTemperature=state.brakeTemperature;state.brakeFade=brakeFade;
     state.longitudinalForce=fx;state.lateralForce=fy;state.normalLoad=load;
@@ -160,5 +177,6 @@ export function createTireDynamics({
     return last;
   }
 
-  return { solveWheel, step, getState: id => states.get(id) || null, diagnostics: () => ({ ...last, model: 'load-sensitive-friction-circle-brush', peakFriction, longitudinalStiffness, corneringStiffness }) };
+  return { solveWheel, step, getState: id => states.get(id) || null, diagnostics: () => ({ ...last, model: 'load-sensitive-peak-and-post-peak-friction-circle-brush', peakFriction, longitudinalStiffness, corneringStiffness,
+    peakSlipRatio, peakSlipAngleRad, postPeakFalloff }) };
 }
