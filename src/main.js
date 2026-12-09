@@ -2122,10 +2122,9 @@ function animate(){
    if(wi<2){frontSlip+=Math.abs(state.slipAngle);frontTemp+=state.temperature||22;frontGrip+=state.temperatureGrip||1}
    else{rearSlip+=Math.abs(state.slipAngle);rearTemp+=state.temperature||22;rearGrip+=state.temperatureGrip||1}
   }
-  const tireSummary=tireDynamics.diagnostics();
   vehicleTestTrackSnapshot.speed=speed;vehicleTestTrackSnapshot.brake=brake;
   vehicleTestTrackSnapshot.x=car.position.x;vehicleTestTrackSnapshot.z=car.position.z;
-  vehicleTestTrackSnapshot.peakSlipAngle=tireSummary.peakSlipAngle;vehicleTestTrackSnapshot.peakSlipRatio=tireSummary.peakSlipRatio;
+  vehicleTestTrackSnapshot.peakSlipAngle=tireFrame.peakSlipAngle;vehicleTestTrackSnapshot.peakSlipRatio=tireFrame.peakSlipRatio;
   vehicleTestTrackSnapshot.frontSlipAngle=frontSlip/2;vehicleTestTrackSnapshot.rearSlipAngle=rearSlip/2;
   vehicleTestTrackSnapshot.averageTemperature=(frontTemp+rearTemp)/4;vehicleTestTrackSnapshot.averageThermalGrip=(frontGrip+rearGrip)/4;
   vehicleTestTrack.updateFrame(dt,vehicleTestTrackSnapshot);
