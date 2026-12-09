@@ -21,6 +21,6 @@ assert.ok(surfaceLibrary.includes('Aggregate glints, old tar repairs and rubber 
 assert.ok(surfaceLibrary.includes('Long, low-contrast tire polishing'),'road atlas must include tire-polished rubber deposits');
 assert.ok(surfaceLibrary.includes('normalFromHeight(asphaltHeight,.85)'),'asphalt must retain a generated tangent-space normal map');
 assert.ok(openWorld.includes('const heroTowerGeometry = new T.ExtrudeGeometry'),'close-range buildings must use a denser shared hero mesh');
-assert.ok(openWorld.includes("distance < 88 ? 'hero'"),'hero geometry must be limited to near-field buildings');
+assert.ok(openWorld.includes('heroDistance=options.mobile?52:88')&&openWorld.includes("distance < heroDistance ? 'hero'"),'hero geometry must be limited to near-field buildings with a tighter mobile radius');
 assert.ok(openWorld.includes("hero:buildingLods.filter(l=>l.tier==='hero').length"),'streaming diagnostics must report hero LOD residency');
 console.log('DISTRICT GLB ASSET VALIDATION PASSED ('+expected.length+' districts)');
