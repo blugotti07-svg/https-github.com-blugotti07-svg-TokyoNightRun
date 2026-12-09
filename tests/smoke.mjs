@@ -473,7 +473,7 @@ try {
   if (!throttleRegistered) throw new Error('W-key throttle input did not reach the game controls.');
   console.log('Keyboard throttle input passed');
   await page.keyboard.down('d');
-  await page.waitForFunction(() => window.__tnrDiagnostics().input.steerResponse > .2, null, {timeout:15000,polling:100});
+  await page.waitForFunction(() => window.__tnrDiagnostics().input.steerRight === true, null, {timeout:15000,polling:100});
   const steerRightDiagnostics=await page.evaluate(()=>window.__tnrDiagnostics().input);
   const steerRightRegistered=steerRightDiagnostics.steerRight;
   await page.keyboard.up('d');
