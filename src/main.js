@@ -2046,6 +2046,8 @@ function animate(){
  const rpmBand=THREE.MathUtils.clamp(.72+Math.sin(Math.min(1,speedRatio*1.7)*Math.PI)*.28,.58,1);
  const boostTorque=nitroActive?1.24:1;
  const engineAcceleration=(dirtbikeMode?5.8:6.8)*powerBand*rpmBand*boostTorque*(.78+gearRatio*.12);
+ lastDifferentialSplit=vehicleBodyDynamics.distributeRearTorque(gas?engineAcceleration*210:0,
+  tireDynamics.getState(2)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72);
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
   input.longitudinalVelocity=speed;input.lateralVelocity=driftVelocity;
@@ -2060,8 +2062,6 @@ function animate(){
   input.brake=brake?1:(hand&&!front?1:0);
   input.brakeTorque=brake?2600:hand&&!front?3200:0;
   // Rear-wheel drive gives the drift chassis a believable rear-axle power path.
-  lastDifferentialSplit=vehicleBodyDynamics.distributeRearTorque(engineAcceleration*210,
-   tireDynamics.getState(2)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72);
   input.driveTorque=gas&&!front?(wheelIndex===2?lastDifferentialSplit.left:lastDifferentialSplit.right):0;
  }
  const tireFrame=tireDynamics.step(tireFrameInputs);
