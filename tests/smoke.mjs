@@ -145,7 +145,7 @@ try {
   if (!diagnostics.openWorld?.sharedPbrAtlasReuse) {
     throw new Error('Streamed districts are not reusing the shared asphalt/concrete PBR atlases: ' + JSON.stringify(diagnostics.openWorld));
   }
-  if (!diagnostics.openWorld?.asyncDistrictLoading || diagnostics.openWorld?.loadedChunks !== 16 || diagnostics.openWorld?.buildingLodMeshes < 100 || !diagnostics.openWorld?.buildingLodTiers || !(diagnostics.openWorld?.visibilityRefreshes >= 1) || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('one probe face per frame')) {
+  if (!diagnostics.openWorld?.asyncDistrictLoading || diagnostics.openWorld?.loadedChunks !== 16 || diagnostics.openWorld?.buildingLodMeshes < 100 || !diagnostics.openWorld?.buildingLodTiers || !(diagnostics.openWorld?.visibilityRefreshes >= 1) || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('quality-adaptive')) {
     throw new Error('District streaming visibility or serialized reflection scheduling did not initialize: ' + JSON.stringify({openWorld:diagnostics.openWorld,performance:diagnostics.performanceSystems}));
   }
   if (!diagnostics.freeRoamCollision?.sweptBuildingAabb || !diagnostics.freeRoamCollision?.sweptPedestrianCapsules || diagnostics.freeRoamCollision?.vehicleRadiusMeters !== 2.8 || !diagnostics.freeRoamCollision?.speedAdaptiveSweepMargin || !diagnostics.freeRoamCollision?.tireGroundClearance) {
