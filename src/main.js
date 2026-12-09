@@ -778,10 +778,22 @@ const wheelSpokeGeometry=new THREE.BoxGeometry(.225,.028,.046);
 const wheelNutGeometry=new THREE.CylinderGeometry(.018,.018,.035,10);
 const wheelNutMaterial=new THREE.MeshStandardMaterial({color:0xe1e7ef,metalness:1,roughness:.18});
 const sidewallMat=new THREE.MeshStandardMaterial({color:0x171b21,map:surfaceTextures.rubberColor,bumpMap:rubberMap,bumpScale:.018,normalMap:surfaceTextures.rubberNormal,normalScale:new THREE.Vector2(.12,.12),roughnessMap:surfaceTextures.rubberRoughness,roughness:.98});
+// Shared inner wheel-arch liners and damper geometry add believable depth behind
+// the tires. Reusing the same meshes' geometry/materials keeps the extra cost bounded.
+const wheelWellCurve=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(0,.035,-.535),new THREE.Vector3(0,.34,-.43),
+ new THREE.Vector3(0,.535,-.18),new THREE.Vector3(0,.555,0),
+ new THREE.Vector3(0,.535,.18),new THREE.Vector3(0,.34,.43),
+ new THREE.Vector3(0,.035,.535)
+]);
+const wheelWellArchGeometry=new THREE.TubeGeometry(wheelWellCurve,32,.026,7,false);
+const wheelWellMaterial=new THREE.MeshStandardMaterial({color:0x111820,roughness:.88,metalness:.08});
+const suspensionDamperGeometry=new THREE.CylinderGeometry(.032,.045,.39,8);
+const suspensionDamperMaterial=new THREE.MeshStandardMaterial({color:0x59636e,metalness:.72,roughness:.34});
 const carTireProfile=[new THREE.Vector2(.275,-.105),new THREE.Vector2(.335,-.132),new THREE.Vector2(.405,-.128),new THREE.Vector2(.442,-.085),new THREE.Vector2(.45,-.04),new THREE.Vector2(.45,.04),new THREE.Vector2(.442,.085),new THREE.Vector2(.405,.128),new THREE.Vector2(.335,.132),new THREE.Vector2(.275,.105)];
 const carTireGeometry=new THREE.LatheGeometry(carTireProfile,160);carTireGeometry.rotateZ(Math.PI/2);carTireGeometry.computeVertexNormals();
 for(const x of [-1,1])for(const z of [-1.35,1.35]){
- const wheelGroup=new THREE.Group();wheelGroup.position.set(x*1.04,.471,z);wheelGroup.userData.suspension={restY:.457,offset:0,velocity:0,phase:Math.abs(x)*1.7+Math.abs(z)*.9,side:x,front:z<0};car.add(wheelGroup);
+ const wheelGroup=new THREE.Group();wheelGroup.position.set(x*1.04,.471,z);const wheelWell=new THREE.Mesh(wheelWellArchGeometry,wheelWellMaterial);wheelWell.position.x=-x*.14;wheelWell.userData.lodDetail=true;wheelGroup.add(wheelWell);const damper=new THREE.Mesh(suspensionDamperGeometry,suspensionDamperMaterial);damper.position.set(-x*.13,.22,0);damper.rotation.z=x*.12;damper.userData.lodDetail=true;wheelGroup.add(damper);wheelGroup.userData.suspension={restY:.457,offset:0,velocity:0,phase:Math.abs(x)*1.7+Math.abs(z)*.9,side:x,front:z<0};car.add(wheelGroup);
  // Steering/suspension stay on the knuckle; only the wheel-and-rotor assembly spins.
  const wheelSpinPivot=new THREE.Group();wheelGroup.add(wheelSpinPivot);wheelGroup.userData.spinPivot=wheelSpinPivot;
  const tire=new THREE.Mesh(carTireGeometry,tireMat);tire.castShadow=true;tire.receiveShadow=true;wheelSpinPivot.add(tire);
