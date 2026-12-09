@@ -45,4 +45,9 @@ for(const token of ['USpotLightComponent','SetIntensity','SetOuterConeAngle','Se
 const editorScript=await readFile(join(base,'Scripts/CreateWetNightTestBlock.py'),'utf8');
 for(const token of ['M_TNR_WetAsphalt','TNR_Wetness','TNR_PuddleAmount','TNR_RainIntensity','TNR_WetNight_Test','Streetlight_A','Streetlight_B','TNRHeadlightTestRig','save_current_level'])assert.ok(editorScript.includes(token),'missing editor test-block authoring step '+token);
 
+
+const wetNightScript=await readFile(join(base,'Scripts/CreateWetNightTestBlock.py'),'utf8');
+for(const token of ['MaterialExpressionMultiply','rain_scale','wetness_multiply','TNR_RainIntensity','TNR_Wetness','TNR_PuddleAmount','TNR_WetNight_Test'])assert.ok(wetNightScript.includes(token),'missing wet-night graph wiring '+token);
+assert.ok(!wetNightScript.includes('rain_gate'),'stale disconnected rain graph node remains');
+
 console.log('UNREAL 5.7 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
