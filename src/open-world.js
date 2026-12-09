@@ -131,6 +131,22 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         }
         if(lit&&random()>.45){ctx.fillStyle=warm?'rgba(255,197,132,.13)':'rgba(143,207,241,.12)';ctx.fillRect(x+7,y+7,35,27)}
         if(random()>.62){ctx.fillStyle='rgba(220,241,250,.20)';ctx.fillRect(x+8+random()*19,y+6,1,25+random()*7)}
+        if(random()>.82){
+          // Small outdoor AC condensers and service grilles are common on dense
+          // Japanese apartment/commercial facades; bake them into the shared atlas
+          // instead of adding per-window draw calls.
+          const ax=x+34,ay=y+38;
+          ctx.fillStyle='rgba(4,9,14,.88)';ctx.fillRect(ax,ay,13,7);
+          ctx.fillStyle='rgba(139,157,169,.72)';ctx.fillRect(ax+1,ay+1,11,1);
+          ctx.strokeStyle='rgba(12,19,26,.9)';ctx.lineWidth=.7;
+          for(let vent=0;vent<4;vent++){ctx.beginPath();ctx.moveTo(ax+3+vent*2,ay+3);ctx.lineTo(ax+3+vent*2,ay+6);ctx.stroke()}
+        }
+        if(random()>.91){
+          // Occasional recessed balcony edge and thin metal guardrail.
+          ctx.fillStyle='rgba(2,7,13,.48)';ctx.fillRect(x+3,y+40,47,5);
+          ctx.fillStyle='rgba(151,170,181,.58)';ctx.fillRect(x+3,y+40,47,1);
+          ctx.fillRect(x+5,y+41,1,4);ctx.fillRect(x+47,y+41,1,4);
+        }
       }
     }
     for (let x = 3; x < 512; x += 63) { ctx.fillStyle = 'rgba(5,11,18,.6)'; ctx.fillRect(x, 0, 4, 1024); }
@@ -241,7 +257,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       box(parent, w * .12, .18, d * .12, neonMaterials[2], x, h + 2.3, z, false);
     }
     // Randomized architectural massing: stepped penthouses, side wings and rooftop plant.
-    const style=Math.floor(random()*4);
+    const style=Math.floor(random()*5);
     if(style===0){
       const wingW=w*(.34+random()*.2),wingH=h*(.18+random()*.16);
       box(parent,wingW,wingH,d*.82,mat,x+w*.28,h-wingH*.48,z,false);
@@ -257,10 +273,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         for(const railX of [-.38,.38])box(parent,.055,.72,.055,steel,x+railX*w,balconyY+.42,z+d*.8,false);
         box(parent,w*.76,.055,.055,steel,x,balconyY+.78,z+d*.8,false);
       }
-    }else{
+    }else if(style===3){
       const coreW=w*.28,coreD=d*.3;
       box(parent,coreW,Math.min(5,h*.3),coreD,steel,x+w*.26,h+Math.min(2.5,h*.15),z-d*.22,false);
       box(parent,w*.72,.2,d*.76,concrete,x,h+.1,z,false);
+    }else{
+      // Offset upper volume and a cantilevered podium create a fifth massing
+      // silhouette without allocating unique geometry or extra material maps.
+      const setbackW=w*(.38+random()*.12),setbackH=Math.min(h*.2,7+random()*3);
+      box(parent,setbackW,setbackH,d*.72,mat,x-w*.2,h-setbackH*.48,z-d*.08,false);
+      box(parent,w*1.035,.34,d*.88,concrete,x,h-setbackH*.92,z+d*.025,false);
+      box(parent,w*.68,.2,d*.7,steel,x-w*.16,h+.12,z-d*.08,false);
+      if(!options.mobile){
+        for(const side of [-1,1]){
+          const brace=box(parent,.12,setbackH*.72,.14,steel,x-w*.2+side*setbackW*.42,h-setbackH*.52,z+d*.34,false);
+          brace.rotation.z=side*.16;
+        }
+      }
     }
     // Roof equipment, balcony slabs and fire-escape rails give towers a less
     // repetitive, lived-in Tokyo silhouette.
