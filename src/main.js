@@ -686,13 +686,13 @@ const bodyDesignReference=Object.freeze({
 });
 const bodyStations=[
  [-2.30,.36,.105,.18],[-2.20,.52,.17,.205],[-2.02,.70,.235,.245],
- [-1.78,.82,.275,.285],[-1.48,.89,.30,.305],[-1.05,.94,.32,.31],
+ [-1.88,.765,.258,.266],[-1.78,.82,.275,.285],[-1.48,.89,.30,.305],[-1.05,.94,.32,.31],
  [-.48,.985,.335,.315],[.18,1.015,.34,.315],[.82,1.045,.335,.31],
- [1.28,1.075,.325,.30],[1.66,1.015,.30,.285],[2.02,.86,.245,.26],
- [2.30,.40,.11,.18]
+ [1.28,1.075,.325,.30],[1.66,1.015,.30,.285],[1.84,.955,.273,.274],
+ [2.02,.86,.245,.26],[2.30,.40,.11,.18]
 ];
 function makeAeroBodyGeometry(){
-  const radial=64,vertices=[],uvs=[],indices=[],smoothStations=[],segments=5;
+  const radial=isMobileDevice?48:80,vertices=[],uvs=[],indices=[],smoothStations=[],segments=isMobileDevice?4:6;
   const catmull=(p0,p1,p2,p3,t)=>{const t2=t*t,t3=t2*t;return .5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3)};
   for(let i=0;i<bodyStations.length-1;i++){const p0=bodyStations[Math.max(0,i-1)],p1=bodyStations[i],p2=bodyStations[i+1],p3=bodyStations[Math.min(bodyStations.length-1,i+2)];for(let step=0;step<segments;step++){const t=step/segments;smoothStations.push(p1.map((_,k)=>catmull(p0[k],p1[k],p2[k],p3[k],t)))}}smoothStations.push(bodyStations[bodyStations.length-1]);
   for(let station=0;station<smoothStations.length;station++){const [z,width,height,centerY]=smoothStations[station];for(let j=0;j<radial;j++){const angle=j/radial*Math.PI*2;vertices.push(Math.cos(angle)*width,centerY+Math.sin(angle)*height,z);uvs.push(j/radial,station/(smoothStations.length-1))}}
