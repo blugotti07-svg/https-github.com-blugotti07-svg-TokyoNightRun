@@ -184,7 +184,10 @@ try {
       });
       break;
     }
-    await page.waitForTimeout(200);
+    // Countersteer recovery can cross the threshold between frames and then
+    // continue into opposite yaw. Sample near frame cadence instead of 5 Hz so
+    // the regression measures the actual recovery transient rather than missing it.
+    await page.waitForTimeout(16);
   }
   if (!driveCounter) {
     const smokeProfile = await page.evaluate(() => window.__tnrDrivingSmokeProfile?.() || null);
