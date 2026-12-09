@@ -15,6 +15,8 @@ assert.ok(main.includes('}finally{\n   scene.environment=captureComplete&&worldR
 assert.ok(main.includes('}finally{car.visible=wasVisible}'),'player visibility must be restored after reflection capture errors');
 assert.ok(main.includes('smoothedFrameMs+Math.min(measuredReflectionCost,5.5)<16.0'),'reflection faces must reserve measured frame-time headroom');
 assert.ok(main.includes('reflectionQueryBacklog<4'),'reflection capture must be throttled when GPU timer queries backlog');
+assert.ok(main.includes('const cadenceScale=constrained?2.25:moderate?1.4:1'),'mobile reflection cadence must slow down under thermal or low-power pressure');
+assert.ok(main.includes('const mobileReflectionCap=thermalConstrained?32:'),'mobile reflection resolution must respect thermal and GPU tier caps');
 assert.ok(main.includes('metalness:.06,roughness:.052')&&main.includes('envMapIntensity:2.65'),'vehicle glass must use a low-metalness, high-clarity reflective PBR response');
 assert.ok(main.includes('metalness:.08,roughness:.16')&&main.includes('envMapIntensity:2.7'),'wet-road pools must use water-like rather than metallic reflection response');
 
