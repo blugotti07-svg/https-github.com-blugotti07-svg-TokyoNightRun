@@ -109,6 +109,40 @@ try {
   const trackExited = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack?.active === false);
   if (!trackExited) throw new Error('Vehicle test track did not exit cleanly.');
   console.log('Gameplay vehicle test track, 10 Hz telemetry, surface controls and lap capture passed');
+
+  // Exercise the actual Playwright-controlled car in the rendered 3D scene:
+  // accelerate into a turn, countersteer, then inspect live body/drivetrain
+  // telemetry rather than relying only on isolated physics-unit tests.
+  const driveStart = await page.evaluate(() => {
+    const d = window.__tnrDiagnostics?.();
+    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0 };
+  });
+  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(1400);
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(650);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(350);
+  const driveEnd = await page.evaluate(() => {
+    const d = window.__tnrDiagnostics?.();
+    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0,
+      body: d?.vehicleBody || null, differential: d?.rearDifferential || null };
+  });
+  const headingChange = Math.abs(driveEnd.heading - driveStart.heading);
+  if (!(driveEnd.speed > 1) || !(headingChange > .01) ||
+      !Number.isFinite(driveEnd.body?.yawMomentNm) ||
+      !(driveEnd.body?.yawInertiaKgM2 > 0) ||
+      !driveEnd.differential?.torqueConserved ||
+      Math.abs((driveEnd.differential.left + driveEnd.differential.right) -
+        driveEnd.differential.totalTorque) > 1e-6) {
+    throw new Error('Live accelerate / turn / countersteer run did not exercise the yaw and rear differential model: ' +
+      JSON.stringify({driveStart,driveEnd,headingChange,pageErrors,consoleErrors}));
+  }
+  console.log('Live Chromium drive trace passed: acceleration, steering reversal, yaw-moment telemetry and conserved LSD torque');
+
   if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
   if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
     throw new Error('Terrain heightfield or tire-force model was not initialized: ' + JSON.stringify({terrain:diagnostics.terrainCollision,tires:diagnostics.tireDynamics}));
