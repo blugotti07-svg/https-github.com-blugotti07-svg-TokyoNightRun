@@ -14,6 +14,9 @@ public:
     int32 SchemaVersion = 1;
 
     UPROPERTY(SaveGame, BlueprintReadWrite, Category="Progress")
+    int64 SaveGeneration = 0;
+
+    UPROPERTY(SaveGame, BlueprintReadWrite, Category="Progress")
     int64 Coins = 0;
 
     UPROPERTY(SaveGame, BlueprintReadWrite, Category="Progress")
