@@ -1,122 +1,162 @@
-"""Create a first-pass wet-night lighting/material test block in UE 5.7.
+"""Generate a repeatable, isolated wet-night test block in Unreal Editor 5.7.
 
-Run from Unreal Editor's Python console after enabling the Python Editor Script
-Plugin and Editor Scripting Utilities. This script creates real .uasset/.umap
-content inside the project; it does not run in ordinary CPython.
-
-Generated content:
-  /Game/Materials/M_TNR_WetAsphalt
-  /Game/Maps/TNR_WetNight_Test
-
-The material graph is intentionally a first-pass roughness test. It uses
-constant albedo/roughness values until free PBR texture maps are imported.
-The moving headlight actor class must be compiled before running the script.
+Import the texture files listed in Scripts/README.md before running for the
+full PBR graph. Without them, clearly named parameter nodes remain unassigned
+and the material uses a neutral fallback. This script runs only in UE Editor.
 """
 import unreal
 
-ASSET_TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
+ASSET_TOOLS = unreal.Asset_tools_helpers.get_asset_tools() if hasattr(unreal, "Asset_tools_helpers") else unreal.AssetToolsHelpers.get_asset_tools()
 MATERIAL_DIR = "/Game/Materials"
+TEXTURE_DIR = "/Game/Textures/Asphalt05"
 MAP_PACKAGE = "/Game/Maps/TNR_WetNight_Test"
+
+# These imported assets are optional during the first editor pass.
+TEXTURES = {
+    "BaseColor": TEXTURE_DIR + "/T_Asphalt05_BaseColor",
+    "Normal": TEXTURE_DIR + "/T_Asphalt05_Normal_DX",
+    "Roughness": TEXTURE_DIR + "/T_Asphalt05_Roughness",
+    "PuddleMask": TEXTURE_DIR + "/T_TNR_PuddleMask",
+    "TireWearMask": TEXTURE_DIR + "/T_TNR_TireWearMask",
+}
+
+GENERATED_LABELS = {
+    "Road_Dry", "Road_Damp", "Road_Puddled",
+    "Sidewalk_Left", "Sidewalk_Right", "Storefront_Block",
+    "Streetlight_A", "Streetlight_B", "Storefront_Fill",
+    "WetRoad_Comparison_Camera", "Moving_Headlight_Test_Rig",
+}
 
 
 def ensure_folder(path):
     unreal.EditorAssetLibrary.make_directory(path)
 
 
-def make_scalar(material, name, default, x, y):
-    node = unreal.MaterialEditingLibrary.create_material_expression(
-        material, unreal.MaterialExpressionScalarParameter, x, y)
+def expression(material, cls, x, y):
+    return unreal.MaterialEditingLibrary.create_material_expression(material, cls, x, y)
+
+
+def scalar(material, name, value, x, y):
+    node = expression(material, unreal.MaterialExpressionScalarParameter, x, y)
     node.set_editor_property("parameter_name", name)
-    node.set_editor_property("default_value", default)
+    node.set_editor_property("default_value", value)
     return node
 
 
-def make_constant(material, value, x, y):
-    node = unreal.MaterialEditingLibrary.create_material_expression(
-        material, unreal.MaterialExpressionConstant, x, y)
+def constant(material, value, x, y):
+    node = expression(material, unreal.MaterialExpressionConstant, x, y)
     node.set_editor_property("r", value)
     return node
 
 
-def make_lerp(material, x, y):
-    return unreal.MaterialEditingLibrary.create_material_expression(
-        material, unreal.MaterialExpressionLinearInterpolate, x, y)
+def texture_parameter(material, name, asset_path, x, y, srgb):
+    node = expression(material, unreal.MaterialExpressionTextureSampleParameter2D, x, y)
+    node.set_editor_property("parameter_name", name)
+    node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR if srgb
+                             else unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    texture = unreal.EditorAssetLibrary.load_asset(asset_path)
+    if texture:
+        node.set_editor_property("texture", texture)
+    return node
+
+
+def connect(source, output, target, input_name):
+    unreal.MaterialEditingLibrary.connect_material_expressions(source, output, target, input_name)
 
 
 def create_wet_asphalt():
     ensure_folder(MATERIAL_DIR)
     path = MATERIAL_DIR + "/M_TNR_WetAsphalt"
+
+    # Rebuild from a clean graph every run; deleting the generated test master
+    # avoids silently accumulating stale expression nodes on repeated runs.
     if unreal.EditorAssetLibrary.does_asset_exist(path):
-        material = unreal.EditorAssetLibrary.load_asset(path)
+        unreal.EditorAssetLibrary.delete_asset(path)
+    material = ASSET_TOOLS.create_asset(
+        "M_TNR_WetAsphalt", MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    if not material:
+        raise RuntimeError("Could not create M_TNR_WetAsphalt")
+
+    base = texture_parameter(material, "TNR_AsphaltBaseColor", TEXTURES["BaseColor"], -1100, -350, True)
+    normal = texture_parameter(material, "TNR_AsphaltNormal", TEXTURES["Normal"], -1100, -100, False)
+    dry_rough = texture_parameter(material, "TNR_AsphaltRoughness", TEXTURES["Roughness"], -1100, 150, False)
+    puddle_mask = texture_parameter(material, "TNR_PuddleMask", TEXTURES["PuddleMask"], -1100, 500, False)
+    tire_mask = texture_parameter(material, "TNR_TireWearMask", TEXTURES["TireWearMask"], -1100, 750, False)
+
+    wetness = scalar(material, "TNR_Wetness", 0.0, -850, 900)
+    puddle_amount = scalar(material, "TNR_PuddleAmount", 0.0, -850, 1080)
+    rain = scalar(material, "TNR_RainIntensity", 0.0, -850, 1260)
+
+    # Rain affects film response without forcing a fully glossy road.
+    rain_scale = expression(material, unreal.MaterialExpressionLinearInterpolate, -550, 850)
+    connect(constant(material, 0.65, -800, 760), "", rain_scale, "A")
+    connect(constant(material, 1.0, -800, 820), "", rain_scale, "B")
+    connect(rain, "", rain_scale, "Alpha")
+    film_alpha = expression(material, unreal.MaterialExpressionMultiply, -300, 900)
+    connect(wetness, "", film_alpha, "A")
+    connect(rain_scale, "", film_alpha, "B")
+
+    rough_fallback = constant(material, 0.84, -800, 300)
+    wet_target = constant(material, 0.48, -800, 420)
+    puddle_target = constant(material, 0.26, -800, 540)
+    dry_source = dry_rough if unreal.EditorAssetLibrary.load_asset(TEXTURES["Roughness"]) else rough_fallback
+
+    film = expression(material, unreal.MaterialExpressionLinearInterpolate, 0, 350)
+    connect(dry_source, "R" if dry_source == dry_rough else "", film, "A")
+    connect(wet_target, "", film, "B")
+    connect(film_alpha, "", film, "Alpha")
+
+    puddle_strength = expression(material, unreal.MaterialExpressionMultiply, -250, 620)
+    connect(puddle_mask, "R", puddle_strength, "A")
+    connect(puddle_amount, "", puddle_strength, "B")
+    final_rough = expression(material, unreal.MaterialExpressionLinearInterpolate, 300, 350)
+    connect(film, "", final_rough, "A")
+    connect(puddle_target, "", final_rough, "B")
+    connect(puddle_strength, "", final_rough, "Alpha")
+
+    # Tire tracks subtly alter roughness and albedo independently of puddles.
+    tire_strength = expression(material, unreal.MaterialExpressionMultiply, -250, 820)
+    connect(tire_mask, "R", tire_strength, "A")
+    connect(constant(material, 0.12, -500, 1000), "", tire_strength, "B")
+    tire_rough = expression(material, unreal.MaterialExpressionAdd, 560, 350)
+    connect(final_rough, "", tire_rough, "A")
+    connect(tire_strength, "", tire_rough, "B")
+    clamp_rough = expression(material, unreal.MaterialExpressionClamp, 800, 350)
+    connect(tire_rough, "", clamp_rough, "Input")
+    clamp_rough.set_editor_property("min", 0.22)
+    clamp_rough.set_editor_property("max", 0.90)
+
+    if unreal.EditorAssetLibrary.load_asset(TEXTURES["BaseColor"]):
+        unreal.MaterialEditingLibrary.connect_material_property(
+            base, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
     else:
-        material = ASSET_TOOLS.create_asset(
-            "M_TNR_WetAsphalt", MATERIAL_DIR,
-            unreal.Material, unreal.MaterialFactoryNew())
+        fallback_color = expression(material, unreal.MaterialExpressionConstant3Vector, -100, -350)
+        fallback_color.set_editor_property("constant", unreal.LinearColor(0.075, 0.082, 0.09, 1.0))
+        unreal.MaterialEditingLibrary.connect_material_property(
+            fallback_color, "", unreal.MaterialProperty.MP_BASE_COLOR)
 
-    dry_rough = make_constant(material, 0.84, -700, 100)
-    wet_rough = make_constant(material, 0.48, -700, 260)
-    puddle_rough = make_constant(material, 0.26, -700, 420)
-    wetness = make_scalar(material, "TNR_Wetness", 0.0, -900, 500)
-    puddles = make_scalar(material, "TNR_PuddleAmount", 0.0, -900, 700)
-    rain = make_scalar(material, "TNR_RainIntensity", 0.0, -900, 900)
-
-    film_lerp = make_lerp(material, -300, 180)
-    puddle_lerp = make_lerp(material, 40, 180)
-
-    # Film wetness is still controllable in drizzle; rain intensity scales it
-    # from 65% to 100% rather than acting as an unused UI parameter.
-    rain_scale = make_lerp(material, -600, 520)
-    rain_scale_min = make_constant(material, 0.65, -850, 620)
-    rain_scale_max = make_constant(material, 1.0, -850, 780)
-    wetness_multiply = unreal.MaterialEditingLibrary.create_material_expression(
-        material, unreal.MaterialExpressionMultiply, -300, 520)
-    for expression, output, input_name in [
-        (rain_scale_min, "", "A"),
-        (rain_scale_max, "", "B"),
-        (rain, "", "Alpha"),
-    ]:
-        unreal.MaterialEditingLibrary.connect_material_expressions(
-            expression, output, rain_scale, input_name)
-    unreal.MaterialEditingLibrary.connect_material_expressions(
-        wetness, "", wetness_multiply, "A")
-    unreal.MaterialEditingLibrary.connect_material_expressions(
-        rain_scale, "", wetness_multiply, "B")
-
-    for expression, output, input_name in [
-        (dry_rough, "", "A"),
-        (wet_rough, "", "B"),
-        (wetness_multiply, "", "Alpha"),
-    ]:
-        unreal.MaterialEditingLibrary.connect_material_expressions(
-            expression, output, film_lerp, input_name)
-
-    unreal.MaterialEditingLibrary.connect_material_expressions(
-        film_lerp, "A", puddle_lerp, "A")
-    unreal.MaterialEditingLibrary.connect_material_expressions(
-        puddle_rough, "", puddle_lerp, "B")
-    unreal.MaterialEditingLibrary.connect_material_expressions(
-        puddles, "", puddle_lerp, "Alpha")
-
-    # A neutral charcoal asphalt base; replace with free PBR albedo/normal maps
-    # during the texture-intake pass.
-    albedo = unreal.MaterialExpressionConstant3Vector
-    color = unreal.MaterialEditingLibrary.create_material_expression(
-        material, albedo, -250, -180)
-    color.set_editor_property("constant", unreal.LinearColor(0.075, 0.082, 0.09, 1.0))
-
+    if unreal.EditorAssetLibrary.load_asset(TEXTURES["Normal"]):
+        unreal.MaterialEditingLibrary.connect_material_property(
+            normal, "RGB", unreal.MaterialProperty.MP_NORMAL)
     unreal.MaterialEditingLibrary.connect_material_property(
-        color, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    unreal.MaterialEditingLibrary.connect_material_property(
-        puddle_lerp, "", unreal.MaterialProperty.MP_ROUGHNESS)
+        clamp_rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
     unreal.MaterialEditingLibrary.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
     return material
+
+
+def destroy_previous_test_actors():
+    for actor in unreal.EditorLevelLibrary.get_all_level_actors():
+        if actor.get_actor_label() in GENERATED_LABELS:
+            unreal.EditorLevelLibrary.destroy_actor(actor)
 
 
 def spawn_cube(mesh, name, location, scale, material=None):
     actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
         unreal.StaticMeshActor, location, unreal.Rotator())
     actor.set_actor_label(name)
+    actor.tags = [unreal.Name("TNR_WetNightGenerated")]
     component = actor.static_mesh_component
     component.set_static_mesh(mesh)
     component.set_world_scale3d(scale)
@@ -129,6 +169,7 @@ def spawn_point_light(name, location, intensity, color, radius):
     light = unreal.EditorLevelLibrary.spawn_actor_from_class(
         unreal.PointLight, location, unreal.Rotator())
     light.set_actor_label(name)
+    light.tags = [unreal.Name("TNR_WetNightGenerated")]
     comp = light.get_component_by_class(unreal.PointLightComponent)
     comp.set_editor_property("intensity", intensity)
     comp.set_editor_property("light_color", color)
@@ -144,26 +185,23 @@ def build_level(material):
     else:
         unreal.EditorLevelLibrary.new_level(MAP_PACKAGE)
 
+    destroy_previous_test_actors()
     cube = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube")
     if not cube:
         raise RuntimeError("Could not load /Engine/BasicShapes/Cube")
 
-    # Three lanes/states share one road mesh layout; material parameter values
-    # are set on separate MIDs so dry/damp/puddle comparisons are simultaneous.
     for label, y, wet, puddle in [
         ("Dry", -900.0, 0.0, 0.0),
         ("Damp", 0.0, 0.55, 0.0),
         ("Puddled", 900.0, 0.85, 0.8),
     ]:
-        road = spawn_cube(cube, "Road_" + label,
-                          unreal.Vector(0.0, y, -20.0),
+        road = spawn_cube(cube, "Road_" + label, unreal.Vector(0.0, y, -20.0),
                           unreal.Vector(24.0, 5.0, 0.2), material)
         mid = road.static_mesh_component.create_dynamic_material_instance(0)
         mid.set_scalar_parameter_value("TNR_Wetness", wet)
         mid.set_scalar_parameter_value("TNR_PuddleAmount", puddle)
         mid.set_scalar_parameter_value("TNR_RainIntensity", 0.6 if wet else 0.0)
 
-    # Sidewalks and simple storefront blocks frame the lighting test area.
     spawn_cube(cube, "Sidewalk_Left", unreal.Vector(0, -1500, 15),
                unreal.Vector(24, 1.0, 0.35))
     spawn_cube(cube, "Sidewalk_Right", unreal.Vector(0, 1500, 15),
@@ -180,29 +218,28 @@ def build_level(material):
 
     rig_class = unreal.load_class(None, "/Script/TokyoNightRunUE.TNRHeadlightTestRig")
     if not rig_class:
-        unreal.log_warning(
-            "TNRHeadlightTestRig class unavailable. Compile the C++ editor target, "
-            "restart the editor, then rerun this script.")
+        unreal.log_warning("TNRHeadlightTestRig unavailable; compile the UE 5.7 editor target and rerun.")
     else:
         rig = unreal.EditorLevelLibrary.spawn_actor_from_class(
             rig_class, unreal.Vector(-1800, 0, 0), unreal.Rotator())
         rig.set_actor_label("Moving_Headlight_Test_Rig")
+        rig.tags = [unreal.Name("TNR_WetNightGenerated")]
         rig.set_editor_property("path_center", unreal.Vector(0, 0, 0))
         rig.set_editor_property("travel_distance", 1800.0)
         rig.set_editor_property("travel_speed", 0.22)
 
-    # Camera faces the three parallel road samples.
     camera = unreal.EditorLevelLibrary.spawn_actor_from_class(
         unreal.CineCameraActor, unreal.Vector(3600, -2800, 1150),
         unreal.Rotator(-12.0, 35.0, 0.0))
     camera.set_actor_label("WetRoad_Comparison_Camera")
+    camera.tags = [unreal.Name("TNR_WetNightGenerated")]
 
     unreal.EditorLevelLibrary.save_current_level()
-    unreal.EditorAssetLibrary.save_directory("/Game/Materials", only_if_is_dirty=False)
+    unreal.EditorAssetLibrary.save_directory(MATERIAL_DIR, only_if_is_dirty=False)
     unreal.EditorAssetLibrary.save_directory("/Game/Maps", only_if_is_dirty=False)
 
 
 if __name__ == "__main__":
-    mat = create_wet_asphalt()
-    build_level(mat)
-    unreal.log("Wet-night test block generation finished. Inspect assets and fix any editor warnings before visual validation.")
+    material = create_wet_asphalt()
+    build_level(material)
+    unreal.log("Wet-night test block regenerated. Inspect the material graph and shader compile output.")
