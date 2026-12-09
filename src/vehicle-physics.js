@@ -381,6 +381,10 @@ export function createVehiclePhysics(T, {
       state.compression = 0;
       state.extension = 0;
       state.antiRollAcceleration = 0;
+      state.normalLoad = 0;
+      state.reactionForceN = 0;
+      state.longitudinalLoadTransfer = 0;
+      state.lateralLoadTransfer = 0;
       state.previousTerrainOffset = undefined;
       state.contact = false;
     }
