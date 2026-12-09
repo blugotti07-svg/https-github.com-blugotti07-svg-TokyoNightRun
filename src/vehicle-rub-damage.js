@@ -18,7 +18,7 @@ export function createVehicleRubDamage({ glassDelay = 1.35, shatterDelay = 4.8, 
     }
     if (!state) {
       if (contacts.size >= maxTrackedPairs) contacts.delete(contacts.keys().next().value);
-      state = { contactSeconds: 0, sparkCarry: 0, glassDamage: 0, vinylBurn: 0, shattered: false };
+      state = { contactSeconds: 0, sparkCarry: 0, glassDamage: 0, vinylBurn: 0, paintTransfer: 0, shattered: false };
       contacts.set(pairId, state);
     }
     const intensity = clamp((Math.max(0, relativeSpeed) * 0.075 + Math.max(0, pressure) * 0.22), 0.12, 2.4);
@@ -31,9 +31,14 @@ export function createVehicleRubDamage({ glassDelay = 1.35, shatterDelay = 4.8, 
     }
     const burnProgress = clamp((state.contactSeconds - vinylBurnDelay) / 3.2, 0, 1);
     state.vinylBurn = Math.max(state.vinylBurn, burnProgress * clamp(intensity / 1.4, 0.2, 1));
+    // Friction transfers a thin film of the opposing vehicle's actual base-coat pigment.
+    // It is directional transfer, not an invented blend color; each body receives the other's paint.
+    state.paintTransfer = clamp(state.paintTransfer + Math.max(0, relativeSpeed) * Math.max(0, pressure) * Math.min(dt, 0.1) * 0.0009, 0, 1);
     const shouldShatter = !state.shattered && state.contactSeconds >= shatterDelay;
     if (shouldShatter) state.shattered = true;
-    return { ...state, sparks, intensity, shouldShatter };
+    const paintTransfer = Math.min(0.035, state.paintTransfer);
+    state.paintTransfer = Math.max(0, state.paintTransfer - paintTransfer);
+    return { ...state, sparks, intensity, paintTransfer, shouldShatter };
   }
   function end(pairId) { contacts.delete(pairId); }
   function reset() { contacts.clear(); }
