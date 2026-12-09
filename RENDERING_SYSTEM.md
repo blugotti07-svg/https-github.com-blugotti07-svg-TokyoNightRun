@@ -7,7 +7,7 @@ Tokyo Night Run now has a first-pass adaptive renderer for its procedural browse
 | System | Adaptive behavior |
 | --- | --- |
 | City rendering | Procedural building facade detail is distance-culled while the main building silhouettes remain visible. |
-| Building detail | Window meshes are hidden at longer distances and restored as the player approaches. |
+| Building detail | Window meshes are hidden at longer distances and restored as the player approaches. Shared facade geometry uses a desktop-only hero tier inside 88 m, with high/medium/low tiers farther out; mobile uses a tighter 52 m hero radius and shorter high/medium ranges. |
 | Cars | Player body uses a bevelled extruded mesh; metallic clearcoat and the environment map create image-based reflections. |
 | Dynamic vehicle LOD | Wheel tread and spoke detail, plus traffic-car secondary meshes, are hidden at distance and restored nearby. |
 | Reflections | The procedural environment map now includes a neon Tokyo skyline, window bands and horizon glow. Paint and glass environment intensity scale with the hardware budget. This is image-based environment reflection, not ray tracing or screen-space reflections. |
@@ -19,7 +19,7 @@ Tokyo Night Run now has a first-pass adaptive renderer for its procedural browse
 | Adaptive particle counts | Sakura petals, rain and snow use active draw/update counts instead of always processing their full particle sets. |
 | Shadows | Shadow maps are disabled on mobile profiles that do not advertise support and when the adaptive budget is under pressure. |
 | GPU-dependent resolution | Five presets make large changes to render scale, shadows, anisotropy, reflections, lighting, weather and detail distance. Adaptive pixel-ratio scaling steps down under sustained load and recovers cautiously. Visual preference tolerates lower FPS longer; smooth preference reduces resolution sooner. |
-| Textures | Procedural PBR atlases use 1024² desktop and 512² mobile maps, mipmaps and hardware-capped anisotropy. The renderer prewarms textures in small per-frame batches. Newly generated facade maps and streamed district maps are queued before their next visible draw, and adjacent districts are prefetched before the visibility boundary. |
+| Textures | Procedural PBR atlases use 1024² desktop and 512² mobile maps, mipmaps and hardware-capped anisotropy. Asphalt includes multi-scale aggregate, irregular tar repairs, crack detail and tire-polished rubber streaks in addition to normal/roughness maps. The renderer prewarms textures in small per-frame batches. Newly generated facade maps and streamed district maps are queued before their next visible draw, and adjacent districts are prefetched before the visibility boundary. |
 | Memory-aware streaming | The current build uses procedural textures and mipmapped textures with tier-based filtering. It does not yet stream a real high-resolution asset pack or unload texture pages by memory telemetry; the 5.2 GB Super Ultra Resolution pack is still not included. |
 | Physics | Pedestrian/roadside simulation is stepped at 20, 30 or 60 Hz according to the current hardware budget, while player vehicle controls and rendering remain frame-driven. |
 
