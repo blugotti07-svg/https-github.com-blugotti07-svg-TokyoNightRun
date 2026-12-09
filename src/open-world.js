@@ -642,7 +642,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   // Create lightweight district shells immediately, then populate one district per
   // idle slice. This prevents the initial scene build from monopolizing one frame.
-  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
+  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||(options.mobile?1:2),maxResidentBytes:options.assetMemoryBudgetBytes||(options.mobile?160:384)*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
   for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{}))districtAssetStreamer.registerDistrict(districtId,manifest);
 
   districts.forEach(district => {
@@ -843,7 +843,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   let visibilityRefreshes = 0;
   let recycledChunkCount = 0, districtTransitionCount = 0;
   let lastVisibilityRefreshMs = 0, maxVisibilityRefreshMs = 0, lastTransitionMs = 0, maxTransitionMs = 0;
-  const STREAM_RADIUS = Number.isFinite(options.streamRadius) ? Math.max(200, options.streamRadius) : 420;
+  const STREAM_RADIUS = Number.isFinite(options.streamRadius) ? Math.max(200, options.streamRadius) : options.mobile?320:420;
   const STREAM_HYSTERESIS=CHUNK_LENGTH*.25;
 
   // Only keep the handful of districts near the expressway camera in the render
