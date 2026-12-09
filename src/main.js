@@ -589,21 +589,7 @@ const playerReflectionLastCapture=new THREE.Vector3(),worldReflectionLastCapture
 // The dedicated player probe refreshes quickly and is sampled by the player's metallic paint.
 const playerReflectionFaceInterval=isSoftwareRenderer?Infinity:isMobileDevice?18:8;
 const worldReflectionFaceInterval=isSoftwareRenderer?Infinity:isMobileDevice?90:36;
-// Previously this probe was rendered but never sampled; bind it to reflective player-car materials.
-car.traverse(object=>{
- if(!object.isMesh||!object.material)return;
- const sourceMaterials=Array.isArray(object.material)?object.material:[object.material];
- const localMaterials=sourceMaterials.map(source=>{
-  if(!source?.isMeshPhysicalMaterial||((source.metalness||0)<.2&&(source.clearcoat||0)<.2))return source;
-  const material=source.clone();
-  material.envMap=playerReflectionTarget.texture;
-  material.envMapIntensity=Math.max(1.15,Number(source.envMapIntensity)||1);
-  material.needsUpdate=true;
-  playerReflectionMaterialCount++;
-  return material;
- });
- object.material=Array.isArray(object.material)?localMaterials:localMaterials[0];
-});
+// Player materials are bound to the local cubemap after the full vehicle mesh is assembled.
 function renderReflectionFace(cubeCamera,target,face){
  const previousTarget=renderer.getRenderTarget(),xrEnabled=renderer.xr.enabled;
  cubeCamera.updateMatrixWorld(true);
@@ -847,6 +833,22 @@ for(const x of [-.72,.72]){
 const wiperMetal=new THREE.MeshStandardMaterial({color:0x111923,metalness:.82,roughness:.28});
 for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.22,1.12,-.705);car.add(pivot);const arm=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.025),wiperMetal);arm.position.x=side*.36;pivot.add(arm);const blade=new THREE.Mesh(new THREE.BoxGeometry(.78,.055,.04),new THREE.MeshStandardMaterial({color:0x080b10,roughness:.88}));blade.position.set(side*.68,-.015,.012);pivot.add(blade);wiperArms.push({pivot,side})}
 car.position.set(0,0,4);
+// Bind the local cubemap only after the full player vehicle exists. The earlier
+// placement ran while the group was still empty, leaving every material unbound.
+car.traverse(object=>{
+ if(!object.isMesh||!object.material)return;
+ const sourceMaterials=Array.isArray(object.material)?object.material:[object.material];
+ const localMaterials=sourceMaterials.map(source=>{
+  if(!source?.isMeshPhysicalMaterial||((source.metalness||0)<.2&&(source.clearcoat||0)<.2))return source;
+  const material=source.clone();
+  material.envMap=playerReflectionTarget.texture;
+  material.envMapIntensity=Math.max(1.15,Number(source.envMapIntensity)||1);
+  material.needsUpdate=true;
+  playerReflectionMaterialCount++;
+  return material;
+ });
+ object.material=Array.isArray(object.material)?localMaterials:localMaterials[0];
+});
 const vehicleTestTrack=createVehicleTestTrack(THREE,scene,car);
 const vehicleTestTrackSnapshot={speed:0,brake:false,x:0,z:0,peakSlipAngle:0,peakSlipRatio:0,frontSlipAngle:0,rearSlipAngle:0,averageTemperature:22,averageThermalGrip:1};
 let testTrackWetSurface=false;
