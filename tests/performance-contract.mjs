@@ -29,8 +29,16 @@ assert.ok(main.includes('const hudDistrictEl=document.querySelector(\'#districtN
 assert.ok(main.includes('districtHudRefreshAccumulator>=.15'),'district labels should update at a lower cadence');
 assert.ok(main.includes('const tireFrameInputs=carWheels.map((wheel,index)=>({id:index,radius:.448}))'),
   'tire solver inputs should be allocated once');
-assert.ok(main.includes('const tireFrame=tireDynamics.step(tireFrameInputs)'),
-  'hot loop should pass preallocated tire samples');
+assert.ok(main.includes('let tireFrame=tireDynamics.step(tireFrameInputs)'),
+  'hot loop should pass preallocated tire samples through the first coupled tire pass');
+assert.ok(main.includes('const tireSubstepDt=dt*.5'),
+  'tire and suspension coupling should preserve the full frame duration across two half-steps');
+assert.ok(main.includes('tireFrame=vehiclePhysics')===false,
+  'suspension integration must remain a separate solver stage');
+assert.ok(main.includes('tireFrame=tireDynamics.step(tireFrameInputs)'),
+  'second tire pass must consume the updated suspension contact loads');
+assert.ok(main.includes('tireSuspensionCouplingIterations:2'),
+  'runtime diagnostics must expose the two-pass coupling iteration count');
 
 // Suspension hot path reuses per-wheel contacts and mutable summary state.
 assert.ok(vehiclePhysics.includes('const contacts = (wheels || []).map(wheel => ({'));
