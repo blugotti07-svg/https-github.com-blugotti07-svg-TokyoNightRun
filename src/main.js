@@ -1877,7 +1877,7 @@ function animate(){
  const max=dirtbikeMode?Math.min(62,(snowOn?38:rainOn?52:60)+(nitroActive?12:0))*vehicleSpeedMultiplier:((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
  const tireCondition=THREE.MathUtils.clamp(1-tireWear*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
- const waterPenalty=vehicleTestTrack.active?(testTrackWetSurface?.38:0):snowOn?.48+snowAccumulation*.2:rainOn?wetness*.38:wetness*.12;
+ const waterPenalty = vehicleTestTrack.active ? (testTrackWetSurface ? 0.38 : 0) : (snowOn ? 0.48 + snowAccumulation * 0.2 : rainOn ? wetness * 0.38 : wetness * 0.12);
  const asphaltTextureGrip=1-Math.abs(Math.sin(car.position.z*.31)*Math.cos(car.position.x*.47))*.035;
  const wornRuttingGrip=1-Math.min(.045,tireWear*.00045);
  const terrainGrip=freeRoam?freeRoamNetwork.getSurfaceInfo(car.position.x,car.position.z).grip:1;
