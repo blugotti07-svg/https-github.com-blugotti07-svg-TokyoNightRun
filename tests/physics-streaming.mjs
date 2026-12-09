@@ -302,3 +302,21 @@ assert.ok(paintedPanel.material.roughness>originalRoughness,'abraded paint shoul
 assert.equal(unpaintedPanel.material.roughness,.4,'abrasion must not alter unpainted trim');
 assert.equal(air.applyPaintAbrasion(abrasionVehicle,0),abrasionVehicle.userData.paintAbrasion,'zero abrasion should not add damage');
 
+
+
+// Vehicle side-rub damage is time-based: sparks begin immediately, vinyl burns
+// after sustained friction, glass progressively cracks, then shatters.
+const { createVehicleRubDamage } = await import('../src/vehicle-rub-damage.js');
+const rubDamage = createVehicleRubDamage({ glassDelay: 1, shatterDelay: 3, vinylBurnDelay: .5 });
+let rubFrame;
+for (let i = 0; i < 12; i++) rubFrame = rubDamage.step('player:traffic-a', { touching: true, dt: .1, relativeSpeed: 12, pressure: 1.2 });
+assert.ok(rubFrame.sparks > 0, 'continuous metal contact should emit sparks');
+assert.ok(rubFrame.vinylBurn > 0, 'sustained sparks should progressively burn nearby vinyl');
+assert.ok(rubFrame.glassDamage > 0 && rubFrame.glassDamage < 1, 'window damage should progress through a crack stage');
+for (let i = 0; i < 20; i++) rubFrame = rubDamage.step('player:traffic-a', { touching: true, dt: .1, relativeSpeed: 12, pressure: 1.2 });
+assert.equal(rubFrame.shouldShatter, true, 'prolonged rubbing should eventually shatter glass');
+assert.equal(rubFrame.shattered, true, 'shattered state should persist while contact continues');
+const cooling = rubDamage.step('player:traffic-a', { touching: false, dt: .1 });
+assert.ok(cooling.contactSeconds < rubFrame.contactSeconds, 'separating vehicles should cool the contact timer');
+rubDamage.end('player:traffic-a');
+assert.equal(rubDamage.diagnostics().trackedPairs, 0, 'ended contacts should release pair state');
