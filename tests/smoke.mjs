@@ -84,6 +84,27 @@ try {
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
+  if (!diagnostics.vehicleTestTrack || diagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
+    throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(diagnostics.vehicleTestTrack));
+  }
+  await fastClick('#testTrackToggle');
+  await page.waitForFunction(() => document.querySelector('#tnrTestTrackPanel')?.hidden === false);
+  await page.waitForTimeout(1200);
+  const trackActive = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack || null);
+  if (!trackActive?.active || !trackActive.lastSnapshot) {
+    throw new Error('Developer test track did not connect to live vehicle telemetry: ' + JSON.stringify(trackActive));
+  }
+  await fastClick('#tnrTestWet');
+  await fastClick('#tnrTestDry');
+  await fastClick('#tnrTestRecord');
+  const lapCapture = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack || null);
+  if (lapCapture?.lapsRecorded !== 1 || !lapCapture.results?.[0]?.averageTireTemperatureC) {
+    throw new Error('Vehicle validation lap recorder did not capture live tire telemetry: ' + JSON.stringify(lapCapture));
+  }
+  await fastClick('#tnrTestExit');
+  const trackExited = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack?.active === false);
+  if (!trackExited) throw new Error('Vehicle test track did not exit cleanly.');
+  console.log('Gameplay vehicle test track, 10 Hz telemetry, surface controls and lap capture passed');
   if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
   if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
     throw new Error('Terrain heightfield or tire-force model was not initialized: ' + JSON.stringify({terrain:diagnostics.terrainCollision,tires:diagnostics.tireDynamics}));
