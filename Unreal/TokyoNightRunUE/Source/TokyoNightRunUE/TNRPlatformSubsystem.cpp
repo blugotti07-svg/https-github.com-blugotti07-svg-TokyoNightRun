@@ -6,6 +6,7 @@
 #include "GenericPlatform/GenericPlatformProperties.h"
 #include "GameFramework/GameUserSettings.h"
 #include "GameFramework/InputSettings.h"
+#include "TimerManager.h"
 
 const TCHAR* UTNRPlatformSubsystem::SaveSlotNameA = TEXT("TNR_PlayerProgress_A");
 const TCHAR* UTNRPlatformSubsystem::SaveSlotNameB = TEXT("TNR_PlayerProgress_B");
@@ -39,12 +40,17 @@ UTNRSaveGame* UTNRPlatformSubsystem::LoadProgress()
     else
         CurrentSave = SaveA ? SaveA : SaveB;
 
+    // Migrate the original single-slot prototype save without discarding player progress.
+    if (!CurrentSave)
+        CurrentSave = Cast<UTNRSaveGame>(UGameplayStatics::LoadGameFromSlot(TEXT("TNR_PlayerProgress"), 0));
     if (!CurrentSave)
         CurrentSave = Cast<UTNRSaveGame>(UGameplayStatics::CreateSaveGameObject(UTNRSaveGame::StaticClass()));
 
     if (CurrentSave)
     {
-        CurrentSave->SchemaVersion = FMath::Max(CurrentSave->SchemaVersion, 1);\n        CurrentSave->SteeringSensitivity = FMath::Clamp(CurrentSave->SteeringSensitivity, 0.25f, 2.0f);\n        CurrentSave->SteeringDeadZone = FMath::Clamp(CurrentSave->SteeringDeadZone, 0.0f, 0.4f);
+        CurrentSave->SchemaVersion = FMath::Max(CurrentSave->SchemaVersion, 1);
+        CurrentSave->SteeringSensitivity = FMath::Clamp(CurrentSave->SteeringSensitivity, 0.25f, 2.0f);
+        CurrentSave->SteeringDeadZone = FMath::Clamp(CurrentSave->SteeringDeadZone, 0.0f, 0.4f);
         if (!CurrentSave->OwnedVehicleIds.Contains(TEXT("starter")))
             CurrentSave->OwnedVehicleIds.Insert(TEXT("starter"), 0);
         if (!CurrentSave->OwnedVehicleIds.Contains(CurrentSave->SelectedVehicleId))
@@ -80,31 +86,54 @@ bool UTNRPlatformSubsystem::AddCoins(int64 Amount)
     return SaveProgress();
 }
 
-bool UTNRPlatformSubsystem::BuyVehicle(const FString& VehicleId, int64 Price)
+int64 UTNRPlatformSubsystem::GetVehiclePrice(const FString& VehicleId) const
 {
-    if (!CurrentSave || VehicleId.IsEmpty() || VehicleId == TEXT("starter") || Price < 0) return false;
-    if (CurrentSave->OwnedVehicleIds.Contains(VehicleId)) return false;
-    if (CurrentSave->Coins < Price) return false;
+    static const TMap<FString, int64> Prices = {
+        { TEXT("starter"), 0 }, { TEXT("s13"), 12000 }, { TEXT("supra"), 45000 },
+        { TEXT("rx7"), 38000 }, { TEXT("evo"), 32000 }, { TEXT("silvia_s15"), 28000 }
+    };
+    const int64* Price = Prices.Find(VehicleId);
+    return Price ? *Price : INDEX_NONE;
+}
+
+bool UTNRPlatformSubsystem::BuyVehicle(const FString& VehicleId)
+{
+    if (!CurrentSave || VehicleId.IsEmpty() || VehicleId == TEXT("starter")) return false;
+    const int64 Price = GetVehiclePrice(VehicleId);
+    if (Price < 0 || CurrentSave->OwnedVehicleIds.Contains(VehicleId) || CurrentSave->Coins < Price) return false;
+
+    const int64 PreviousCoins = CurrentSave->Coins;
     CurrentSave->Coins -= Price;
     CurrentSave->OwnedVehicleIds.Add(VehicleId);
     CurrentSave->SelectedVehicleId = VehicleId;
     bSaveDirty = true;
-    return SaveProgress();
+    if (SaveProgress()) return true;
+
+    // Roll back the in-memory transaction if persistence fails.
+    CurrentSave->Coins = PreviousCoins;
+    CurrentSave->OwnedVehicleIds.Remove(VehicleId);
+    CurrentSave->SelectedVehicleId = TEXT("starter");
+    return false;
 }
 
 bool UTNRPlatformSubsystem::SelectVehicle(const FString& VehicleId)
 {
     if (!CurrentSave || !CurrentSave->OwnedVehicleIds.Contains(VehicleId)) return false;
+    const FString PreviousSelection = CurrentSave->SelectedVehicleId;
     CurrentSave->SelectedVehicleId = VehicleId;
     bSaveDirty = true;
-    return SaveProgress();
+    if (SaveProgress()) return true;
+    CurrentSave->SelectedVehicleId = PreviousSelection;
+    return false;
 }
 
 void UTNRPlatformSubsystem::SetLastDistrict(const FString& DistrictId)
 {
     if (!CurrentSave || DistrictId.IsEmpty() || CurrentSave->LastDistrictId == DistrictId) return;
+    const FString PreviousDistrict = CurrentSave->LastDistrictId;
     CurrentSave->LastDistrictId = DistrictId;
     bSaveDirty = true;
+    if (!SaveProgress()) CurrentSave->LastDistrictId = PreviousDistrict;
 }
 
 bool UTNRPlatformSubsystem::RemapAxisKey(FName AxisName, FKey NewKey, float Scale)
@@ -142,17 +171,16 @@ FString UTNRPlatformSubsystem::GetDeviceDescription() const
 
 void UTNRPlatformSubsystem::RefreshThermalAndPerformanceProfile()
 {
-    const bool bMobile = FPlatformProperties::IsMobilePlatform();
-    if (!bMobile) return;
+    if (!FPlatformProperties::IsMobilePlatform()) return;
 
-    const float Thermal = FPlatformMisc::GetDeviceThermalState() == EDeviceThermalState::Unsupported
+    const EDeviceThermalState ThermalState = FPlatformMisc::GetDeviceThermalState();
+    const float ThermalLevel = ThermalState == EDeviceThermalState::Unsupported
         ? FPlatformMisc::GetDeviceTemperatureLevel()
-        : static_cast<float>(FPlatformMisc::GetDeviceThermalState());
+        : static_cast<float>(ThermalState);
 
     int32 TargetQuality = 2;
-    if (Thermal >= 4.0f) TargetQuality = 0;
-    else if (Thermal >= 3.0f) TargetQuality = 1;
-    else if (Thermal >= 2.0f) TargetQuality = 2;
+    if (ThermalLevel >= 4.0f) TargetQuality = 0;
+    else if (ThermalLevel >= 3.0f) TargetQuality = 1;
 
     if (TargetQuality == AdaptiveQualityLevel) return;
     AdaptiveQualityLevel = TargetQuality;
