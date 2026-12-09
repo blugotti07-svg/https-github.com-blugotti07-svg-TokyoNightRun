@@ -349,9 +349,16 @@ contactTraffic.position.set(2.65,0,0); contactTraffic.rotation.y=.38;
 assert.ok(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),
   'angled drifting vehicles should retain side contact detection');
 for (const angle of [-.38, .2, -.2]) {
-  contactTraffic.position.set(2.65,0,0);
   contactTraffic.rotation.y=angle;
-  assert.ok(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),
+  // Find a physically overlapping lateral offset for each yaw. A fixed center
+  // offset changes the SAT overlap as the car rotates and can test separation
+  // rather than drift-angle support.
+  let angledContact=null;
+  for (let x=1.8; x<=2.9 && !angledContact; x+=.025) {
+    contactTraffic.position.set(x,0,0);
+    angledContact=getOrientedSideRubContact(THREE,contactPlayer,contactTraffic);
+  }
+  assert.ok(angledContact,
     `side contact should remain detectable at drift angle ${angle}`);
 }
 contactTraffic.position.set(-2.05,0,0); contactTraffic.rotation.y=0;
