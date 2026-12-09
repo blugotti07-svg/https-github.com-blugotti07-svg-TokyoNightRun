@@ -25,11 +25,14 @@ TEXTURES = {
 }
 MASK_SOURCE_DIR = os.path.join(unreal.Paths.project_saved_dir(), "TNRGeneratedMasks")
 
-GENERATED_LABELS = {\n    "Storefront_Facade", "Storefront_Window_Left", "Storefront_Window_Right",\n    "Storefront_Sign", "Storefront_Awning", "Vending_Machine",\n    "Streetlight_Pole_A", "Streetlight_Pole_B", "Streetlight_Arm_A", "Streetlight_Arm_B",
+GENERATED_LABELS = {
     "Road_Dry", "Road_Damp", "Road_Puddled",
-    "Sidewalk_Left", "Sidewalk_Right", "Storefront_Block",
-    "Streetlight_A", "Streetlight_B", "Storefront_Fill",
-    "WetRoad_Comparison_Camera", "Moving_Headlight_Test_Rig",
+    "Sidewalk_Left", "Sidewalk_Right",
+    "Storefront_Facade", "Storefront_Window_Left", "Storefront_Window_Right",
+    "Storefront_Sign", "Storefront_Awning", "Storefront_Trim",
+    "Vending_Machine", "Streetlight_Pole_A", "Streetlight_Pole_B",
+    "Streetlight_Arm_A", "Streetlight_Arm_B", "Streetlight_A", "Streetlight_B",
+    "Storefront_Fill", "WetRoad_Comparison_Camera", "Moving_Headlight_Test_Rig",
 }
 
 
@@ -75,11 +78,9 @@ def write_gray_png(path, pixels, width, height):
     def chunk(kind, data):
         payload = kind + data
         return struct.pack(">I", len(data)) + payload + struct.pack(">I", zlib.crc32(payload) & 0xffffffff)
-    raw = b"".join(b"\\x00" + bytes(pixels[row * width:(row + 1) * width])
+    raw = b"".join(bytes([0]) + bytes(pixels[row * width:(row + 1) * width])
                    for row in range(height))
-    png = (b"\\x89PNG\\r
-\\x1a
-" +
+    png = (bytes([137, 80, 78, 71, 13, 10, 26, 10]) +
            chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 0, 0, 0, 0)) +
            chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
     with open(path, "wb") as stream:
@@ -282,8 +283,30 @@ def build_level(material):
                unreal.Vector(24, 1.0, 0.35))
     spawn_cube(cube, "Sidewalk_Right", unreal.Vector(0, 1500, 15),
                unreal.Vector(24, 1.0, 0.35))
-    spawn_cube(cube, "Storefront_Block", unreal.Vector(900, 2100, 500),
+    # Compact Japanese neighborhood storefront massing for reflection tests.
+    spawn_cube(cube, "Storefront_Facade", unreal.Vector(900, 2100, 500),
                unreal.Vector(7, 1.5, 5))
+    spawn_cube(cube, "Storefront_Trim", unreal.Vector(900, 1910, 790),
+               unreal.Vector(7.1, 0.16, 0.16))
+    spawn_cube(cube, "Storefront_Window_Left", unreal.Vector(500, 1935, 440),
+               unreal.Vector(1.7, 0.12, 2.1))
+    spawn_cube(cube, "Storefront_Window_Right", unreal.Vector(1120, 1935, 440),
+               unreal.Vector(1.7, 0.12, 2.1))
+    spawn_cube(cube, "Storefront_Sign", unreal.Vector(900, 1900, 720),
+               unreal.Vector(3.0, 0.18, 0.55))
+    spawn_cube(cube, "Storefront_Awning", unreal.Vector(900, 1815, 625),
+               unreal.Vector(3.6, 0.8, 0.12))
+    spawn_cube(cube, "Vending_Machine", unreal.Vector(1450, 1830, 220),
+               unreal.Vector(0.62, 0.55, 2.2))
+
+    # Two complete pole-and-arm silhouettes; spotlight illumination remains
+    # separately controlled so reflection tests can isolate each source.
+    for suffix, x, y in [("A", -500, -350), ("B", 800, 700)]:
+        spawn_cube(cube, "Streetlight_Pole_" + suffix,
+                   unreal.Vector(x, y, 430), unreal.Vector(0.10, 0.10, 4.3))
+        spawn_cube(cube, "Streetlight_Arm_" + suffix,
+                   unreal.Vector(x + 72, y, 810), unreal.Vector(0.95, 0.075, 0.075))
+
 
     spawn_point_light("Streetlight_A", unreal.Vector(-500, -350, 650),
                       9000.0, unreal.LinearColor(1.0, 0.78, 0.58), 1800.0)
