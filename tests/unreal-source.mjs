@@ -57,3 +57,7 @@ const sakuraCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRCherryBlosso
 for(const token of ['BranchSwayDegrees','WindStrength','GustFrequency','PetalCount','PetalGravity','PetalWindDrift'])assert.ok(sakuraHeader.includes(token),'missing sakura tuning property '+token);
 for(const token of ['UInstancedStaticMeshComponent','UpdateBranchSway','UpdatePetals','FMath::Sin','FMath::Exp','PetalGravity','PetalWindDrift','UpdateInstanceTransform','SetCollisionEnabled(ECollisionEnabled::NoCollision)'])assert.ok(sakuraCpp.includes(token),'missing sakura motion/efficient petal simulation '+token);
 assert.ok(sakuraCpp.includes('BuildPetals()')&&sakuraCpp.includes('ResetPetal(Index, false)'));
+
+for(const token of ['delete_asset(path)','destroy_previous_test_actors()','TNR_AsphaltBaseColor','TNR_AsphaltNormal','TNR_AsphaltRoughness','TNR_PuddleMask','TNR_TireWearMask','TNR_WetNightGenerated','MaterialExpressionClamp'])assert.ok(editorScript.includes(token),'missing repeatable PBR generator feature '+token);
+const scriptReadme=await readFile(join(base,'Scripts/README.md'),'utf8');
+for(const token of ['polyhaven.com/a/asphalt_05','T_Asphalt05_BaseColor','T_Asphalt05_Normal_DX','T_Asphalt05_Roughness','T_TNR_PuddleMask','T_TNR_TireWearMask','CC0'])assert.ok(scriptReadme.includes(token),'missing PBR texture intake instruction '+token);
