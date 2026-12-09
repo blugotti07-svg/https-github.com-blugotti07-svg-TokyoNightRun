@@ -156,8 +156,9 @@ try {
     await page.waitForTimeout(200);
   }
   if (!driveTurn) {
+    const smokeProfile = await page.evaluate(() => window.__tnrDrivingSmokeProfile?.() || null);
     throw new Error('Live drive did not reach the acceleration/turn threshold; sampled runtime trace: ' +
-      JSON.stringify({driveStart,driveTrace,pageErrors,consoleErrors}));
+      JSON.stringify({driveStart,driveTrace,smokeProfile,pageErrors,consoleErrors}));
   }
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD',key:'d',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA',key:'a',bubbles:true})); });
   const countersteerStart = await page.evaluate(() => Math.abs(window.__tnrDrivingSmokeSnapshot?.().vehicleBody?.yawRate || 0));
@@ -186,8 +187,9 @@ try {
     await page.waitForTimeout(200);
   }
   if (!driveCounter) {
+    const smokeProfile = await page.evaluate(() => window.__tnrDrivingSmokeProfile?.() || null);
     throw new Error('Countersteer did not produce yaw-rate recovery; sampled runtime trace: ' +
-      JSON.stringify({countersteerStart,countersteerTrace,pageErrors,consoleErrors}));
+      JSON.stringify({countersteerStart,countersteerTrace,smokeProfile,pageErrors,consoleErrors}));
   }
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyA',key:'a',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW',key:'w',bubbles:true})); });
   await page.waitForTimeout(350);
