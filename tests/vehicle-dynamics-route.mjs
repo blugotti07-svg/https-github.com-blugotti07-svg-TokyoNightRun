@@ -19,7 +19,8 @@ export const ROUTE_BASELINE = Object.freeze({
 });
 
 const { vehicleMassKg: mass, wheelRadiusM: radius, fixedStepSeconds: dt } = ROUTE_BASELINE;
-const wheelIds = ['front-left', 'front-right', 'rear-left', 'rear-right'];
+// Match runtime order: front-left, rear-left, front-right, rear-right.
+const wheelIds = ['front-left', 'rear-left', 'front-right', 'rear-right'];
 
 function runBraking(surfaceGrip, turnInput = 0) {
   const tires = createTireDynamics();
@@ -29,8 +30,8 @@ function runBraking(surfaceGrip, turnInput = 0) {
   let peakYawProxy = 0;
   for (let frame = 0; frame < 2400 && speed > 0.15; frame++) {
     const wheels = wheelIds.map((id, index) => {
-      const front = index < 2;
-      const side = index % 2 === 0 ? -1 : 1;
+      const front = index === 0 || index === 2;
+      const side = index < 2 ? -1 : 1;
       return {
         id,
         longitudinalVelocity: speed,
@@ -63,7 +64,7 @@ function runCorner(frontGrip, rearGrip, lateralVelocity = 5.5) {
   // steady state; a one-frame pulse should not be used to compare axle grip.
   for (let frame = 0; frame < 120; frame++) {
     const wheels = wheelIds.map((id, index) => {
-      const front = index < 2;
+      const front = index === 0 || index === 2;
       return {
         id,
         longitudinalVelocity: ROUTE_BASELINE.cornerSpeedMps,
@@ -445,7 +446,7 @@ function runDriftExit(countersteerEnabled) {
   function advance(steeringAngleRad, handbrake) {
     let frontForce = 0, rearForce = 0;
     for (let wheel = 0; wheel < inputs.length; wheel++) {
-      const front = wheel < 2;
+      const front = wheel === 0 || wheel === 2;
       const input = inputs[wheel];
       input.longitudinalVelocity = speedMps;
       input.lateralVelocity = lateralVelocity + (front
@@ -464,7 +465,7 @@ function runDriftExit(countersteerEnabled) {
       const steerAngle = inputs[wheel].steerAngle || 0;
       const chassisLateralForce = state.longitudinalForce * Math.sin(steerAngle)
         + state.lateralForce * Math.cos(steerAngle);
-      if (wheel < 2) frontForce += chassisLateralForce;
+      if (wheel === 0 || wheel === 2) frontForce += chassisLateralForce;
       else rearForce += chassisLateralForce;
     }
     const frameState = model.step(scenarioDt, {
