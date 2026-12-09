@@ -61,8 +61,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const sidewalk = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94 });
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.16,.16), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.2,.2), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.85 });
-  const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, roughnessMap:surfaceTextures?.brushedMetalRoughness||null, metalness: .82, roughness: .3 });
-  const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .58, roughness: .18, clearcoat: .8 });
+  const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, roughnessMap:surfaceTextures?.brushedMetalRoughness||null, metalness: .78, roughness: .26, envMapIntensity:1.55 });
+  // Architectural glazing reflects the street and sky like coated glass instead
+  // of behaving like dark metallic paint; scene.environment supplies the live probe.
+  const glass = new T.MeshPhysicalMaterial({ color: 0x29465d, metalness: .045, roughness: .065, clearcoat: 1, clearcoatRoughness:.025, envMapIntensity:2.15 });
   const neonMaterials = [0xff397d, 0x24c9ff, 0xa46cff, 0xffb84d, 0x70e0c1].map(color =>
     new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.8, roughness: .28 })
   );
