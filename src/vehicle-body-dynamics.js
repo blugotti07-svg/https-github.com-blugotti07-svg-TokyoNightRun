@@ -39,6 +39,7 @@ export function createVehicleBodyDynamics({
 
   function step(dt, {
     speedMps = 0,
+    yawRateRadS = yawRate,
     lateralVelocityMps = 0,
     steeringAngleRad = 0,
     surfaceGrip = 1,
@@ -47,6 +48,7 @@ export function createVehicleBodyDynamics({
   } = {}) {
     const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, .0333);
     const speed = Number.isFinite(speedMps) ? speedMps : 0;
+    yawRate = Number.isFinite(yawRateRadS) ? yawRateRadS : yawRate;
     const grip = clamp(Number.isFinite(surfaceGrip) ? surfaceGrip : 1, .12, 1.35);
     const steering = clamp(Number.isFinite(steeringAngleRad) ? steeringAngleRad : 0, -.62, .62);
     const desired = Math.abs(speed) > .25 ? speed / wheelbaseM * Math.tan(steering) : 0;
