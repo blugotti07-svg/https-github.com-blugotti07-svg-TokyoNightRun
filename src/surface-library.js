@@ -25,7 +25,30 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
    const count=kind==='concrete'?size*34:kind==='rubber'?size*26:size*20;
    for(let i=0;i<count;i++){const v=rand(),a=.04+rand()*.17;x.fillStyle=kind==='concrete'?(v>.5?'rgba(225,230,235,'+a+')':'rgba(12,17,23,'+a+')'):(v>.5?'rgba(220,230,240,'+a+')':'rgba(0,0,0,'+a+')');const r=.35+rand()*(kind==='concrete'?2.4:1.5);x.fillRect(rand()*size,rand()*size,r,r)}
    if(kind==='concrete'){for(let y=0;y<size;y+=size/4){x.fillStyle='rgba(5,10,16,.18)';x.fillRect(0,y,size,2)}for(let i=0;i<20;i++){const xx=rand()*size,yy=rand()*size;x.strokeStyle='rgba(18,23,29,.24)';x.lineWidth=1;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+(rand()-.5)*42,yy+12+rand()*48);x.stroke()}}
-   if(kind==='asphalt'){for(let i=0;i<18;i++){const xx=rand()*size,yy=rand()*size;x.strokeStyle='rgba(7,10,14,.35)';x.lineWidth=.7+rand()*1.4;x.beginPath();x.moveTo(xx,yy);for(let j=0;j<5;j++){x.lineTo(xx+(rand()-.5)*18,yy+j*8)}x.stroke()}}
+   if(kind==='asphalt'){
+    // Aggregate glints, old tar repairs and rubber deposits create scale variation
+    // beyond a uniform noise tile. Keep every patch away from tile borders.
+    for(let i=0;i<size*1.8;i++){
+     const xx=rand()*size,yy=rand()*size,v=rand();
+     x.fillStyle=v>.55?'rgba(170,177,181,.13)':'rgba(8,12,17,.17)';
+     const r=.35+rand()*1.15;x.fillRect(xx,yy,r,r);
+    }
+    for(let i=0;i<22;i++){
+     const xx=24+rand()*(size-48),yy=24+rand()*(size-48),w=18+rand()*76,h=10+rand()*42;
+     x.fillStyle=rand()>.5?'rgba(12,17,23,.23)':'rgba(116,121,124,.10)';
+     x.beginPath();x.moveTo(xx-w*.5,yy-h*.25);x.lineTo(xx-w*.34,yy-h*.5);
+     x.lineTo(xx+w*.36,yy-h*.42);x.lineTo(xx+w*.5,yy+h*.12);
+     x.lineTo(xx+w*.24,yy+h*.5);x.lineTo(xx-w*.4,yy+h*.38);x.closePath();x.fill();
+    }
+    // Long, low-contrast tire polishing and intermittent rubber streaks.
+    for(let i=0;i<34;i++){
+     const xx=rand()*size,yy=rand()*size,len=16+rand()*92;
+     x.strokeStyle=rand()>.42?'rgba(4,8,13,.19)':'rgba(150,158,164,.08)';
+     x.lineWidth=.5+rand()*2.2;x.beginPath();x.moveTo(xx,yy);
+     x.bezierCurveTo(xx+len*.28,yy-2,xx+len*.68,yy+2,xx+len,yy+(rand()-.5)*5);x.stroke();
+    }
+    for(let i=0;i<18;i++){const xx=rand()*size,yy=rand()*size;x.strokeStyle='rgba(7,10,14,.35)';x.lineWidth=.7+rand()*1.4;x.beginPath();x.moveTo(xx,yy);for(let j=0;j<5;j++){x.lineTo(xx+(rand()-.5)*18,yy+j*8)}x.stroke()}
+   }
   }
   return c;
  }
