@@ -115,12 +115,26 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
 
   // Broken puddle films sit just above the asphalt and catch the scene environment.
   // They fade in with rain/wetness and are batched to one draw call.
+  // A single tileable ripple normal map gives puddles broken, water-like highlights
+  // without adding per-puddle geometry or another draw call.
+  const rippleCanvas=document.createElement('canvas');rippleCanvas.width=rippleCanvas.height=128;
+  const rippleContext=rippleCanvas.getContext('2d'),rippleImage=rippleContext.createImageData(128,128);
+  const rippleHeight=(x,y)=>Math.sin(x*.17+Math.sin(y*.075)*1.8)*.55+Math.cos(y*.14+x*.035)*.32;
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+    const i=(y*128+x)*4,nx=-(rippleHeight(x+1,y)-rippleHeight(x-1,y))*34,ny=-(rippleHeight(x,y+1)-rippleHeight(x,y-1))*34,nz=255,len=Math.hypot(nx,ny,nz);
+    rippleImage.data[i]=128+nx/len*127;rippleImage.data[i+1]=128+ny/len*127;rippleImage.data[i+2]=128+nz/len*127;rippleImage.data[i+3]=255;
+  }
+  rippleContext.putImageData(rippleImage,0,0);
+  const puddleNormalMap=new T.CanvasTexture(rippleCanvas);puddleNormalMap.colorSpace=T.NoColorSpace;
+  puddleNormalMap.wrapS=puddleNormalMap.wrapT=T.RepeatWrapping;puddleNormalMap.repeat.set(2,2);
+  puddleNormalMap.anisotropy=mobile?2:6;ownedTextures.add(puddleNormalMap);
   const puddleMaterial = new T.MeshPhysicalMaterial({
-    color:0x6e8799, metalness:.38, roughness:.065, clearcoat:1,
-    clearcoatRoughness:.018, envMapIntensity:3.8, transparent:true,
-    opacity:0, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1
+    color:0x91a9ba, metalness:.025, roughness:.14, normalMap:puddleNormalMap,
+    normalScale:new T.Vector2(.22,.22), clearcoat:.98, clearcoatRoughness:.035,
+    envMapIntensity:2.9, transparent:true, opacity:0,
+    depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1
   });
-  const puddleCount = mobile ? 240 : 520;
+  const puddleCount = mobile ? 180 : 520;
   const puddles = new T.InstancedMesh(new T.CircleGeometry(1,16),puddleMaterial,puddleCount);
   puddles.name='WetAsphaltPuddleReflections';
   const puddleDummy=new T.Object3D();
@@ -135,6 +149,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     puddleDummy.rotation.set(-Math.PI/2,0,puddleRand()*Math.PI);
     puddleDummy.scale.set(.7+puddleRand()*2.8,.16+puddleRand()*.48,1);
     puddleDummy.updateMatrix();puddles.setMatrixAt(i,puddleDummy.matrix);
+    const tint=new T.Color(0x9ab1c1).lerp(new T.Color(0x4b6578),puddleRand()*.34);
+    puddles.setColorAt(i,tint);
   }
   puddles.instanceMatrix.setUsage(T.StaticDrawUsage);
   puddles.instanceMatrix.needsUpdate=true;
@@ -569,8 +585,11 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     roadMat.clearcoatRoughness=T.MathUtils.lerp(.42,.045,wet);
     roadMat.envMapIntensity=.85+wet*2.05;
     roadMat.bumpScale=T.MathUtils.lerp(.12,.055,wet);
-    puddleMaterial.opacity=wet*(raining?.34:.2);
-    puddleMaterial.envMapIntensity=1.1+wet*2.6;
+    puddleMaterial.opacity=wet*(raining?.4:.26);
+    puddleMaterial.roughness=T.MathUtils.lerp(.24,.105,wet);
+    puddleMaterial.clearcoatRoughness=T.MathUtils.lerp(.09,.028,wet);
+    puddleMaterial.envMapIntensity=1.25+wet*2.35;
+    puddleMaterial.normalScale.setScalar(T.MathUtils.lerp(.12,.24,wet));
     puddles.visible=wet>.035;
   }
 
