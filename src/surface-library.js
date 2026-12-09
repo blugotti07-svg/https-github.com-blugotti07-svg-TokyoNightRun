@@ -43,6 +43,24 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
   }
   return c;
  }
+ function brickRoughnessAtlas(){
+  const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),rand=makeRng(908);
+  // Mortar is chalky and highly rough; fired brick faces are slightly less rough.
+  x.fillStyle='rgb(244,244,244)';x.fillRect(0,0,size,size);
+  const rows=12,cols=8,bw=size/cols,bh=size/rows;
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+   const xx=col*bw+(row%2)*bw*.5,yy=row*bh,w=bw-3,h=bh-3;
+   const base=202+Math.floor(rand()*24);
+   x.fillStyle='rgb('+base+','+base+','+base+')';x.fillRect(xx,yy,w,h);
+   // Fine porous variation remains subtle so mipmaps do not shimmer at distance.
+   for(let n=0;n<18;n++){
+    const v=base+(rand()>.5?12:-12),a=.12+rand()*.16;
+    x.fillStyle='rgba('+v+','+v+','+v+','+a+')';
+    x.fillRect(xx+rand()*w,yy+rand()*h,.5+rand()*1.4,.5+rand()*1.4);
+   }
+  }
+  return c;
+ }
  function normalFromHeight(height,scale=.65){
   const src=height.getContext('2d').getImageData(0,0,size,size),out=document.createElement('canvas');out.width=out.height=size;
   const ctx=out.getContext('2d'),img=ctx.createImageData(size,size);
@@ -65,7 +83,7 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
   asphaltNormal:texture(normalFromHeight(asphaltHeight,.85),false,5),
   concreteNormal:texture(normalFromHeight(concreteHeight,.62),false,4),
   rubberNormal:texture(normalFromHeight(rubberHeight,.42),false,3),
-  brickNormal:texture(normalFromHeight(brickHeight,.9),false,2),
+  brickNormal,
   asphaltRoughness,concreteRoughness,rubberRoughness,brickRoughness,
   concreteColor:texture(colorAtlas('concrete',910),true,4),
   brickColor:texture(colorAtlas('brick',911),true,2),
