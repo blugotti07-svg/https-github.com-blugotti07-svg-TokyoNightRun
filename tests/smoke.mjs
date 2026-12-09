@@ -115,6 +115,9 @@ try {
   // telemetry rather than relying only on isolated physics-unit tests.
   await page.bringToFront();
   await page.evaluate(() => window.focus());
+  const physicsSmokeMode = await page.evaluate(() => window.__tnrUsePhysicsSmokeMode?.() === true);
+  if (!physicsSmokeMode) throw new Error('SwiftShader-only physics smoke mode was not enabled; live rendering remains enabled.');
+  console.log('SwiftShader first-frame render passed; suppressing subsequent rasterization to isolate live simulation/input timing');
   const preDriveFrame = await page.evaluate(() => window.__tnrDiagnostics?.().animationTickCount || 0);
   await page.waitForFunction(previous => {
     const d = window.__tnrDiagnostics?.();
