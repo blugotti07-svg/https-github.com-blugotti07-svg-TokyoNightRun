@@ -558,6 +558,28 @@ assert.ok(unloadedInsideWheel.right > unloadedInsideWheel.left,
   'limited-slip differential must bias torque away from the unloaded inside wheel');
 assert.ok(Math.abs(unloadedInsideWheel.left + unloadedInsideWheel.right - 1000) < 1e-8,
   'load-aware differential must conserve rear axle torque');
+function sampleAxleTransient(frontForce, rearForce, initialYawRate = 0) {
+  const model = createVehicleBodyDynamics({
+    massKg:mass, wheelbaseM:ROUTE_BASELINE.wheelbaseM,
+    trackWidthM:ROUTE_BASELINE.trackWidthM
+  });
+  return model.step(dt, {
+    speedMps:18, yawRateRadS:initialYawRate, lateralVelocityMps:1.2,
+    steeringAngleRad:.18, surfaceGrip:1,
+    frontLateralForceN:frontForce, rearLateralForceN:rearForce
+  });
+}
+const neutralAxleResponse = sampleAxleTransient(8000, 5000);
+const frontLimitedResponse = sampleAxleTransient(2000, 5000);
+const rearLimitedResponse = sampleAxleTransient(8000, 1000);
+assert.ok(frontLimitedResponse.yawAcceleration < neutralAxleResponse.yawAcceleration,
+  'front axle saturation must reduce steering yaw response and produce understeer');
+assert.ok(rearLimitedResponse.yawAcceleration > neutralAxleResponse.yawAcceleration,
+  'rear axle saturation must increase yaw response and expose transient oversteer');
+const countersteerResponse = sampleAxleTransient(-5000, -3000, rearLimitedResponse.yawRate);
+assert.ok(countersteerResponse.yawAcceleration < 0,
+  'opposing front/rear tire forces must generate a countersteer yaw moment');
+
 const pitchRollBody = bodyDynamics.step(dt, {
   speedMps: 18, yawRateRadS: 0, surfaceGrip: 1,
   pitchMomentNm: brakingSuspensionMoments.pitchMomentNm,
