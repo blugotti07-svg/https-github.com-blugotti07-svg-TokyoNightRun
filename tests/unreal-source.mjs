@@ -32,4 +32,9 @@ const wetRoadHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRWetRoadC
 const wetRoadCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRWetRoadController.cpp'),'utf8');
 for(const api of ['SetWeatherTargets','RefreshWetRoadMaterials','GetCurrentWetness','TNR_Wetness','TNR_PuddleAmount','TNR_RainIntensity'])assert.ok(wetRoadHeader.includes(api)||wetRoadCpp.includes(api),'missing wet-road API/parameter '+api);
 for(const behavior of ['TActorIterator','ActorHasTag','CreateAndSetMaterialInstanceDynamic','FInterpTo','SetScalarParameterValue','SetActorTickEnabled(false)'])assert.ok(wetRoadCpp.includes(behavior),'missing wet-road runtime behavior '+behavior);
+
+const wetNightSpec=await readFile(join(base,'WET_NIGHT_MATERIAL_AND_LIGHTING_SPEC.md'),'utf8');
+for(const term of ['TNR_RainIntensity','TNR_Wetness','TNR_PuddleAmount','FinalRough','PuddleMask','moving-headlight','Surface Cache','Hit Lighting','16.67 ms','UE 5.7 editor compile/load success'])assert.ok(wetNightSpec.includes(term),'missing wet-night material/test contract '+term);
+assert.ok(wetNightSpec.includes('Never set the whole wet road to zero roughness'));
+
 console.log('UNREAL 5.7 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
