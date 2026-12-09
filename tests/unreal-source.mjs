@@ -47,7 +47,7 @@ for(const token of ['M_TNR_WetAsphalt','TNR_Wetness','TNR_PuddleAmount','TNR_Rai
 
 
 const wetNightScript=await readFile(join(base,'Scripts/CreateWetNightTestBlock.py'),'utf8');
-for(const token of ['MaterialExpressionMultiply','rain_scale','wetness_multiply','TNR_RainIntensity','TNR_Wetness','TNR_PuddleAmount','TNR_WetNight_Test'])assert.ok(wetNightScript.includes(token),'missing wet-night graph wiring '+token);
+for(const token of ['MaterialExpressionMultiply','rain_scale','film_alpha','TNR_RainIntensity','TNR_Wetness','TNR_PuddleAmount','TNR_WetNight_Test','TNR_PuddleMask','TNR_TireWearMask'])assert.ok(wetNightScript.includes(token),'missing wet-night graph wiring '+token);
 assert.ok(!wetNightScript.includes('rain_gate'),'stale disconnected rain graph node remains');
 
 console.log('UNREAL 5.7 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
