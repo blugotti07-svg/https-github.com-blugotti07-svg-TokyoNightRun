@@ -4,6 +4,22 @@
  * multibody solver. It separates yaw inertia, grip-limited yaw response, drift
  * recovery and rear limited-slip torque allocation from presentation code.
  */
+/** Remaining longitudinal tire force after lateral cornering demand, converted
+ * to wheel torque. This keeps the LSD inside the combined-force friction circle.
+ */
+export function calculateLongitudinalTractionTorqueCapacity({
+  normalLoadN = 0, frictionCoefficient = 0, lateralForceN = 0, wheelRadiusM = .34
+} = {}) {
+  const normal = Math.max(0, Number.isFinite(normalLoadN) ? normalLoadN : 0);
+  const mu = Math.max(0, Number.isFinite(frictionCoefficient) ? frictionCoefficient : 0);
+  const lateral = Math.abs(Number.isFinite(lateralForceN) ? lateralForceN : 0);
+  const radius = Math.max(.05, Number.isFinite(wheelRadiusM) ? wheelRadiusM : .34);
+  const totalCapacityN = mu * normal;
+  const longitudinalCapacityN = Math.sqrt(Math.max(0, totalCapacityN * totalCapacityN - lateral * lateral));
+  return { longitudinalCapacityN, torqueCapacityNm: longitudinalCapacityN * radius,
+    totalCapacityN, lateralForceN: lateral };
+}
+
 export function createVehicleBodyDynamics({
   massKg = 1350,
   wheelbaseM = 2.65,
