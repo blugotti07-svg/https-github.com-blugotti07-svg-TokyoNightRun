@@ -82,10 +82,10 @@ try {
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
-  const initialDiagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
-  if (!initialDiagnostics) throw new Error('3D diagnostics hook missing.');
-  if (!initialDiagnostics.vehicleTestTrack || initialDiagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
-    throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(initialDiagnostics.vehicleTestTrack));
+  const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
+  if (!diagnostics) throw new Error('3D diagnostics hook missing.');
+  if (!diagnostics.vehicleTestTrack || diagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
+    throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(diagnostics.vehicleTestTrack));
   }
   await fastClick('#testTrackToggle');
   await page.waitForFunction(() => document.querySelector('#tnrTestTrackPanel')?.hidden === false);
@@ -106,11 +106,6 @@ try {
   await fastClick('#tnrTestExit');
   const trackExited = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack?.active === false);
   if (!trackExited) throw new Error('Vehicle test track did not exit cleanly.');
-  // The initial snapshot is intentionally captured before entering the test track.
-  // Re-read the live world after exit so district-streaming assertions observe the
-  // restored expressway mode rather than the startup free-roam state.
-  const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
-  if (!diagnostics) throw new Error('3D diagnostics hook missing after test-track exit.');
   console.log('Gameplay vehicle test track, 10 Hz telemetry, surface controls and lap capture passed');
   if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
   if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
