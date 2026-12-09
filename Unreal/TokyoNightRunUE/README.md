@@ -66,3 +66,15 @@ The script deliberately refuses to package a blank project when the required pla
 Provisional hardware budgets for Switch 2 handheld/docked, PS5, Xbox Series S and Xbox Series X are defined in `Config/TNRConsoleProfiles.json`. Read `CONSOLE_PORTING.md` before importing assets or changing renderer settings. The budgets are not hardware benchmarks and must be tuned on approved development kits.
 
 After the appropriate platform approval, SDK and UE 5.7 platform extensions are installed, and after the playable World Partition map exists, use `Build-ConsoleTarget.bat Switch2`, `Build-ConsoleTarget.bat PS5` or `Build-ConsoleTarget.bat Xbox`. The Xbox target uses the shared XSX platform package for Series S and Series X; device-profile settings must select the appropriate performance budget on each model. The script intentionally stops when the required SDK/platform extension is absent. It does not bypass platform approval or produce a retail-certification build.
+
+## Cross-platform input, persistence and lifecycle foundation
+
+- `TNRVehiclePawn` maps shared actions (`Throttle`, `Brake`, `Steering`, `Handbrake`) from keyboard and gamepad. Touch UI and accessibility remapping should call the same action layer in the eventual UMG/Enhanced Input implementation; do not add device-specific handling to vehicle physics.
+- `UTNRSaveGame` defines a versioned save payload for coins, selected/owned vehicles, last district and graphics preference.
+- `UTNRPlatformSubsystem` owns save/load and listens for application background/foreground delegates. It saves on background and deinitialization and broadcasts suspend/resume events for gameplay systems to pause timers, audio, network work and streaming safely.
+- `DefaultDeviceProfiles.ini` supplies conservative Windows, Android and iOS starting profiles. `DefaultScalability.ini` defines quality tiers for view distance, shadows, textures and effects. These are configuration baselines only; device matching and quality budgets must be profiled on physical devices.
+- Mobile profiles intentionally avoid desktop Lumen and use a mobile renderer path. The desktop renderer settings must not be forced onto iOS/Android.
+
+The save schema is currently a foundation: connect actual garage/economy/settings UI to `GetCurrentSave()` and call `SaveProgress()` after meaningful progression checkpoints. Add migration logic before changing the schema version in a released build. Cloud save, platform account services and console-specific save APIs remain platform integration tasks.
+
+The native mobile performance bridge files in `native/` are currently for the Capacitor prototype. They are not automatically registered in the Unreal app and must not be mistaken for Unreal device profiling. Unreal builds should use platform device profiles plus Unreal Insights, Android GPU Inspector/Perfetto, Xcode Instruments/Metal tools and physical-device captures.
