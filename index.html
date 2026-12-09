@@ -193,6 +193,23 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .market-item-copy{min-width:0}.market-rarity{font-size:8px;letter-spacing:.16em;color:#ffbd9d;margin-bottom:5px;font-weight:900}
 .market-item h3{font-size:12px;line-height:1.35}.market-item p{font-size:9px;line-height:1.5}.market-item button{padding:8px 10px;min-height:31px}
 @media(max-width:760px){.market-grid{grid-template-columns:1fr}.market-item{grid-template-columns:86px minmax(0,1fr);min-height:130px}.market-part-preview{width:86px;height:96px}}
+
+/* Developer vehicle validation controls stay hidden outside the explicit test session. */
+#tnrTestTrackPanel{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:1200;width:min(310px,calc(100vw - 24px));max-height:78vh;overflow:auto;padding:14px;border:1px solid #37dfff88;border-radius:12px;background:rgba(4,12,24,.94);box-shadow:0 12px 40px #000b;color:#eaf8ff;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;pointer-events:auto;backdrop-filter:blur(12px)}
+#tnrTestTrackPanel[hidden]{display:none}
+#tnrTestTrackPanel h3{margin:0 0 8px;color:#78eaff;font-size:12px;letter-spacing:.14em}
+#tnrTestTrackPanel .tnr-test-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}
+#tnrTestTrackPanel button{border:1px solid #3989a8aa;border-radius:6px;background:#0a2538;color:#eaf8ff;padding:8px 7px;font:700 9px inherit;letter-spacing:.06em;cursor:pointer}
+#tnrTestTrackPanel button:active{background:#145477}
+#tnrTestTrackPanel .tnr-readouts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#tnrTestTrackPanel .tnr-readout{padding:7px;border:1px solid #ffffff20;border-radius:6px;background:#ffffff08}
+#tnrTestTrackPanel .tnr-readout small{display:block;color:#86a6bd;font-size:8px;letter-spacing:.12em}
+#tnrTestTrackPanel .tnr-readout strong{display:block;margin-top:3px;font-size:13px;font-variant-numeric:tabular-nums}
+#tnrTestBalance[data-state="understeer"]{color:#ffbd63}
+#tnrTestBalance[data-state="oversteer"]{color:#ff6d9b}
+#tnrTestBalance[data-state="balanced"]{color:#78f0bd}
+#tnrTestResults{max-height:100px;overflow:auto;white-space:pre-wrap;color:#b8d4e7;font-size:9px}
+@media(max-width:700px){#tnrTestTrackPanel{left:8px;top:82px;transform:none;width:min(290px,calc(100vw - 16px));max-height:52vh;padding:10px}}
 </style>
 
 <style>
@@ -466,7 +483,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <div id="arrest"><div><div class="headline">PULLED OVER</div><div class="sub">CITATION ISSUED · 1,000 POINT FINE</div></div></div>
  <div id="speedbox"><div id="speed">000</div><div id="unit">MPH</div><div id="gear">GEAR 1</div><div id="nitroMeter"><div id="nitroFill"></div></div><div id="nitroLabel">NITRO 100% · HOLD SHIFT</div></div>
  <div id="help"><b>W / ↑</b> ACCELERATE &nbsp; <b>S / ↓</b> BRAKE · HOLD AFTER CONTACT TO REVERSE<br><b>A D / ← →</b> STEER &nbsp; <b>SPACE</b> HANDBRAKE / BURNOUT<br><b>HOLD 360 ORBIT + DRAG</b> PAN AROUND YOUR CAR WHILE DRIVING · DRAG THE VIEW / RIGHT STICK ALSO WORKS · RESET CAM TO RECENTER<br><b>SHIFT</b> NITRO &nbsp; <b>M</b> FREE ROAM / EXPRESSWAY &nbsp; <b>R</b> RAIN &nbsp; <b>Z/X</b> SIGNALS &nbsp; <b>H</b> HAZARDS &nbsp; <b>HOLD V</b> + MOVE MOUSE: 360 ORBIT &nbsp; <b>F</b> FULLSCREEN &nbsp; <b>B</b> FRONT / 360 CAMERA<br><b>CONTROLLER</b> LEFT STICK STEER · RT / CROSS ACCELERATE · LT / CIRCLE BRAKE · HOLD S AFTER IMPACT TO REVERSE<br><b>LB / SQUARE</b> HANDBRAKE · <b>RB / TRIANGLE</b> NITRO &nbsp; <b>Q</b> WHEELIE &nbsp; <b>E</b> EMOTE &nbsp; <b>C</b> BIKE COCKPIT</div>
- <div id="actions"><button class="ui-btn" id="driveMode">EXPRESSWAY MODE [M]</button><button class="ui-btn" id="cameraReset">RESET CAM</button><button class="ui-btn" id="cameraOrbitHold" type="button" aria-label="Hold and drag to orbit camera 360 degrees">360 ORBIT · HOLD</button><button class="ui-btn" id="cameraFront" type="button" onclick="window.__tnrToggleFrontCamera?.()">FRONT / 360 CAM [B]</button><button class="ui-btn" id="controlsBtn">CONTROLS</button><button class="ui-btn" id="systemsBtn">SYSTEMS</button><button class="ui-btn" id="weather">RAIN: ON</button><button class="ui-btn" id="reset">RESET RUN</button></div>
+ <div id="actions"><button class="ui-btn" id="driveMode">EXPRESSWAY MODE [M]</button><button class="ui-btn" id="cameraReset">RESET CAM</button><button class="ui-btn" id="cameraOrbitHold" type="button" aria-label="Hold and drag to orbit camera 360 degrees">360 ORBIT · HOLD</button><button class="ui-btn" id="cameraFront" type="button" onclick="window.__tnrToggleFrontCamera?.()">FRONT / 360 CAM [B]</button><button class="ui-btn" id="controlsBtn">CONTROLS</button><button class="ui-btn" id="systemsBtn">SYSTEMS</button><button class="ui-btn" id="testTrackToggle" type="button">DEV TRACK [F9]</button><button class="ui-btn" id="weather">RAIN: ON</button><button class="ui-btn" id="reset">RESET RUN</button></div>
  <div id="mobile">
   <div class="pad"><button class="control" data-control="left">‹</button><button class="control" data-control="right">›</button></div>
   <div class="pedals"><button class="control wide" data-control="brake">BRAKE</button><button class="control wide" data-control="hand">HANDBRAKE</button><button class="control wide" data-control="gas">GAS</button><button id="nitroTouch">NITRO</button></div>
@@ -481,6 +498,25 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
 </div>
 
+<section id="tnrTestTrackPanel" hidden aria-label="Vehicle validation track">
+ <h3>TNR // VEHICLE VALIDATION</h3>
+ <div class="tnr-readouts">
+  <div class="tnr-readout"><small>SPEED</small><strong id="tnrTestSpeed">0.0 km/h</strong></div>
+  <div class="tnr-readout"><small>BRAKING DISTANCE</small><strong id="tnrTestDistance">0.0 m</strong></div>
+  <div class="tnr-readout"><small>AVERAGE TIRE TEMP</small><strong id="tnrTestTemperature">22.0 °C</strong></div>
+  <div class="tnr-readout"><small>PEAK SLIP ANGLE</small><strong id="tnrTestSlip">0.0°</strong></div>
+  <div class="tnr-readout" style="grid-column:1/-1"><small>HANDLING BALANCE</small><strong id="tnrTestBalance" data-state="balanced">BALANCED</strong></div>
+  <div class="tnr-readout" style="grid-column:1/-1"><small>BRAKING MARKER</small><strong id="tnrTestBrake">WAITING FOR BRAKING</strong></div>
+ </div>
+ <div class="tnr-test-grid">
+  <button id="tnrTestDry" type="button">DRY ASPHALT</button><button id="tnrTestWet" type="button">WET ASPHALT</button>
+  <button id="tnrTestRecord" type="button">RECORD LAP</button><button id="tnrTestReset" type="button">RESET RESULTS</button>
+  <button id="tnrTestExport" type="button">EXPORT JSON</button><button id="tnrTestExit" type="button">EXIT TRACK</button>
+ </div>
+ <div><small>LAPS RECORDED: <b id="tnrTestLapCount">0</b></small></div>
+ <pre id="tnrTestResults">No laps recorded yet.</pre>
+ <small>Route markers: braking · surface comparison · combined braking/turning · corner balance · drift/thermal.</small>
+</section>
 <div id="controlsModal" class="utility-modal"><section class="utility-card" role="dialog" aria-modal="true" aria-labelledby="controlsTitle"><h2 id="controlsTitle">DRIVING CONTROL MAPPING</h2><p>Keyboard mappings are saved on this device. Xbox and PlayStation 4 / 5 controllers use the standard layout automatically: left stick steer, RT / R2 accelerate, LT / L2 brake, left bumper / L1 handbrake, right bumper / R1 nitro. Hold R3 and move the right stick to orbit the camera 360 degrees while driving. Keyboard: hold V and move the mouse to orbit; motorcycle touch controls also include LOOK 360 HOLD. hold S / LT after an obstacle impact to reverse. C toggles motorcycle first-person view. H toggles hazard lights.</p><div class="mapping-grid"><div>ACCELERATE</div><button data-bind-action="accelerate">W</button><div>BRAKE / REVERSE</div><button data-bind-action="brake">S</button><div>STEER LEFT</div><button data-bind-action="left">A</button><div>STEER RIGHT</div><button data-bind-action="right">D</button><div>HANDBRAKE</div><button data-bind-action="handbrake">SPACE</button><div>NITRO</div><button data-bind-action="nitro">LEFT SHIFT</button></div><div class="utility-actions"><button id="controlsReset">RESTORE DEFAULTS</button><button id="controlsClose">DONE</button></div></section></div>
 <div id="systemsModal" class="utility-modal"><section class="utility-card systems-card" role="dialog" aria-modal="true" aria-labelledby="systemsTitle"><h2 id="systemsTitle">GAME SYSTEMS & ADAPTIVE PERFORMANCE</h2><p>Live systems in this browser build. Some effects are procedural approximations; native hardware telemetry depends on installing the mobile bridge.</p><div class="systems-grid"><div><b>Adaptive behavior</b><span>Frame-time quality scaling</span></div><div><b>City rendering</b><span>Regional chunks + instanced blocks</span></div><div><b>Building detail</b><span>Distance LOD budgets</span></div><div><b>Cars & vehicle LOD</b><span>Detailed player car + adaptive traffic count</span></div><div><b>Reflections</b><span>Environment-map clearcoat, not ray tracing</span></div><div><b>Hardware quality</b><span>WebGL benchmark + native profile when available</span></div><div><b>Traffic & AI density</b><span>Adaptive traffic and pedestrian budgets</span></div><div><b>Weather & particles</b><span>Rain, snow, petals and pooled effects</span></div><div><b>Shadows & GPU resolution</b><span>Device-capped shadow maps and pixel ratio</span></div><div><b>Textures & memory</b><span>Procedural maps + bounded regional world; browser memory is advisory</span></div><div><b>Physics workload</b><span>Frame-budgeted driving, damage and traffic updates</span></div></div><div class="utility-actions"><button id="systemsClose">CLOSE</button></div></section></div>
 <div id="meetModal">
