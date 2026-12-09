@@ -603,7 +603,7 @@ function makeMetallicFlakeTexture(seed=101){
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(3,5);texture.anisotropy=4;return texture;
 }
 const paintFlake=makeMetallicFlakeTexture(101);
-const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0035,metalness:.9,roughness:.19,clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1});
+const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0028,metalness:.72,roughness:.22,clearcoat:1,clearcoatRoughness:.032,envMapIntensity:2.55});
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x24445c,metalness:.06,roughness:.052,transparent:true,opacity:.84,clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.65,reflectivity:1});
 let windowTintLevel=0; // 0 = clear factory glass, 1 = deep street tint.
