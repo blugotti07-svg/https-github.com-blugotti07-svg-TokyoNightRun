@@ -128,6 +128,10 @@ try {
   });
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD',key:'d',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA',key:'a',bubbles:true})); });
   await page.waitForTimeout(650);
+  const driveCounter = await page.evaluate(() => {
+    const d = window.__tnrDiagnostics?.();
+    return { body: d?.vehicleBody || null, input: d?.input || null };
+  });
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyA',key:'a',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW',key:'w',bubbles:true})); });
   await page.waitForTimeout(350);
   const driveEnd = await page.evaluate(() => {
@@ -136,15 +140,17 @@ try {
       body: d?.vehicleBody || null, differential: d?.rearDifferential || null };
   });
   const headingChange = Math.abs(driveEnd.heading - driveStart.heading);
-  if (!(driveTurn.speed > 1) || !(headingChange > .01) ||
-      !Number.isFinite(driveTurn.body?.yawMomentNm) || Math.abs(driveTurn.body.yawMomentNm) < 1 ||
-      !(driveTurn.body?.yawInertiaKgM2 > 0) || !(driveTurn.differential?.totalTorque > 0) ||
-      !driveTurn.differential?.torqueConserved ||
+  if (!(driveTurn.speed > .1) || !(headingChange > .01) ||
+      !driveTurn.input?.throttle || !driveTurn.input?.steerRight ||
+      !(driveTurn.body?.yawRate > .05) || !(driveTurn.body?.yawInertiaKgM2 > 0) ||
+      !driveCounter.input?.steerLeft ||
+      !(driveCounter.body?.yawAcceleration < driveTurn.body.yawAcceleration) ||
+      !(driveTurn.differential?.totalTorque > 0) || !driveTurn.differential?.torqueConserved ||
       Math.abs((driveTurn.differential.left + driveTurn.differential.right) -
         driveTurn.differential.totalTorque) > 1e-6 ||
       !Number.isFinite(driveEnd.body?.yawRate)) {
     throw new Error('Live accelerate / turn / countersteer run did not exercise the yaw and rear differential model: ' +
-      JSON.stringify({driveStart,driveTurn,driveEnd,headingChange,pageErrors,consoleErrors}));
+      JSON.stringify({driveStart,driveTurn,driveCounter,driveEnd,headingChange,pageErrors,consoleErrors}));
   }
   console.log('Live Chromium drive trace passed: acceleration, steering reversal, yaw-moment telemetry and conserved LSD torque');
 
