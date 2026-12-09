@@ -474,6 +474,28 @@ const expectedMidpointLateralAcceleration = 3100 / mass - 20 * (measuredForceBod
 assert.ok(Math.abs(measuredForceBody.lateralAcceleration - expectedMidpointLateralAcceleration) < 1e-8,
   'lateral acceleration must use midpoint yaw rate for stable force integration');
 const staticCornerReaction = calculateSuspensionReactionForce({massKg:mass});
+const brakingFrontReaction = calculateSuspensionReactionForce({
+  massKg:mass, staticLoadScale:.96, longitudinalLoadTransfer:.15
+});
+const brakingRearReaction = calculateSuspensionReactionForce({
+  massKg:mass, staticLoadScale:1.04, longitudinalLoadTransfer:-.15
+});
+const leftCornerReaction = calculateSuspensionReactionForce({
+  massKg:mass, lateralLoadTransfer:-.18
+});
+const rightCornerReaction = calculateSuspensionReactionForce({
+  massKg:mass, lateralLoadTransfer:.18
+});
+assert.ok(brakingFrontReaction.reactionForceN > staticCornerReaction.reactionForceN*.96,
+  'braking must transfer supported load toward the front axle');
+assert.ok(brakingRearReaction.reactionForceN < staticCornerReaction.reactionForceN*1.04,
+  'braking must unload the rear axle');
+assert.ok(rightCornerReaction.reactionForceN > leftCornerReaction.reactionForceN,
+  'cornering must transfer vertical reaction toward the outside tires');
+assert.ok(Math.abs(2*(brakingFrontReaction.reactionForceN+brakingRearReaction.reactionForceN)
+  - mass*9.81*4) < 1e-5,
+  'opposing axle load transfer must conserve total static chassis weight');
+
 const compressedCornerReaction = calculateSuspensionReactionForce({
   massKg:mass, compressionM:.04, suspensionVelocityMps:0
 });
