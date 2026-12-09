@@ -61,6 +61,25 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
   }
   return c;
  }
+ function brushedMetalRoughnessAtlas(){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d'),rand=makeRng(918);
+  // Brushed stainless and painted aluminum have directional micro-scratches:
+  // the roughness map varies along the grain instead of using a flat scalar.
+  ctx.fillStyle='rgb(104,104,104)';ctx.fillRect(0,0,size,size);
+  for(let i=0;i<size*2.2;i++){
+   const y=rand()*size,x=rand()*size,length=8+rand()*size*.22;
+   const value=Math.round(78+rand()*82);
+   ctx.strokeStyle='rgba('+value+','+value+','+value+','+(.12+rand()*.28)+')';
+   ctx.lineWidth=.35+rand()*.9;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(Math.min(size,x+length),y+(rand()-.5)*.8);ctx.stroke();
+  }
+  for(let i=0;i<size*1.2;i++){
+   const x=rand()*size,y=rand()*size,v=Math.round(92+rand()*65);
+   ctx.fillStyle='rgba('+v+','+v+','+v+','+(.08+rand()*.18)+')';
+   ctx.fillRect(x,y,.5+rand()*1.2,.5+rand()*.7);
+  }
+  return canvas;
+ }
  function normalFromHeight(height,scale=.65){
   const src=height.getContext('2d').getImageData(0,0,size,size),out=document.createElement('canvas');out.width=out.height=size;
   const ctx=out.getContext('2d'),img=ctx.createImageData(size,size);
@@ -79,6 +98,7 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
  // Mortar is chalky and highly rough; fired brick faces are slightly less rough.
  const brickRoughness=texture(brickRoughnessAtlas(),false,2);brickRoughness.name='brick-roughness';
  const brickNormal=texture(normalFromHeight(brickHeight,.9),false,2);brickNormal.name='brick-mortar-normal';
+ const brushedMetalRoughness=texture(brushedMetalRoughnessAtlas(),false,2);brushedMetalRoughness.name='brushed-metal-directional-roughness';
  return {
   asphaltColor:texture(colorAtlas('asphalt',909),true,5),
   asphaltNormal:texture(normalFromHeight(asphaltHeight,.85),false,5),
@@ -89,6 +109,7 @@ export function createSurfaceTextureLibrary(THREE,{anisotropy=8,mobile=false}={}
   concreteColor:texture(colorAtlas('concrete',910),true,4),
   brickColor:texture(colorAtlas('brick',911),true,2),
   brushedMetal:texture(colorAtlas('metal',912),true,2),
+  brushedMetalRoughness,
   rubberColor:texture(colorAtlas('rubber',913),true,3)
  };
 }
