@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createTireDynamics } from '../src/tire-dynamics.js';
 import { createVehicleBodyDynamics } from '../src/vehicle-body-dynamics.js';
-import { normalizeWheelLoads } from '../src/vehicle-physics.js';
+import { normalizeWheelLoads, calculateSuspensionMoments } from '../src/vehicle-physics.js';
 
 // Fixed SI-unit baseline shared by every scenario. Keep these values stable
 // when comparing changes to the tire/vehicle model.
@@ -350,6 +350,32 @@ assert.ok(Number.isFinite(measuredForceBody.lateralAcceleration),
 const expectedMidpointLateralAcceleration = 3100 / mass - 20 * (measuredForceBody.yawRate * .5);
 assert.ok(Math.abs(measuredForceBody.lateralAcceleration - expectedMidpointLateralAcceleration) < 1e-8,
   'lateral acceleration must use midpoint yaw rate for stable force integration');
+const staticSuspensionMoments = calculateSuspensionMoments([
+  { front: true, side: -1, contact: true, normalLoad: .96 },
+  { front: true, side: 1, contact: true, normalLoad: .96 },
+  { front: false, side: -1, contact: true, normalLoad: 1.04 },
+  { front: false, side: 1, contact: true, normalLoad: 1.04 }
+]);
+assert.ok(Math.abs(staticSuspensionMoments.pitchMomentNm) < 1e-6,
+  'static front/rear suspension loads must balance pitch moment');
+assert.ok(Math.abs(staticSuspensionMoments.rollMomentNm) < 1e-6,
+  'static left/right suspension loads must balance roll moment');
+const brakingSuspensionMoments = calculateSuspensionMoments([
+  { front: true, side: -1, contact: true, normalLoad: 1.18 },
+  { front: true, side: 1, contact: true, normalLoad: 1.18 },
+  { front: false, side: -1, contact: true, normalLoad: .82 },
+  { front: false, side: 1, contact: true, normalLoad: .82 }
+]);
+assert.ok(brakingSuspensionMoments.pitchMomentNm > 0,
+  'braking load transfer must produce pitch moment');
+const slalomSuspensionMoments = calculateSuspensionMoments([
+  { front: true, side: -1, contact: true, normalLoad: .72 },
+  { front: true, side: 1, contact: true, normalLoad: 1.2 },
+  { front: false, side: -1, contact: true, normalLoad: .84 },
+  { front: false, side: 1, contact: true, normalLoad: 1.24 }
+]);
+assert.ok(slalomSuspensionMoments.rollMomentNm > 0,
+  'slalom load transfer must produce roll moment');
 const openDifferential = bodyDynamics.distributeRearTorque(1000, .2, .2, 0);
 assert.ok(Math.abs(openDifferential.left - 500) < 1e-8 &&
   Math.abs(openDifferential.right - 500) < 1e-8,
@@ -361,6 +387,20 @@ assert.ok(limitedSlip.left >= 1000 / 3.5 && limitedSlip.right <= 1000 * 2.5 / 3.
   'differential torque bias must respect its configured 2.5:1 limit');
 assert.ok(Math.abs(limitedSlip.left + limitedSlip.right - 1000) < 1e-8,
   'differential must conserve total rear axle torque');
+const unloadedInsideWheel = bodyDynamics.distributeRearTorque(1000, .2, .2, 1, .12, 1.88);
+assert.ok(unloadedInsideWheel.right > unloadedInsideWheel.left,
+  'limited-slip differential must bias torque away from the unloaded inside wheel');
+assert.ok(Math.abs(unloadedInsideWheel.left + unloadedInsideWheel.right - 1000) < 1e-8,
+  'load-aware differential must conserve rear axle torque');
+const pitchRollBody = bodyDynamics.step(dt, {
+  speedMps: 18, yawRateRadS: 0, surfaceGrip: 1,
+  pitchMomentNm: brakingSuspensionMoments.pitchMomentNm,
+  rollMomentNm: slalomSuspensionMoments.rollMomentNm
+});
+assert.ok(Number.isFinite(pitchRollBody.pitchAngleRad) && Number.isFinite(pitchRollBody.rollAngleRad),
+  'suspension moments must produce finite sprung-mass pitch and roll');
+assert.ok(Math.abs(pitchRollBody.pitchAngleRad) <= .18 && Math.abs(pitchRollBody.rollAngleRad) <= .22,
+  'sprung-mass pitch and roll must remain bounded');
 const differentialTires = createTireDynamics();
 const rearWheelInputs = [
   { id: 'rear-left', radius, normalLoad: 3500, surfaceGrip: 1,
