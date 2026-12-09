@@ -76,6 +76,39 @@ assert.ok(physicsChassis.position.y >= 3 && physicsChassis.position.y < 3.01, 'u
 assert.ok(physicsWheels.every((w, i) => w.position.distanceTo(wheelStart[i]) < 1e-8),
   'wheels without contact must keep their last valid positions');
 
+// Acceleration and cornering must transfer normal load to the physically correct wheels.
+const transferChassis = new THREE.Group();
+const transferWheels = [];
+for (const z of [-1.35, 1.35]) {
+  for (const x of [-1.04, 1.04]) {
+    const wheel = new THREE.Group();
+    wheel.position.set(x, .45, z);
+    wheel.userData.suspension = { front: z < 0, side: Math.sign(x) };
+    transferChassis.add(wheel);
+    transferWheels.push(wheel);
+  }
+}
+const transferPhysics = createVehiclePhysics(THREE, {
+  chassis: transferChassis, wheels: transferWheels,
+  sampleSurface: () => ({ height: 0, normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'dry-asphalt', contact: true })
+});
+transferPhysics.step(1 / 60, { longitudinalAcceleration: 4, lateralAcceleration: 3 });
+const transferLoads = transferWheels.map(wheel => ({
+  front: wheel.userData.suspension.front,
+  side: wheel.userData.suspension.side,
+  load: wheel.userData.suspension.normalLoad
+}));
+const frontAverageLoad = transferLoads.filter(w => w.front).reduce((sum, w) => sum + w.load, 0) / 2;
+const rearAverageLoad = transferLoads.filter(w => !w.front).reduce((sum, w) => sum + w.load, 0) / 2;
+const leftAverageLoad = transferLoads.filter(w => w.side < 0).reduce((sum, w) => sum + w.load, 0) / 2;
+const rightAverageLoad = transferLoads.filter(w => w.side > 0).reduce((sum, w) => sum + w.load, 0) / 2;
+assert.ok(frontAverageLoad < rearAverageLoad,
+  'positive acceleration must transfer load rearward');
+assert.ok(rightAverageLoad > leftAverageLoad,
+  'positive lateral acceleration must transfer load to the positive-side wheels');
+assert.ok(Math.abs(transferLoads.reduce((sum, w) => sum + w.load, 0) - 4) < 1e-6,
+  'longitudinal and lateral load transfer must conserve total normalized wheel load');
+
 // Suspension hot-path records, normals and step summary are stable across frames.
 const suspensionSummaryRef = unsupportedFrame;
 const suspensionNormalRef = physicsWheels[0].userData.suspension.surfaceNormal;
