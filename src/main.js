@@ -2393,29 +2393,38 @@ if(isAutomatedBrowser){
   const baseline={textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,
    heightfields:terrainCollision.diagnostics().heightfieldCount};
   const sharedTextures=Object.values(surfaceTextures).filter(value=>value?.isTexture);
+  const cameraState={position:camera.position.clone(),quaternion:camera.quaternion.clone()};
   let sharedTextureDisposeEvents=0;
   const onSharedDispose=()=>{sharedTextureDisposeEvents++};
   for(const texture of sharedTextures)texture.addEventListener('dispose',onSharedDispose);
   const cycles=[];
   try{
+   camera.position.set(0,180,180);camera.lookAt(0,0,0);camera.updateMatrixWorld();
    for(let cycle=0;cycle<3;cycle++){
     const testScene=new THREE.Scene();
     const testNetwork=createFreeRoamNetwork(THREE,testScene,{mobile:isMobileDevice,surfaceTextures,terrainCollision,terrainId:'__tnr-lifecycle-test-'+cycle});
     const registered=terrainCollision.diagnostics().heightfieldCount;
-    renderer.render(testScene,camera);
-    const during={textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries};
-    const firstDispose=testNetwork.dispose();
-    const secondDispose=testNetwork.dispose();
-    renderer.render(scene,camera);
+    let during=null,firstDispose=false,secondDispose=null;
+    try{
+     renderer.render(testScene,camera);
+     during={textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries};
+    }finally{
+     firstDispose=testNetwork.dispose();
+     secondDispose=testNetwork.dispose();
+    }
     const after={textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,
      heightfields:terrainCollision.diagnostics().heightfieldCount};
     cycles.push({cycle,registered,firstDispose,secondDispose,during,after});
+    if(!during||during.geometries<=baseline.geometries||during.textures<=baseline.textures)
+     throw new Error('Lifecycle fixture did not allocate measurable renderer geometry and texture resources in cycle '+cycle+': '+JSON.stringify({baseline,during}));
     if(!firstDispose||secondDispose!==false)throw new Error('Street network disposal was not idempotent in cycle '+cycle);
     if(after.textures!==baseline.textures||after.geometries!==baseline.geometries)
      throw new Error('Renderer resources did not return to baseline in cycle '+cycle+': '+JSON.stringify({baseline,after,during}));
     if(after.heightfields!==baseline.heightfields)throw new Error('Terrain heightfield leaked in cycle '+cycle+': '+JSON.stringify({baseline,after}));
    }
   }finally{
+   camera.position.copy(cameraState.position);camera.quaternion.copy(cameraState.quaternion);camera.updateMatrixWorld();
+   renderer.render(scene,camera);
    for(const texture of sharedTextures)texture.removeEventListener('dispose',onSharedDispose);
   }
   if(sharedTextureDisposeEvents!==0)throw new Error('Street network disposed a caller-owned shared PBR texture.');
