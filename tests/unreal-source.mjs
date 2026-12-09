@@ -63,3 +63,6 @@ const scriptReadme=await readFile(join(base,'Scripts/README.md'),'utf8');
 for(const token of ['polyhaven.com/a/asphalt_05','T_Asphalt05_BaseColor','T_Asphalt05_Normal_DX','T_Asphalt05_Roughness','T_TNR_PuddleMask','T_TNR_TireWearMask','CC0'])assert.ok(scriptReadme.includes(token),'missing PBR texture intake instruction '+token);
 
 for(const token of ['generate_surface_masks()','write_gray_png','T_TNR_PuddleMask.png','T_TNR_TireWearMask.png','AssetImportTask','TC_MASKS','Storefront_Window_Left','Storefront_Window_Right','Storefront_Sign','Storefront_Awning','Vending_Machine','Streetlight_Pole_A','Streetlight_Pole_B'])assert.ok(wetNightScript.includes(token),'missing generated mask/storefront detail '+token);
+
+for(const token of ['import_asphalt_source_maps()','Saved/TNRAsphalt05','asphalt_05_diff_2k.jpg','asphalt_05_nor_dx_2k.png','asphalt_05_rough_2k.png','TextureCoordinate','u_tiling','v_tiling','generate_surface_masks()'])assert.ok(wetNightScript.includes(token),'missing automated asphalt intake/UV setup '+token);
+for(const token of ['Storefront_Facade','Storefront_Trim','Streetlight_Pole_','Streetlight_Arm_'])assert.ok(wetNightScript.includes(token),'missing authored storefront/streetlight geometry '+token);
