@@ -750,7 +750,7 @@ function updateAirSuspensionScrape(dt){
  if(dirtbikeMode||airSuspension.height<.055||Math.abs(speed)<2||scrapeCooldown>0)return;
  const underbody=car.localToWorld(new THREE.Vector3(0,-.02,0));
  const surface=freeRoam?freeRoamNetwork.getSurfaceInfo(underbody.x,underbody.z):{height:.014,normal:{x:0,y:1,z:0},surface:'expressway-asphalt'};
- const clearance=underbody.y-surface.height-airSuspension.height;
+ const clearance=underbody.y-surface.height;
  const scrape=airSuspension.getScrapeIntensity(clearance,Math.abs(speed));
  if(scrape<=0)return;
  const bodyMaterial=car.userData.damagePanels?.body?.material||paint;
@@ -2018,8 +2018,11 @@ function animate(){
   longitudinalAcceleration:longitudinalAccel,
   lateralAcceleration:lateralLoad,
   steer,
-  speed
+  speed,
+  rideHeightMeters:airSuspension.height,
+  springRateScale:airSuspension.springScale
  });
+ updateAirSuspensionScrape(dt);updateScrapeMarkAging(dt);
  for(let wi=0;wi<carWheels.length;wi++){
   const wheel=carWheels[wi],s=wheel.userData.suspension;
   const wheelOmega=tireFrameInputs[wi].angularVelocity||0;
