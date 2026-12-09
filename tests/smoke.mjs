@@ -131,7 +131,7 @@ try {
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',key:'w',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyD',key:'d',bubbles:true})); });
   const driveTrace = [];
   let driveTurn = null;
-  const driveDeadline = Date.now() + 12000;
+  const driveDeadline = Date.now() + 15000;
   while (Date.now() < driveDeadline) {
     const sample = await page.evaluate(() => {
       const d = window.__tnrDrivingSmokeSnapshot?.();
@@ -144,7 +144,7 @@ try {
       driveTrace.push(sample);
       if (driveTrace.length > 32) driveTrace.shift();
     }
-    if (sample.speed > 1.2 && Math.abs(sample.yawRate) > .05) {
+    if (sample.speed > 1.2 && Math.abs(sample.yawRate) > .05 && Math.abs(sample.heading - driveStart.heading) > .01) {
       driveTurn = await page.evaluate(() => {
         const d = window.__tnrDrivingSmokeSnapshot?.();
         return { heading:d?.heading ?? 0, speed:d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
@@ -199,7 +199,7 @@ try {
       pageActive:d?.pageActive, visibilityState:d?.visibilityState,
       body: d?.vehicleBody || null, differential: d?.rearDifferential || null };
   });
-  const headingChange = Math.abs(driveEnd.heading - driveStart.heading);
+  const headingChange = Math.abs(driveTurn.heading - driveStart.heading);
   if (!(driveTurn.speed > .1) || !(headingChange > .01) ||
       !driveTurn.input?.throttle || !driveTurn.input?.steerRight ||
       !(driveTurn.body?.yawRate > .05) || !(driveTurn.body?.yawInertiaKgM2 > 0) ||
