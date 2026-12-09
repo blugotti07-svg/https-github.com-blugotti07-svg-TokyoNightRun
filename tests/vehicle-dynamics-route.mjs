@@ -493,7 +493,7 @@ assert.ok(brakingRearReaction.reactionForceN < staticCornerReaction.reactionForc
 assert.ok(rightCornerReaction.reactionForceN > leftCornerReaction.reactionForceN,
   'cornering must transfer vertical reaction toward the outside tires');
 assert.ok(Math.abs(2*(brakingFrontReaction.reactionForceN+brakingRearReaction.reactionForceN)
-  - mass*9.81*4) < 1e-5,
+  - mass*9.81) < 1e-5,
   'opposing axle load transfer must conserve total static chassis weight');
 
 const compressedCornerReaction = calculateSuspensionReactionForce({
