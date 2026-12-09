@@ -161,7 +161,7 @@ const isAutomatedBrowser=navigator.webdriver===true;
 // nonessential world presentation while retaining player input, vehicle physics and road collision.
 let physicsSmokeRenderSuppressed=false;
 if(isAutomatedBrowser&&isSoftwareRenderer){
- window.__tnrUsePhysicsSmokeMode=()=>{physicsSmokeRenderSuppressed=true;cancelScheduledAnimation();scheduleAnimation();return true};
+ window.__tnrUsePhysicsSmokeMode=()=>{cancelScheduledAnimation();physicsSmokeRenderSuppressed=true;scheduleAnimation();return true};
 }
 // Avoid a high-DPI framebuffer spike during startup; adaptive quality can raise this
 // only after the frame-time monitor confirms sustained headroom.
