@@ -13,6 +13,7 @@ export function createVehicleBodyDynamics({
   rearCorneringStiffness = 68000,
   yawDamping = 0.22,
   maxYawAcceleration = 8.5,
+  maxYawRate = 2.4,
   rearDifferentialBias = 2.5
 } = {}) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -76,7 +77,7 @@ export function createVehicleBodyDynamics({
     lastYawMoment = frontArm * lastFrontLateralForce - rearArm * lastRearLateralForce;
     yawAcceleration = clamp(lastYawMoment / yawInertia - yawDamping * yawRate,
       -maxYawAcceleration, maxYawAcceleration);
-    if (safeDt > 0) yawRate += yawAcceleration * safeDt;
+    if (safeDt > 0) yawRate = clamp(yawRate + yawAcceleration * safeDt, -maxYawRate, maxYawRate);
     // Countersteer and releasing the handbrake increase lateral velocity decay;
     // this avoids the old abrupt snap-to-heading behavior after a drift.
     const lateralSpeed = Number.isFinite(lateralVelocityMps) ? lateralVelocityMps : 0;
