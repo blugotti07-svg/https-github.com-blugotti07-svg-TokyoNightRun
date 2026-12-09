@@ -129,20 +129,23 @@ try {
   await page.waitForTimeout(1400);
   const driveTurn = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
-    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0,
+    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
+      pageActive:d?.pageActive, visibilityState:d?.visibilityState,
       body: d?.vehicleBody || null, differential: d?.rearDifferential || null, input: d?.input || null };
   });
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD',key:'d',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA',key:'a',bubbles:true})); });
   await page.waitForTimeout(650);
   const driveCounter = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
-    return { body: d?.vehicleBody || null, input: d?.input || null };
+    return { frameCount:d?.frameCount ?? 0, pageActive:d?.pageActive, visibilityState:d?.visibilityState,
+      body: d?.vehicleBody || null, input: d?.input || null };
   });
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyA',key:'a',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW',key:'w',bubbles:true})); });
   await page.waitForTimeout(350);
   const driveEnd = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
-    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0,
+    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
+      pageActive:d?.pageActive, visibilityState:d?.visibilityState,
       body: d?.vehicleBody || null, differential: d?.rearDifferential || null };
   });
   const headingChange = Math.abs(driveEnd.heading - driveStart.heading);
