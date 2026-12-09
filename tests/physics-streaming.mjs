@@ -76,6 +76,39 @@ assert.ok(physicsChassis.position.y >= 3 && physicsChassis.position.y < 3.01, 'u
 assert.ok(physicsWheels.every((w, i) => w.position.distanceTo(wheelStart[i]) < 1e-8),
   'wheels without contact must keep their last valid positions');
 
+// Acceleration and cornering must transfer normal load to the physically correct wheels.
+const transferChassis = new THREE.Group();
+const transferWheels = [];
+for (const z of [-1.35, 1.35]) {
+  for (const x of [-1.04, 1.04]) {
+    const wheel = new THREE.Group();
+    wheel.position.set(x, .45, z);
+    wheel.userData.suspension = { front: z < 0, side: Math.sign(x) };
+    transferChassis.add(wheel);
+    transferWheels.push(wheel);
+  }
+}
+const transferPhysics = createVehiclePhysics(THREE, {
+  chassis: transferChassis, wheels: transferWheels,
+  sampleSurface: () => ({ height: 0, normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'dry-asphalt', contact: true })
+});
+transferPhysics.step(1 / 60, { longitudinalAcceleration: 4, lateralAcceleration: 3 });
+const transferLoads = transferWheels.map(wheel => ({
+  front: wheel.userData.suspension.front,
+  side: wheel.userData.suspension.side,
+  load: wheel.userData.suspension.normalLoad
+}));
+const frontAverageLoad = transferLoads.filter(w => w.front).reduce((sum, w) => sum + w.load, 0) / 2;
+const rearAverageLoad = transferLoads.filter(w => !w.front).reduce((sum, w) => sum + w.load, 0) / 2;
+const leftAverageLoad = transferLoads.filter(w => w.side < 0).reduce((sum, w) => sum + w.load, 0) / 2;
+const rightAverageLoad = transferLoads.filter(w => w.side > 0).reduce((sum, w) => sum + w.load, 0) / 2;
+assert.ok(frontAverageLoad < rearAverageLoad,
+  'positive acceleration must transfer load rearward');
+assert.ok(rightAverageLoad > leftAverageLoad,
+  'positive lateral acceleration must transfer load to the positive-side wheels');
+assert.ok(Math.abs(transferLoads.reduce((sum, w) => sum + w.load, 0) - 4) < 1e-6,
+  'longitudinal and lateral load transfer must conserve total normalized wheel load');
+
 // Suspension hot-path records, normals and step summary are stable across frames.
 const suspensionSummaryRef = unsupportedFrame;
 const suspensionNormalRef = physicsWheels[0].userData.suspension.surfaceNormal;
@@ -256,6 +289,82 @@ assert.ok(transferredLoads[0] > transferredLoads[2], 'braking should transfer lo
 assert.ok(transferredLoads[1] > transferredLoads[0], 'cornering should load the outside wheels');
 assert.ok(Math.abs(transferredLoads.reduce((a, b) => a + b, 0) - 4) < .03,
   'longitudinal and lateral transfer should conserve total normalized tire load');
+
+// Build a steady cornering load before testing the opposite-direction transient.
+for (let frame = 0; frame < 120; frame++) loadPhysics.step(1 / 60, { lateralAcceleration: 7 });
+// Direction reversals should not teleport tire load across the chassis. The
+// outside load first decays, then transfers to the opposite side over the
+// configured roll-response time constant.
+const initialRightLoad = loadWheels[1].userData.suspension.normalLoad;
+const initialLeftLoad = loadWheels[0].userData.suspension.normalLoad;
+assert.ok(initialRightLoad > initialLeftLoad, 'positive lateral acceleration should load the right-side tires');
+loadPhysics.step(1 / 60, { lateralAcceleration: -7 });
+const reversalRightLoad = loadWheels[1].userData.suspension.normalLoad;
+const reversalLeftLoad = loadWheels[0].userData.suspension.normalLoad;
+assert.ok(reversalRightLoad > reversalLeftLoad,
+  'first frame of a direction reversal should retain the previous roll load before transferring');
+for (let frame = 0; frame < 120; frame++) loadPhysics.step(1 / 60, { lateralAcceleration: -7 });
+assert.ok(loadWheels[0].userData.suspension.normalLoad > loadWheels[1].userData.suspension.normalLoad,
+  'sustained opposite cornering should transfer load to the new outside tires');
+assert.ok(loadPhysics.diagnostics().filteredLateralAcceleration < -6,
+  'load-transfer telemetry should follow the reversed lateral acceleration');
+
+
+// Uneven terrain must move each corner independently and engage progressive bump stops.
+const bumpChassis = new THREE.Group();
+const bumpWheels = [];
+for (const x of [-1.04, 1.04]) {
+  for (const z of [-1.35, 1.35]) {
+    const wheel = new THREE.Group();
+    wheel.position.set(x, .45, z);
+    wheel.userData.suspension = { front: z < 0, side: Math.sign(x) };
+    bumpChassis.add(wheel);
+    bumpWheels.push(wheel);
+  }
+}
+const bumpPhysics = createVehiclePhysics(THREE, {
+  chassis: bumpChassis, wheels: bumpWheels,
+  sampleSurface: x => ({ height: x > 0 ? .19 : -.15,
+    normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'split-height-bump', contact: true })
+});
+for (let frame = 0; frame < 180; frame++) bumpPhysics.step(1 / 60);
+const bumpStates = bumpWheels.map(w => w.userData.suspension);
+assert.ok(Math.abs(bumpStates[0].offset - bumpStates[2].offset) > .025,
+  'left and right wheels must respond independently to different terrain heights');
+const bumpDiagnostics = bumpPhysics.diagnostics();
+assert.ok(bumpDiagnostics.bumpStopWheels > 0 && bumpDiagnostics.peakBumpStopEngagement > .05,
+  'large terrain compression must engage the progressive jounce stop');
+assert.ok(bumpStates.every(state => Number.isFinite(state.velocity) && Number.isFinite(state.offset)),
+  'uneven-terrain suspension state must remain finite');
+
+// Anti-roll coupling should resist body roll while retaining independent wheel travel.
+function measureAxleRoll(antiRollRate) {
+  const chassis = new THREE.Group();
+  const wheels = [];
+  for (const x of [-1.04, 1.04]) for (const z of [-1.35, 1.35]) {
+    const wheel = new THREE.Group();
+    wheel.position.set(x, .45, z);
+    wheel.userData.suspension = { front: z < 0, side: Math.sign(x) };
+    chassis.add(wheel); wheels.push(wheel);
+  }
+  const physics = createVehiclePhysics(THREE, {
+    chassis, wheels, antiRollRate,
+    sampleSurface: x => ({ height: x > 0 ? .12 : -.12,
+      normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'roll-test', contact: true })
+  });
+  for (let frame = 0; frame < 180; frame++) physics.step(1 / 60);
+  const left = wheels.filter(w => w.userData.suspension.side < 0);
+  const right = wheels.filter(w => w.userData.suspension.side > 0);
+  const leftMean = left.reduce((sum,w) => sum+w.userData.suspension.offset,0)/left.length;
+  const rightMean = right.reduce((sum,w) => sum+w.userData.suspension.offset,0)/right.length;
+  return { roll: Math.abs(leftMean-rightMean), diagnostics: physics.diagnostics() };
+}
+const freeRoll = measureAxleRoll(0);
+const controlledRoll = measureAxleRoll(112 * .28);
+assert.ok(controlledRoll.roll < freeRoll.roll,
+  'anti-roll coupling must reduce left/right suspension displacement under split-height loading');
+assert.ok(controlledRoll.diagnostics.antiRollActiveWheels > 0,
+  'suspension diagnostics must confirm the anti-roll bar is contributing force');
 
 // ABS must pulse/reduce brake torque before a wheel remains deeply locked;
 // disabling ABS retains full requested brake torque for comparison.

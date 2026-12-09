@@ -6,9 +6,11 @@ import { sweptCircleIntersectsAabb } from './swept-collision.js';
  * Geometry is instanced (buildings, road paint and street lights) to keep
  * draw calls predictable on mobile GPUs. Coordinates are world metres.
  */
-export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTextures = null, terrainCollision = null } = {}) {
+export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTextures = null, terrainCollision = null, terrainId = 'tokyo-city-ground' } = {}) {
   const root = new T.Group();
   root.name = 'TokyoFreeRoamStreetGrid';
+  const ownedTextures = new Set();
+  let disposed = false;
   scene.add(root);
   const spacing = 70;
   const half = 700;
@@ -26,7 +28,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   }
   terrainGeometry.computeVertexNormals();
   terrainGeometry.computeBoundingSphere();
-  terrainCollision?.addHeightfield?.('tokyo-city-ground',{originX:-760,originZ:-760,spacing:terrainSpacing,width:terrainWidth,height:terrainWidth,heights:terrainHeights,surface:'city-ground',grips:null});
+  const removeTerrainHeightfield=terrainCollision?.addHeightfield?.(terrainId,{originX:-760,originZ:-760,spacing:terrainSpacing,width:terrainWidth,height:terrainWidth,heights:terrainHeights,surface:'city-ground',grips:null});
   const cityGround = new T.Mesh(terrainGeometry, cityGroundMaterial);
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = 0;
@@ -48,7 +50,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       for(let i=0;i<42;i++){const y=rand()*1024;ctx.strokeStyle='rgba(8,12,17,.22)';ctx.lineWidth=3+rand()*8;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(150,y+(rand()-.5)*18,350,y+(rand()-.5)*18,1024,y+(rand()-.5)*12);ctx.stroke()}
       for(let i=0;i<24;i++){const x=rand()*1024,y=rand()*1024;ctx.fillStyle='rgba(4,12,20,.22)';ctx.beginPath();ctx.ellipse(x,y,10+rand()*34,3+rand()*9,rand()*Math.PI,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(177,199,211,.13)';ctx.lineWidth=1;ctx.stroke()}
     }
-    const texture = new T.CanvasTexture(canvas); texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;texture.anisotropy=4;texture.repeat.set(42,42);return texture;
+    const texture = new T.CanvasTexture(canvas); texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;texture.anisotropy=4;texture.repeat.set(42,42);texture.generateMipmaps=true;texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter;ownedTextures.add(texture);return texture;
   }
   // Prefer the shared PBR atlas: avoid generating duplicate 1024px asphalt color/bump
   // canvases for the free-roam grid when the central surface library is available.
@@ -64,7 +66,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     for(let y=0;y<=1024;y+=128){ctx.fillStyle=bump?'rgba(28,28,28,.6)':'rgba(20,27,35,.28)';ctx.fillRect(0,y,1024,3)}
     for(let x=0;x<=1024;x+=256){ctx.fillStyle=bump?'rgba(40,40,40,.48)':'rgba(18,24,31,.22)';ctx.fillRect(x,0,3,1024)}
     for(let i=0;i<60;i++){const x=rand()*1024,y=rand()*1024;ctx.strokeStyle=bump?'rgba(35,35,35,.55)':'rgba(24,31,38,.3)';ctx.lineWidth=bump?2:1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*36,y+12+rand()*70);ctx.stroke()}
-    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;t.repeat.set(6,6);t.anisotropy=8;return t;
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=bump?T.NoColorSpace:T.SRGBColorSpace;t.repeat.set(6,6);t.anisotropy=mobile?2:8;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;ownedTextures.add(t);return t;
   }
   // Reuse shared concrete atlases instead of allocating another pair of 1024px canvases.
   const sidewalkColorMap=surfaceTextures?.concreteColor||makeSidewalkAtlas(8141);
@@ -75,7 +77,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   const lampMat = new T.MeshStandardMaterial({ color: 0x3b4654, metalness: .75, roughness: .34 });
   const lampGlow = new T.MeshBasicMaterial({ color: 0xffd9a0 });
   const buildingMats = [
-    new T.MeshStandardMaterial({ color: 0x596477, roughness: .7, metalness: .18 }),
+    new T.MeshPhysicalMaterial({ color: 0x596477, roughness: .22, metalness: .34, clearcoat: .72, clearcoatRoughness: .12, envMapIntensity: 1.35 }),
     new T.MeshStandardMaterial({ color: 0x454b5b, roughness: .74, metalness: .2 }),
     new T.MeshStandardMaterial({ color: 0x66534f, roughness: .78, metalness: .12 })
   ];
@@ -113,12 +115,26 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
 
   // Broken puddle films sit just above the asphalt and catch the scene environment.
   // They fade in with rain/wetness and are batched to one draw call.
+  // A single tileable ripple normal map gives puddles broken, water-like highlights
+  // without adding per-puddle geometry or another draw call.
+  const rippleCanvas=document.createElement('canvas');rippleCanvas.width=rippleCanvas.height=128;
+  const rippleContext=rippleCanvas.getContext('2d'),rippleImage=rippleContext.createImageData(128,128);
+  const rippleHeight=(x,y)=>Math.sin(x*.17+Math.sin(y*.075)*1.8)*.55+Math.cos(y*.14+x*.035)*.32;
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+    const i=(y*128+x)*4,nx=-(rippleHeight(x+1,y)-rippleHeight(x-1,y))*34,ny=-(rippleHeight(x,y+1)-rippleHeight(x,y-1))*34,nz=255,len=Math.hypot(nx,ny,nz);
+    rippleImage.data[i]=128+nx/len*127;rippleImage.data[i+1]=128+ny/len*127;rippleImage.data[i+2]=128+nz/len*127;rippleImage.data[i+3]=255;
+  }
+  rippleContext.putImageData(rippleImage,0,0);
+  const puddleNormalMap=new T.CanvasTexture(rippleCanvas);puddleNormalMap.colorSpace=T.NoColorSpace;
+  puddleNormalMap.wrapS=puddleNormalMap.wrapT=T.RepeatWrapping;puddleNormalMap.repeat.set(2,2);
+  puddleNormalMap.anisotropy=mobile?2:6;ownedTextures.add(puddleNormalMap);
   const puddleMaterial = new T.MeshPhysicalMaterial({
-    color:0x6e8799, metalness:.38, roughness:.065, clearcoat:1,
-    clearcoatRoughness:.018, envMapIntensity:3.8, transparent:true,
-    opacity:0, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1
+    color:0x91a9ba, metalness:.025, roughness:.14, normalMap:puddleNormalMap,
+    normalScale:new T.Vector2(.22,.22), clearcoat:.98, clearcoatRoughness:.035,
+    envMapIntensity:2.9, transparent:true, opacity:0,
+    depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1
   });
-  const puddleCount = mobile ? 240 : 520;
+  const puddleCount = mobile ? 180 : 520;
   const puddles = new T.InstancedMesh(new T.CircleGeometry(1,16),puddleMaterial,puddleCount);
   puddles.name='WetAsphaltPuddleReflections';
   const puddleDummy=new T.Object3D();
@@ -133,6 +149,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     puddleDummy.rotation.set(-Math.PI/2,0,puddleRand()*Math.PI);
     puddleDummy.scale.set(.7+puddleRand()*2.8,.16+puddleRand()*.48,1);
     puddleDummy.updateMatrix();puddles.setMatrixAt(i,puddleDummy.matrix);
+    const tint=new T.Color(0x9ab1c1).lerp(new T.Color(0x4b6578),puddleRand()*.34);
+    puddles.setColorAt(i,tint);
   }
   puddles.instanceMatrix.setUsage(T.StaticDrawUsage);
   puddles.instanceMatrix.needsUpdate=true;
@@ -231,15 +249,19 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   facade.colorSpace = T.SRGBColorSpace;
   facade.magFilter = T.LinearFilter;
   facade.minFilter = T.LinearMipmapLinearFilter;
+  facade.generateMipmaps = true;
+  facade.anisotropy = mobile ? 2 : 8;
+  ownedTextures.add(facade);
   // Three distinct facade families share the same compact PBR atlas library:
   // curtain-wall glazing, weathered concrete and brick. This avoids a single
   // repeated glass texture across every building while keeping texture memory bounded.
   buildingMats.forEach((mat,index) => {
     mat.map=index===1?(surfaceTextures?.concreteColor||facade):index===2?(surfaceTextures?.brickColor||facade):facade;
-    mat.normalMap=index===2?null:(surfaceTextures?.concreteNormal||null);
-    mat.normalScale.set(.16,.16);
-    mat.roughnessMap=index===0?null:(surfaceTextures?.concreteRoughness||null);
+    mat.normalMap=index===2?(surfaceTextures?.brickNormal||null):(index===1?(surfaceTextures?.concreteNormal||null):null);
+    mat.normalScale.set(index===2?.24:.16,index===2?.24:.16);
+    mat.roughnessMap=index===0?null:(index===2?(surfaceTextures?.brickRoughness||null):(surfaceTextures?.concreteRoughness||null));
     mat.roughness=index===0?.7:index===1?.94:.82;
+    if(index===0){mat.roughness=.22;mat.metalness=.34;mat.clearcoat=.72;mat.clearcoatRoughness=.12;mat.envMapIntensity=1.35;}
     mat.needsUpdate=true;
   });
 
@@ -375,7 +397,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     signCtx.fillStyle='#111725';signCtx.font='bold 74px sans-serif';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText(signWords[i],x+128,y+65);
     signCtx.fillStyle='rgba(255,255,255,.85)';signCtx.font='bold 18px sans-serif';signCtx.fillText('TOKYO NIGHT DISTRICT',x+128,y+101);
   }
-  const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;signTexture.anisotropy=mobile?2:8;
+  const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;signTexture.anisotropy=mobile?2:8;signTexture.generateMipmaps=true;signTexture.minFilter=T.LinearMipmapLinearFilter;signTexture.magFilter=T.LinearFilter;ownedTextures.add(signTexture);
   const signMaterial=new T.MeshBasicMaterial({map:signTexture,toneMapped:false});
   const signCount=mobile?144:288,awningCount=mobile?96:192,vendingCount=mobile?72:144;
   const shopSigns=new T.InstancedMesh(new T.BoxGeometry(5.2,.82,.16),signMaterial,signCount);
@@ -535,6 +557,27 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     vehicle.position.set(0, 0, 4);
     vehicle.rotation.set(0, 0, 0);
   }
+  function dispose(){
+    if(disposed)return false;
+    disposed=true;
+    const geometries=new Set(),materials=new Set();
+    root.traverse(object=>{
+      if(object.geometry)geometries.add(object.geometry);
+      const list=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);
+      for(const material of list)if(material)materials.add(material);
+    });
+    for(const material of materials)material.dispose();
+    for(const geometry of geometries)geometry.dispose();
+    // Collision data is a separately owned resource and must follow the render root lifecycle.
+    if(typeof removeTerrainHeightfield==='function')removeTerrainHeightfield();
+    // Only dispose canvases created by this network. The central PBR library is shared
+    // with vehicles, roads and other districts, so its textures remain caller-owned.
+    for(const texture of ownedTextures)texture.dispose();
+    ownedTextures.clear();
+    root.parent?.remove(root);
+    root.clear();
+    return true;
+  }
   function setWeather(wetness=0,raining=false){
     const wet=T.MathUtils.clamp(wetness,0,1);
     roadMat.roughness=T.MathUtils.lerp(.94,.16,wet);
@@ -542,17 +585,21 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     roadMat.clearcoatRoughness=T.MathUtils.lerp(.42,.045,wet);
     roadMat.envMapIntensity=.85+wet*2.05;
     roadMat.bumpScale=T.MathUtils.lerp(.12,.055,wet);
-    puddleMaterial.opacity=wet*(raining?.34:.2);
-    puddleMaterial.envMapIntensity=1.1+wet*2.6;
+    puddleMaterial.opacity=wet*(raining?.4:.26);
+    puddleMaterial.roughness=T.MathUtils.lerp(.24,.105,wet);
+    puddleMaterial.clearcoatRoughness=T.MathUtils.lerp(.09,.028,wet);
+    puddleMaterial.envMapIntensity=1.25+wet*2.35;
+    puddleMaterial.normalScale.setScalar(T.MathUtils.lerp(.12,.24,wet));
     puddles.visible=wet>.035;
   }
 
   return {
-    root, axes, spacing, getRoadInfo, getSurfaceInfo, resetVehicle, updateLod, updateCrowd, setWeather,
+    root, axes, spacing, getRoadInfo, getSurfaceInfo, resetVehicle, updateLod, updateCrowd, setWeather, dispose,
     diagnostics: () => ({
       intersections: axes.length * axes.length,
       roadSegments: axes.length * 2,
-      buildingFacadeVariants:buildingMats.map((mat,index)=>({type:['curtain-wall','weathered-concrete','brick'][index],textured:!!mat.map,normalMapped:!!mat.normalMap,roughnessMapped:!!mat.roughnessMap})),
+      buildingFacadeVariants:buildingMats.map((mat,index)=>({type:['curtain-wall','weathered-concrete','brick'][index],textured:!!mat.map,normalMapped:!!mat.normalMap,roughnessMapped:!!mat.roughnessMap,normalTexture:mat.normalMap?.name||null,roughnessTexture:mat.roughnessMap?.name||null,physical:!!mat.isMeshPhysicalMaterial,clearcoat:mat.clearcoat||0,clearcoatRoughness:mat.clearcoatRoughness??null,envMapIntensity:mat.envMapIntensity??null,generateMipmaps:!!mat.map?.generateMipmaps})),
+      resourceLifecycle:{disposable:typeof dispose==='function',ownedTextureCount:ownedTextures.size,sharedPbrTexturesCallerOwned:true},
       roadDrawCalls:2,
       staticStreetInstanceBuffers:true,
       surfaceSampling:{roadAndGround:true,worldSpaceHeight:true,worldSpaceNormal:true,materialGrip:true,heightfieldCollision:!!terrainCollision,terrainMeshCollisionApi:!!terrainCollision,terrainReady:true},

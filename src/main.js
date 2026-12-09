@@ -14,6 +14,7 @@ import { createAirSuspension } from './air-suspension.js';
 import { createVehicleRubDamage } from './vehicle-rub-damage.js';
 import { getOrientedSideRubContact } from './vehicle-contact.js';
 import { createTireDynamics } from './tire-dynamics.js';
+import { createVehicleBodyDynamics, calculateLongitudinalTractionTorqueCapacity } from './vehicle-body-dynamics.js';
 import { createVehicleTestTrack } from './vehicle-test-track.js';
 import { createTerrainCollision } from './terrain-collision.js';
 import { createDevicePerformanceManager } from './device-performance.js';
@@ -155,6 +156,14 @@ const debugRendererInfo=glContext.getExtension('WEBGL_debug_renderer_info');
 const rendererName=debugRendererInfo?String(glContext.getParameter(debugRendererInfo.UNMASKED_RENDERER_WEBGL)||''):'';
 const isSoftwareRenderer=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(rendererName);
 const isAutomatedBrowser=navigator.webdriver===true;
+// SwiftShader can take around a second to rasterize a single frame. The browser
+// smoke first proves a real frame was rendered, then bypasses rasterization and
+// nonessential world presentation while retaining player input, vehicle physics and road collision.
+let physicsSmokeRenderSuppressed=false;
+let physicsSmokeFastPath=false;
+if(isAutomatedBrowser&&isSoftwareRenderer){
+ window.__tnrUsePhysicsSmokeMode=()=>{cancelScheduledAnimation();physicsSmokeRenderSuppressed=true;physicsSmokeFastPath=true;scheduleAnimation();return true};
+}
 // Avoid a high-DPI framebuffer spike during startup; adaptive quality can raise this
 // only after the frame-time monitor confirms sustained headroom.
 renderer.setPixelRatio(Math.min(devicePixelRatio,isMobileDevice?.9:isSoftwareRenderer?.5:1.15));
@@ -184,7 +193,7 @@ function processTextureWarmup(){
 let webglContextLost=false;
 renderer.domElement.addEventListener('webglcontextlost',event=>{
  event.preventDefault();webglContextLost=true;pageActive=false;
- if(animationFrameId)cancelAnimationFrame(animationFrameId);animationFrameId=0;
+ cancelScheduledAnimation();
  const box=document.getElementById('gameError');
  if(box){box.dataset.webglContextMessage='true';box.style.display='block';box.textContent='GPU CONTEXT LOST · PAUSING RENDERING\nThe browser or graphics driver reset the WebGL device. Tokyo Night Run will attempt to restore the scene.'}
  console.error('TOKYO NIGHT RUN: WebGL context lost; render loop paused.');
@@ -322,6 +331,25 @@ if(!qualityPresets[qualityLevel])qualityLevel=isMobileDevice?'LOW':'MEDIUM';
 let adaptivePixelRatio=Math.min(devicePixelRatio,isMobileDevice?1.2:1.5);
 let frameSampleTime=0,frameSampleCount=0,smoothedFrameMs=16.7,adaptiveScaleTimer=0;
 const runtimeProfiler=createRuntimeProfiler(300);
+const reflectionIntervalPresets={
+ LOW:{desktop:[12,48],mobile:[24,96]},
+ MEDIUM:{desktop:[8,36],mobile:[18,90]},
+ HIGH:{desktop:[5,24],mobile:[14,72]},
+ 'VERY HIGH':{desktop:[4,18],mobile:[12,60]},
+ ULTIMATE:{desktop:[3,15],mobile:[10,48]}
+};
+let playerReflectionFaceInterval=Infinity,worldReflectionFaceInterval=Infinity;
+function applyReflectionCaptureIntervals(level=qualityLevel){
+ const preset=reflectionIntervalPresets[level]||reflectionIntervalPresets.MEDIUM;
+ const intervals=isMobileDevice?preset.mobile:preset.desktop;
+ const profile=devicePerformance.getProfile();
+ const thermal=String(profile.thermalState||'').toLowerCase();
+ const constrained=profile.lowPowerMode||/serious|critical|severe|shutdown|emergency/.test(thermal);
+ const moderate=/fair|light|moderate/.test(thermal);
+ const cadenceScale=constrained?2.25:moderate?1.4:1;
+ playerReflectionFaceInterval=isSoftwareRenderer?Infinity:Math.ceil(intervals[0]*cadenceScale);
+ worldReflectionFaceInterval=isSoftwareRenderer?Infinity:Math.ceil(intervals[1]*cadenceScale);
+}
 function getQualityPixelCap(q=qualityPresets[qualityLevel]){
  const profile=devicePerformance.getProfile();
  let cap=profile.maxPixelRatio||1.15;
@@ -337,6 +365,7 @@ function getQualityPixelCap(q=qualityPresets[qualityLevel]){
 function applyQuality(level){
  qualityLevel=qualityPresets[level]?level:'HIGH';
  const q=qualityPresets[qualityLevel];
+ applyReflectionCaptureIntervals(qualityLevel);
  adaptivePixelRatio=Math.min(devicePixelRatio,getQualityPixelCap(q),isSoftwareRenderer?.5:Infinity);
  renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
  camera.far=q.renderDistance;camera.updateProjectionMatrix();
@@ -355,9 +384,15 @@ function applyQuality(level){
  renderer.shadowMap.enabled=!isSoftwareRenderer&&qualityLevel!=='LOW'&&(!!hardwareProfile.shadows||(!isMobileDevice&&hardwareProfile.platform==='web'));
  renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;sunLight.castShadow=renderer.shadowMap.enabled;moon.castShadow=false;const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit,isMobileDevice?768:3072);sunLight.shadow.mapSize.set(shadowSize,shadowSize);
  const reflectionProfile=devicePerformance.getProfile();
- const reflectionResolution=isSoftwareRenderer?32:isMobileDevice?(reflectionProfile.maxPixelRatio>=1.4?96:64):qualityLevel==='ULTIMATE'?320:qualityLevel==='VERY HIGH'?256:qualityLevel==='HIGH'?192:128;
+ const thermal=String(reflectionProfile.thermalState||'').toLowerCase();
+ const thermalConstrained=reflectionProfile.lowPowerMode||/serious|critical|severe|shutdown|emergency/.test(thermal);
+ const requestedPlayerResolution=isSoftwareRenderer?32:isMobileDevice?(qualityLevel==='ULTIMATE'||qualityLevel==='VERY HIGH'?128:qualityLevel==='HIGH'?96:64):qualityLevel==='ULTIMATE'?512:qualityLevel==='VERY HIGH'?384:qualityLevel==='HIGH'?256:qualityLevel==='MEDIUM'?192:128;
+ const mobileReflectionCap=thermalConstrained?32:/fair|light|moderate/.test(thermal)?64:reflectionProfile.tier==='mobile-high'||reflectionProfile.tier==='mobile-ultra'?128:reflectionProfile.tier==='mobile-balanced'?96:64;
+ const reflectionResolution=isMobileDevice?Math.min(requestedPlayerResolution,mobileReflectionCap):requestedPlayerResolution;
  playerReflectionTarget.setSize(reflectionResolution,reflectionResolution);
- worldReflectionTarget.setSize(isMobileDevice?32:Math.min(192,reflectionResolution),isMobileDevice?32:Math.min(192,reflectionResolution));
+ const requestedWorldResolution=isSoftwareRenderer?32:isMobileDevice?32:qualityLevel==='ULTIMATE'?256:qualityLevel==='VERY HIGH'?224:qualityLevel==='HIGH'?192:qualityLevel==='MEDIUM'?160:128;
+ const worldResolution=isMobileDevice?Math.min(requestedWorldResolution,thermalConstrained?16:32):requestedWorldResolution;
+ worldReflectionTarget.setSize(worldResolution,worldResolution);
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
  const anisotropy=Math.min(q.anisotropy,maxAnisotropy);
  scene.traverse(object=>{const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);for(const material of materials){for(const key of ['map','bumpMap','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap']){const texture=material?.[key];if(texture?.isTexture){queueTextureWarmup(texture);if(texture.anisotropy!==anisotropy){texture.anisotropy=anisotropy;texture.needsUpdate=true;}}}}});sunLight.shadow.radius=qualityLevel==='ULTIMATE'?4:qualityLevel==='VERY HIGH'?3:2;
@@ -366,7 +401,7 @@ function applyQuality(level){
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
  scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});sunLight.intensity=2.25*daylightFactor*q.lights;moon.intensity=.58*(1-daylightFactor)*q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=1.18*q.lights;
  document.querySelector('#qualitySelect').value=qualityLevel;const prioritySelect=document.querySelector('#graphicsPreferenceSelect');if(prioritySelect)prioritySelect.value=graphicsPreference;
- paint.envMapIntensity=q.reflections;glass.envMapIntensity=q.reflections*1.15;scene.environmentIntensity=q.reflections;
+ paint.envMapIntensity=q.reflections;glass.envMapIntensity=q.reflections*1.15;roadMat.envMapIntensity=q.reflections*1.05;wetRoadMaterial.envMapIntensity=q.reflections*1.35;scene.environmentIntensity=q.reflections;
  applyHardwareBudget();
 }
 
@@ -376,7 +411,7 @@ const roadMat=new THREE.MeshPhysicalMaterial({color:0x292f3a,map:asphaltMap,bump
 // Broad, unmistakable asphalt ribbon centred on the playable start area.
 const road=new THREE.Mesh(new THREE.PlaneGeometry(22,900),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,0,-390);road.receiveShadow=true;scene.add(road);
 // Shallow irregular rain pools: low-profile physical surfaces catch nearby lamps and signs.
-const wetRoadMaterial=new THREE.MeshPhysicalMaterial({color:0x263b4b,metalness:.34,roughness:.12,clearcoat:1,clearcoatRoughness:.055,transparent:true,opacity:.48,depthWrite:false,envMapIntensity:2.2});
+const wetRoadMaterial=new THREE.MeshPhysicalMaterial({color:0x263b4b,metalness:.08,roughness:.16,clearcoat:1,clearcoatRoughness:.045,transparent:true,opacity:.44,depthWrite:false,envMapIntensity:2.7});
 const wetRoadGroup=new THREE.Group();scene.add(wetRoadGroup);
 for(let i=0;i<34;i++){
  const x=-9.2+((i*37)%183)/10,z=-18-i*24.5+(i%3)*4;
@@ -568,9 +603,9 @@ function makeMetallicFlakeTexture(seed=101){
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(3,5);texture.anisotropy=4;return texture;
 }
 const paintFlake=makeMetallicFlakeTexture(101);
-const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0035,metalness:.9,roughness:.19,clearcoat:1,clearcoatRoughness:.045,envMapIntensity:2.1});
+const paint=new THREE.MeshPhysicalMaterial({color:0xb80e37,map:paintFlake,bumpMap:paintFlake,bumpScale:.0028,metalness:.72,roughness:.22,clearcoat:1,clearcoatRoughness:.032,envMapIntensity:2.55});
 const dark=new THREE.MeshStandardMaterial({color:0x090e17,metalness:.35,roughness:.3});
-const glass=new THREE.MeshPhysicalMaterial({color:0x152c42,metalness:.42,roughness:.075,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:2.25,reflectivity:1});
+const glass=new THREE.MeshPhysicalMaterial({color:0x24445c,metalness:.06,roughness:.052,transparent:true,opacity:.84,clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.65,reflectivity:1});
 let windowTintLevel=0; // 0 = clear factory glass, 1 = deep street tint.
 const smokeColorPalette=[0xc7d0d7,0x36d9ff,0xff42b8,0x9b65ff,0x53e28b,0xff9b35];
 let smokeColorIndex=0,highBeamActive=false;
@@ -587,14 +622,59 @@ let playerReflectionMaterialCount=0,playerReflectionCaptureCount=0,worldReflecti
 const playerReflectionCapturePosition=new THREE.Vector3(),worldReflectionCapturePosition=new THREE.Vector3();
 const playerReflectionLastCapture=new THREE.Vector3(),worldReflectionLastCapture=new THREE.Vector3();
 // The dedicated player probe refreshes quickly and is sampled by the player's metallic paint.
-const playerReflectionFaceInterval=isSoftwareRenderer?Infinity:isMobileDevice?18:8;
-const worldReflectionFaceInterval=isSoftwareRenderer?Infinity:isMobileDevice?90:36;
+// Quality-tier capture intervals are updated by applyQuality().
 // Player materials are bound to the local cubemap after the full vehicle mesh is assembled.
+const reflectionGl=renderer.getContext();
+const reflectionTimerExtension=reflectionGl.getExtension?.('EXT_disjoint_timer_query_webgl2')||null;
+const reflectionGpuQueries=[];
+const reflectionCpuSamples=[],reflectionGpuSamples=[];
+let reflectionCpuLastMs=0,reflectionCpuMaxMs=0,reflectionGpuLastMs=0,reflectionGpuMaxMs=0,reflectionGpuDisjointCount=0;
+function pushReflectionSample(samples,value){
+ if(!Number.isFinite(value)||value<0)return;
+ samples.push(value);
+ if(samples.length>120)samples.shift();
+}
+function summarizeReflectionSamples(samples){
+ if(!samples.length)return {samples:0,p50Ms:0,p95Ms:0,maxMs:0};
+ const sorted=[...samples].sort((a,b)=>a-b);
+ return {samples:sorted.length,p50Ms:Number(sorted[Math.floor((sorted.length-1)*.5)].toFixed(3)),p95Ms:Number(sorted[Math.floor((sorted.length-1)*.95)].toFixed(3)),maxMs:Number(sorted[sorted.length-1].toFixed(3))};
+}
+function pollReflectionGpuQueries(){
+ if(!reflectionTimerExtension)return;
+ try{
+  if(reflectionGl.getParameter(reflectionTimerExtension.GPU_DISJOINT_EXT)){
+   reflectionGpuDisjointCount+=reflectionGpuQueries.length;
+   for(const query of reflectionGpuQueries)reflectionGl.deleteQuery(query);
+   reflectionGpuQueries.length=0;
+   return;
+  }
+  for(let i=reflectionGpuQueries.length-1;i>=0;i--){
+   const query=reflectionGpuQueries[i];
+   if(!reflectionGl.getQueryParameter(query,reflectionGl.QUERY_RESULT_AVAILABLE))continue;
+   const elapsedNs=reflectionGl.getQueryParameter(query,reflectionGl.QUERY_RESULT);
+   reflectionGl.deleteQuery(query);reflectionGpuQueries.splice(i,1);
+   const elapsedMs=Number(elapsedNs)/1e6;
+   if(Number.isFinite(elapsedMs)&&elapsedMs>=0){reflectionGpuLastMs=elapsedMs;reflectionGpuMaxMs=Math.max(reflectionGpuMaxMs,elapsedMs);pushReflectionSample(reflectionGpuSamples,elapsedMs)}
+  }
+ }catch(error){console.info('TNR GPU reflection timer unavailable; CPU submit timing remains active.',error);for(const query of reflectionGpuQueries){try{reflectionGl.deleteQuery(query)}catch{}}reflectionGpuQueries.length=0}
+}
 function renderReflectionFace(cubeCamera,target,face){
  const previousTarget=renderer.getRenderTarget(),xrEnabled=renderer.xr.enabled;
+ let query=null,queryStarted=false;
  cubeCamera.updateMatrixWorld(true);
- try{renderer.xr.enabled=false;renderer.setRenderTarget(target,face,0);renderer.render(scene,cubeCamera.children[face]);}
- finally{renderer.setRenderTarget(previousTarget);renderer.xr.enabled=xrEnabled;}
+ try{
+  renderer.xr.enabled=false;renderer.setRenderTarget(target,face,0);
+  if(reflectionTimerExtension&&reflectionGpuQueries.length<8){
+   try{query=reflectionGl.createQuery();reflectionGl.beginQuery(reflectionTimerExtension.TIME_ELAPSED_EXT,query);queryStarted=true}
+   catch{if(query)reflectionGl.deleteQuery(query);query=null}
+  }
+  const started=performance.now();
+  try{renderer.render(scene,cubeCamera.children[face])}
+  finally{
+   const elapsed=performance.now()-started;reflectionCpuLastMs=elapsed;reflectionCpuMaxMs=Math.max(reflectionCpuMaxMs,elapsed);pushReflectionSample(reflectionCpuSamples,elapsed);
+   if(queryStarted){try{reflectionGl.endQuery(reflectionTimerExtension.TIME_ELAPSED_EXT);reflectionGpuQueries.push(query)}catch{try{reflectionGl.deleteQuery(query)}catch{}}}
+  }
+ }finally{renderer.setRenderTarget(previousTarget);renderer.xr.enabled=xrEnabled}
 }
 // Original TNR fastback coupe design specification.
 // The body is developed from independent proportion studies and custom station data.
@@ -606,13 +686,13 @@ const bodyDesignReference=Object.freeze({
 });
 const bodyStations=[
  [-2.30,.36,.105,.18],[-2.20,.52,.17,.205],[-2.02,.70,.235,.245],
- [-1.78,.82,.275,.285],[-1.48,.89,.30,.305],[-1.05,.94,.32,.31],
+ [-1.88,.765,.258,.266],[-1.78,.82,.275,.285],[-1.48,.89,.30,.305],[-1.05,.94,.32,.31],
  [-.48,.985,.335,.315],[.18,1.015,.34,.315],[.82,1.045,.335,.31],
- [1.28,1.075,.325,.30],[1.66,1.015,.30,.285],[2.02,.86,.245,.26],
- [2.30,.40,.11,.18]
+ [1.28,1.075,.325,.30],[1.66,1.015,.30,.285],[1.84,.955,.273,.274],
+ [2.02,.86,.245,.26],[2.30,.40,.11,.18]
 ];
 function makeAeroBodyGeometry(){
-  const radial=64,vertices=[],uvs=[],indices=[],smoothStations=[],segments=5;
+  const radial=isMobileDevice?48:80,vertices=[],uvs=[],indices=[],smoothStations=[],segments=isMobileDevice?4:6;
   const catmull=(p0,p1,p2,p3,t)=>{const t2=t*t,t3=t2*t;return .5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3)};
   for(let i=0;i<bodyStations.length-1;i++){const p0=bodyStations[Math.max(0,i-1)],p1=bodyStations[i],p2=bodyStations[i+1],p3=bodyStations[Math.min(bodyStations.length-1,i+2)];for(let step=0;step<segments;step++){const t=step/segments;smoothStations.push(p1.map((_,k)=>catmull(p0[k],p1[k],p2[k],p3[k],t)))}}smoothStations.push(bodyStations[bodyStations.length-1]);
   for(let station=0;station<smoothStations.length;station++){const [z,width,height,centerY]=smoothStations[station];for(let j=0;j<radial;j++){const angle=j/radial*Math.PI*2;vertices.push(Math.cos(angle)*width,centerY+Math.sin(angle)*height,z);uvs.push(j/radial,station/(smoothStations.length-1))}}
@@ -698,10 +778,22 @@ const wheelSpokeGeometry=new THREE.BoxGeometry(.225,.028,.046);
 const wheelNutGeometry=new THREE.CylinderGeometry(.018,.018,.035,10);
 const wheelNutMaterial=new THREE.MeshStandardMaterial({color:0xe1e7ef,metalness:1,roughness:.18});
 const sidewallMat=new THREE.MeshStandardMaterial({color:0x171b21,map:surfaceTextures.rubberColor,bumpMap:rubberMap,bumpScale:.018,normalMap:surfaceTextures.rubberNormal,normalScale:new THREE.Vector2(.12,.12),roughnessMap:surfaceTextures.rubberRoughness,roughness:.98});
+// Shared inner wheel-arch liners and damper geometry add believable depth behind
+// the tires. Reusing the same meshes' geometry/materials keeps the extra cost bounded.
+const wheelWellCurve=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(0,.035,-.535),new THREE.Vector3(0,.34,-.43),
+ new THREE.Vector3(0,.535,-.18),new THREE.Vector3(0,.555,0),
+ new THREE.Vector3(0,.535,.18),new THREE.Vector3(0,.34,.43),
+ new THREE.Vector3(0,.035,.535)
+]);
+const wheelWellArchGeometry=new THREE.TubeGeometry(wheelWellCurve,32,.026,7,false);
+const wheelWellMaterial=new THREE.MeshStandardMaterial({color:0x111820,roughness:.88,metalness:.08});
+const suspensionDamperGeometry=new THREE.CylinderGeometry(.032,.045,.39,8);
+const suspensionDamperMaterial=new THREE.MeshStandardMaterial({color:0x59636e,metalness:.72,roughness:.34});
 const carTireProfile=[new THREE.Vector2(.275,-.105),new THREE.Vector2(.335,-.132),new THREE.Vector2(.405,-.128),new THREE.Vector2(.442,-.085),new THREE.Vector2(.45,-.04),new THREE.Vector2(.45,.04),new THREE.Vector2(.442,.085),new THREE.Vector2(.405,.128),new THREE.Vector2(.335,.132),new THREE.Vector2(.275,.105)];
 const carTireGeometry=new THREE.LatheGeometry(carTireProfile,160);carTireGeometry.rotateZ(Math.PI/2);carTireGeometry.computeVertexNormals();
 for(const x of [-1,1])for(const z of [-1.35,1.35]){
- const wheelGroup=new THREE.Group();wheelGroup.position.set(x*1.04,.471,z);wheelGroup.userData.suspension={restY:.457,offset:0,velocity:0,phase:Math.abs(x)*1.7+Math.abs(z)*.9,side:x,front:z<0};car.add(wheelGroup);
+ const wheelGroup=new THREE.Group();wheelGroup.position.set(x*1.04,.471,z);const wheelWell=new THREE.Mesh(wheelWellArchGeometry,wheelWellMaterial);wheelWell.position.x=-x*.14;wheelWell.userData.lodDetail=true;wheelGroup.add(wheelWell);const damper=new THREE.Mesh(suspensionDamperGeometry,suspensionDamperMaterial);damper.position.set(-x*.13,.22,0);damper.rotation.z=x*.12;damper.userData.lodDetail=true;wheelGroup.add(damper);wheelGroup.userData.suspension={restY:.457,offset:0,velocity:0,phase:Math.abs(x)*1.7+Math.abs(z)*.9,side:x,front:z<0};car.add(wheelGroup);
  // Steering/suspension stay on the knuckle; only the wheel-and-rotor assembly spins.
  const wheelSpinPivot=new THREE.Group();wheelGroup.add(wheelSpinPivot);wheelGroup.userData.spinPivot=wheelSpinPivot;
  const tire=new THREE.Mesh(carTireGeometry,tireMat);tire.castShadow=true;tire.receiveShadow=true;wheelSpinPivot.add(tire);
@@ -801,8 +893,19 @@ function updateAirSuspensionScrape(dt){
  scrapeCooldown=THREE.MathUtils.clamp(.12-scrape*.004,.035,.12);
 }
 function updateScrapeMarkAging(dt){for(let i=scrapeMarks.length-1;i>=0;i--){const mark=scrapeMarks[i];if(mark.attached)continue;mark.life+=dt;mark.mesh.material.opacity=Math.max(0,mark.mesh.material.opacity-dt*.018);if(mark.life>=mark.maxLife){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();scrapeMarks.splice(i,1)}}}
-const tireDynamics=createTireDynamics({peakFriction:1.12,longitudinalStiffness:10.5,corneringStiffness:7.8});
+const tireDynamics=createTireDynamics({peakFriction:1.12,longitudinalStiffness:10.5,corneringStiffness:7.8,referenceLoad:1350*9.81/4});
+const vehicleBodyDynamics=createVehicleBodyDynamics({massKg:1350,wheelbaseM:2.65,trackWidthM:1.68,yawInertiaScale:1.08,rearDifferentialBias:2.5});
+let lastDifferentialSplit={left:0,right:0,leftShare:.5,rightShare:.5,torqueConserved:true};
 const tireFrameInputs=carWheels.map((wheel,index)=>({id:index,radius:.448}));
+function getRearWheelTractionTorqueCapacity(wheelIndex){
+ const wheelState=carWheels[wheelIndex]?.userData.suspension;
+ const tireState=tireDynamics.getState(wheelIndex);
+ const normalLoadN=(Number.isFinite(wheelState?.normalLoad)?wheelState.normalLoad:1)*(1350*9.81/4);
+ const frictionCoefficient=Number.isFinite(tireState?.frictionCoefficient)?tireState.frictionCoefficient:1.12;
+ return calculateLongitudinalTractionTorqueCapacity({
+  normalLoadN, frictionCoefficient, lateralForceN:tireState?.lateralForce||0, wheelRadiusM:.448
+ }).torqueCapacityNm;
+}
 
 const playerHeadlights=[],playerHeadlightBeams=[],playerTailLights=[],playerIndicators=[],wiperArms=[];
 let turnSignal='off',hazardLights=false,wiperPhase=0;
@@ -972,7 +1075,7 @@ const snowPark=new THREE.Mesh(new THREE.PlaneGeometry(54,390),new THREE.MeshStan
 let snowOn=false,snowAccumulation=0,snowTrackClock=0;
 let rainOn=true,speed=0,steer=0,lateral=0,wetness=.72,crashed=0,score=0,weatherClock=0,windStrength=.35;
 let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0,vehicleSpeedMultiplier=1,reverseEngaged=false;
-let driftVelocity=0,yawRate=0,driftAngle=0,hype=0,meetMode='',meetTimer=0,meetScore=0,meetCombo=0,meetBestCombo=0;
+let driftVelocity=0,yawRate=0,steeringResponseRate=12.5,driftAngle=0,hype=0,meetMode='',meetTimer=0,meetScore=0,meetCombo=0,meetBestCombo=0;
 let burnoutActive=false,burnoutClock=0,wheelSpin=0;
 const burnoutSmoke=[];
 const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const glassBreaks=[];const glassCrackPool=[];const glassShardPool=[];let collisionScuffPoolCursor=0;const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
@@ -1375,8 +1478,7 @@ function setVehicleTestTrackMode(enabled){
   testTrackWetSurface=false;
   vehicleTestTrack.setActive(true);
   setWeather('clear');
-  if(animationFrameId)cancelAnimationFrame(animationFrameId);
-  animationFrameId=0;pageActive=!document.hidden&&!webglContextLost;
+  cancelScheduledAnimation();pageActive=!document.hidden&&!webglContextLost;
   if(pageActive)animate();
   document.querySelector('#testTrackToggle').textContent='TEST TRACK · ACTIVE [F9]';
  }else{
@@ -1465,8 +1567,8 @@ function updateSkids(dt,hand,slip,travel){
  if(intensity>.25&&(speed>7||burnoutActive)&&skidClock<=0){
   for(const side of [-1,1])addSkidMark(car.position.x+side*.78,car.position.z+1.35,intensity*speed);
   skidClock=.075;
-  const abrasion=(burnoutActive?3.6:hand?2.3:.65)+Math.max(0,slip)*1.4;tireWear=Math.min(100,tireWear+abrasion*dt*2.8);tireHeat=Math.min(145,tireHeat+abrasion*dt*13);
- }else{tireHeat=Math.max(24,tireHeat-dt*2.4);tireWear=Math.max(0,tireWear-dt*.002)}
+  const abrasion=(burnoutActive?3.6:hand?2.3:.65)+Math.max(0,slip)*1.4;tireWear=Math.min(100,tireWear+abrasion*dt*.025);tireHeat=Math.min(145,tireHeat+abrasion*dt*2.8);
+ }else{tireHeat=Math.max(24,tireHeat-dt*2.4)}
  for(let i=skidMarks.length-1;i>=0;i--){const mark=skidMarks[i];mark.life+=dt;mark.mesh.position.z+=travel;if(mark.life>mark.maxLife){scene.remove(mark.mesh);mark.mesh.material.dispose();skidMarks.splice(i,1)}else mark.mesh.material.opacity*=Math.pow(.999,dt*60)}
 }
 function updateBurnoutSmoke(dt){
@@ -1902,15 +2004,24 @@ const clock=new THREE.Clock();
 const cameraOrbitOffset=new THREE.Vector3(),cameraTargetOffset=new THREE.Vector3(),cameraDesiredPosition=new THREE.Vector3(),cameraLookTarget=new THREE.Vector3(),cameraSmoothedLookTarget=new THREE.Vector3(),cameraWorldUp=new THREE.Vector3(0,1,0),bikeCameraEye=new THREE.Vector3(),bikeCameraTarget=new THREE.Vector3();
 let animationFrameId=0;
 let pageActive=!document.hidden;
+function cancelScheduledAnimation(){if(!animationFrameId)return;if(physicsSmokeRenderSuppressed)clearTimeout(animationFrameId);else cancelAnimationFrame(animationFrameId);animationFrameId=0;}
+function scheduleAnimation(){animationFrameId=physicsSmokeRenderSuppressed?setTimeout(animate,16):requestAnimationFrame(animate);}
 function animate(){
  if(!pageActive||webglContextLost)return;
- animationFrameId=requestAnimationFrame(animate);
+ window.__tnrAnimationTickCount=(window.__tnrAnimationTickCount||0)+1;
+ scheduleAnimation();
  try{
- const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(30,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;updateDayNight(dt);
- if(renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
+ pollReflectionGpuQueries();
+ const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(30,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;if(!physicsSmokeFastPath)updateDayNight(dt);
+ if(!physicsSmokeFastPath&&renderer.shadowMap.enabled&&++shadowUpdateFrames>=(isMobileDevice?6:4)){renderer.shadowMap.needsUpdate=true;shadowUpdateFrames=0}
  // Reflection probes add extra scene renders. Drop them automatically when the main
  // frame budget is already missed, rather than making a slow frame even slower.
- const reflectionHeadroom=smoothedFrameMs<16.5&&!webglContextLost;
+ // Budget each probe face against measured CPU/GPU capture cost. A cube face is
+ // an additional full scene render; leave real frame-time headroom for physics,
+ // traffic and input instead of capturing merely because the last frame was <16.5 ms.
+ const measuredReflectionCost=Math.max(reflectionCpuLastMs,reflectionGpuLastMs);
+ const reflectionQueryBacklog=reflectionGpuQueries.length;
+ const reflectionHeadroom=!webglContextLost&&smoothedFrameMs+Math.min(measuredReflectionCost,5.5)<16.0&&reflectionQueryBacklog<4;
  // Never run both cube probes in one game frame. Each capture is an extra scene
  // render, so serialize world and vehicle faces to protect the 60 FPS budget.
  if(reflectionHeadroom&&!dirtbikeMode&&!isSoftwareRenderer&&++worldReflectionFrames>=worldReflectionFaceInterval){
@@ -1960,8 +2071,9 @@ function animate(){
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
  const max=dirtbikeMode?Math.min(62,(snowOn?38:rainOn?52:60)+(nitroActive?12:0))*vehicleSpeedMultiplier:((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
- const tireCondition=THREE.MathUtils.clamp(1-tireWear*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
- const waterPenalty = vehicleTestTrack.active ? (testTrackWetSurface ? 0.38 : 0) : (snowOn ? 0.48 + snowAccumulation * 0.2 : rainOn ? wetness * 0.38 : wetness * 0.12);
+ const playerPhysicsProfileStart=physicsSmokeFastPath?performance.now():0;
+ const tireCondition=THREE.MathUtils.clamp(1-Math.max(0,tireHeat-90)*.0012,.62,1);
+ const waterPenalty = snowOn ? 0.48 + snowAccumulation * 0.2 : 0; // Rain film is applied per tire with temporal hysteresis below.
  const asphaltTextureGrip=1-Math.abs(Math.sin(car.position.z*.31)*Math.cos(car.position.x*.47))*.035;
  const wornRuttingGrip=1-Math.min(.045,tireWear*.00045);
  const terrainGrip=freeRoam?freeRoamNetwork.getSurfaceInfo(car.position.x,car.position.z).grip:1;
@@ -1981,27 +2093,92 @@ function animate(){
  const rpmBand=THREE.MathUtils.clamp(.72+Math.sin(Math.min(1,speedRatio*1.7)*Math.PI)*.28,.58,1);
  const boostTorque=nitroActive?1.24:1;
  const engineAcceleration=(dirtbikeMode?5.8:6.8)*powerBand*rpmBand*boostTorque*(.78+gearRatio*.12);
+ lastDifferentialSplit=vehicleBodyDynamics.distributeRearTorque(gas?engineAcceleration*210:0,
+  tireDynamics.getState(1)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72,
+  carWheels[1]?.userData.suspension?.normalLoad??1,carWheels[3]?.userData.suspension?.normalLoad??1,
+  getRearWheelTractionTorqueCapacity(1),
+  getRearWheelTractionTorqueCapacity(3));
+ const frontAxleArmM=2.65*.52,rearAxleArmM=2.65-frontAxleArmM;
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
-  input.longitudinalVelocity=speed;input.lateralVelocity=driftVelocity;
+  input.longitudinalVelocity=speed;
+  // Each contact patch has its own lateral velocity from chassis translation
+  // plus yaw rotation about the CG; omitting this term distorts axle slip and
+  // makes countersteer/rear-grip recovery behave incorrectly.
+  input.lateralVelocity=driftVelocity+(front?frontAxleArmM:-rearAxleArmM)*yawRate;
   input.angularVelocity=Number.isFinite(input.angularVelocity)?input.angularVelocity:speed/.448;
   input.dt=dt;
-  input.normalLoad=(Number.isFinite(suspension?.normalLoad)?suspension.normalLoad:1)*3500;
+  input.normalLoad=(Number.isFinite(suspension?.normalLoad)?suspension.normalLoad:1)*(1350*9.81/4);
   input.surfaceGrip=(suspension?.surfaceGrip||1)*baseSurfaceGrip;
+  input.wetness=vehicleTestTrack.active?(testTrackWetSurface?.85:0):(snowOn?.25+snowAccumulation*.5:wetness);
+  input.wear=tireWear/100;
+  input.ambientTemperature=seasonalClimate.diagnostics().temperature||22;
   input.steerAngle=front?steer*(.43/(1+Math.abs(speed)*.018)):0;
   input.brake=brake?1:(hand&&!front?1:0);
   input.brakeTorque=brake?2600:hand&&!front?3200:0;
   // Rear-wheel drive gives the drift chassis a believable rear-axle power path.
-  input.driveTorque=gas&&!front?engineAcceleration*210:0;
+  input.driveTorque=gas&&!front
+   ? ((suspension?.side||0)<0?lastDifferentialSplit.left:lastDifferentialSplit.right):0;
  }
- const tireFrame=tireDynamics.step(tireFrameInputs);
+ // Two half-steps couple tire forces, four-corner loads and the rear differential
+ // within one fixed frame without advancing tire heat/relaxation twice as far.
+ const tireSubstepDt=dt*.5;
+ for(let wheelIndex=0;wheelIndex<tireFrameInputs.length;wheelIndex++)tireFrameInputs[wheelIndex].dt=tireSubstepDt;
+ let tireFrame=tireDynamics.step(tireFrameInputs);
+ let frontTireLateralForce=0,rearTireLateralForce=0;
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const state=tireDynamics.getState(wheelIndex);
   if(state)tireFrameInputs[wheelIndex].angularVelocity=state.angularVelocity;
+  if(state){
+   const steerAngle=tireFrameInputs[wheelIndex].steerAngle||0;
+   const chassisLateralForce=state.longitudinalForce*Math.sin(steerAngle)
+     +state.lateralForce*Math.cos(steerAngle);
+   if(carWheels[wheelIndex].userData.suspension?.front)frontTireLateralForce+=chassisLateralForce;
+   else rearTireLateralForce+=chassisLateralForce;
+  }
  }
+ let suspensionFrame=vehiclePhysics.step(tireSubstepDt,{
+  longitudinalAcceleration:tireFrame.totalLongitudinalForce/1350,
+  lateralAcceleration:THREE.MathUtils.clamp((frontTireLateralForce+rearTireLateralForce)/1350,-12,12),
+  steer,speed,rideHeightMeters:airSuspension.height,springRateScale:airSuspension.springScale
+ });
+ // Re-evaluate the rear LSD after the first load-transfer solve, then feed the
+ // updated contact loads and torque split into the second tire half-step.
+ lastDifferentialSplit=vehicleBodyDynamics.distributeRearTorque(gas?engineAcceleration*210:0,
+  tireDynamics.getState(1)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72,
+  carWheels[1]?.userData.suspension?.normalLoad??1,carWheels[3]?.userData.suspension?.normalLoad??1,
+  getRearWheelTractionTorqueCapacity(1),
+  getRearWheelTractionTorqueCapacity(3));
+ for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
+  const wheelState=carWheels[wheelIndex].userData.suspension;
+  const tireInput=tireFrameInputs[wheelIndex];
+  const tireState=tireDynamics.getState(wheelIndex);
+  tireInput.normalLoad=(Number.isFinite(wheelState?.normalLoad)?wheelState.normalLoad:1)*(1350*9.81/4);
+  if(!wheelState?.front)tireInput.driveTorque=gas
+   ? ((wheelState?.side||0)<0?lastDifferentialSplit.left:lastDifferentialSplit.right):0;
+  if(tireState)tireInput.angularVelocity=tireState.angularVelocity;
+ }
+ tireFrame=tireDynamics.step(tireFrameInputs);
+ frontTireLateralForce=0;rearTireLateralForce=0;
+ for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
+  const state=tireDynamics.getState(wheelIndex);
+  if(state)tireFrameInputs[wheelIndex].angularVelocity=state.angularVelocity;
+  if(state){
+   const steerAngle=tireFrameInputs[wheelIndex].steerAngle||0;
+   const chassisLateralForce=state.longitudinalForce*Math.sin(steerAngle)
+     +state.lateralForce*Math.cos(steerAngle);
+   if(carWheels[wheelIndex].userData.suspension?.front)frontTireLateralForce+=chassisLateralForce;
+   else rearTireLateralForce+=chassisLateralForce;
+  }
+ }
+ suspensionFrame=vehiclePhysics.step(tireSubstepDt,{
+  longitudinalAcceleration:tireFrame.totalLongitudinalForce/1350,
+  lateralAcceleration:THREE.MathUtils.clamp((frontTireLateralForce+rearTireLateralForce)/1350,-12,12),
+  steer,speed,rideHeightMeters:airSuspension.height,springRateScale:airSuspension.springScale
+ });
  const tireTractionFactor=THREE.MathUtils.clamp(1-Math.max(0,tireFrame.peakSlipRatio-.08)*.15-Math.max(0,tireFrame.peakSlipAngle-.22)*.18,.62,1);
  const tireLongitudinalAcceleration=tireFrame.totalLongitudinalForce/1350;
- const tireLateralAcceleration=tireFrame.totalLateralForce/1350;
+ const tireLateralAcceleration=(frontTireLateralForce+rearTireLateralForce)/1350;
  const surfaceGrip=baseSurfaceGrip*tireTractionFactor;
  if(reverseEngaged&&brake){speed=THREE.MathUtils.damp(speed,-Math.max(4,Math.min(12,Math.abs(speed)+3)),5.5,dt)}
  else{
@@ -2018,19 +2195,37 @@ function animate(){
  if(burnoutActive){speed=Math.min(speed,1.8);wheelSpin=Math.min(42,wheelSpin+dt*26)}else{wheelSpin=Math.max(0,wheelSpin-dt*30)}
  speed=THREE.MathUtils.clamp(speed,-12,max);
  const steerInput=(right?1:0)-(left?1:0);
- steer=THREE.MathUtils.damp(steer,steerInput,12.5,dt);
+ // Countersteer opposes the car's current rotation as well as its lateral slide.
+ // At low speed, lateral velocity can be small while yaw inertia is still carrying
+ // the chassis into the original turn; detecting drift alone misses that phase.
+ const countersteerInput=(steerInput*yawRate<-.02)||(steerInput*driftVelocity<-.05);
+ // Steering input reversals must not be filtered more slowly than normal steering.
+ // The tire relaxation model already supplies the physical transient; a second slow
+ // steering filter delays front-axle force reversal and can amplify the original yaw.
+ steeringResponseRate=12.5;
+ steer=THREE.MathUtils.damp(steer,steerInput,steeringResponseRate,dt);
  // Speed-sensitive steering and a friction circle keep cornering demand inside available tire grip.
  const wheelbase=dirtbikeMode?1.42:2.65;
-  const steeringAngle=steer*(.43/(1+speed*.018));
+  const steeringAngle=steer*(.43/(1+Math.abs(speed)*.018));
   const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
+  const bodyFrame=dirtbikeMode
+   ? {yawRate:THREE.MathUtils.damp(yawRate,desiredYaw,hand?6.5:11.5,dt),
+      targetYawRate:desiredYaw,lateralRecoveryRate:hand?1.05:3.8}
+   : vehicleBodyDynamics.step(dt,{speedMps:speed,lateralVelocityMps:driftVelocity,
+      yawRateRadS:yawRate,steeringAngleRad:steeringAngle,surfaceGrip,handbrake:hand,
+      counterSteer:countersteerInput,
+      frontLateralForceN:frontTireLateralForce,rearLateralForceN:rearTireLateralForce,
+      pitchMomentNm:suspensionFrame.pitchMomentNm,rollMomentNm:suspensionFrame.rollMomentNm});
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip)*suspensionLoadFactor;
   if(freeRoam){
-   const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*(hand?1.22:1)*surfaceGrip;
-   const freeRoamCornering=THREE.MathUtils.clamp(tireLateralAcceleration,-lateralLimit,lateralLimit);
-   driftVelocity+=(freeRoamCornering-driftVelocity*(hand?1.05:4.6))*dt;
+   driftVelocity+=bodyFrame.lateralAcceleration*dt;
    driftVelocity=THREE.MathUtils.clamp(driftVelocity,-Math.abs(speed)*.34,Math.abs(speed)*.34);
    const slipYaw=THREE.MathUtils.clamp(driftVelocity/Math.max(7,Math.abs(speed)),-.28,.28);
-   yawRate=THREE.MathUtils.damp(yawRate,turnRate-slipYaw*.32,hand?6.2:10.5,dt);car.rotation.y+=yawRate*dt;
+   const countersteering=countersteerInput;
+   // The measured tire-force/yaw-inertia solver is authoritative. Do not blend
+   // a second kinematic turn-rate into it: that term can inject opposite yaw
+   // during a steering reversal before the tires have completed force relaxation.
+   yawRate=bodyFrame.yawRate;car.rotation.y+=yawRate*dt;
    const heading=car.rotation.y,forward=speed*dt*.72,previousX=car.position.x,previousZ=car.position.z;
    car.position.x-=Math.sin(heading)*forward;car.position.z-=Math.cos(heading)*forward;
    car.position.x+=Math.cos(heading)*driftVelocity*dt*.24;car.position.z-=Math.sin(heading)*driftVelocity*dt*.24;
@@ -2059,28 +2254,33 @@ function animate(){
    runtimeProfiler.recordPhase('collision',performance.now()-collisionProfileStart);
    lateral=car.position.x;
   }else{
-   const maxYawRate=lateralLimit/Math.max(2.5,speed),targetYaw=THREE.MathUtils.clamp(desiredYaw,-maxYawRate,maxYawRate)*(hand?1.18:1);
-   yawRate=THREE.MathUtils.damp(yawRate,targetYaw,hand?6.5:11.5,dt);
-   const corneringAccel=THREE.MathUtils.clamp(steer*speed*speed*.105,-lateralLimit,lateralLimit);
-   driftVelocity+=(corneringAccel-driftVelocity*(hand?1.05:3.8))*dt;driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.48,speed*.48);
+   yawRate=bodyFrame.yawRate;
+   driftVelocity+=bodyFrame.lateralAcceleration*dt;driftVelocity=THREE.MathUtils.clamp(driftVelocity,-speed*.48,speed*.48);
    lateral+=driftVelocity*dt;lateral=THREE.MathUtils.clamp(lateral,-8.4,8.4);car.position.x=lateral;
    const yawSlip=THREE.MathUtils.clamp(driftVelocity/Math.max(5,speed),-.38,.38);
    car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-yawSlip+yawRate*.12,hand?2.8:5.5,dt);car.rotation.y+=yawRate*dt;
   }
- // Subtle body pitch/roll communicates acceleration, braking and cornering load.
- car.rotation.x=THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*(dirtbikeMode?.005:.0035),-.12,.15),3.8,dt);
- car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*(dirtbikeMode?.12:.045)-driftVelocity*.009,4.2,dt);
- // Four-corner surface sampling drives independent suspension travel and tire contact.
- const lateralLoad=steer*speed*speed*.045;
- const suspensionFrame=vehiclePhysics.step(dt,{
-  longitudinalAcceleration:longitudinalAccel,
-  lateralAcceleration:lateralLoad,
-  steer,
-  speed,
-  rideHeightMeters:airSuspension.height,
-  springRateScale:airSuspension.springScale
- });
- updateAirSuspensionScrape(dt);updateScrapeMarkAging(dt);
+ // Sprung-mass attitude follows the measured four-corner suspension moments.
+ car.rotation.x=dirtbikeMode
+  ? THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*.005,-.12,.15),3.8,dt)
+  : bodyFrame.pitchAngleRad;
+ car.rotation.z=dirtbikeMode
+  ? THREE.MathUtils.damp(car.rotation.z,-steer*.12-driftVelocity*.009,4.2,dt)
+  : bodyFrame.rollAngleRad;
+ if(physicsSmokeFastPath)window.__tnrLastVehiclePhysicsMs=performance.now()-playerPhysicsProfileStart;
+ if(physicsSmokeFastPath){
+  const smokeFrameNow=performance.now();
+  if(frameSampleTime){
+   const smokeFrameMs=smokeFrameNow-frameSampleTime;
+   runtimeProfiler.recordFrame(smokeFrameMs,devicePerformance.getProfile().platform||'web');
+   maxObservedFrameMs=Math.max(maxObservedFrameMs,smokeFrameMs);
+   if(smokeFrameMs>50)longFrameCount++;
+   smoothedFrameMs=smoothedFrameMs*.92+smokeFrameMs*.08;
+  }
+  frameSampleTime=smokeFrameNow;
+  return;
+ }
+ if(!physicsSmokeFastPath){updateAirSuspensionScrape(dt);updateScrapeMarkAging(dt);}
  for(let wi=0;wi<carWheels.length;wi++){
   const wheel=carWheels[wi],s=wheel.userData.suspension;
   const wheelOmega=tireFrameInputs[wi].angularVelocity||0;
@@ -2095,15 +2295,15 @@ function animate(){
  const travel=freeRoam?0:speed*dt*.72;score+=speed*dt*.72;
   // Carry elapsed time and distance across adaptive half-rate updates so traffic never slows down.
   trafficSimulationAccumulator+=dt;trafficTravelAccumulator+=travel;
- tickStreetHustle(dt,travel);if(!freeRoam){physicsAccumulator+=dt;physicsTravelAccumulator+=travel;const physicsInterval=1/adaptiveSimulationHz;if(physicsAccumulator>=physicsInterval){updateWorldPhysics(physicsAccumulator,physicsTravelAccumulator);physicsAccumulator=0;physicsTravelAccumulator=0}}updateSkids(dt,hand,slip,travel);updateMeet(dt);
+ if(!physicsSmokeFastPath)tickStreetHustle(dt,travel);if(!freeRoam){physicsAccumulator+=dt;physicsTravelAccumulator+=travel;const physicsInterval=1/adaptiveSimulationHz;if(physicsAccumulator>=physicsInterval){updateWorldPhysics(physicsAccumulator,physicsTravelAccumulator);physicsAccumulator=0;physicsTravelAccumulator=0}}updateSkids(dt,hand,slip,travel);updateMeet(dt);
  for(let wi=0;wi<carWheels.length;wi++){const spin=carWheels[wi].userData.spinPivot;if(spin)spin.rotation.x-=burnoutActive&&wi>=2?dt*wheelSpin:(freeRoam?speed*dt*.72:travel)*1.8;}
- updateBurnoutSmoke(dt);
+ if(!physicsSmokeFastPath)updateBurnoutSmoke(dt);
  if(!freeRoam){
-  for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
-  for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
-  for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
+  if(!physicsSmokeFastPath)for(const d of dashes){d.position.z+=travel;if(d.position.z>10)d.position.z-=1240}
+  if(!physicsSmokeFastPath)for(const b of buildings){b.group.position.z+=travel;if(b.group.position.z>30)b.group.position.z-=1220}
+  if(!physicsSmokeFastPath)for(const l of lamps){l.position.z+=travel;if(l.position.z>20)l.position.z-=1220}
   const streamProfileStart=performance.now();
-  openWorld.update(travel,car.position.z);
+  if(!physicsSmokeFastPath)openWorld.update(travel,car.position.z);
   runtimeProfiler.recordPhase('streaming',performance.now()-streamProfileStart);
   runtimeProfiler.increment('districtStreamUpdates');
   if(refreshDistrictHud){
@@ -2126,7 +2326,7 @@ function animate(){
  if(theftHold>0){theftHold=Math.max(0,theftHold-dt);if(theftHold===0)finishWheelTheft()}
  miniMapClock+=dt;if(miniMapClock>=.1){drawMiniMap();miniMapClock=0}
 
- if(shouldUpdateTraffic){
+ if(shouldUpdateTraffic&&!physicsSmokeFastPath){
   const trafficProfileStart=performance.now();
   const trafficDt=trafficSimulationAccumulator,trafficTravel=trafficTravelAccumulator;
   trafficSimulationAccumulator=0;trafficTravelAccumulator=0;
@@ -2177,16 +2377,16 @@ function animate(){
   }
   runtimeProfiler.recordPhase('traffic',performance.now()-trafficProfileStart);
  }
- koiPonds.update(dt,{freeRoam,travel,player:car.position});
- const seasonState=seasonalClimate.update(dt,{player:dirtbikeMode?dirtbike.root:car,windshield:!dirtbikeMode,weather:weatherMode,wind:windStrength,wetness,speed});
+ if(!physicsSmokeFastPath)koiPonds.update(dt,{freeRoam,travel,player:car.position});
+ const seasonState=physicsSmokeFastPath?{changed:false,season:'summer',windGust:0}:seasonalClimate.update(dt,{player:dirtbikeMode?dirtbike.root:car,windshield:!dirtbikeMode,weather:weatherMode,wind:windStrength,wetness,speed});
  if(seasonState.changed)setWeather(seasonState.defaultWeather);
- seasonalWildlife.update(dt,{player:car,speed,travel,freeRoam,rainOn,snowOn,wiperSweep:Math.sin(wiperPhase)*.72,wetness});
- if(freeRoam){crowdUpdateClock+=dt;const crowdInterval=1/Math.max(15,Math.min(20,Math.floor(adaptiveSimulationHz*.5)));if(crowdUpdateClock>=crowdInterval){const crowdDt=crowdUpdateClock;crowdUpdateClock=0;const crowdProfileStart=performance.now();freeRoamNetwork.updateCrowd(crowdDt,car.position.x,car.position.z);runtimeProfiler.recordPhase('pedestrian',performance.now()-crowdProfileStart);runtimeProfiler.increment('crowdSimulationUpdates')}}
+ if(!physicsSmokeFastPath)seasonalWildlife.update(dt,{player:car,speed,travel,freeRoam,rainOn,snowOn,wiperSweep:Math.sin(wiperPhase)*.72,wetness});
+ if(freeRoam&&!physicsSmokeFastPath){crowdUpdateClock+=dt;const crowdInterval=1/Math.max(15,Math.min(20,Math.floor(adaptiveSimulationHz*.5)));if(crowdUpdateClock>=crowdInterval){const crowdDt=crowdUpdateClock;crowdUpdateClock=0;const crowdProfileStart=performance.now();freeRoamNetwork.updateCrowd(crowdDt,car.position.x,car.position.z);runtimeProfiler.recordPhase('pedestrian',performance.now()-crowdProfileStart);runtimeProfiler.increment('crowdSimulationUpdates')}}
  weatherClock+=dt;
  const seasonalWind=seasonState.season==='autumn'?.5:seasonState.season==='spring'?.38:.28;
  windStrength=THREE.MathUtils.damp(windStrength,seasonalWind+(rainOn?.22:0)+seasonState.windGust*.12,.22,dt);
  wetness=THREE.MathUtils.clamp(wetness+(rainOn?.055:-.018)*dt,0,1);
- const effectsProfileStart=performance.now();streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});runtimeProfiler.recordPhase('effects',performance.now()-effectsProfileStart);freeRoamNetwork.setWeather(wetness,rainOn);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=Math.min(.0013,qualityPresets[qualityLevel].fog*(.82+wetness*.18));const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;
+ if(!physicsSmokeFastPath){const effectsProfileStart=performance.now();streetEffects.update(dt,{player:dirtbikeMode?dirtbike.root:car,speed,travel,freeRoam,rainOn,wetness,burnout:burnoutActive,bike:dirtbikeMode,firstPerson:dirtbikeMode&&bikeFirstPerson,wind:windStrength,time:weatherClock});runtimeProfiler.recordPhase('effects',performance.now()-effectsProfileStart);freeRoamNetwork.setWeather(wetness,rainOn);roadMat.roughness=THREE.MathUtils.lerp(.72,.12,wetness);roadMat.clearcoat=THREE.MathUtils.lerp(.08,.96,wetness);roadMat.clearcoatRoughness=THREE.MathUtils.lerp(.48,.055,wetness);roadMat.envMapIntensity=1.15+wetness*1.75;roadMat.bumpScale=THREE.MathUtils.lerp(.09,.035,wetness);scene.fog.density=Math.min(.0013,qualityPresets[qualityLevel].fog*(.82+wetness*.18));const p=rainGeo.attributes.position;for(let i=0;i<activeRainCount;i++){let y=p.array[i*3+1]-dt*(18+speed*.22);let x=p.array[i*3]+Math.sin(weatherClock*.7+i*.13)*windStrength*dt*2.4;let z=p.array[i*3+2]+travel*.15+windStrength*dt*1.8;if(y<0){y=22;z=-Math.random()*100}p.array[i*3]=x;p.array[i*3+1]=y;p.array[i*3+2]=z}p.needsUpdate=true;}
  const lookAroundHeld=!!keys['KeyV']||gamepadState.look||!!touch.look;
  if(dirtbikeMode&&bikeFirstPerson&&!lookAroundHeld){bikeCameraEye.copy(dirtbike.rider.localToWorld(bikeCameraEye.set(0,2.43,-.43)));bikeCameraTarget.copy(dirtbike.rider.localToWorld(bikeCameraTarget.set(0,2.31,-15)));camera.position.copy(bikeCameraEye);camera.lookAt(bikeCameraTarget)}
  else{
@@ -2241,7 +2441,7 @@ function animate(){
   if(hudGearEl)hudGearEl.textContent='GEAR '+(speed<1?'N':Math.min(6,Math.floor(speed/9)+1));
  }
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.style.opacity=0}
- updateCollisionDebris(dt,travel);
+ if(!physicsSmokeFastPath)updateCollisionDebris(dt,travel);
  const frameNow=performance.now();
  if(frameSampleTime){const frameMs=frameNow-frameSampleTime;runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web');maxObservedFrameMs=Math.max(maxObservedFrameMs,frameMs);if(frameMs>50)longFrameCount++;smoothedFrameMs=smoothedFrameMs*.92+frameMs*.08;frameSampleCount++;adaptiveScaleTimer+=frameMs;updateAdaptiveQuality(smoothedFrameMs,dt);
   if(adaptiveScaleTimer>2500&&frameSampleCount>45){
@@ -2263,17 +2463,19 @@ function animate(){
   }
  }
  frameSampleTime=frameNow;
- processTextureWarmup();
+ if(!physicsSmokeFastPath)processTextureWarmup();
  const texturesReady=textureWarmupQueue.length===0;
  const renderProfileStart=performance.now();
  if(texturesReady){
-  if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
-   try{postProcessingComposer.render(dt)}
-   catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
-  }else renderer.render(scene,camera);
- }else{renderer.setRenderTarget(null);renderer.clear(true,true,true)}
+  if(!physicsSmokeRenderSuppressed){
+   if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
+    try{postProcessingComposer.render(dt)}
+    catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
+   }else renderer.render(scene,camera);
+  }
+ }else if(!physicsSmokeRenderSuppressed){renderer.setRenderTarget(null);renderer.clear(true,true,true)}
  runtimeProfiler.recordPhase('render',performance.now()-renderProfileStart);
- updatePerformanceOverlay();
+ if(!physicsSmokeFastPath)updatePerformanceOverlay();
  if(texturesReady){window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}}
  }catch(error){
   const box=document.getElementById('gameError');
@@ -2285,7 +2487,7 @@ function animate(){
 }
 document.addEventListener('visibilitychange',()=>{
  pageActive=!document.hidden;
- if(!pageActive){if(animationFrameId)cancelAnimationFrame(animationFrameId);animationFrameId=0;return}
+ if(!pageActive){cancelScheduledAnimation();return}
  clock.getDelta(); // discard the time spent in a background tab
  if(!animationFrameId)animate();
 });
@@ -2294,9 +2496,96 @@ rain.visible=true;applyQuality(qualityLevel);
 const initialJapanClimate=seasonalClimate.updateCalendar();
 setWeather(initialJapanClimate.defaultWeather);
 // Small read-only smoke-test surface: confirms that the actual 3D scene, not just the HTML shell, is running.
-window.__tnrDiagnostics=()=>{const carWheelWorld=carWheels[0]?.getWorldPosition(new THREE.Vector3());const bikeWheelWorld=dirtbike.rearWheel?.getWorldPosition(new THREE.Vector3());return ({undergroundCulture:window.__tnrCultureDiagnostics?.(),dayNight:{phase:Number(gameDayCycle.toFixed(5)),daylight:Number(daylightFactor.toFixed(2)),cycleMinutes:1440,timezone:'Asia/Tokyo',realTimeSynced:true,realTimeSkyRefresh:true,liveSun:true,liveMoon:true,liveEnvironment:true},snowballSystem:{sharedGeometry:true,sharedMaterial:true,maxActive:MAX_ACTIVE_SNOWBALLS,active:snowballs.length,peak:snowballPoolPeak,evictions:snowballPoolEvictions,perSpawnResourceAllocation:false},dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),seasonalWildlife:seasonalWildlife.diagnostics(),seasonalClimate:seasonalClimate.diagnostics(),racingSkins:{player:garageCatalog.length,npcPalette:12,exhaustOutlets:exhaustFlames.length},koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,debrisPiecesActive:debrisPieces.length,debrisPieceLimit:MAX_DEBRIS_PIECES,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},surfaceDetail:{asphaltWearTexture:true,cracks:true,repairPatches:true,fadedAbrasion:true,pbrTextureSet:true,materialMaps:Object.keys(surfaceTextures),tireTreadBlocks:carWheels.reduce((n,w)=>n+(w.userData.treadBlockCount||0),0),tireSidewallLayers:true},
- tireDynamics:tireDynamics.diagnostics(),vehicleTestTrack:{...vehicleTestTrack.diagnostics(),surfacePreset:testTrackWetSurface?'wet':'dry'},terrainCollision:terrainCollision.diagnostics(),suspension:{...vehiclePhysics.diagnostics(),wheelStruts:carWheels.length,independentSpringDamper:true,semiImplicitSpringIntegration:true,loadTransfer:true,perWheelNormalLoad:true,continuousTireRoadContact:vehiclePhysics.diagnostics().allWheelsGrounded,averageCompressionMeters:Number(vehiclePhysics.diagnostics().averageCompressionMeters.toFixed(4)),independentSteerAndSpinPivots:carWheels.every(w=>!!w.userData.spinPivot),instancedSpokes:carWheels.every(w=>!!w.userData.spokesInstanced),instancedLugNuts:carWheels.every(w=>!!w.userData.lugNutsInstanced),wheelSpinAxis:'local-axle',rollingAnimation:true,finiteSpinAngles:carWheels.every(w=>Number.isFinite(w.userData.suspension.spinAngle||0))},vehicleHandling:{surfaceGripModel:true,wetGripPenalty:true,handbrakeRearGrip:true,freeRoamLateralSlip:true,driftAngleDegrees:Math.round(driftAngle),torqueCurve:true,gearedTorqueDelivery:true,highBeamActive,windowTintLevel,smokeColor:['white','cyan','pink','violet','green','amber'][smokeColorIndex],driftSmoke:true,burnoutSmoke:true,vehicleCollisionDebris:true},sceneObjects:scene.children.length,runtimeProfile:runtimeProfiler.snapshot(),textureWarmup:{prepared:textureWarmupPrepared,queued:textureWarmupQueue.length,failures:textureWarmupFailures},gpuResources:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length||0,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,jsHeapBytes:performance.memory?.usedJSHeapSize||null},buildings:buildings.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficSimulation:{elapsedCarry:Number(trafficSimulationAccumulator.toFixed(4)),travelCarry:Number(trafficTravelAccumulator.toFixed(4)),throttled:!shouldUpdateTraffic,timeAndDistancePreserved:true,sweptCollision:true},trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),trafficGeometryCache:{sharedStaticGeometries:trafficGeometryCache.size,uniqueDentableBodyShells:traffic.length+parkedCars.length,uniqueDentablePanelMeshes:traffic.reduce((n,t)=>n+3+t.sidePanels.length,0)+parkedCars.length,staticGeometrySharing:true,parkedDentIsolation:true},underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),freeRoamCollision:{...freeRoamNetwork.diagnostics().collision,speedAdaptiveSweepMargin:true,tireGroundClearance:true},worldRegions:openWorld.diagnostics().districtNames,performanceSystems:{adaptiveBehavior:true,webglContextLost,frameTimeMs:Number(smoothedFrameMs.toFixed(2)),estimatedFps:Number((1000/Math.max(1,smoothedFrameMs)).toFixed(1)),cityRendering:'16 streamed regional chunks',rendererName,softwareRenderer:isSoftwareRenderer,automatedBrowser:isAutomatedBrowser,fpsBenchmarkEligible:!isSoftwareRenderer,fpsBenchmarkNote:isSoftwareRenderer?'SwiftShader/software renderer; not representative of desktop GPU performance':'Measured on the current browser device; not a standalone benchmark',buildingLod:true,vehicleLod:true,reflections:'dynamic global world cube probe plus local car probe and time-varying sky environment',reflectionCapture:'incremental six-face cubemap updates spread across frames',reflectionScheduling:'dedicated player paint cubemap every 8 desktop/18 mobile eligible frames; global probe every 36 desktop/90 mobile frames; frozen-position face capture; only under 16.5ms frame time',reflectionProbes:{playerBoundToPaint:playerReflectionMaterialCount>0,playerMaterials:playerReflectionMaterialCount,playerResolution:playerReflectionTarget.width,worldResolution:worldReflectionTarget.width,playerCompletedCaptures:playerReflectionCaptureCount,worldCompletedCaptures:worldReflectionCaptureCount,playerFacesPending:playerReflectionFace,worldFacesPending:worldReflectionFace,playerCapturePosition:{x:Number(playerReflectionLastCapture.x.toFixed(2)),y:Number(playerReflectionLastCapture.y.toFixed(2)),z:Number(playerReflectionLastCapture.z.toFixed(2))},worldCapturePosition:{x:Number(worldReflectionLastCapture.x.toFixed(2)),y:Number(worldReflectionLastCapture.y.toFixed(2)),z:Number(worldReflectionLastCapture.z.toFixed(2))}},framePacing:'minimap 10Hz; crowd simulation 20Hz; cached LOD updates',frameMetrics:{maxFrameMs:Number(maxObservedFrameMs.toFixed(2)),longFramesOver50ms:longFrameCount,overlayAvailable:true},antiAliasing:isMobileDevice?'mobile-native-disabled':'native MSAA plus adaptive FXAA',postProcessing:{enabled:postProcessingActive,bloom:!!postBloomPass?.enabled,composer:!!postProcessingComposer},renderDistance:camera.far,textureFiltering:'quality-tier anisotropic PBR maps',dynamicLighting:'time-of-day sun/moon/hemisphere/environment with cached street-lamp pools',mobileAppleGpuTiers:'Metal-family-aware resolution ceiling with thermal and Low Power Mode headroom',hardwareSpecificQuality:true,adaptiveTraffic:true,adaptiveParticles:true,gpuResolutionScaling:true,memoryAwareStreaming:'bounded regional chunks; browser memory API is advisory',cpuAwareSimulation:true,weather:true,shadows:renderer.shadowMap.enabled,physics:'frame-budgeted prototype simulation',shadowRefreshFrames:isMobileDevice?5:3},playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,qualitySettings:qualityPresets[qualityLevel],pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,raceDistance:Math.round(raceRun),roadSurface:{freeRoamVisible:freeRoamNetwork.root.visible,expresswayVisible:road.visible,roadSegments:freeRoamNetwork.diagnostics().roadSegments,roadWidth:freeRoamNetwork.diagnostics().roadWidth},carAero:{widebodyFlares:4,vinylPanels:3,frontWheelSteering:true,sculptedHood:true,beveledRoof:true,roundedExpresswayBuildings:true,aerodynamicBodyStations:bodyStations.length,bodyLength:5.15,bodyWidth:2.20,largerJdmDriftCoupe:true},input:{throttle:actionDown('accelerate'),steerLeft:actionDown('left'),steerRight:actionDown('right'),accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote,steerResponse:Number(steer.toFixed(2)),yawRate:Number(yawRate.toFixed(2)),steeringResponseRate:12.5,cameraOrbitYaw:Number(cameraOrbit.yaw.toFixed(2)),cameraOrbitPitch:Number(cameraOrbit.pitch.toFixed(2)),cameraFrontView,cameraFrontToggleCount,cameraDragging:cameraOrbit.dragging,cameraLookBind:'Hold 360 ORBIT button and drag; keyboard: hold V + move mouse; controller: hold R3 + move right stick',cameraLookHeld:!!keys['KeyV']||gamepadState.look||!!touch.look,cameraDistance:Number(camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position).toFixed(2)),gamepadConnected:gamepadState.connected,gamepad: {...gamepadState},riderStore:{outfits:riderOutfitCatalog.length,owned:riderOutfitOwned.size,selected:selectedRiderOutfit},wheelGrounding:{carCenterY:carWheelWorld?.y,carTireRadius:.457,bikeCenterY:bikeWheelWorld?.y,bikeTireRadius:.513,roadSurfaceY:freeRoam?.014:0},reverseEngaged,cameraFollowStable:camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position)<40,controlBindings:{...controlBindings}}});};
+window.__tnrDiagnostics=()=>{const carWheelWorld=carWheels[0]?.getWorldPosition(new THREE.Vector3());const bikeWheelWorld=dirtbike.rearWheel?.getWorldPosition(new THREE.Vector3());return ({undergroundCulture:window.__tnrCultureDiagnostics?.(),dayNight:{phase:Number(gameDayCycle.toFixed(5)),daylight:Number(daylightFactor.toFixed(2)),cycleMinutes:1440,timezone:'Asia/Tokyo',realTimeSynced:true,realTimeSkyRefresh:true,liveSun:true,liveMoon:true,liveEnvironment:true},snowballSystem:{sharedGeometry:true,sharedMaterial:true,maxActive:MAX_ACTIVE_SNOWBALLS,active:snowballs.length,peak:snowballPoolPeak,evictions:snowballPoolEvictions,perSpawnResourceAllocation:false},dirtbikeMode,dirtbikeRaceActive,dirtbikeRaceDistance:Math.round(dirtbikeRaceDistance),bikeFirstPerson,wheelieAngle:dirtbike.state.wheelie,streetEffects:streetEffects.diagnostics(),seasonalWildlife:seasonalWildlife.diagnostics(),seasonalClimate:seasonalClimate.diagnostics(),racingSkins:{player:garageCatalog.length,npcPalette:12,exhaustOutlets:exhaustFlames.length},koiPonds:koiPonds.diagnostics(),damageSystem:{playerBodyVertices:body.geometry.attributes.position.count,playerGlassPanels:Object.keys(car.userData.glassPanels||{}).length,trafficGlassPanels:traffic.reduce((n,t)=>n+Object.keys(t.group.userData.glassPanels||{}).length,0),trafficDamagePanels:traffic.reduce((n,t)=>n+Object.keys(t.damagePanels||{}).length,0),glassBreaksPending:glassBreaks.length,debrisPiecesActive:debrisPieces.length,debrisPieceLimit:MAX_DEBRIS_PIECES,abrasionTracked:traffic.filter(t=>(t.group.userData.abrasionLevel||0)>0).length},surfaceDetail:{asphaltWearTexture:true,cracks:true,repairPatches:true,fadedAbrasion:true,pbrTextureSet:true,brickRoughnessSamples:(()=>{const canvas=surfaceTextures.brickRoughness.image,ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;const mortar=ctx.getImageData(w-1,1,1,1).data[0],brickFace=ctx.getImageData(Math.floor(w/16),Math.floor(h/24),1,1).data[0];return {mortar,brickFace,mortarIsRougher:mortar>brickFace};})(),materialMaps:Object.keys(surfaceTextures),tireTreadBlocks:carWheels.reduce((n,w)=>n+(w.userData.treadBlockCount||0),0),tireSidewallLayers:true},
+ tireDynamics:tireDynamics.diagnostics(),vehicleBody:vehicleBodyDynamics.diagnostics(),rearDifferential:lastDifferentialSplit,vehicleTestTrack:{...vehicleTestTrack.diagnostics(),surfacePreset:testTrackWetSurface?'wet':'dry'},terrainCollision:terrainCollision.diagnostics(),suspension:{...vehiclePhysics.diagnostics(),wheelStruts:carWheels.length,independentSpringDamper:true,semiImplicitSpringIntegration:true,loadTransfer:true,perWheelNormalLoad:true,tireSuspensionCouplingIterations:2,iterativeForceCoupling:true,continuousTireRoadContact:vehiclePhysics.diagnostics().allWheelsGrounded,averageCompressionMeters:Number(vehiclePhysics.diagnostics().averageCompressionMeters.toFixed(4)),independentSteerAndSpinPivots:carWheels.every(w=>!!w.userData.spinPivot),instancedSpokes:carWheels.every(w=>!!w.userData.spokesInstanced),instancedLugNuts:carWheels.every(w=>!!w.userData.lugNutsInstanced),wheelSpinAxis:'local-axle',rollingAnimation:true,finiteSpinAngles:carWheels.every(w=>Number.isFinite(w.userData.suspension.spinAngle||0))},vehicleHandling:{surfaceGripModel:true,wetGripPenalty:true,handbrakeRearGrip:true,freeRoamLateralSlip:true,driftAngleDegrees:Math.round(driftAngle),torqueCurve:true,gearedTorqueDelivery:true,highBeamActive,windowTintLevel,smokeColor:['white','cyan','pink','violet','green','amber'][smokeColorIndex],driftSmoke:true,burnoutSmoke:true,vehicleCollisionDebris:true},sceneObjects:scene.children.length,runtimeProfile:runtimeProfiler.snapshot(),textureWarmup:{prepared:textureWarmupPrepared,queued:textureWarmupQueue.length,failures:textureWarmupFailures},gpuResources:{geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length||0,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,jsHeapBytes:performance.memory?.usedJSHeapSize||null},buildings:buildings.length,trafficActive:traffic.filter(t=>t.group.visible).length,trafficSimulation:{elapsedCarry:Number(trafficSimulationAccumulator.toFixed(4)),travelCarry:Number(trafficTravelAccumulator.toFixed(4)),throttled:!shouldUpdateTraffic,timeAndDistancePreserved:true,sweptCollision:true},trafficTypes:traffic.reduce((out,t)=>(out[t.type]=(out[t.type]||0)+1,out),{}),trafficGeometryCache:{sharedStaticGeometries:trafficGeometryCache.size,uniqueDentableBodyShells:traffic.length+parkedCars.length,uniqueDentablePanelMeshes:traffic.reduce((n,t)=>n+3+t.sidePanels.length,0)+parkedCars.length,staticGeometrySharing:true,parkedDentIsolation:true},underglowTraffic:traffic.filter(t=>!!t.underglow).length,openWorld:openWorld.diagnostics(),freeRoam,streetGrid:freeRoamNetwork.diagnostics(),freeRoamCollision:{...freeRoamNetwork.diagnostics().collision,speedAdaptiveSweepMargin:true,tireGroundClearance:true},worldRegions:openWorld.diagnostics().districtNames,performanceSystems:{adaptiveBehavior:true,webglContextLost,frameTimeMs:Number(smoothedFrameMs.toFixed(2)),estimatedFps:Number((1000/Math.max(1,smoothedFrameMs)).toFixed(1)),cityRendering:'16 streamed regional chunks',rendererName,softwareRenderer:isSoftwareRenderer,automatedBrowser:isAutomatedBrowser,fpsBenchmarkEligible:!isSoftwareRenderer,fpsBenchmarkNote:isSoftwareRenderer?'SwiftShader/software renderer; not representative of desktop GPU performance':'Measured on the current browser device; not a standalone benchmark',buildingLod:true,vehicleLod:true,reflections:'dynamic global world cube probe plus local car probe and time-varying sky environment',reflectionCapture:'incremental six-face cubemap updates spread across frames',reflectionScheduling:'quality-adaptive per-face cadence; player and world probes serialized; coherent frozen-position six-face captures; skipped when frame headroom is insufficient',reflectionCaptureProfiler:{gpuTimerAvailable:!!reflectionTimerExtension,gpuTimingHardwareRepresentative:!!reflectionTimerExtension&&!isSoftwareRenderer,gpu:summarizeReflectionSamples(reflectionGpuSamples),cpuSubmit:summarizeReflectionSamples(reflectionCpuSamples),gpuLastMs:Number(reflectionGpuLastMs.toFixed(3)),cpuLastMs:Number(reflectionCpuLastMs.toFixed(3)),pendingGpuQueries:reflectionGpuQueries.length,disjointQueries:reflectionGpuDisjointCount},reflectionProbes:{playerBoundToPaint:playerReflectionMaterialCount>0,playerMaterials:playerReflectionMaterialCount,playerResolution:playerReflectionTarget.width,worldResolution:worldReflectionTarget.width,playerFaceInterval:playerReflectionFaceInterval,worldFaceInterval:worldReflectionFaceInterval,playerCompletedCaptures:playerReflectionCaptureCount,worldCompletedCaptures:worldReflectionCaptureCount,playerFacesPending:playerReflectionFace,worldFacesPending:worldReflectionFace,playerCapturePosition:{x:Number(playerReflectionLastCapture.x.toFixed(2)),y:Number(playerReflectionLastCapture.y.toFixed(2)),z:Number(playerReflectionLastCapture.z.toFixed(2))},worldCapturePosition:{x:Number(worldReflectionLastCapture.x.toFixed(2)),y:Number(worldReflectionLastCapture.y.toFixed(2)),z:Number(worldReflectionLastCapture.z.toFixed(2))}},framePacing:'minimap 10Hz; crowd simulation 20Hz; cached LOD updates',frameMetrics:{maxFrameMs:Number(maxObservedFrameMs.toFixed(2)),longFramesOver50ms:longFrameCount,overlayAvailable:true},antiAliasing:isMobileDevice?'mobile-native-disabled':'native MSAA plus adaptive FXAA',postProcessing:{enabled:postProcessingActive,bloom:!!postBloomPass?.enabled,composer:!!postProcessingComposer},renderDistance:camera.far,textureFiltering:'quality-tier anisotropic PBR maps',dynamicLighting:'time-of-day sun/moon/hemisphere/environment with cached street-lamp pools',mobileAppleGpuTiers:'Metal-family-aware resolution ceiling with thermal and Low Power Mode headroom',hardwareSpecificQuality:true,adaptiveTraffic:true,adaptiveParticles:true,gpuResolutionScaling:true,memoryAwareStreaming:'bounded regional chunks; browser memory API is advisory',cpuAwareSimulation:true,weather:true,shadows:renderer.shadowMap.enabled,physics:'frame-budgeted prototype simulation',shadowRefreshFrames:isMobileDevice?5:3},playerPosition:{x:car.position.x,z:car.position.z},heading:car.rotation.y,mobile:isMobileDevice,platformProfile:devicePerformance.getProfile(),hardwareScan:getSavedHardwareScan(),graphicsPreference,adaptiveBudget:window.__tnrAdaptiveBudget||null,headroomTarget:devicePerformance.getProfile().headroomTarget,workloadBudgetMs:16.67*(1-devicePerformance.getProfile().headroomTarget),quality:qualityLevel,qualitySettings:qualityPresets[qualityLevel],pixelRatio:adaptivePixelRatio,smoothedFrameMs,estimatedFps:Math.round(1000/Math.max(1,smoothedFrameMs)),frameCount:window.__tnrFrameCount||0,animationTickCount:window.__tnrAnimationTickCount||0,pageActive,visibilityState:document.visibilityState,documentHidden:document.hidden,canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height,webgl:!!renderer.getContext(),speed,taxiActive:taxiTrip>0,raceActive:raceRun>0,raceDistance:Math.round(raceRun),roadSurface:{freeRoamVisible:freeRoamNetwork.root.visible,expresswayVisible:road.visible,roadSegments:freeRoamNetwork.diagnostics().roadSegments,roadWidth:freeRoamNetwork.diagnostics().roadWidth},carAero:{widebodyFlares:4,vinylPanels:3,frontWheelSteering:true,sculptedHood:true,beveledRoof:true,roundedExpresswayBuildings:true,aerodynamicBodyStations:bodyStations.length,bodyLength:5.15,bodyWidth:2.20,largerJdmDriftCoupe:true},input:{throttle:actionDown('accelerate'),steerLeft:actionDown('left'),steerRight:actionDown('right'),accelerate:!!keys.ArrowUp,wheelie:!!keys.KeyQ||!!touch.wheelie,emote:!!keys.KeyE||!!touch.emote,steerResponse:Number(steer.toFixed(2)),yawRate:Number(yawRate.toFixed(2)),steeringResponseRate,cameraOrbitYaw:Number(cameraOrbit.yaw.toFixed(2)),cameraOrbitPitch:Number(cameraOrbit.pitch.toFixed(2)),cameraFrontView,cameraFrontToggleCount,cameraDragging:cameraOrbit.dragging,cameraLookBind:'Hold 360 ORBIT button and drag; keyboard: hold V + move mouse; controller: hold R3 + move right stick',cameraLookHeld:!!keys['KeyV']||gamepadState.look||!!touch.look,cameraDistance:Number(camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position).toFixed(2)),gamepadConnected:gamepadState.connected,gamepad: {...gamepadState},riderStore:{outfits:riderOutfitCatalog.length,owned:riderOutfitOwned.size,selected:selectedRiderOutfit},wheelGrounding:{carCenterY:carWheelWorld?.y,carTireRadius:.457,bikeCenterY:bikeWheelWorld?.y,bikeTireRadius:.513,roadSurfaceY:freeRoam?.014:0},reverseEngaged,cameraFollowStable:camera.position.distanceTo((dirtbikeMode?dirtbike.root:car).position)<40,controlBindings:{...controlBindings}}});};
+let reflectionBenchmarkRunning=false;
+window.__tnrBenchmarkReflections=async(durationMs=2000)=>{
+ if(reflectionBenchmarkRunning)throw new Error('A reflection benchmark is already running.');
+ reflectionBenchmarkRunning=true;
+ const originalQuality=qualityLevel,report=[];
+ const sampleDuration=Math.max(1500,Math.min(5000,Number(durationMs)||2000));
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ try{
+  for(const level of ['LOW','MEDIUM','HIGH','VERY HIGH','ULTIMATE']){
+   applyQuality(level);
+   await wait(350);
+   reflectionCpuSamples.length=0;reflectionGpuSamples.length=0;
+   reflectionCpuMaxMs=0;reflectionGpuMaxMs=0;
+   const playerBefore=playerReflectionCaptureCount,worldBefore=worldReflectionCaptureCount;
+   await wait(sampleDuration);
+   await wait(120);pollReflectionGpuQueries();
+   report.push({quality:level,playerResolution:playerReflectionTarget.width,worldResolution:worldReflectionTarget.width,
+    playerFacesPerCapture:6,playerFaceInterval:playerReflectionFaceInterval,worldFaceInterval:worldReflectionFaceInterval,
+    playerCompletedCaptures:playerReflectionCaptureCount-playerBefore,worldCompletedCaptures:worldReflectionCaptureCount-worldBefore,
+    gpuTimerAvailable:!!reflectionTimerExtension,gpuTimingHardwareRepresentative:!!reflectionTimerExtension&&!isSoftwareRenderer,gpu:summarizeReflectionSamples(reflectionGpuSamples),
+    cpuSubmit:summarizeReflectionSamples(reflectionCpuSamples),smoothedFrameMs:Number(smoothedFrameMs.toFixed(2))});
+  }
+  return {renderer:isSoftwareRenderer?'software renderer':renderer.capabilities.isWebGL2?'WebGL2 hardware/software renderer':'WebGL renderer',
+   durationPerPresetMs:sampleDuration,results:report,
+   interpretation:!reflectionTimerExtension?'GPU timer extension unavailable; CPU submit timings are not GPU execution time.':isSoftwareRenderer?'Timer queries are available, but this is a software renderer; results are not physical-GPU measurements.':'GPU timings are asynchronous EXT_disjoint_timer_query_webgl2 measurements of reflection-face render passes.',
+   note:isSoftwareRenderer?'SwiftShader results are not representative of a physical GPU.':'Run while the game tab is foregrounded and the device is thermally stable.'};
+ }finally{applyQuality(originalQuality);reflectionBenchmarkRunning=false}
+};
 if(isAutomatedBrowser){
+ // Keep the driving smoke poll lightweight: the full diagnostics snapshot also
+ // walks streamed districts, traffic, terrain and renderer resources, which can
+ // dominate a software-renderer test even when rasterization is disabled.
+ window.__tnrDrivingSmokeProfile=()=>({vehiclePhysicsMs:Number((window.__tnrLastVehiclePhysicsMs||0).toFixed(2)),runtime:runtimeProfiler.snapshot()});
+ window.__tnrFinishDrivingSmokeMode=()=>{physicsSmokeFastPath=false;return true};
+ window.__tnrDrivingSmokeSnapshot=()=>({
+  heading:car.rotation.y,speed,frameCount:window.__tnrFrameCount||0,
+  animationTickCount:window.__tnrAnimationTickCount||0,
+  pageActive,visibilityState:document.visibilityState,
+  performanceSystems:{frameTimeMs:smoothedFrameMs},
+  vehicleBody:vehicleBodyDynamics.diagnostics(),
+  rearDifferential:lastDifferentialSplit,
+  input:{throttle:actionDown('accelerate'),steerLeft:actionDown('left'),
+   steerRight:actionDown('right'),yawRate:Number(yawRate.toFixed(3)),steeringResponseRate}
+ });
+ // Real renderer-backed create/dispose/recreate regression. This uses an isolated
+ // scene and unique collision IDs so the live street grid and its heightfield remain untouched.
+ window.__tnrRunStreetNetworkLifecycleTest=()=>{
+  const baseline={textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,
+   heightfields:terrainCollision.diagnostics().heightfieldCount};
+  const sharedTextures=Object.values(surfaceTextures).filter(value=>value?.isTexture);
+  const cameraState={position:camera.position.clone(),quaternion:camera.quaternion.clone()};
+  let sharedTextureDisposeEvents=0;
+  const onSharedDispose=()=>{sharedTextureDisposeEvents++};
+  for(const texture of sharedTextures)texture.addEventListener('dispose',onSharedDispose);
+  const cycles=[];
+  try{
+   camera.position.set(0,180,180);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+   for(let cycle=0;cycle<3;cycle++){
+    const testScene=new THREE.Scene();
+    const testNetwork=createFreeRoamNetwork(THREE,testScene,{mobile:isMobileDevice,surfaceTextures,terrainCollision,terrainId:'__tnr-lifecycle-test-'+cycle});
+    const registered=terrainCollision.diagnostics().heightfieldCount;
+    let during=null,firstDispose=false,secondDispose=null;
+    try{
+     renderer.render(testScene,camera);
+     during={textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries};
+    }finally{
+     firstDispose=testNetwork.dispose();
+     secondDispose=testNetwork.dispose();
+    }
+    const after={textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,
+     heightfields:terrainCollision.diagnostics().heightfieldCount};
+    cycles.push({cycle,registered,firstDispose,secondDispose,during,after});
+    if(!during||during.geometries<=baseline.geometries||during.textures<=baseline.textures)
+     throw new Error('Lifecycle fixture did not allocate measurable renderer geometry and texture resources in cycle '+cycle+': '+JSON.stringify({baseline,during}));
+    if(!firstDispose||secondDispose!==false)throw new Error('Street network disposal was not idempotent in cycle '+cycle);
+    if(after.textures!==baseline.textures||after.geometries!==baseline.geometries)
+     throw new Error('Renderer resources did not return to baseline in cycle '+cycle+': '+JSON.stringify({baseline,after,during}));
+    if(after.heightfields!==baseline.heightfields)throw new Error('Terrain heightfield leaked in cycle '+cycle+': '+JSON.stringify({baseline,after}));
+   }
+  }finally{
+   camera.position.copy(cameraState.position);camera.quaternion.copy(cameraState.quaternion);camera.updateMatrixWorld();
+   renderer.render(scene,camera);
+   for(const texture of sharedTextures)texture.removeEventListener('dispose',onSharedDispose);
+  }
+  if(sharedTextureDisposeEvents!==0)throw new Error('Street network disposed a caller-owned shared PBR texture.');
+  return {passed:true,cycles,baseline,sharedPbrTextureCount:sharedTextures.length,sharedTextureDisposeEvents,
+   renderer:renderer.info.memory,terrain:terrainCollision.diagnostics()};
+ };
  let trafficImpactRestore=null;
  window.__tnrTestArmTrafficImpact=()=>{
   const target=traffic.find(vehicle=>vehicle.group.userData.adaptiveActive!==false);

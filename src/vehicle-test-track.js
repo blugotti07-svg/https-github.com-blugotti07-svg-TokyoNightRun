@@ -190,7 +190,7 @@ export function createVehicleTestTrack(THREE, scene, car) {
   function diagnostics() {
     return { active, lapsRecorded: laps.length, braking, brakingDistanceM: Number(brakingDistance.toFixed(2)),
       stopMarkerVisible: stopMarker.visible, telemetryRateHz: 10, perFrameDomWrites: false,
-      results: laps.slice(-10), lastSnapshot };
+      results: laps.slice(-10), lastSnapshot, telemetrySamples: sampleCount, telemetryAccumulatorSeconds: Number(sampleAccumulator.toFixed(3)) };
   }
   return Object.freeze({ setActive, resetSession, updateFrame, recordLap, exportResults, diagnostics, get active() { return active; } });
 }

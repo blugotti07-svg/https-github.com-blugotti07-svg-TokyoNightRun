@@ -15,4 +15,12 @@ for(const [district,entry] of Object.entries(manifest.districts)){
  assert.ok(doc.meshes?.length&&doc.accessors?.length>=3&&doc.buffers?.[0]?.byteLength>0);
  assert.ok(asset.estimatedBytes>=bytes.length);
 }
+const surfaceLibrary=await readFile(join(root,'src/surface-library.js'),'utf8');
+const openWorld=await readFile(join(root,'src/open-world.js'),'utf8');
+assert.ok(surfaceLibrary.includes('Aggregate glints, old tar repairs and rubber deposits'),'road atlas must include multi-scale aggregate and repair variation');
+assert.ok(surfaceLibrary.includes('Long, low-contrast tire polishing'),'road atlas must include tire-polished rubber deposits');
+assert.ok(surfaceLibrary.includes('normalFromHeight(asphaltHeight,.85)'),'asphalt must retain a generated tangent-space normal map');
+assert.ok(openWorld.includes('const heroTowerGeometry = options.mobile ? towerGeometry : new T.ExtrudeGeometry'),'close-range buildings must use a desktop-only denser shared hero mesh');
+assert.ok(openWorld.includes('heroDistance=options.mobile?52:88')&&openWorld.includes("distance < heroDistance ? 'hero'"),'hero geometry must be limited to near-field buildings with a tighter mobile radius');
+assert.ok(openWorld.includes("hero:buildingLods.filter(l=>l.tier==='hero').length"),'streaming diagnostics must report hero LOD residency');
 console.log('DISTRICT GLB ASSET VALIDATION PASSED ('+expected.length+' districts)');

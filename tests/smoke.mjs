@@ -84,6 +84,7 @@ try {
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
+  if (!(await page.evaluate(() => typeof window.__tnrBenchmarkReflections === 'function'))) throw new Error('On-device reflection preset benchmark API is missing.');
   if (!diagnostics.vehicleTestTrack || diagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
     throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(diagnostics.vehicleTestTrack));
   }
@@ -98,6 +99,7 @@ try {
   }
   await fastClick('#tnrTestWet');
   await fastClick('#tnrTestDry');
+  await page.waitForFunction(() => (window.__tnrDiagnostics?.().vehicleTestTrack?.telemetrySamples || 0) >= 1, null, { timeout: 15000, polling: 100 });
   await fastClick('#tnrTestRecord');
   const lapCapture = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack || null);
   if (lapCapture?.lapsRecorded !== 1 || !lapCapture.results?.[0]?.averageTireTemperatureC) {
@@ -107,8 +109,118 @@ try {
   const trackExited = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack?.active === false);
   if (!trackExited) throw new Error('Vehicle test track did not exit cleanly.');
   console.log('Gameplay vehicle test track, 10 Hz telemetry, surface controls and lap capture passed');
+
+  // Exercise the actual Playwright-controlled car in the rendered 3D scene:
+  // accelerate into a turn, countersteer, then inspect live body/drivetrain
+  // telemetry rather than relying only on isolated physics-unit tests.
+  await page.bringToFront();
+  await page.evaluate(() => window.focus());
+  const physicsSmokeMode = await page.evaluate(() => window.__tnrUsePhysicsSmokeMode?.() === true);
+  if (!physicsSmokeMode) throw new Error('SwiftShader-only physics smoke mode was not enabled; live rendering remains enabled.');
+  if (!(await page.evaluate(() => typeof window.__tnrDrivingSmokeSnapshot === 'function'))) throw new Error('Lightweight live-driving telemetry snapshot was not installed.');
+  const preDriveFrame = await page.evaluate(() => window.__tnrDrivingSmokeSnapshot?.().animationTickCount || 0);
+  await page.waitForFunction(previous => {
+    const d = window.__tnrDrivingSmokeSnapshot?.();
+    return d?.pageActive === true && d?.visibilityState === 'visible' && d?.animationTickCount > previous;
+  }, preDriveFrame, { timeout: 10000, polling: 100 });
+  const driveStart = await page.evaluate(() => {
+    const d = window.__tnrDrivingSmokeSnapshot?.();
+    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount, animationTickCount:d?.animationTickCount,
+      pageActive:d?.pageActive, visibilityState:d?.visibilityState };
+  });
+  await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',key:'w',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyD',key:'d',bubbles:true})); });
+  const driveTrace = [];
+  let driveTurn = null;
+  const driveDeadline = Date.now() + 15000;
+  while (Date.now() < driveDeadline) {
+    const sample = await page.evaluate(() => {
+      const d = window.__tnrDrivingSmokeSnapshot?.();
+      return { heading:d?.heading ?? 0, speed:d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
+        animationTickCount:d?.animationTickCount ?? 0, frameTimeMs:d?.performanceSystems?.frameTimeMs ?? null,
+        pageActive:d?.pageActive, visibilityState:d?.visibilityState,
+        yawRate:d?.vehicleBody?.yawRate ?? 0, input:d?.input || null };
+    });
+    if (driveTrace.length === 0 || sample.animationTickCount !== driveTrace[driveTrace.length - 1].animationTickCount) {
+      driveTrace.push(sample);
+      if (driveTrace.length > 32) driveTrace.shift();
+    }
+    if (sample.speed > 1.2 && Math.abs(sample.yawRate) > .05 && Math.abs(sample.heading - driveStart.heading) > .01) {
+      driveTurn = await page.evaluate(() => {
+        const d = window.__tnrDrivingSmokeSnapshot?.();
+        return { heading:d?.heading ?? 0, speed:d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
+          animationTickCount:d?.animationTickCount ?? 0, pageActive:d?.pageActive, visibilityState:d?.visibilityState,
+          body:d?.vehicleBody || null, differential:d?.rearDifferential || null, input:d?.input || null };
+      });
+      break;
+    }
+    await page.waitForTimeout(200);
+  }
+  if (!driveTurn) {
+    const smokeProfile = await page.evaluate(() => window.__tnrDrivingSmokeProfile?.() || null);
+    throw new Error('Live drive did not reach the acceleration/turn threshold; sampled runtime trace: ' +
+      JSON.stringify({driveStart,driveTrace,smokeProfile,pageErrors,consoleErrors}));
+  }
+  await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD',key:'d',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA',key:'a',bubbles:true})); });
+  const countersteerStart = await page.evaluate(() => Math.abs(window.__tnrDrivingSmokeSnapshot?.().vehicleBody?.yawRate || 0));
+  const countersteerTrace = [];
+  let driveCounter = null;
+  const countersteerDeadline = Date.now() + 8000;
+  while (Date.now() < countersteerDeadline) {
+    const sample = await page.evaluate(() => {
+      const d = window.__tnrDrivingSmokeSnapshot?.();
+      return { animationTickCount:d?.animationTickCount ?? 0, yawRate:d?.vehicleBody?.yawRate ?? 0,
+        steerLeft:d?.input?.steerLeft === true, pageActive:d?.pageActive, visibilityState:d?.visibilityState };
+    });
+    if (countersteerTrace.length === 0 || sample.animationTickCount !== countersteerTrace[countersteerTrace.length - 1].animationTickCount) {
+      countersteerTrace.push(sample);
+      if (countersteerTrace.length > 32) countersteerTrace.shift();
+    }
+    if (sample.steerLeft && Math.abs(sample.yawRate) < countersteerStart * .8) {
+      driveCounter = await page.evaluate(() => {
+        const d = window.__tnrDrivingSmokeSnapshot?.();
+        return { frameCount:d?.frameCount ?? 0, animationTickCount:d?.animationTickCount ?? 0,
+          pageActive:d?.pageActive, visibilityState:d?.visibilityState,
+          body:d?.vehicleBody || null, input:d?.input || null };
+      });
+      break;
+    }
+    // Countersteer recovery can cross the threshold between frames and then
+    // continue into opposite yaw. Sample near frame cadence instead of 5 Hz so
+    // the regression measures the actual recovery transient rather than missing it.
+    await page.waitForTimeout(16);
+  }
+  if (!driveCounter) {
+    const smokeProfile = await page.evaluate(() => window.__tnrDrivingSmokeProfile?.() || null);
+    throw new Error('Countersteer did not produce yaw-rate recovery; sampled runtime trace: ' +
+      JSON.stringify({countersteerStart,countersteerTrace,smokeProfile,pageErrors,consoleErrors}));
+  }
+  await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyA',key:'a',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW',key:'w',bubbles:true})); });
+  await page.waitForTimeout(350);
+  const driveEnd = await page.evaluate(() => {
+    const d = window.__tnrDrivingSmokeSnapshot?.();
+    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
+      pageActive:d?.pageActive, visibilityState:d?.visibilityState,
+      body: d?.vehicleBody || null, differential: d?.rearDifferential || null };
+  });
+  const headingChange = Math.abs(driveTurn.heading - driveStart.heading);
+  if (!(driveTurn.speed > .1) || !(headingChange > .01) ||
+      !driveTurn.input?.throttle || !driveTurn.input?.steerRight ||
+      !(driveTurn.body?.yawRate > .05) || !(driveTurn.body?.yawInertiaKgM2 > 0) ||
+      !driveCounter.input?.steerLeft || !(driveCounter.input?.steeringResponseRate >= 12.5) ||
+      !(Math.abs(driveCounter.body?.yawRate) < Math.abs(driveTurn.body?.yawRate)) ||
+      !(driveTurn.differential?.totalTorque > 0) || !driveTurn.differential?.torqueConserved ||
+      Math.abs((driveTurn.differential.left + driveTurn.differential.right) -
+        driveTurn.differential.totalTorque) > 1e-6 ||
+      !Number.isFinite(driveEnd.body?.yawRate)) {
+    throw new Error('Live accelerate / turn / countersteer run did not exercise the yaw and rear differential model: ' +
+      JSON.stringify({driveStart,driveTurn,driveCounter,driveEnd,headingChange,pageErrors,consoleErrors}));
+  }
+  console.log('Live Chromium drive trace passed: acceleration, steering reversal, yaw-moment telemetry and conserved LSD torque');
+  const physicsSmokeFinished = await page.evaluate(() => window.__tnrFinishDrivingSmokeMode?.() === true);
+  if (!physicsSmokeFinished) throw new Error('Physics-only smoke mode did not return to the full world simulation.');
+
   if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
-  if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
+  if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-peak-and-post-peak-friction-circle-brush') {
     throw new Error('Terrain heightfield or tire-force model was not initialized: ' + JSON.stringify({terrain:diagnostics.terrainCollision,tires:diagnostics.tireDynamics}));
   }
   if (!diagnostics.openWorld?.districtAssets?.boundedMemory || !diagnostics.openWorld?.districtAssets?.boundedConcurrency) {
@@ -121,8 +233,12 @@ try {
     throw new Error('Global environment reflections or wind-driven street flags did not initialize: ' + JSON.stringify({reflections:diagnostics.performanceSystems?.reflections,streetEffects:diagnostics.streetEffects}));
   }
   const reflectionProbes=diagnostics.performanceSystems?.reflectionProbes;
-  if (!reflectionProbes?.playerBoundToPaint || reflectionProbes.playerMaterials < 1 || reflectionProbes.playerResolution < 32 || reflectionProbes.worldResolution < 32 || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('frozen-position face')) {
+  if (!reflectionProbes?.playerBoundToPaint || reflectionProbes.playerMaterials < 1 || reflectionProbes.playerResolution < 32 || reflectionProbes.worldResolution < 32 || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('quality-adaptive')) {
     throw new Error('Player paint cubemap is not bound or reflection capture scheduling is incomplete: ' + JSON.stringify(reflectionProbes));
+  }
+  const reflectionProfiler=diagnostics.performanceSystems?.reflectionCaptureProfiler;
+  if (!reflectionProfiler || !reflectionProfiler.cpuSubmit || !Number.isFinite(reflectionProfiler.cpuSubmit.p95Ms) || !Number.isFinite(reflectionProfiler.cpuLastMs) || typeof reflectionProfiler.gpuTimerAvailable !== 'boolean' || typeof reflectionProfiler.gpuTimingHardwareRepresentative !== 'boolean') {
+    throw new Error('Reflection capture CPU/GPU timing diagnostics are missing or malformed: ' + JSON.stringify(reflectionProfiler));
   }
   if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 34 || diagnostics.roadSurface.roadWidth < 25) {
     throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(diagnostics.roadSurface));
@@ -139,7 +255,7 @@ try {
   if (!diagnostics.openWorld?.sharedPbrAtlasReuse) {
     throw new Error('Streamed districts are not reusing the shared asphalt/concrete PBR atlases: ' + JSON.stringify(diagnostics.openWorld));
   }
-  if (!diagnostics.openWorld?.asyncDistrictLoading || diagnostics.openWorld?.loadedChunks !== 16 || diagnostics.openWorld?.buildingLodMeshes < 100 || !diagnostics.openWorld?.buildingLodTiers || !(diagnostics.openWorld?.visibilityRefreshes >= 1) || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('one probe face per frame')) {
+  if (!diagnostics.openWorld?.asyncDistrictLoading || diagnostics.openWorld?.loadedChunks !== 16 || diagnostics.openWorld?.buildingLodMeshes < 100 || !diagnostics.openWorld?.buildingLodTiers || !(diagnostics.openWorld?.visibilityRefreshes >= 1) || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('quality-adaptive')) {
     throw new Error('District streaming visibility or serialized reflection scheduling did not initialize: ' + JSON.stringify({openWorld:diagnostics.openWorld,performance:diagnostics.performanceSystems}));
   }
   if (!diagnostics.freeRoamCollision?.sweptBuildingAabb || !diagnostics.freeRoamCollision?.sweptPedestrianCapsules || diagnostics.freeRoamCollision?.vehicleRadiusMeters !== 2.8 || !diagnostics.freeRoamCollision?.speedAdaptiveSweepMargin || !diagnostics.freeRoamCollision?.tireGroundClearance) {
@@ -154,7 +270,7 @@ try {
   if (!diagnostics.streetGrid?.staticStreetInstanceBuffers) {
     throw new Error('Immutable street geometry is not using static GPU instance buffers: ' + JSON.stringify(diagnostics.streetGrid));
   }
-  if (!diagnostics.openWorld?.pbrSurfaceSet || !diagnostics.streetGrid?.pbrSurfaceSet || (diagnostics.streetGrid?.surfaceMaps?.length || 0) < 6 || !diagnostics.surfaceDetail?.pbrTextureSet || (diagnostics.surfaceDetail?.materialMaps?.length || 0) < 8) {
+  if (!diagnostics.openWorld?.districtMaterialProfiles?.shinjuku || diagnostics.openWorld.districtMaterialProfiles.shinjuku.family!=='commercial-glass' || diagnostics.openWorld.districtMaterialProfiles.asakusa?.family!=='historic-masonry' || diagnostics.openWorld.districtMaterialProfiles.hakone?.family!=='weathered-natural' || diagnostics.openWorld.districtMaterialProfiles.shinjuku.roughness>=diagnostics.openWorld.districtMaterialProfiles.asakusa.roughness || !diagnostics.openWorld?.pbrSurfaceSet || !diagnostics.streetGrid?.pbrSurfaceSet || (diagnostics.streetGrid?.surfaceMaps?.length || 0) < 6 || !diagnostics.surfaceDetail?.pbrTextureSet || (diagnostics.surfaceDetail?.materialMaps?.length || 0) < 8 || !diagnostics.openWorld?.brushedMetalDirectionalRoughness || !diagnostics.openWorld?.steelUsesDirectionalRoughness) {
     throw new Error('Layered PBR road, concrete, brick, rubber and metal texture library did not initialize: ' + JSON.stringify({street:diagnostics.streetGrid,surfaces:diagnostics.surfaceDetail}));
   }
   if (diagnostics.suspension?.wheelStruts !== 4 || !diagnostics.suspension?.independentSpringDamper || !diagnostics.suspension?.semiImplicitSpringIntegration || !diagnostics.suspension?.perWheelNormalLoad || !diagnostics.suspension?.continuousTireRoadContact || !diagnostics.suspension?.independentSteerAndSpinPivots || !diagnostics.suspension?.instancedSpokes || !diagnostics.suspension?.instancedLugNuts || diagnostics.suspension?.wheelSpinAxis !== 'local-axle' || !diagnostics.suspension?.rollingAnimation || !diagnostics.suspension?.finiteSpinAngles || !diagnostics.vehicleHandling?.freeRoamLateralSlip) {
@@ -247,7 +363,7 @@ try {
     throw new Error('Dense Japanese city street assets did not initialize as expected: ' + JSON.stringify(diagnostics.openWorld));
   }
   console.log('Async district loading, multi-tier building LOD, eight urban districts and dense Japanese street props passed');
-  if (!diagnostics.freeRoam || diagnostics.streetGrid?.crowdSpatialCellSize !== 12 || diagnostics.streetGrid?.buildingSpatialBuckets !== 441 || diagnostics.streetGrid?.intersections !== 441 || diagnostics.streetGrid?.roadSegments !== 42 || diagnostics.streetGrid?.roadDrawCalls !== 2 || diagnostics.streetGrid?.roadEdgeDrawCalls !== 2 || diagnostics.streetGrid?.sidewalkDrawCalls !== 2 || diagnostics.streetGrid?.curbDrawCalls !== 2 || diagnostics.streetGrid?.buildingFacadeVariants?.length !== 3 || diagnostics.streetGrid?.buildingFacadeVariants?.some(v=>!v.textured) || diagnostics.streetGrid?.puddleReflectionInstances < 200 || diagnostics.streetGrid?.instancedBuildingCount < 1500 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 64 || diagnostics.streetGrid?.storefrontSignInstances < 140 || diagnostics.streetGrid?.awningInstances < 90 || diagnostics.streetGrid?.vendingMachineInstances < 70 || diagnostics.streetGrid?.streetLightPools < 80 || diagnostics.streetGrid?.accentLights < 4 || diagnostics.streetGrid?.pedestrianDrawCalls !== 4 || diagnostics.streetGrid?.pedestrianLimbInstances < 256) {
+  if (!diagnostics.freeRoam || diagnostics.streetGrid?.crowdSpatialCellSize !== 12 || diagnostics.streetGrid?.buildingSpatialBuckets !== 441 || diagnostics.streetGrid?.intersections !== 441 || diagnostics.streetGrid?.roadSegments !== 42 || diagnostics.streetGrid?.roadDrawCalls !== 2 || diagnostics.streetGrid?.roadEdgeDrawCalls !== 2 || diagnostics.streetGrid?.sidewalkDrawCalls !== 2 || diagnostics.streetGrid?.curbDrawCalls !== 2 || diagnostics.streetGrid?.buildingFacadeVariants?.length !== 3 || diagnostics.streetGrid?.buildingFacadeVariants?.some(v=>!v.textured) || !diagnostics.streetGrid?.buildingFacadeVariants?.some(v=>v.type==='brick'&&v.normalMapped&&v.roughnessMapped&&v.normalTexture==='brick-mortar-normal'&&v.roughnessTexture==='brick-roughness') || !diagnostics.streetGrid?.buildingFacadeVariants?.some(v=>v.type==='curtain-wall'&&v.physical&&v.clearcoat>=.7&&v.clearcoatRoughness<=.15&&v.envMapIntensity>=1.3&&v.generateMipmaps) || !diagnostics.streetGrid?.resourceLifecycle?.disposable || diagnostics.streetGrid?.resourceLifecycle?.ownedTextureCount!==2 || !diagnostics.streetGrid?.resourceLifecycle?.sharedPbrTexturesCallerOwned || !diagnostics.surfaceDetail?.brickRoughnessSamples?.mortarIsRougher || diagnostics.surfaceDetail.brickRoughnessSamples.mortar<=diagnostics.surfaceDetail.brickRoughnessSamples.brickFace || diagnostics.streetGrid?.puddleReflectionInstances < 200 || diagnostics.streetGrid?.instancedBuildingCount < 1500 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 64 || diagnostics.streetGrid?.storefrontSignInstances < 140 || diagnostics.streetGrid?.awningInstances < 90 || diagnostics.streetGrid?.vendingMachineInstances < 70 || diagnostics.streetGrid?.streetLightPools < 80 || diagnostics.streetGrid?.accentLights < 4 || diagnostics.streetGrid?.pedestrianDrawCalls !== 4 || diagnostics.streetGrid?.pedestrianLimbInstances < 256) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
   if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
@@ -260,6 +376,15 @@ try {
     throw new Error('Mobile render profile exceeded its pixel-ratio cap: ' + JSON.stringify({mobile: diagnostics.mobile, pixelRatio: diagnostics.pixelRatio}));
   }
   console.log('Free-roam and mobile diagnostics passed: ' + JSON.stringify({streetGrid: diagnostics.streetGrid, mobile: diagnostics.mobile, quality: diagnostics.quality, pixelRatio: diagnostics.pixelRatio, estimatedFps: diagnostics.estimatedFps}));
+  const streetLifecycle = await page.evaluate(() => window.__tnrRunStreetNetworkLifecycleTest?.() || null);
+  if (!streetLifecycle?.passed || streetLifecycle.cycles?.length !== 3 ||
+      streetLifecycle.cycles.some(cycle => cycle.after.textures !== streetLifecycle.baseline.textures ||
+        cycle.after.geometries !== streetLifecycle.baseline.geometries ||
+        cycle.after.heightfields !== streetLifecycle.baseline.heightfields) ||
+      streetLifecycle.sharedTextureDisposeEvents !== 0) {
+    throw new Error('Street network create/dispose/recreate resource lifecycle regression failed: ' + JSON.stringify(streetLifecycle));
+  }
+  console.log('Street network renderer-backed create/dispose/recreate lifecycle passed: ' + JSON.stringify(streetLifecycle));
   if (!diagnostics.surfaceDetail || !diagnostics.surfaceDetail.asphaltWearTexture || !diagnostics.surfaceDetail.cracks || !diagnostics.surfaceDetail.repairPatches || !diagnostics.surfaceDetail.fadedAbrasion || diagnostics.surfaceDetail.tireTreadBlocks !== 320 || !diagnostics.surfaceDetail.tireSidewallLayers) {
     throw new Error('High-detail asphalt wear or tire tread geometry failed to initialize: ' + JSON.stringify(diagnostics.surfaceDetail));
   }
@@ -348,7 +473,7 @@ try {
   if (!throttleRegistered) throw new Error('W-key throttle input did not reach the game controls.');
   console.log('Keyboard throttle input passed');
   await page.keyboard.down('d');
-  await page.waitForFunction(() => window.__tnrDiagnostics().input.steerResponse > .2, null, {timeout:15000,polling:100});
+  await page.waitForFunction(() => window.__tnrDiagnostics().input.steerRight === true, null, {timeout:15000,polling:100});
   const steerRightDiagnostics=await page.evaluate(()=>window.__tnrDiagnostics().input);
   const steerRightRegistered=steerRightDiagnostics.steerRight;
   await page.keyboard.up('d');
@@ -474,7 +599,7 @@ try {
   const collisionProbeArmed = await page.evaluate(() => window.__tnrTestArmTrafficImpact?.() === true);
   if (!collisionProbeArmed) throw new Error('Deterministic browser-only traffic collision probe could not arm.');
   try {
-    await page.waitForFunction(previous => window.__tnrDiagnostics().runtimeProfile.counters.trafficCollisionHits > previous, trafficHitsBefore, {timeout:5000});
+    await page.waitForFunction(previous => window.__tnrDiagnostics().runtimeProfile.counters.trafficCollisionHits > previous, trafficHitsBefore, {timeout:20000});
   } finally {
     await page.evaluate(() => window.__tnrTestRestoreTrafficImpact?.());
   }

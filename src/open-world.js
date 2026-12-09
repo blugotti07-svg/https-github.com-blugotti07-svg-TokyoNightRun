@@ -61,8 +61,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const sidewalk = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94 });
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.16,.16), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.2,.2), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.85 });
-  const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, metalness: .82, roughness: .3 });
-  const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .58, roughness: .18, clearcoat: .8 });
+  const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, roughnessMap:surfaceTextures?.brushedMetalRoughness||null, metalness: .78, roughness: .26, envMapIntensity:1.55 });
+  // Architectural glazing reflects the street and sky like coated glass instead
+  // of behaving like dark metallic paint; scene.environment supplies the live probe.
+  const glass = new T.MeshPhysicalMaterial({ color: 0x29465d, metalness: .045, roughness: .065, clearcoat: 1, clearcoatRoughness:.025, envMapIntensity:2.15 });
   const neonMaterials = [0xff397d, 0x24c9ff, 0xa46cff, 0xffb84d, 0x70e0c1].map(color =>
     new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.8, roughness: .28 })
   );
@@ -83,12 +85,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     parent.add(mesh);
     return mesh;
   }
-  function makeFacadeTexture(seed, warm, visibilityRoot) {
+  function makeFacadeTexture(seed, warm, visibilityRoot, facadeFamily='urban-mixed') {
     // Facade atlases are deliberately tiered: 32 district variants can otherwise
     // reserve hundreds of MB of GPU texture memory before the player starts driving.
     const canvas = document.createElement('canvas');
-    canvas.width = options.mobile ? 512 : 768;
-    canvas.height = options.mobile ? 1024 : 1536;
+    canvas.width = options.mobile ? 384 : 768;
+    canvas.height = options.mobile ? 768 : 1536;
     const ctx = canvas.getContext('2d');
     ctx.scale(canvas.width / 512, canvas.height / 1024);
     const base = ctx.createLinearGradient(0, 0, 512, 0);
@@ -131,7 +133,39 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         }
         if(lit&&random()>.45){ctx.fillStyle=warm?'rgba(255,197,132,.13)':'rgba(143,207,241,.12)';ctx.fillRect(x+7,y+7,35,27)}
         if(random()>.62){ctx.fillStyle='rgba(220,241,250,.20)';ctx.fillRect(x+8+random()*19,y+6,1,25+random()*7)}
+        if(random()>.82){
+          // Small outdoor AC condensers and service grilles are common on dense
+          // Japanese apartment/commercial facades; bake them into the shared atlas
+          // instead of adding per-window draw calls.
+          const ax=x+34,ay=y+38;
+          ctx.fillStyle='rgba(4,9,14,.88)';ctx.fillRect(ax,ay,13,7);
+          ctx.fillStyle='rgba(139,157,169,.72)';ctx.fillRect(ax+1,ay+1,11,1);
+          ctx.strokeStyle='rgba(12,19,26,.9)';ctx.lineWidth=.7;
+          for(let vent=0;vent<4;vent++){ctx.beginPath();ctx.moveTo(ax+3+vent*2,ay+3);ctx.lineTo(ax+3+vent*2,ay+6);ctx.stroke()}
+        }
+        if(random()>.91){
+          // Occasional recessed balcony edge and thin metal guardrail.
+          ctx.fillStyle='rgba(2,7,13,.48)';ctx.fillRect(x+3,y+40,47,5);
+          ctx.fillStyle='rgba(151,170,181,.58)';ctx.fillRect(x+3,y+40,47,1);
+          ctx.fillRect(x+5,y+41,1,4);ctx.fillRect(x+47,y+41,1,4);
+        }
       }
+    }
+    // District-specific construction language is baked into the shared facade atlas:
+    // curtain-wall mullions, historic timber/stone bands, coastal slab ledges, and
+    // weathered residential louvers. This adds identity without per-window draw calls.
+    if(facadeFamily==='commercial-glass'){
+      for(let x=8;x<512;x+=63){ctx.fillStyle='rgba(7,15,25,.68)';ctx.fillRect(x,0,3,1024);ctx.fillStyle='rgba(190,216,232,.18)';ctx.fillRect(x+3,0,1,1024)}
+      for(let y=0;y<1024;y+=112){ctx.fillStyle='rgba(5,12,20,.42)';ctx.fillRect(0,y,512,4)}
+    }else if(facadeFamily==='historic-masonry'){
+      for(let y=0;y<1024;y+=56){ctx.fillStyle='rgba(24,15,12,.42)';ctx.fillRect(0,y,512,5);ctx.fillStyle='rgba(222,174,126,.12)';ctx.fillRect(0,y+5,512,2)}
+      for(let x=18;x<512;x+=126){ctx.fillStyle='rgba(36,22,18,.28)';ctx.fillRect(x,0,5,1024)}
+    }else if(facadeFamily==='coastal-concrete'){
+      for(let y=44;y<1024;y+=112){ctx.fillStyle='rgba(9,24,34,.48)';ctx.fillRect(0,y,512,5);ctx.fillStyle='rgba(179,207,218,.2)';ctx.fillRect(0,y+5,512,2)}
+      for(let x=32;x<512;x+=126){ctx.fillStyle='rgba(14,33,43,.25)';ctx.fillRect(x,0,2,1024)}
+    }else if(facadeFamily==='weathered-natural'){
+      for(let x=12;x<512;x+=31){ctx.fillStyle='rgba(30,42,35,.3)';ctx.fillRect(x,0,3,1024);ctx.fillStyle='rgba(206,184,143,.1)';ctx.fillRect(x+3,0,1,1024)}
+      for(let y=96;y<1024;y+=168){ctx.fillStyle='rgba(13,22,18,.35)';ctx.fillRect(0,y,512,7)}
     }
     for (let x = 3; x < 512; x += 63) { ctx.fillStyle = 'rgba(5,11,18,.6)'; ctx.fillRect(x, 0, 4, 1024); }
     // High-resolution facade wear: concrete seams, rain streaks, dusty ledges and subtle glass grime.
@@ -154,6 +188,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   towerFootprint.quadraticCurveTo(-.5,-.5,-.46,-.5);
   const towerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:6,bevelSize:.035,bevelThickness:.03,curveSegments:12});
   towerGeometry.translate(0,0,-.5); towerGeometry.computeVertexNormals();
+  // A close-range hero tier adds smoother rounded corners without duplicating
+  // per-building geometry. Avoid allocating its extra vertices on mobile tiers.
+  const heroTowerGeometry = options.mobile ? towerGeometry : new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:10,bevelSize:.04,bevelThickness:.034,curveSegments:20});
+  if(!options.mobile){heroTowerGeometry.translate(0,0,-.5);heroTowerGeometry.computeVertexNormals();}
   // Shared medium and low geometry tiers retain the rounded Tokyo tower footprint
   // while cutting bevel segments and silhouette vertices at distance.
   const midTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:.02,bevelThickness:.018,curveSegments:5});
@@ -163,23 +201,40 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
+  // District identity changes the facade's physical response as well as its color:
+  // glass-heavy business cores, weathered historic masonry and coastal concrete
+  // should not all share one generic metallic/clearcoat response.
+  const districtMaterialProfiles = Object.fromEntries(districts.map(district => {
+    if (['shinjuku','roppongi','ikebukuro','akihabara'].includes(district.id))
+      return [district.id, { roughness:.34, metalness:.46, clearcoat:.62, clearcoatRoughness:.16, envMapIntensity:1.62, family:'commercial-glass' }];
+    if (['asakusa','kyoto','osaka'].includes(district.id))
+      return [district.id, { roughness:.68, metalness:.12, clearcoat:.16, clearcoatRoughness:.42, envMapIntensity:1.08, family:'historic-masonry' }];
+    if (['bay','odaiba','yokohama','okinawa'].includes(district.id))
+      return [district.id, { roughness:.43, metalness:.3, clearcoat:.48, clearcoatRoughness:.22, envMapIntensity:1.48, family:'coastal-concrete' }];
+    if (['ueno','hakone','fuji','hokkaido'].includes(district.id))
+      return [district.id, { roughness:.74, metalness:.08, clearcoat:.1, clearcoatRoughness:.5, envMapIntensity:.96, family:'weathered-natural' }];
+    return [district.id, { roughness:.52, metalness:.28, clearcoat:.34, clearcoatRoughness:.3, envMapIntensity:1.25, family:'urban-mixed' }];
+  }));
   function makeTower(parent, random, district, x, z, warm = false) {
     const w = 9 + random() * 13;
     const d = 10 + random() * 13;
     const h = (12 + random() * 35) * district.height;
     // Three shared deterministic facade atlases vary room lighting and curtains
     // without creating a unique high-resolution texture for every building.
-    const facadeVariant=Math.floor(random()*3);
-    const textureKey = district.id + (warm ? '-warm-' : '-cool-') + facadeVariant;
-    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97 + facadeVariant * 7919, warm, parent));
+    const facadeVariant=Math.floor(random()*(options.mobile?2:3));
+    const textureKey = district.id + (warm ? '-warm-' : '-cool-') + facadeVariant + '-' + districtMaterialProfiles[district.id].family;
+    if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97 + facadeVariant * 7919, warm, parent, districtMaterialProfiles[district.id].family));
     const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
     const materialKey = textureKey + ':' + facadeColor;
+    const surfaceProfile = districtMaterialProfiles[district.id];
     let mat = towerMaterials.get(materialKey);
     if (!mat) {
       mat = new T.MeshPhysicalMaterial({
         color: facadeColor, map: facadeTextures.get(textureKey),
         emissive: district.palette[0], emissiveIntensity: .12,
-        roughness: .48, metalness: .34, clearcoat:.42, clearcoatRoughness:.28, envMapIntensity:1.45
+        roughness: surfaceProfile.roughness, metalness: surfaceProfile.metalness,
+        clearcoat:surfaceProfile.clearcoat, clearcoatRoughness:surfaceProfile.clearcoatRoughness,
+        envMapIntensity:surfaceProfile.envMapIntensity
       });
       towerMaterials.set(materialKey, mat);
     }
@@ -188,7 +243,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     tower.castShadow = true; tower.receiveShadow = true;
     parent.add(tower);
     tower.userData.worldAsset = 'procedural-building';
-    buildingLods.push({mesh:tower,districtIndex:districts.indexOf(district),high:towerGeometry,medium:midTowerGeometry,low:lowTowerGeometry,tier:'high'});
+    buildingLods.push({mesh:tower,districtIndex:districts.indexOf(district),hero:heroTowerGeometry,high:towerGeometry,medium:midTowerGeometry,low:lowTowerGeometry,tier:'high'});
     // Varied roof plant, parapets and facade fins break up the repeated tower silhouette.
     const roofMat = steel;
     if (h > 24 && random() > .28) {
@@ -220,7 +275,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       box(parent, w * .12, .18, d * .12, neonMaterials[2], x, h + 2.3, z, false);
     }
     // Randomized architectural massing: stepped penthouses, side wings and rooftop plant.
-    const style=Math.floor(random()*4);
+    const style=Math.floor(random()*5);
     if(style===0){
       const wingW=w*(.34+random()*.2),wingH=h*(.18+random()*.16);
       box(parent,wingW,wingH,d*.82,mat,x+w*.28,h-wingH*.48,z,false);
@@ -236,10 +291,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         for(const railX of [-.38,.38])box(parent,.055,.72,.055,steel,x+railX*w,balconyY+.42,z+d*.8,false);
         box(parent,w*.76,.055,.055,steel,x,balconyY+.78,z+d*.8,false);
       }
-    }else{
+    }else if(style===3){
       const coreW=w*.28,coreD=d*.3;
       box(parent,coreW,Math.min(5,h*.3),coreD,steel,x+w*.26,h+Math.min(2.5,h*.15),z-d*.22,false);
       box(parent,w*.72,.2,d*.76,concrete,x,h+.1,z,false);
+    }else{
+      // Offset upper volume and a cantilevered podium create a fifth massing
+      // silhouette without allocating unique geometry or extra material maps.
+      const setbackW=w*(.38+random()*.12),setbackH=Math.min(h*.2,7+random()*3);
+      box(parent,setbackW,setbackH,d*.72,mat,x-w*.2,h-setbackH*.48,z-d*.08,false);
+      box(parent,w*1.035,.34,d*.88,concrete,x,h-setbackH*.92,z+d*.025,false);
+      box(parent,w*.68,.2,d*.7,steel,x-w*.16,h+.12,z-d*.08,false);
+      if(!options.mobile){
+        for(const side of [-1,1]){
+          const brace=box(parent,.12,setbackH*.72,.14,steel,x-w*.2+side*setbackW*.42,h-setbackH*.52,z+d*.34,false);
+          brace.rotation.z=side*.16;
+        }
+      }
     }
     // Roof equipment, balcony slabs and fire-escape rails give towers a less
     // repetitive, lived-in Tokyo silhouette.
@@ -574,7 +642,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
 
   // Create lightweight district shells immediately, then populate one district per
   // idle slice. This prevents the initial scene build from monopolizing one frame.
-  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||2,maxResidentBytes:options.assetMemoryBudgetBytes||384*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
+  const districtAssetStreamer=createDistrictAssetStreamer(T,scene,{maxConcurrent:options.assetLoadConcurrency||(options.mobile?1:2),maxResidentBytes:options.assetMemoryBudgetBytes||(options.mobile?160:384)*1024*1024,terrainCollision:options.terrainCollision||null,onAssetLoaded:options.onAssetLoaded||null});
   for(const [districtId,manifest] of Object.entries(options.districtAssetManifests||{}))districtAssetStreamer.registerDistrict(districtId,manifest);
 
   districts.forEach(district => {
@@ -775,7 +843,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   let visibilityRefreshes = 0;
   let recycledChunkCount = 0, districtTransitionCount = 0;
   let lastVisibilityRefreshMs = 0, maxVisibilityRefreshMs = 0, lastTransitionMs = 0, maxTransitionMs = 0;
-  const STREAM_RADIUS = Number.isFinite(options.streamRadius) ? Math.max(200, options.streamRadius) : 420;
+  const STREAM_RADIUS = Number.isFinite(options.streamRadius) ? Math.max(200, options.streamRadius) : options.mobile?320:420;
   const STREAM_HYSTERESIS=CHUNK_LENGTH*.25;
 
   // Only keep the handful of districts near the expressway camera in the render
@@ -799,9 +867,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       if (!chunk?.loaded) continue;
       const worldZ = chunk.root.position.z + lod.mesh.position.z;
       const distance = Math.abs(worldZ - streamingPlayerZ);
-      const tier = distance < 230 ? 'high' : distance < 390 ? 'medium' : 'low';
+      const heroDistance=options.mobile?52:88,highDistance=options.mobile?150:230,mediumDistance=options.mobile?280:390;
+      const tier = distance < heroDistance ? 'hero' : distance < highDistance ? 'high' : distance < mediumDistance ? 'medium' : 'low';
       if (tier !== lod.tier) {
-        lod.mesh.geometry = tier === 'high' ? lod.high : tier === 'medium' ? lod.medium : lod.low;
+        lod.mesh.geometry = tier === 'hero' ? lod.hero : tier === 'high' ? lod.high : tier === 'medium' ? lod.medium : lod.low;
         lod.tier = tier;
       }
     }
@@ -851,6 +920,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,
-    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{hero:buildingLods.filter(l=>l.tier==='hero').length,high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), districtMaterialProfiles, asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), brushedMetalDirectionalRoughness:!!surfaceTextures?.brushedMetalRoughness, steelUsesDirectionalRoughness:!!steel.roughnessMap, softwareLod:!!options.softwareRenderer })
   };
 }
