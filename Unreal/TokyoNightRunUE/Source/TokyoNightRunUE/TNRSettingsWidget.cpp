@@ -47,7 +47,7 @@ void UTNRSettingsWidget::NativeConstruct()
     AddButton(TEXT("BindSteerLeft"),TEXT("REMAP STEER LEFT"))->OnClicked.AddDynamic(this,&UTNRSettingsWidget::CaptureSteerLeft);
     AddButton(TEXT("BindSteerRight"),TEXT("REMAP STEER RIGHT"))->OnClicked.AddDynamic(this,&UTNRSettingsWidget::CaptureSteerRight);
     StatusText=WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass()); Root->AddChildToVerticalBox(StatusText);
-    AddButton(TEXT("ResetSettingsButton"),TEXT("RESET ACCESSIBILITY SETTINGS"))->OnClicked.AddDynamic(this,&UTNRSettingsWidget::ResetSettings);
+    AddButton(TEXT("ResetSettingsButton"),TEXT("RESET TO DEFAULTS"))->OnClicked.AddDynamic(this,&UTNRSettingsWidget::ResetSettings);
     if (Platform) if (UTNRSaveGame* Save=Platform->GetCurrentSave())
     {
         SensitivitySlider->SetValue(Save->SteeringSensitivity);
