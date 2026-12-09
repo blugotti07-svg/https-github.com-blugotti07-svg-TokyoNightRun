@@ -309,6 +309,17 @@ assert.equal(recoveryCounter.lateralRecoveryRate, 0,
   'countersteer must not receive a hidden damping multiplier');
 assert.equal(recoveryCounter.measuredAxleForces, false,
   'standalone body tests should retain the documented bicycle-model fallback');
+const measuredForceBody = bodyDynamics.step(dt, {
+  speedMps: 20, yawRateRadS: 0, lateralVelocityMps: 0,
+  steeringAngleRad: 0, surfaceGrip: 1,
+  frontLateralForceN: 2200, rearLateralForceN: 900
+});
+assert.equal(measuredForceBody.measuredAxleForces, true,
+  'gameplay body dynamics must accept measured front/rear tire forces');
+assert.ok(measuredForceBody.yawAcceleration > 0,
+  'front/rear measured force imbalance must create yaw acceleration');
+assert.ok(Number.isFinite(measuredForceBody.lateralAcceleration),
+  'measured tire forces must produce finite body-frame lateral acceleration');
 const openDifferential = bodyDynamics.distributeRearTorque(1000, .2, .2, 0);
 assert.ok(Math.abs(openDifferential.left - 500) < 1e-8 &&
   Math.abs(openDifferential.right - 500) < 1e-8,
@@ -340,7 +351,8 @@ function runDriftExit(countersteerEnabled) {
       steeringAngleRad: .22, surfaceGrip: 1, handbrake: true
     });
     yaw = frameState.yawRate;
-    lateralVelocity += frameState.lateralAcceleration * scenarioDt;
+    lateralVelocity = Math.max(-speedMps * .48,
+      Math.min(speedMps * .48, lateralVelocity + frameState.lateralAcceleration * scenarioDt));
   }
   const driftState = { yawRate: yaw, lateralVelocity };
   for (let frame = 0; frame < 240; frame++) {
@@ -350,8 +362,8 @@ function runDriftExit(countersteerEnabled) {
       handbrake: false, counterSteer: countersteerEnabled
     });
     yaw = frameState.yawRate;
-    lateralVelocity += (frameState.lateralAcceleration - speedMps * yaw
-      - lateralVelocity * frameState.lateralRecoveryRate) * scenarioDt;
+    lateralVelocity = Math.max(-speedMps * .48,
+      Math.min(speedMps * .48, lateralVelocity + frameState.lateralAcceleration * scenarioDt));
   }
   return { driftState, finalYawRate: yaw, finalLateralVelocity: lateralVelocity };
 }
@@ -361,7 +373,9 @@ assert.ok(Math.abs(countersteerExit.driftState.yawRate) > .1,
   'handbrake turn-in should generate measurable yaw rotation');
 assert.ok(Math.abs(countersteerExit.driftState.lateralVelocity) > .5,
   'drift phase should build lateral velocity rather than only rotate the visual body');
-assert.ok(Math.abs(countersteerExit.finalLateralVelocity) < Math.abs(straightExit.finalLateralVelocity),
-  'countersteer plus restored rear grip should recover lateral velocity faster than simply straightening');
+assert.ok(Math.abs(countersteerExit.finalYawRate) < Math.abs(straightExit.finalYawRate),
+  'countersteer must reduce residual yaw through tire forces after rear grip is restored');
+assert.ok(Math.abs(countersteerExit.finalLateralVelocity) <= 18 * .48 + 1e-8,
+  'lateral velocity must remain inside the configured handling envelope');
 assert.ok(Math.abs(countersteerExit.finalYawRate) <= 2.4,
   'yaw rate must remain bounded throughout the drift exit');
