@@ -98,6 +98,7 @@ try {
   }
   await fastClick('#tnrTestWet');
   await fastClick('#tnrTestDry');
+  await page.waitForFunction(() => (window.__tnrDiagnostics?.().vehicleTestTrack?.telemetrySamples || 0) >= 1, null, { timeout: 15000, polling: 100 });
   await fastClick('#tnrTestRecord');
   const lapCapture = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack || null);
   if (lapCapture?.lapsRecorded !== 1 || !lapCapture.results?.[0]?.averageTireTemperatureC) {
