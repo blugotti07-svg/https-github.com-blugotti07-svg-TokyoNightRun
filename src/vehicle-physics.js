@@ -87,6 +87,10 @@ export function createVehiclePhysics(T, {
         : longitudinalAcceleration * (2 * .55 / 2.7) / 9.81;
       const sideTransfer = (state.side || 0) * lateralAcceleration * (2 * .55 / 2.08) / 9.81;
       const terrainOffset = (Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight) - nominalSurfaceHeight;
+      const previousTerrainOffset = Number.isFinite(state.previousTerrainOffset) ? state.previousTerrainOffset : terrainOffset;
+      const terrainVelocity = safeDt > 0 ? clamp((terrainOffset - previousTerrainOffset) / safeDt, -12, 12) : 0;
+      state.previousTerrainOffset = terrainOffset;
+      state.terrainVelocity = terrainVelocity;
       const loadTransfer = 0; // Geometry-based transfer is applied to tire normal load below.
       const hasContact = sample.contact !== false;
       const targetOffset = hasContact
