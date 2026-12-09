@@ -342,8 +342,13 @@ let playerReflectionFaceInterval=Infinity,worldReflectionFaceInterval=Infinity;
 function applyReflectionCaptureIntervals(level=qualityLevel){
  const preset=reflectionIntervalPresets[level]||reflectionIntervalPresets.MEDIUM;
  const intervals=isMobileDevice?preset.mobile:preset.desktop;
- playerReflectionFaceInterval=isSoftwareRenderer?Infinity:intervals[0];
- worldReflectionFaceInterval=isSoftwareRenderer?Infinity:intervals[1];
+ const profile=devicePerformance.getProfile();
+ const thermal=String(profile.thermalState||'').toLowerCase();
+ const constrained=profile.lowPowerMode||/serious|critical|severe|shutdown|emergency/.test(thermal);
+ const moderate=/fair|light|moderate/.test(thermal);
+ const cadenceScale=constrained?2.25:moderate?1.4:1;
+ playerReflectionFaceInterval=isSoftwareRenderer?Infinity:Math.ceil(intervals[0]*cadenceScale);
+ worldReflectionFaceInterval=isSoftwareRenderer?Infinity:Math.ceil(intervals[1]*cadenceScale);
 }
 function getQualityPixelCap(q=qualityPresets[qualityLevel]){
  const profile=devicePerformance.getProfile();
@@ -379,9 +384,14 @@ function applyQuality(level){
  renderer.shadowMap.enabled=!isSoftwareRenderer&&qualityLevel!=='LOW'&&(!!hardwareProfile.shadows||(!isMobileDevice&&hardwareProfile.platform==='web'));
  renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;sunLight.castShadow=renderer.shadowMap.enabled;moon.castShadow=false;const visualOverride=graphicsPreference==='visual'&&!hardwareProfile.lowPowerMode&&!/serious|critical|severe/.test(String(hardwareProfile.thermalState));const shadowLimit=visualOverride?Math.max(hardwareProfile.maxShadowMap||1024,2048):(hardwareProfile.maxShadowMap||3072);const shadowSize=Math.min(q.shadow,shadowLimit,isMobileDevice?768:3072);sunLight.shadow.mapSize.set(shadowSize,shadowSize);
  const reflectionProfile=devicePerformance.getProfile();
- const reflectionResolution=isSoftwareRenderer?32:isMobileDevice?(qualityLevel==='ULTIMATE'||qualityLevel==='VERY HIGH'?128:qualityLevel==='HIGH'?96:64):qualityLevel==='ULTIMATE'?512:qualityLevel==='VERY HIGH'?384:qualityLevel==='HIGH'?256:qualityLevel==='MEDIUM'?192:128;
+ const thermal=String(reflectionProfile.thermalState||'').toLowerCase();
+ const thermalConstrained=reflectionProfile.lowPowerMode||/serious|critical|severe|shutdown|emergency/.test(thermal);
+ const requestedPlayerResolution=isSoftwareRenderer?32:isMobileDevice?(qualityLevel==='ULTIMATE'||qualityLevel==='VERY HIGH'?128:qualityLevel==='HIGH'?96:64):qualityLevel==='ULTIMATE'?512:qualityLevel==='VERY HIGH'?384:qualityLevel==='HIGH'?256:qualityLevel==='MEDIUM'?192:128;
+ const mobileReflectionCap=thermalConstrained?32:/fair|light|moderate/.test(thermal)?64:reflectionProfile.tier==='mobile-high'||reflectionProfile.tier==='mobile-ultra'?128:reflectionProfile.tier==='mobile-balanced'?96:64;
+ const reflectionResolution=isMobileDevice?Math.min(requestedPlayerResolution,mobileReflectionCap):requestedPlayerResolution;
  playerReflectionTarget.setSize(reflectionResolution,reflectionResolution);
- const worldResolution=isSoftwareRenderer?32:isMobileDevice?32:qualityLevel==='ULTIMATE'?256:qualityLevel==='VERY HIGH'?224:qualityLevel==='HIGH'?192:qualityLevel==='MEDIUM'?160:128;
+ const requestedWorldResolution=isSoftwareRenderer?32:isMobileDevice?32:qualityLevel==='ULTIMATE'?256:qualityLevel==='VERY HIGH'?224:qualityLevel==='HIGH'?192:qualityLevel==='MEDIUM'?160:128;
+ const worldResolution=isMobileDevice?Math.min(requestedWorldResolution,thermalConstrained?16:32):requestedWorldResolution;
  worldReflectionTarget.setSize(worldResolution,worldResolution);
  const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
  const anisotropy=Math.min(q.anisotropy,maxAnisotropy);
