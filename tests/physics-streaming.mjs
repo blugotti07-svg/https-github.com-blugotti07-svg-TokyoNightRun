@@ -290,6 +290,8 @@ assert.ok(transferredLoads[1] > transferredLoads[0], 'cornering should load the 
 assert.ok(Math.abs(transferredLoads.reduce((a, b) => a + b, 0) - 4) < .03,
   'longitudinal and lateral transfer should conserve total normalized tire load');
 
+// Build a steady cornering load before testing the opposite-direction transient.
+for (let frame = 0; frame < 120; frame++) loadPhysics.step(1 / 60, { lateralAcceleration: 7 });
 // Direction reversals should not teleport tire load across the chassis. The
 // outside load first decays, then transfers to the opposite side over the
 // configured roll-response time constant.
