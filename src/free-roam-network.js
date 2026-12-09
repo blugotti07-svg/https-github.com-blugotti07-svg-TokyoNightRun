@@ -6,7 +6,7 @@ import { sweptCircleIntersectsAabb } from './swept-collision.js';
  * Geometry is instanced (buildings, road paint and street lights) to keep
  * draw calls predictable on mobile GPUs. Coordinates are world metres.
  */
-export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTextures = null, terrainCollision = null } = {}) {
+export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTextures = null, terrainCollision = null, terrainId = 'tokyo-city-ground' } = {}) {
   const root = new T.Group();
   root.name = 'TokyoFreeRoamStreetGrid';
   const ownedTextures = new Set();
@@ -28,7 +28,7 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   }
   terrainGeometry.computeVertexNormals();
   terrainGeometry.computeBoundingSphere();
-  terrainCollision?.addHeightfield?.('tokyo-city-ground',{originX:-760,originZ:-760,spacing:terrainSpacing,width:terrainWidth,height:terrainWidth,heights:terrainHeights,surface:'city-ground',grips:null});
+  const removeTerrainHeightfield=terrainCollision?.addHeightfield?.(terrainId,{originX:-760,originZ:-760,spacing:terrainSpacing,width:terrainWidth,height:terrainWidth,heights:terrainHeights,surface:'city-ground',grips:null});
   const cityGround = new T.Mesh(terrainGeometry, cityGroundMaterial);
   cityGround.rotation.x = -Math.PI / 2;
   cityGround.position.y = 0;
@@ -552,6 +552,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     });
     for(const material of materials)material.dispose();
     for(const geometry of geometries)geometry.dispose();
+    // Collision data is a separately owned resource and must follow the render root lifecycle.
+    if(typeof removeTerrainHeightfield==='function')removeTerrainHeightfield();
     // Only dispose canvases created by this network. The central PBR library is shared
     // with vehicles, roads and other districts, so its textures remain caller-owned.
     for(const texture of ownedTextures)texture.dispose();
