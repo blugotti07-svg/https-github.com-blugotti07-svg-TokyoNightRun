@@ -774,6 +774,7 @@ const wiperMetal=new THREE.MeshStandardMaterial({color:0x111923,metalness:.82,ro
 for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.22,1.12,-.705);car.add(pivot);const arm=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.025),wiperMetal);arm.position.x=side*.36;pivot.add(arm);const blade=new THREE.Mesh(new THREE.BoxGeometry(.78,.055,.04),new THREE.MeshStandardMaterial({color:0x080b10,roughness:.88}));blade.position.set(side*.68,-.015,.012);pivot.add(blade);wiperArms.push({pivot,side})}
 car.position.set(0,0,4);
 const vehicleTestTrack=createVehicleTestTrack(THREE,scene,car);
+const vehicleTestTrackSnapshot={speed:0,brake:false,x:0,z:0,peakSlipAngle:0,peakSlipRatio:0,frontSlipAngle:0,rearSlipAngle:0,averageTemperature:22,averageThermalGrip:1};
 let testTrackWetSurface=false;
 car.scale.set(1.08,1,1.12); // Larger, wider stance and longer GT proportions.
 // Initialize four-wheel contact before the first rendered frame (whose delta may be zero).
@@ -2007,10 +2008,12 @@ function animate(){
    if(wi<2){frontSlip+=Math.abs(state.slipAngle);frontTemp+=state.temperature||22;frontGrip+=state.temperatureGrip||1}
    else{rearSlip+=Math.abs(state.slipAngle);rearTemp+=state.temperature||22;rearGrip+=state.temperatureGrip||1}
   }
-  vehicleTestTrack.updateFrame(dt,{speed,brake,x:car.position.x,z:car.position.z,
-   peakSlipAngle:tireFrame.peakSlipAngle,peakSlipRatio:tireFrame.peakSlipRatio,
-   frontSlipAngle:frontSlip/2,rearSlipAngle:rearSlip/2,
-   averageTemperature:(frontTemp+rearTemp)/4,averageThermalGrip:(frontGrip+rearGrip)/4});
+  vehicleTestTrackSnapshot.speed=speed;vehicleTestTrackSnapshot.brake=brake;
+  vehicleTestTrackSnapshot.x=car.position.x;vehicleTestTrackSnapshot.z=car.position.z;
+  vehicleTestTrackSnapshot.peakSlipAngle=tireFrame.peakSlipAngle;vehicleTestTrackSnapshot.peakSlipRatio=tireFrame.peakSlipRatio;
+  vehicleTestTrackSnapshot.frontSlipAngle=frontSlip/2;vehicleTestTrackSnapshot.rearSlipAngle=rearSlip/2;
+  vehicleTestTrackSnapshot.averageTemperature=(frontTemp+rearTemp)/4;vehicleTestTrackSnapshot.averageThermalGrip=(frontGrip+rearGrip)/4;
+  vehicleTestTrack.updateFrame(dt,vehicleTestTrackSnapshot);
  }
  if(dirtbikeMode){dirtbike.root.position.set(car.position.x,0,car.position.z);dirtbike.root.rotation.y=car.rotation.y;const bikeResult=dirtbike.update(dt,{wheelie:down('KeyQ')||touch.wheelie,emote:down('KeyE')||touch.emote,mph:Math.round(speed*2.236936),steer:steerInput,roadHeight:activeRoadHeight});if(bikeResult.combo)addPoints(50,'WHEELIE EMOTE COMBO');if(dirtbikeRaceActive){dirtbikeRaceDistance+=speed*dt*.72;dirtbikeRaceTimer-=dt;if(dirtbikeRaceDistance>=1100){dirtbikeRaceActive=false;addPoints(1400,'DIRTBIKE RACE VICTORY');setActivity('Dirtbike race won · '+Math.round(dirtbikeRaceDistance)+' m');toast('DIRTBIKE CHAMPION · +1,400 POINTS')}else if(dirtbikeRaceTimer<=0){dirtbikeRaceActive=false;const reward=Math.floor(dirtbikeRaceDistance*.65);if(reward>0)addPoints(reward,'DIRTBIKE RACE FINISH');setActivity('Dirtbike race complete · '+Math.round(dirtbikeRaceDistance)+' m');toast('RACE FINISHED · '+reward+' POINTS')}}bikeDashTimer+=dt;if(bikeDashTimer>.12){const mph=Math.round(speed*2.236936),rpm=THREE.MathUtils.clamp((mph/Math.max(1,max*2.236936))*.92,0,1);dirtbike.drawDisplay(mph,rpm,speed<1?'N':String(Math.min(6,Math.floor(Math.abs(speed)/9)+1)));bikeDashTimer=0}}
  driftAngle=Math.abs(Math.atan2(driftVelocity,Math.max(1,speed))*180/Math.PI);
