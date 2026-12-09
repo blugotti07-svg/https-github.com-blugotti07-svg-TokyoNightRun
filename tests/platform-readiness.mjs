@@ -17,10 +17,10 @@ for(const term of ['World Partition','fixed-step vehicle physics','suspend','res
 assert.equal(capacitor.appId,'com.tokyonightrun.game');
 assert.equal(capacitor.webDir,'dist');
 assert.ok(nativeGuide.includes('does not itself contain a generated Xcode or Android Studio project'));
-assert.ok(nativeGuide.includes('plugin becomes active only after it is added to and registered'));
+assert.ok(nativeGuide.includes('bridge becomes active only after it is added to and registered'));
 assert.ok(unrealReadme.includes('Mobile must use a separate renderer/quality path'));
 assert.equal(profiles.engine,'Unreal Engine 5.7');
 for(const target of ['switch2','ps5','xboxSeriesS','xboxSeriesX'])assert.ok(profiles.platforms[target]);
 assert.ok(buildPlan.includes('Xcode on macOS is required'));
-assert.ok(buildPlan.includes('physical-device'));
+assert.ok(buildPlan.includes('physical iPhones and iPads'));
 console.log('PLATFORM READINESS CONTRACT PASSED (static architecture/release-gate validation; no device certification implied)');
