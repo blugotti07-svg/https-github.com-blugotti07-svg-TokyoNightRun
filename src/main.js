@@ -2079,7 +2079,7 @@ function animate(){
  }
  const tireTractionFactor=THREE.MathUtils.clamp(1-Math.max(0,tireFrame.peakSlipRatio-.08)*.15-Math.max(0,tireFrame.peakSlipAngle-.22)*.18,.62,1);
  const tireLongitudinalAcceleration=tireFrame.totalLongitudinalForce/1350;
- const tireLateralAcceleration=tireFrame.totalLateralForce/1350;
+ const tireLateralAcceleration=(frontTireLateralForce+rearTireLateralForce)/1350;
  const surfaceGrip=baseSurfaceGrip*tireTractionFactor;
  if(reverseEngaged&&brake){speed=THREE.MathUtils.damp(speed,-Math.max(4,Math.min(12,Math.abs(speed)+3)),5.5,dt)}
  else{
