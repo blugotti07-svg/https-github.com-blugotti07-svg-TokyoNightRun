@@ -130,3 +130,8 @@ assert.ok(main.includes('wheelWellArchGeometry')&&main.includes('suspensionDampe
 assert.ok(freeRoamNetwork.includes('puddleNormalMap')&&freeRoamNetwork.includes('metalness:.025')&&freeRoamNetwork.includes('puddleCount = mobile ? 180 : 520'),'wet-road pools must use water-like ripple normals and a bounded mobile instance budget');
 assert.ok(freeRoamNetwork.includes('puddleMaterial.normalScale.setScalar')&&freeRoamNetwork.includes('puddleMaterial.roughness=T.MathUtils.lerp'),'puddle roughness and ripple strength must respond to wetness');
 assert.ok(openWorld.includes("facadeFamily==='commercial-glass'")&&openWorld.includes("facadeFamily==='historic-masonry'")&&openWorld.includes("facadeFamily==='coastal-concrete'")&&openWorld.includes("facadeFamily==='weathered-natural'"),'district facade atlases must encode distinct construction styles');
+
+assert.ok(main.includes('metalness:.72,roughness:.22')&&main.includes('envMapIntensity:2.55'),'metallic flake paint must retain a clearcoat and strong environment response');
+assert.ok(openWorld.includes('canvas.width = options.mobile ? 384 : 768')&&openWorld.includes('options.mobile?2:3'),'mobile facade atlases must use reduced resolution and variant count');
+assert.ok(openWorld.includes('maxConcurrent:options.assetLoadConcurrency||(options.mobile?1:2)')&&openWorld.includes('(options.mobile?160:384)*1024*1024'),'mobile district asset streaming must use lower concurrency and resident-memory budget');
+assert.ok(openWorld.includes('options.mobile?320:420'),'mobile district visibility radius must be reduced to limit active geometry');
