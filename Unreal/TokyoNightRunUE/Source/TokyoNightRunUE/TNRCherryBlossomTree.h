@@ -24,6 +24,7 @@ class TOKYONIGHTRUNUE_API ATNRCherryBlossomTree : public AActor
 public:
     ATNRCherryBlossomTree();
 
+    virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void OnConstruction(const FTransform& Transform) override;
 
