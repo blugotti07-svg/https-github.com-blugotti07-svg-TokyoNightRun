@@ -67,7 +67,7 @@ jobs:
             sleep $((attempt * 25))
           done
       - name: Upload Android debug APK
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: tokyo-night-run-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
@@ -121,7 +121,7 @@ jobs:
           xcrun simctl install "$device_id" build/ios/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch "$device_id" com.tokyonightrun.game
       - name: Upload iOS Simulator app
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: tokyo-night-run-ios-simulator
           path: build/ios/Build/Products/Debug-iphonesimulator/App.app
@@ -148,7 +148,7 @@ jobs:
       - name: Package Unreal source scaffold
         run: tar -czf TokyoNightRunUE-5.7-source-scaffold.tar.gz -C Unreal TokyoNightRunUE
       - name: Upload Unreal source scaffold
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: tokyo-night-run-unreal-57-source-scaffold
           path: TokyoNightRunUE-5.7-source-scaffold.tar.gz
