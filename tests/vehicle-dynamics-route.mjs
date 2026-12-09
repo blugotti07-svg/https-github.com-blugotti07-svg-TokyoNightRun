@@ -347,6 +347,9 @@ assert.ok(measuredForceBody.yawAcceleration > 0,
   'front/rear measured force imbalance must create yaw acceleration');
 assert.ok(Number.isFinite(measuredForceBody.lateralAcceleration),
   'measured tire forces must produce finite body-frame lateral acceleration');
+const expectedMidpointLateralAcceleration = 3100 / mass - 20 * (measuredForceBody.yawRate * .5);
+assert.ok(Math.abs(measuredForceBody.lateralAcceleration - expectedMidpointLateralAcceleration) < 1e-8,
+  'lateral acceleration must use midpoint yaw rate for stable force integration');
 const openDifferential = bodyDynamics.distributeRearTorque(1000, .2, .2, 0);
 assert.ok(Math.abs(openDifferential.left - 500) < 1e-8 &&
   Math.abs(openDifferential.right - 500) < 1e-8,
