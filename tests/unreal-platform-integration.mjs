@@ -44,7 +44,11 @@ assert.ok(garage.includes('OwnedVehicleIds') && garage.includes('SelectedVehicle
 assert.ok(garage.includes('s13') && garage.includes('supra') && garage.includes('rx7') && garage.includes('evo') && garage.includes('silvia_s15'),'garage catalog entries missing');
 assert.ok(garageH.includes('UTNRGarageWidget'));
 assert.ok(settings.includes('SteeringSensitivity') && settings.includes('SteeringDeadZone') && settings.includes('bInvertSteering'),'settings screen must expose persisted steering accessibility');
-assert.ok(settings.includes('Remap') === false,'do not imply controller remapping UI exists until key capture UI is implemented');
+for(const capture of ['CaptureThrottle','CaptureBrake','CaptureHandbrake','CaptureSteerLeft','CaptureSteerRight'])
+  assert.ok(settings.includes(capture),'missing remapping capture control '+capture);
+assert.ok(settings.includes('NativeOnKeyDown') && settings.includes('GetKey()'),'remapping screen must capture the next pressed key');
+assert.ok(settings.includes('RemapAxisKey') && settings.includes('RemapActionKey'),'remapping screen must persist axis and action bindings');
+assert.ok(settings.includes('EKeys::Escape'),'remapping screen must allow cancelling key capture');
 assert.ok(settings.includes('SaveProgress') && settings.includes('RESET TO DEFAULTS'));
 assert.ok(pawn.includes('ToggleGarage') && pawn.includes('ToggleSettings') && pawn.includes('EKeys::F1') && pawn.includes('EKeys::F2'),'garage/settings screens must have gameplay entry points');
 console.log('UNREAL PLATFORM INTEGRATION CONTRACT PASSED (static source checks; editor compilation and device tests still required)');
