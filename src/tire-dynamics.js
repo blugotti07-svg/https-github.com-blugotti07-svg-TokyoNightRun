@@ -65,10 +65,16 @@ export function createTireDynamics({
     const wearGrip = 1 - clamp(state.wear, 0, 1) * .18;
     const mu = peakFriction * grip * waterGrip * hydroplaneGrip * wearGrip
       * (1 - loadSensitivity * Math.max(0, normalizedLoad - 1)) * priorThermalGrip;
-    let fx = longitudinalStiffness * effectiveSlipRatio * load;
-    let fy = -corneringStiffness * Math.tan(slipAngle) * load;
-    const requested = Math.hypot(fx, fy);
+    // Smooth nonlinear slip curves preserve the small-slip stiffness while
+    // approaching the temperature/surface/load-dependent friction limit without
+    // a hard linear-to-clamp corner. The combined-force circle remains the final cap.
     const limit = mu * load;
+    const safeMu = Math.max(.05, mu);
+    const longitudinalCurve = Math.tanh(longitudinalStiffness * effectiveSlipRatio / safeMu);
+    const lateralCurve = Math.tanh(corneringStiffness * Math.tan(slipAngle) / safeMu);
+    let fx = limit * longitudinalCurve;
+    let fy = -limit * lateralCurve;
+    const requested = Math.hypot(fx, fy);
     if (requested > limit && requested > 0) { const scale = limit / requested; fx *= scale; fy *= scale; }
     const brake = clamp(input.brake || 0, 0, 1);
     const driveTorque = Number.isFinite(input.driveTorque) ? input.driveTorque : 0;
@@ -128,6 +134,7 @@ export function createTireDynamics({
       : state.temperature <= 95 ? 1
       : clamp(1 - (state.temperature - 95) * .006, .72, 1);
     state.slipRatio=slipRatio;state.slipAngle=rawSlipAngle;state.effectiveSlipRatio=effectiveSlipRatio;state.effectiveSlipAngle=slipAngle;state.frictionCoefficient=mu;
+    state.longitudinalCurveUtilization=longitudinalCurve;state.lateralCurveUtilization=lateralCurve;
     state.temperatureGrip=thermalGrip;state.heatGeneration=heatGeneration;state.coolingRate=coolingRate;state.wearGrip=1-state.wear*.18;state.wetGrip=waterGrip*hydroplaneGrip;state.wearRate=state.wearRate||0;state.absActive=absEnabled && absFactor<.995;
     state.absFactor=absFactor;state.requestedBrakeTorque=requestedBrakeTorque;state.brakeTemperature=state.brakeTemperature;state.brakeFade=brakeFade;
     state.longitudinalForce=fx;state.lateralForce=fy;state.normalLoad=load;
