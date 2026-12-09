@@ -867,6 +867,17 @@ const tireDynamics=createTireDynamics({peakFriction:1.12,longitudinalStiffness:1
 const vehicleBodyDynamics=createVehicleBodyDynamics({massKg:1350,wheelbaseM:2.65,trackWidthM:1.68,yawInertiaScale:1.08,rearDifferentialBias:2.5});
 let lastDifferentialSplit={left:0,right:0,leftShare:.5,rightShare:.5,torqueConserved:true};
 const tireFrameInputs=carWheels.map((wheel,index)=>({id:index,radius:.448}));
+function getRearWheelTractionTorqueCapacity(wheelIndex){
+ const wheelState=carWheels[wheelIndex]?.userData.suspension;
+ const tireState=tireDynamics.getState(wheelIndex);
+ const loadN=(Number.isFinite(wheelState?.normalLoad)?wheelState.normalLoad:1)*(1350*9.81/4);
+ const mu=Math.max(.05,Number.isFinite(tireState?.frictionCoefficient)?tireState.frictionCoefficient:baseSurfaceGrip*1.12);
+ const lateralForce=Math.abs(tireState?.lateralForce||0);
+ // Cornering already consumes part of the friction circle; only the remaining
+ // longitudinal force can be converted into drive torque at this wheel.
+ const longitudinalCapacity=Math.sqrt(Math.max(0,(mu*loadN)**2-lateralForce**2));
+ return longitudinalCapacity*.448;
+}
 
 const playerHeadlights=[],playerHeadlightBeams=[],playerTailLights=[],playerIndicators=[],wiperArms=[];
 let turnSignal='off',hazardLights=false,wiperPhase=0;
@@ -2050,8 +2061,8 @@ function animate(){
  lastDifferentialSplit=vehicleBodyDynamics.distributeRearTorque(gas?engineAcceleration*210:0,
   tireDynamics.getState(1)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72,
   carWheels[1]?.userData.suspension?.normalLoad??1,carWheels[3]?.userData.suspension?.normalLoad??1,
-  (tireDynamics.getState(1)?.frictionCoefficient||baseSurfaceGrip*1.12)*(carWheels[1]?.userData.suspension?.normalLoad??1)*(1350*9.81/4)*.448,
-  (tireDynamics.getState(3)?.frictionCoefficient||baseSurfaceGrip*1.12)*(carWheels[3]?.userData.suspension?.normalLoad??1)*(1350*9.81/4)*.448);
+  getRearWheelTractionTorqueCapacity(1),
+  getRearWheelTractionTorqueCapacity(3));
  const frontAxleArmM=2.65*.52,rearAxleArmM=2.65-frontAxleArmM;
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
@@ -2101,8 +2112,8 @@ function animate(){
  lastDifferentialSplit=vehicleBodyDynamics.distributeRearTorque(gas?engineAcceleration*210:0,
   tireDynamics.getState(1)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72,
   carWheels[1]?.userData.suspension?.normalLoad??1,carWheels[3]?.userData.suspension?.normalLoad??1,
-  (tireDynamics.getState(1)?.frictionCoefficient||baseSurfaceGrip*1.12)*(carWheels[1]?.userData.suspension?.normalLoad??1)*(1350*9.81/4)*.448,
-  (tireDynamics.getState(3)?.frictionCoefficient||baseSurfaceGrip*1.12)*(carWheels[3]?.userData.suspension?.normalLoad??1)*(1350*9.81/4)*.448);
+  getRearWheelTractionTorqueCapacity(1),
+  getRearWheelTractionTorqueCapacity(3));
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const wheelState=carWheels[wheelIndex].userData.suspension;
   const tireInput=tireFrameInputs[wheelIndex];
