@@ -75,15 +75,20 @@ export function createTireDynamics({
     const ambientTemperature = Number.isFinite(input.ambientTemperature) ? input.ambientTemperature : 22;
     const tireTemperature = Number.isFinite(state.temperature) ? state.temperature : ambientTemperature;
     const slipPower = Math.abs(fx * wheelVx) + Math.abs(fy * wheelVy);
-    const cooling = Math.max(.08, Number.isFinite(input.cooling) ? input.cooling : .24);
-    state.temperature = clamp(tireTemperature + (slipPower * .000075
-      - (tireTemperature - ambientTemperature) * cooling * .018) * dt, ambientTemperature, 180);
+    const cooling = clamp(Number.isFinite(input.cooling) ? input.cooling : .24, .08, 1.5);
+    // Airflow cools a rolling tire more effectively than a stationary one.
+    // Keep this bounded so speed changes cannot produce an unstable thermal snap.
+    const airflowCooling = 1 + Math.min(2, Math.abs(wheelVx) * .025);
+    const coolingRate = cooling * airflowCooling;
+    const heatGeneration = slipPower * .000075;
+    state.temperature = clamp(tireTemperature + (heatGeneration
+      - (tireTemperature - ambientTemperature) * coolingRate * .018) * dt, ambientTemperature, 180);
     const thermalGrip = state.temperature < 55
       ? .88 + .12 * clamp((state.temperature - 15) / 40, 0, 1)
       : state.temperature <= 95 ? 1
       : clamp(1 - (state.temperature - 95) * .006, .72, 1);
-    state.slipRatio=slipRatio;state.slipAngle=slipAngle;state.frictionCoefficient=mu*thermalGrip;
-    state.temperatureGrip=thermalGrip;state.absActive=absEnabled && absFactor<.995;
+    state.slipRatio=slipRatio;state.slipAngle=slipAngle;state.frictionCoefficient=mu;
+    state.temperatureGrip=thermalGrip;state.heatGeneration=heatGeneration;state.coolingRate=coolingRate;state.absActive=absEnabled && absFactor<.995;
     state.absFactor=absFactor;state.requestedBrakeTorque=requestedBrakeTorque;
     state.longitudinalForce=fx;state.lateralForce=fy;state.normalLoad=load;
     state.brakeTorque=brakeTorque;state.driveTorque=driveTorque;
