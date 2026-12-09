@@ -871,7 +871,7 @@ function getRearWheelTractionTorqueCapacity(wheelIndex){
  const wheelState=carWheels[wheelIndex]?.userData.suspension;
  const tireState=tireDynamics.getState(wheelIndex);
  const normalLoadN=(Number.isFinite(wheelState?.normalLoad)?wheelState.normalLoad:1)*(1350*9.81/4);
- const frictionCoefficient=Number.isFinite(tireState?.frictionCoefficient)?tireState.frictionCoefficient:baseSurfaceGrip*1.12;
+ const frictionCoefficient=Number.isFinite(tireState?.frictionCoefficient)?tireState.frictionCoefficient:1.12;
  return calculateLongitudinalTractionTorqueCapacity({
   normalLoadN, frictionCoefficient, lateralForceN:tireState?.lateralForce||0, wheelRadiusM:.448
  }).torqueCapacityNm;
