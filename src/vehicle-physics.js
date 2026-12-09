@@ -16,7 +16,7 @@ export function createVehiclePhysics(T, {
   travel = .14,
   springRate = 112,
   damperRate = 19,
-  antiRollRate = springRate * .28
+  antiRollRate = springRate * .08
 }) {
   const worldPosition = new T.Vector3();
   const targetWorldPosition = new T.Vector3();
