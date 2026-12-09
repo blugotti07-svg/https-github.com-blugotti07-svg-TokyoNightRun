@@ -115,9 +115,15 @@ try {
   // telemetry rather than relying only on isolated physics-unit tests.
   await page.bringToFront();
   await page.evaluate(() => window.focus());
+  const preDriveFrame = await page.evaluate(() => window.__tnrDiagnostics?.().frameCount || 0);
+  await page.waitForFunction(previous => {
+    const d = window.__tnrDiagnostics?.();
+    return d?.pageActive === true && d?.visibilityState === 'visible' && d?.frameCount > previous;
+  }, preDriveFrame, { timeout: 10000, polling: 100 });
   const driveStart = await page.evaluate(() => {
     const d = window.__tnrDiagnostics?.();
-    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0 };
+    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount,
+      pageActive:d?.pageActive, visibilityState:d?.visibilityState };
   });
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',key:'w',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyD',key:'d',bubbles:true})); });
   await page.waitForTimeout(1400);
