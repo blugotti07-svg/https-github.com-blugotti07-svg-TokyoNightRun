@@ -12,6 +12,7 @@ import { createFreeRoamNetwork } from './free-roam-network.js';
 import { createVehiclePhysics } from './vehicle-physics.js';
 import { createAirSuspension } from './air-suspension.js';
 import { createVehicleRubDamage } from './vehicle-rub-damage.js';
+import { getOrientedSideRubContact } from './vehicle-contact.js';
 import { createTireDynamics } from './tire-dynamics.js';
 import { createVehicleTestTrack } from './vehicle-test-track.js';
 import { createTerrainCollision } from './terrain-collision.js';
@@ -749,26 +750,7 @@ const vehicleRubDamage=createVehicleRubDamage({glassDelay:1.35,shatterDelay:4.8,
 const rubSparkPool=[];const rubSparkGeometry=new THREE.SphereGeometry(.018,5,4);const rubSparkMaterial=new THREE.MeshBasicMaterial({color:0xffb84d,toneMapped:false});
 function spawnRubSparks(point,intensity,count){for(let i=0;i<Math.min(8,count);i++){let spark=rubSparkPool.find(item=>!item.active);if(!spark&&rubSparkPool.length<72){const mesh=new THREE.Mesh(rubSparkGeometry,rubSparkMaterial);spark={mesh,velocity:new THREE.Vector3(),life:0,active:false};rubSparkPool.push(spark)}if(!spark)continue;spark.active=true;spark.life=.12+Math.random()*.22;spark.mesh.position.copy(point);spark.mesh.visible=true;spark.mesh.scale.setScalar(.7+Math.random()*Math.min(2.5,intensity));spark.velocity.set((Math.random()-.5)*2.8,.7+Math.random()*2.6,(Math.random()-.5)*2.8).multiplyScalar(.45+intensity*.16);if(!spark.mesh.parent)scene.add(spark.mesh)}}
 function updateRubSparks(dt){for(const spark of rubSparkPool){if(!spark.active)continue;spark.life-=dt;spark.velocity.y-=7.5*dt;spark.mesh.position.addScaledVector(spark.velocity,dt);spark.mesh.scale.multiplyScalar(Math.max(0,1-dt*3.8));if(spark.life<=0){spark.active=false;spark.mesh.visible=false;spark.mesh.position.set(0,-1000,0)}}}
-function getOrientedSideRubContact(player,other){
- player.updateWorldMatrix(true,false);other.updateWorldMatrix(true,false);
- const p=player.getWorldPosition(new THREE.Vector3()),q=other.getWorldPosition(new THREE.Vector3());
- const otherLocal=player.worldToLocal(q.clone());
- const otherForward=other.getWorldDirection(new THREE.Vector3());otherForward.y=0;otherForward.normalize();
- const playerForward=player.getWorldDirection(new THREE.Vector3());playerForward.y=0;playerForward.normalize();
- const playerRight=new THREE.Vector3(1,0,0).applyQuaternion(player.getWorldQuaternion(new THREE.Quaternion()));playerRight.y=0;playerRight.normalize();
- const otherRight=new THREE.Vector3(1,0,0).applyQuaternion(other.getWorldQuaternion(new THREE.Quaternion()));otherRight.y=0;otherRight.normalize();
- const axes=[playerRight,playerForward,otherRight,otherForward],delta=q.clone().sub(p);let minOverlap=Infinity,minAxis=null;
- const aHalf=[1.12,2.32],bHalf=[1.08,2.12];
- for(let i=0;i<axes.length;i++){const axis=axes[i];const aRadius=aHalf[0]*Math.abs(axis.dot(playerRight))+aHalf[1]*Math.abs(axis.dot(playerForward));const bRadius=bHalf[0]*Math.abs(axis.dot(otherRight))+bHalf[1]*Math.abs(axis.dot(otherForward));const overlap=aRadius+bRadius-Math.abs(delta.dot(axis));if(overlap<=0)return null;if(overlap<minOverlap){minOverlap=overlap;minAxis=axis.clone().multiplyScalar(Math.sign(delta.dot(axis))||1);}}
- const sideAxis=Math.abs(minAxis.dot(playerRight))>.72||Math.abs(minAxis.dot(otherRight))>.72;
- if(!sideAxis||minOverlap>.42)return null;
- const midpoint=p.clone().add(q).multiplyScalar(.5);midpoint.y=.82;
- const playerPoint=player.worldToLocal(midpoint.clone());const otherPoint=other.worldToLocal(midpoint.clone());
- const playerSide=Math.sign(playerPoint.x)||1,otherSide=Math.sign(otherPoint.x)||1;
- playerPoint.x=playerSide*1.02;playerPoint.y=THREE.MathUtils.clamp(playerPoint.y,.48,1.08);playerPoint.z=THREE.MathUtils.clamp(playerPoint.z,-1.55,1.55);
- otherPoint.x=otherSide*1.0;otherPoint.y=THREE.MathUtils.clamp(otherPoint.y,.48,1.08);otherPoint.z=THREE.MathUtils.clamp(otherPoint.z,-1.45,1.45);
- return {overlap:minOverlap,playerPoint:player.localToWorld(playerPoint),otherPoint:other.localToWorld(otherPoint),playerSide,otherSide};
-}
+
 function applyRubVinylBurn(vehicle,worldPoint,amount){if(amount<=0)return;const local=vehicle.worldToLocal(worldPoint.clone());const side=Math.sign(local.x)||1;vehicle.userData.vinylBurn=THREE.MathUtils.clamp((vehicle.userData.vinylBurn||0)+amount*.012,0,1);vehicle.traverse(object=>{if(!object.userData.vinylSurface||!object.material?.color)return;if(!object.material.userData.tnrVinylBase){object.material=object.material.clone();object.material.userData.tnrVinylBase=object.material.color.clone()}object.material.color.copy(object.material.userData.tnrVinylBase).lerp(new THREE.Color(0x241b18),vehicle.userData.vinylBurn*.82);object.material.opacity=Math.max(.28,1-vehicle.userData.vinylBurn*.58)});let patches=vehicle.userData.vinylBurnPatches||(vehicle.userData.vinylBurnPatches=[]);if(patches.length<18&&Math.random()<amount*.12){const patch=new THREE.Mesh(new THREE.CircleGeometry(.07+Math.random()*.12,8),new THREE.MeshBasicMaterial({color:0x171719,transparent:true,opacity:.18+vehicle.userData.vinylBurn*.58,depthWrite:false,side:THREE.DoubleSide}));patch.position.set(side*1.027,THREE.MathUtils.clamp(local.y,.52,1.04),THREE.MathUtils.clamp(local.z,-.72,.72));patch.rotation.y=side*Math.PI/2;patch.scale.set(1,.55+Math.random()*.7,1);vehicle.add(patch);patches.push(patch)}for(const patch of patches)patch.material.opacity=Math.min(.82,.18+vehicle.userData.vinylBurn*.58)}
 function applyRubGlassDamage(vehicle,worldPoint,damage,shouldShatter){const panes=vehicle.userData.glassPanels;if(!panes)return;const local=vehicle.worldToLocal(worldPoint.clone());const paneName=Math.abs(local.x)>.48?(local.x<0?'leftSideWindow':'rightSideWindow'):Math.abs(local.z)<.8?'windshield':local.z>0?'rearWindow':'windshield';const pane=panes[paneName];if(!pane||pane.userData.broken)return;const level=THREE.MathUtils.clamp(damage,0,1);if(level>0&&!pane.userData.rubCracks){const crackMat=new THREE.LineBasicMaterial({color:0xd9e6ee,transparent:true,opacity:0});const points=[];for(let i=0;i<11;i++){const a=i/10*Math.PI*2;points.push(new THREE.Vector3(0,0,.008),new THREE.Vector3(Math.cos(a)*.18,Math.sin(a)*.18,.008))}const geometry=new THREE.BufferGeometry().setFromPoints(points);const cracks=new THREE.LineSegments(geometry,crackMat);cracks.position.z=.012;pane.add(cracks);pane.userData.rubCracks=cracks}if(pane.userData.rubCracks)pane.userData.rubCracks.material.opacity=Math.min(.95,level*.95);if(shouldShatter)shatterVehicleWindow(vehicle,paneName,local.z*.3,4.6)}
 
@@ -2137,7 +2119,7 @@ function animate(){
   const projection=segmentLengthSq>1e-6?THREE.MathUtils.clamp(((car.position.x-previousTrafficX)*segmentX+(car.position.z-previousTrafficZ)*segmentZ)/segmentLengthSq,0,1):1;
   const closestTrafficX=previousTrafficX+segmentX*projection,closestTrafficZ=previousTrafficZ+segmentZ*projection;
   const dx=closestTrafficX-car.position.x,dz=closestTrafficZ-car.position.z;
-  const rubContact=getOrientedSideRubContact(car,t.group),sideRub=!!rubContact&&Math.abs(speed)>2;
+  const rubContact=getOrientedSideRubContact(THREE,car,t.group),sideRub=!!rubContact&&Math.abs(speed)>2;
   const rubPlayerPoint=sideRub?rubContact.playerPoint:new THREE.Vector3(),rubTrafficPoint=sideRub?rubContact.otherPoint:new THREE.Vector3();
   const rubMidpoint=sideRub?rubPlayerPoint.clone().add(rubTrafficPoint).multiplyScalar(.5):null;
   const rubState=vehicleRubDamage.step('player:'+t.group.uuid,{touching:sideRub,dt:trafficDt,relativeSpeed:Math.abs(speed)+(t.routeSpeed||0),pressure:1.15+rubContact?.overlap*.25||1.15});
