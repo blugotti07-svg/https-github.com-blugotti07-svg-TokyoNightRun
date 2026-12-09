@@ -152,12 +152,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   towerFootprint.quadraticCurveTo(.5,.5,.44,.5); towerFootprint.lineTo(-.44,.5);
   towerFootprint.quadraticCurveTo(-.5,.5,-.5,.44); towerFootprint.lineTo(-.5,-.44);
   towerFootprint.quadraticCurveTo(-.5,-.5,-.46,-.5);
-  // A close-range hero tier adds smoother rounded corners without duplicating
-  // per-building geometry; all instances share this single high-detail buffer.
-  const heroTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:10,bevelSize:.04,bevelThickness:.034,curveSegments:20});
-  heroTowerGeometry.translate(0,0,-.5); heroTowerGeometry.computeVertexNormals();
   const towerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:6,bevelSize:.035,bevelThickness:.03,curveSegments:12});
   towerGeometry.translate(0,0,-.5); towerGeometry.computeVertexNormals();
+  // A close-range hero tier adds smoother rounded corners without duplicating
+  // per-building geometry. Avoid allocating its extra vertices on mobile tiers.
+  const heroTowerGeometry = options.mobile ? towerGeometry : new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:10,bevelSize:.04,bevelThickness:.034,curveSegments:20});
+  if(!options.mobile){heroTowerGeometry.translate(0,0,-.5);heroTowerGeometry.computeVertexNormals();}
   // Shared medium and low geometry tiers retain the rounded Tokyo tower footprint
   // while cutting bevel segments and silhouette vertices at distance.
   const midTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:.02,bevelThickness:.018,curveSegments:5});
@@ -820,7 +820,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       if (!chunk?.loaded) continue;
       const worldZ = chunk.root.position.z + lod.mesh.position.z;
       const distance = Math.abs(worldZ - streamingPlayerZ);
-      const tier = distance < 88 ? 'hero' : distance < 230 ? 'high' : distance < 390 ? 'medium' : 'low';
+      const heroDistance=options.mobile?52:88,highDistance=options.mobile?150:230,mediumDistance=options.mobile?280:390;
+      const tier = distance < heroDistance ? 'hero' : distance < highDistance ? 'high' : distance < mediumDistance ? 'medium' : 'low';
       if (tier !== lod.tier) {
         lod.mesh.geometry = tier === 'hero' ? lod.hero : tier === 'high' ? lod.high : tier === 'medium' ? lod.medium : lod.low;
         lod.tier = tier;
