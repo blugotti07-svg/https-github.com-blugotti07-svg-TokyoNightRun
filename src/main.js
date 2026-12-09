@@ -2168,7 +2168,10 @@ function animate(){
  if(burnoutActive){speed=Math.min(speed,1.8);wheelSpin=Math.min(42,wheelSpin+dt*26)}else{wheelSpin=Math.max(0,wheelSpin-dt*30)}
  speed=THREE.MathUtils.clamp(speed,-12,max);
  const steerInput=(right?1:0)-(left?1:0);
- const countersteerInput=steerInput*driftVelocity<-.05;
+ // Countersteer opposes the car's current rotation as well as its lateral slide.
+ // At low speed, lateral velocity can be small while yaw inertia is still carrying
+ // the chassis into the original turn; detecting drift alone misses that phase.
+ const countersteerInput=(steerInput*yawRate<-.02)||(steerInput*driftVelocity<-.05);
  steeringResponseRate=countersteerInput?4.8:12.5;
  steer=THREE.MathUtils.damp(steer,steerInput,steeringResponseRate,dt);
  // Speed-sensitive steering and a friction circle keep cornering demand inside available tire grip.
