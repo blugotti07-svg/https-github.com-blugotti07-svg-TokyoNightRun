@@ -133,7 +133,7 @@ export function createTireDynamics({
     // Keep this bounded so speed changes cannot produce an unstable thermal snap.
     const airflowCooling = 1 + Math.min(2, Math.abs(wheelVx) * .025);
     const coolingRate = cooling * airflowCooling;
-    const heatGeneration = slipPower * .000075;
+    const heatGeneration = slipPower * .000045;
     state.temperature = clamp(tireTemperature + (heatGeneration
       - (tireTemperature - ambientTemperature) * coolingRate * .018) * dt, ambientTemperature, 180);
     // Wear is accumulated from dissipated slip work and rises faster when the
