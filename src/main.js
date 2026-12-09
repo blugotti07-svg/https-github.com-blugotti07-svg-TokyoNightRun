@@ -2001,20 +2001,6 @@ function animate(){
   s.spinAngle=Math.atan2(Math.sin((s.spinAngle||0)+wheelOmega*dt),Math.cos((s.spinAngle||0)+wheelOmega*dt));
   wheel.userData.spinPivot.rotation.x=s.spinAngle;
  }
- if(vehicleTestTrack.active){
-  let frontSlip=0,rearSlip=0,frontTemp=0,rearTemp=0,frontGrip=0,rearGrip=0;
-  for(let wi=0;wi<carWheels.length;wi++){
-   const state=tireDynamics.getState(wi);if(!state)continue;
-   if(wi<2){frontSlip+=Math.abs(state.slipAngle);frontTemp+=state.temperature||22;frontGrip+=state.temperatureGrip||1}
-   else{rearSlip+=Math.abs(state.slipAngle);rearTemp+=state.temperature||22;rearGrip+=state.temperatureGrip||1}
-  }
-  vehicleTestTrackSnapshot.speed=speed;vehicleTestTrackSnapshot.brake=brake;
-  vehicleTestTrackSnapshot.x=car.position.x;vehicleTestTrackSnapshot.z=car.position.z;
-  vehicleTestTrackSnapshot.peakSlipAngle=tireFrame.peakSlipAngle;vehicleTestTrackSnapshot.peakSlipRatio=tireFrame.peakSlipRatio;
-  vehicleTestTrackSnapshot.frontSlipAngle=frontSlip/2;vehicleTestTrackSnapshot.rearSlipAngle=rearSlip/2;
-  vehicleTestTrackSnapshot.averageTemperature=(frontTemp+rearTemp)/4;vehicleTestTrackSnapshot.averageThermalGrip=(frontGrip+rearGrip)/4;
-  vehicleTestTrack.updateFrame(dt,vehicleTestTrackSnapshot);
- }
  if(dirtbikeMode){dirtbike.root.position.set(car.position.x,0,car.position.z);dirtbike.root.rotation.y=car.rotation.y;const bikeResult=dirtbike.update(dt,{wheelie:down('KeyQ')||touch.wheelie,emote:down('KeyE')||touch.emote,mph:Math.round(speed*2.236936),steer:steerInput,roadHeight:activeRoadHeight});if(bikeResult.combo)addPoints(50,'WHEELIE EMOTE COMBO');if(dirtbikeRaceActive){dirtbikeRaceDistance+=speed*dt*.72;dirtbikeRaceTimer-=dt;if(dirtbikeRaceDistance>=1100){dirtbikeRaceActive=false;addPoints(1400,'DIRTBIKE RACE VICTORY');setActivity('Dirtbike race won · '+Math.round(dirtbikeRaceDistance)+' m');toast('DIRTBIKE CHAMPION · +1,400 POINTS')}else if(dirtbikeRaceTimer<=0){dirtbikeRaceActive=false;const reward=Math.floor(dirtbikeRaceDistance*.65);if(reward>0)addPoints(reward,'DIRTBIKE RACE FINISH');setActivity('Dirtbike race complete · '+Math.round(dirtbikeRaceDistance)+' m');toast('RACE FINISHED · '+reward+' POINTS')}}bikeDashTimer+=dt;if(bikeDashTimer>.12){const mph=Math.round(speed*2.236936),rpm=THREE.MathUtils.clamp((mph/Math.max(1,max*2.236936))*.92,0,1);dirtbike.drawDisplay(mph,rpm,speed<1?'N':String(Math.min(6,Math.floor(Math.abs(speed)/9)+1)));bikeDashTimer=0}}
  driftAngle=Math.abs(Math.atan2(driftVelocity,Math.max(1,speed))*180/Math.PI);
  // Normalized lateral slip is consumed by the tire-mark and wear system below.
@@ -2129,6 +2115,21 @@ function animate(){
   camera.lookAt(cameraSmoothedLookTarget);
  }
  
+ if(vehicleTestTrack.active){
+  let frontSlip=0,rearSlip=0,frontTemp=0,rearTemp=0,frontGrip=0,rearGrip=0;
+  for(let wi=0;wi<carWheels.length;wi++){
+   const state=tireDynamics.getState(wi);if(!state)continue;
+   if(wi<2){frontSlip+=Math.abs(state.slipAngle);frontTemp+=state.temperature||22;frontGrip+=state.temperatureGrip||1}
+   else{rearSlip+=Math.abs(state.slipAngle);rearTemp+=state.temperature||22;rearGrip+=state.temperatureGrip||1}
+  }
+  const tireSummary=tireDynamics.diagnostics();
+  vehicleTestTrackSnapshot.speed=speed;vehicleTestTrackSnapshot.brake=brake;
+  vehicleTestTrackSnapshot.x=car.position.x;vehicleTestTrackSnapshot.z=car.position.z;
+  vehicleTestTrackSnapshot.peakSlipAngle=tireSummary.peakSlipAngle;vehicleTestTrackSnapshot.peakSlipRatio=tireSummary.peakSlipRatio;
+  vehicleTestTrackSnapshot.frontSlipAngle=frontSlip/2;vehicleTestTrackSnapshot.rearSlipAngle=rearSlip/2;
+  vehicleTestTrackSnapshot.averageTemperature=(frontTemp+rearTemp)/4;vehicleTestTrackSnapshot.averageThermalGrip=(frontGrip+rearGrip)/4;
+  vehicleTestTrack.updateFrame(dt,vehicleTestTrackSnapshot);
+ }
  hudRefreshAccumulator+=dt;
  if(hudRefreshAccumulator>=.05){
   hudRefreshAccumulator%=.05;
