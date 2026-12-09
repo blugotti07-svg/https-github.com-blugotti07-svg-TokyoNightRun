@@ -320,3 +320,25 @@ const cooling = rubDamage.step('player:traffic-a', { touching: false, dt: .1 });
 assert.ok(cooling.contactSeconds < rubFrame.contactSeconds, 'separating vehicles should cool the contact timer');
 rubDamage.end('player:traffic-a');
 assert.equal(rubDamage.diagnostics().trackedPairs, 0, 'ended contacts should release pair state');
+
+
+// Oriented vehicle side-contact checks cover drift angles and reject nose-to-tail overlap.
+const { getOrientedSideRubContact } = await import('../src/vehicle-contact.js');
+const contactPlayer = new THREE.Group();
+const contactTraffic = new THREE.Group();
+contactPlayer.position.set(0,0,0); contactTraffic.position.set(2.05,0,0);
+const straightSideContact = getOrientedSideRubContact(THREE,contactPlayer,contactTraffic);
+assert.ok(straightSideContact, 'parallel side-by-side vehicles should register side contact');
+assert.ok(Math.abs(contactPlayer.worldToLocal(straightSideContact.playerPoint.clone()).x) > .9,
+  'player contact point should lie on its actual side panel');
+assert.ok(Math.abs(contactTraffic.worldToLocal(straightSideContact.otherPoint.clone()).x) > .9,
+  'traffic contact point should lie on its actual side panel');
+contactTraffic.position.set(0,0,-4.05);
+assert.equal(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),null,
+  'front-to-rear overlap must not be classified as side rubbing');
+contactTraffic.position.set(2.0,0,0); contactTraffic.rotation.y=.38;
+assert.ok(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),
+  'angled drifting vehicles should retain side contact detection');
+contactTraffic.position.set(3.5,0,0); contactTraffic.rotation.y=0;
+assert.equal(getOrientedSideRubContact(THREE,contactPlayer,contactTraffic),null,
+  'separated vehicles must not emit rubbing effects');
