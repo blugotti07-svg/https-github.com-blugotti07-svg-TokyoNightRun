@@ -753,16 +753,34 @@ function updateAirSuspensionScrape(dt){
  const clearance=underbody.y-surface.height;
  const scrape=airSuspension.getScrapeIntensity(clearance,Math.abs(speed));
  if(scrape<=0)return;
- const bodyMaterial=car.userData.damagePanels?.body?.material||paint;
- const paintColor=bodyMaterial?.color?.clone?.()||new THREE.Color(0x9d315f);
- const streak=new THREE.Mesh(new THREE.PlaneGeometry(.12+scrape*.2,.7+scrape*.75),new THREE.MeshBasicMaterial({color:paintColor,transparent:true,opacity:Math.min(.88,.28+scrape*.12),depthWrite:false,side:THREE.DoubleSide}));
- streak.rotation.x=-Math.PI/2;streak.rotation.z=-car.rotation.y;streak.position.set(underbody.x,surface.height+.018,underbody.z);scene.add(streak);
- scrapeMarks.push({mesh:streak,life:0,maxLife:22});
- if(scrapeMarks.length>90){const old=scrapeMarks.shift();scene.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose()}
- airSuspension.applyPaintAbrasion(car,scrape*.0009);
+ const paintColor=paint.color.clone();
+ // Deposit a narrow, travel-aligned paint transfer line behind the chassis.
+ const trailOrigin=car.localToWorld(new THREE.Vector3(0,-.32,.72));
+ const trailLength=.45+Math.min(2.1,scrape*.24);
+ const streak=new THREE.Mesh(new THREE.PlaneGeometry(.055+scrape*.035,trailLength),new THREE.MeshBasicMaterial({color:paintColor,transparent:true,opacity:Math.min(.9,.32+scrape*.075),depthWrite:false,side:THREE.DoubleSide}));
+ streak.rotation.x=-Math.PI/2;
+ streak.rotation.y=car.rotation.y+(speed<0?Math.PI:0);
+ streak.position.set(trailOrigin.x,surface.height+.019,trailOrigin.z);
+ scene.add(streak);
+ scrapeMarks.push({mesh:streak,life:0,maxLife:26});
+ if(scrapeMarks.length>110){const old=scrapeMarks.shift();scene.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose()}
+ // Small irregular dark-primer chips accumulate along the exposed rocker panels.
+ const chipCount=1+Math.min(3,Math.floor(scrape*.55));
+ for(let ci=0;ci<chipCount;ci++){
+  const side=ci%2===0?-1:1;
+  const z=.92+(Math.random()-.5)*1.35;
+  const w=.018+Math.random()*.035,h=.012+Math.random()*.025;
+  const vertices=new Float32Array([0,0,0,w,h*.35,0,w*.28,h,0,-w*.55,h*.55,0]);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(vertices,3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
+  const chip=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x252b34,metalness:.62,roughness:.78,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
+  chip.position.set(side*1.019,.55+Math.random()*.08,z);chip.userData.scrapeChip=true;car.add(chip);
+  scrapeMarks.push({mesh:chip,life:0,maxLife:9999,attached:true});
+ }
+ while(scrapeMarks.filter(mark=>mark.attached).length>72){const index=scrapeMarks.findIndex(mark=>mark.attached);const old=scrapeMarks.splice(index,1)[0];old.mesh.parent?.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose()}
+ airSuspension.applyPaintAbrasion(car,scrape*.0012);
  scrapeCooldown=THREE.MathUtils.clamp(.12-scrape*.004,.035,.12);
 }
-function updateScrapeMarkAging(dt){for(let i=scrapeMarks.length-1;i>=0;i--){const mark=scrapeMarks[i];mark.life+=dt;mark.mesh.material.opacity=Math.max(0,mark.mesh.material.opacity-dt*.018);if(mark.life>=mark.maxLife){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();scrapeMarks.splice(i,1)}}}
+function updateScrapeMarkAging(dt){for(let i=scrapeMarks.length-1;i>=0;i--){const mark=scrapeMarks[i];if(mark.attached)continue;mark.life+=dt;mark.mesh.material.opacity=Math.max(0,mark.mesh.material.opacity-dt*.018);if(mark.life>=mark.maxLife){scene.remove(mark.mesh);mark.mesh.geometry.dispose();mark.mesh.material.dispose();scrapeMarks.splice(i,1)}}}
 const tireDynamics=createTireDynamics({peakFriction:1.12,longitudinalStiffness:10.5,corneringStiffness:7.8});
 const tireFrameInputs=carWheels.map((wheel,index)=>({id:index,radius:.448}));
 
