@@ -180,6 +180,8 @@ export function createVehiclePhysics(T, {
     const normals = [];
     const grips = [];
     let compressionTotal = 0;
+    let bumpStopWheels = 0, reboundStopWheels = 0;
+    let peakBumpStopEngagement = 0, peakTerrainVelocityMps = 0;
     for (let i = 0; i < contacts.length; i++) {
       const state = contacts[i].state;
       const value = state.compression || 0;
@@ -187,6 +189,13 @@ export function createVehiclePhysics(T, {
       normals.push(state.surfaceNormal || { x: 0, y: 1, z: 0 });
       grips.push(state.surfaceGrip || 1);
       compressionTotal += value;
+      const bump = state.bumpStopEngagement || 0;
+      const rebound = state.reboundStopEngagement || 0;
+      const terrainSpeed = Math.abs(state.terrainVelocity || 0);
+      if (bump > .01) bumpStopWheels++;
+      if (rebound > .01) reboundStopWheels++;
+      if (bump > peakBumpStopEngagement) peakBumpStopEngagement = bump;
+      if (terrainSpeed > peakTerrainVelocityMps) peakTerrainVelocityMps = terrainSpeed;
     }
     return {
       solver: 'four-corner-surface-sampled-spring-damper',
@@ -202,10 +211,10 @@ export function createVehiclePhysics(T, {
       springRate,
       damperRate,
       travelMeters: travel,
-      bumpStopWheels: contacts.filter(contact => (contact.state.bumpStopEngagement || 0) > .01).length,
-      reboundStopWheels: contacts.filter(contact => (contact.state.reboundStopEngagement || 0) > .01).length,
-      peakBumpStopEngagement: Math.max(0, ...contacts.map(contact => contact.state.bumpStopEngagement || 0)),
-      peakTerrainVelocityMps: Math.max(0, ...contacts.map(contact => Math.abs(contact.state.terrainVelocity || 0))),
+      bumpStopWheels,
+      reboundStopWheels,
+      peakBumpStopEngagement,
+      peakTerrainVelocityMps,
       contactRadiusMeters: wheelRadius,
       perWheelSurfaceGrip: grips,
       independentWheelTravel: true,
