@@ -109,7 +109,7 @@ export function createTireDynamics({
       : state.temperature <= 95 ? 1
       : clamp(1 - (state.temperature - 95) * .006, .72, 1);
     state.slipRatio=slipRatio;state.slipAngle=slipAngle;state.frictionCoefficient=mu;
-    state.temperatureGrip=thermalGrip;state.heatGeneration=heatGeneration;state.coolingRate=coolingRate;state.wearGrip=wearGrip;state.wearRate=state.wearRate||0;state.absActive=absEnabled && absFactor<.995;
+    state.temperatureGrip=thermalGrip;state.heatGeneration=heatGeneration;state.coolingRate=coolingRate;state.wearGrip=1-state.wear*.18;state.wetGrip=waterGrip*hydroplaneGrip;state.wearRate=state.wearRate||0;state.absActive=absEnabled && absFactor<.995;
     state.absFactor=absFactor;state.requestedBrakeTorque=requestedBrakeTorque;
     state.longitudinalForce=fx;state.lateralForce=fy;state.normalLoad=load;
     state.brakeTorque=brakeTorque;state.driveTorque=driveTorque;
@@ -130,7 +130,7 @@ export function createTireDynamics({
     }
     last.wheels=wheels.length;last.totalLongitudinalForce=fx;last.totalLateralForce=fy;
     last.peakSlipRatio=ratio;last.peakSlipAngle=angle;last.saturatedWheels=saturatedWheels;
-    last.absActiveWheels=absWheels;last.averageTireTemperature=averageTemperature/Math.max(1,wheels.length);last.averageTireWear=wheels.reduce((sum,w)=>sum+(states.get(w.id??w)?.wear||0),0)/Math.max(1,wheels.length);
+    last.absActiveWheels=absWheels;last.averageTireTemperature=averageTemperature/Math.max(1,wheels.length);last.averageTireWear=wheels.reduce((sum,w,index)=>sum+(states.get(w.id??index)?.wear||0),0)/Math.max(1,wheels.length);
     return last;
   }
 
