@@ -139,6 +139,8 @@ jobs:
           node-version: 24
       - name: Validate Unreal project descriptor, plugins, modules and input contracts
         run: node tests/unreal-source.mjs
+      - name: Validate Unreal garage, mobile controls, saves and lifecycle integration
+        run: node tests/unreal-platform-integration.mjs
       - name: Validate cross-platform readiness and release gates
         run: node tests/platform-readiness.mjs
       - name: Package Unreal source scaffold
