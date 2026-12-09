@@ -152,6 +152,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   towerFootprint.quadraticCurveTo(.5,.5,.44,.5); towerFootprint.lineTo(-.44,.5);
   towerFootprint.quadraticCurveTo(-.5,.5,-.5,.44); towerFootprint.lineTo(-.5,-.44);
   towerFootprint.quadraticCurveTo(-.5,-.5,-.46,-.5);
+  // A close-range hero tier adds smoother rounded corners without duplicating
+  // per-building geometry; all instances share this single high-detail buffer.
+  const heroTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:10,bevelSize:.04,bevelThickness:.034,curveSegments:20});
+  heroTowerGeometry.translate(0,0,-.5); heroTowerGeometry.computeVertexNormals();
   const towerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:6,bevelSize:.035,bevelThickness:.03,curveSegments:12});
   towerGeometry.translate(0,0,-.5); towerGeometry.computeVertexNormals();
   // Shared medium and low geometry tiers retain the rounded Tokyo tower footprint
@@ -205,7 +209,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     tower.castShadow = true; tower.receiveShadow = true;
     parent.add(tower);
     tower.userData.worldAsset = 'procedural-building';
-    buildingLods.push({mesh:tower,districtIndex:districts.indexOf(district),high:towerGeometry,medium:midTowerGeometry,low:lowTowerGeometry,tier:'high'});
+    buildingLods.push({mesh:tower,districtIndex:districts.indexOf(district),hero:heroTowerGeometry,high:towerGeometry,medium:midTowerGeometry,low:lowTowerGeometry,tier:'high'});
     // Varied roof plant, parapets and facade fins break up the repeated tower silhouette.
     const roofMat = steel;
     if (h > 24 && random() > .28) {
@@ -816,9 +820,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       if (!chunk?.loaded) continue;
       const worldZ = chunk.root.position.z + lod.mesh.position.z;
       const distance = Math.abs(worldZ - streamingPlayerZ);
-      const tier = distance < 230 ? 'high' : distance < 390 ? 'medium' : 'low';
+      const tier = distance < 88 ? 'hero' : distance < 230 ? 'high' : distance < 390 ? 'medium' : 'low';
       if (tier !== lod.tier) {
-        lod.mesh.geometry = tier === 'high' ? lod.high : tier === 'medium' ? lod.medium : lod.low;
+        lod.mesh.geometry = tier === 'hero' ? lod.hero : tier === 'high' ? lod.high : tier === 'medium' ? lod.medium : lod.low;
         lod.tier = tier;
       }
     }
@@ -868,6 +872,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,
-    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), districtMaterialProfiles, asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), brushedMetalDirectionalRoughness:!!surfaceTextures?.brushedMetalRoughness, steelUsesDirectionalRoughness:!!steel.roughnessMap, softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{hero:buildingLods.filter(l=>l.tier==='hero').length,high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), districtMaterialProfiles, asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), brushedMetalDirectionalRoughness:!!surfaceTextures?.brushedMetalRoughness, steelUsesDirectionalRoughness:!!steel.roughnessMap, softwareLod:!!options.softwareRenderer })
   };
 }
