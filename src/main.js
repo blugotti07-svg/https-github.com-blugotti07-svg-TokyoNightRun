@@ -550,9 +550,6 @@ function setFreeRoamMode(enabled,notify=true){
  if(notify)toast(freeRoam?'FREE ROAM ENABLED · 81 CONNECTED INTERSECTIONS':'EXPRESSWAY MODE ENABLED');
  return freeRoam;
 }
-// The default mode is expressway. Activate its district visibility immediately;
-// otherwise all streamed city chunks remain hidden until the player changes modes.
-openWorld.setActive(true,car.position.z);
 // Roadside lamps with emissive heads.
 const lamps=[],streetLampLights=[];
 const lampPoolMat=new THREE.MeshBasicMaterial({color:0x4baeff,transparent:true,opacity:.075,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
@@ -836,6 +833,8 @@ for(const x of [-.72,.72]){
 const wiperMetal=new THREE.MeshStandardMaterial({color:0x111923,metalness:.82,roughness:.28});
 for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.22,1.12,-.705);car.add(pivot);const arm=new THREE.Mesh(new THREE.BoxGeometry(.72,.035,.025),wiperMetal);arm.position.x=side*.36;pivot.add(arm);const blade=new THREE.Mesh(new THREE.BoxGeometry(.78,.055,.04),new THREE.MeshStandardMaterial({color:0x080b10,roughness:.88}));blade.position.set(side*.68,-.015,.012);pivot.add(blade);wiperArms.push({pivot,side})}
 car.position.set(0,0,4);
+// Activate default expressway district streaming only after the player vehicle exists.
+openWorld.setActive(true,car.position.z);
 // Bind the local cubemap only after the full player vehicle exists. The earlier
 // placement ran while the group was still empty, leaving every material unbound.
 car.traverse(object=>{
