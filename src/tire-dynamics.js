@@ -30,6 +30,15 @@ export function createTireDynamics({
     const wheelSurfaceSpeed = omega * radius;
     const slipRatio = (wheelSurfaceSpeed - wheelVx) / Math.max(2.5, Math.abs(wheelVx), Math.abs(wheelSurfaceSpeed));
     const rawSlipAngle = Math.atan2(wheelVy, Math.max(1.5, Math.abs(wheelVx)));
+    const dt = clamp(Number.isFinite(input.dt) ? input.dt : 0, 0, .0333);
+    const ambientTemperature = Number.isFinite(input.ambientTemperature) ? input.ambientTemperature : 22;
+    let state = states.get(id);
+    if (!state) {
+      state = { angularVelocity: omega, temperature: ambientTemperature,
+        brakeTemperature: ambientTemperature, filteredSlipRatio: 0, filteredSlipAngle: 0,
+        wetness: clamp(input.wetness ?? 0, 0, 1), wear: clamp(input.wear ?? 0, 0, 1) };
+      states.set(id, state);
+    }
     // Tire carcass relaxation delays force buildup after steering or torque
     // changes. The time constant scales with speed and is bounded at low speed.
     const relaxationLength = clamp(input.relaxationLength ?? 0.42, 0.12, 1.2);
@@ -40,15 +49,6 @@ export function createTireDynamics({
     const effectiveSlipRatio = state.filteredSlipRatio;
     const slipAngle = state.filteredSlipAngle;
     const normalizedLoad = clamp(load / 3500, .12, 2.2);
-    const dt = clamp(Number.isFinite(input.dt) ? input.dt : 0, 0, .0333);
-    const ambientTemperature = Number.isFinite(input.ambientTemperature) ? input.ambientTemperature : 22;
-    let state = states.get(id);
-    if (!state) {
-      state = { angularVelocity: omega, temperature: ambientTemperature,
-        brakeTemperature: ambientTemperature, filteredSlipRatio: 0, filteredSlipAngle: 0,
-        wetness: clamp(input.wetness ?? 0, 0, 1), wear: clamp(input.wear ?? 0, 0, 1) };
-      states.set(id, state);
-    }
     state.wetness = clamp(state.wetness + (clamp(input.wetness ?? 0, 0, 1) - state.wetness) * (1 - Math.exp(-dt / .65)), 0, 1);
     state.wear = Math.max(state.wear || 0, clamp(input.wear ?? 0, 0, 1));
     const priorTemperature = state.temperature;
