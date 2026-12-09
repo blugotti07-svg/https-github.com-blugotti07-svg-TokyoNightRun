@@ -115,11 +115,12 @@ const poweredWheel=rotationalTires.solveWheel('rear-drive',{
   surfaceGrip:1,driveTorque:1450,dt:1/60
 });
 assert.ok(poweredWheel.angularVelocity>0,'engine torque should accelerate the driven wheel');
+const omegaBeforeBrake=poweredWheel.angularVelocity;
 const spinningBeforeBrake=rotationalTires.solveWheel('rear-drive',{
   longitudinalVelocity:8,angularVelocity:poweredWheel.angularVelocity,radius:.448,
   normalLoad:3500,surfaceGrip:1,brakeTorque:2600,brake:1,dt:1/60
 });
-assert.ok(spinningBeforeBrake.angularVelocity<poweredWheel.angularVelocity,
+assert.ok(spinningBeforeBrake.angularVelocity<omegaBeforeBrake,
   'service brake torque should slow the wheel rotational speed');
 const lockedWheel=rotationalTires.solveWheel('rear-drive',{
   longitudinalVelocity:8,angularVelocity:spinningBeforeBrake.angularVelocity,radius:.448,
