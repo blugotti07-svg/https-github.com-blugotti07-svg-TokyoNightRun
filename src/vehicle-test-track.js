@@ -47,7 +47,6 @@ export function createVehicleTestTrack(THREE, scene, car) {
     }
   }
   const stopMarker = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .035, 20), materials.pink);
-  stopMarker.rotation.x = -Math.PI / 2;
   stopMarker.visible = false;
   group.add(stopMarker);
   scene.add(group);
@@ -90,13 +89,8 @@ export function createVehicleTestTrack(THREE, scene, car) {
       previousBrake = false;
       brakingDistance = 0;
       lastTelemetryUpdate = 0;
-      toastSafe('VEHICLE VALIDATION TRACK · ACTIVE');
     }
     return active;
-  }
-  function toastSafe(message) {
-    const toast = document.getElementById('toast');
-    if (toast) { toast.textContent = message; toast.style.opacity = '1'; }
   }
   function resetSession() {
     laps.length = 0;
