@@ -89,3 +89,15 @@ The native mobile performance bridge files in `native/` are currently for the Ca
 - The vehicle disables its World Partition streaming source and Chaos movement tick when the app backgrounds, clears held touch input, then restores the streaming source and movement tick on resume. District checkpoints are persisted through the platform subsystem.
 
 Automated source-contract checks are in `tests/unreal-platform-integration.mjs` and run in CI. They verify wiring and expected source behavior, not C++ compilation or live save corruption recovery. A real UE 5.7 editor build and device test are still required. The mobile HUD needs visual tuning and simultaneous-touch verification; the current steering slider is a first functional control surface, not a final polished virtual steering wheel.
+
+## Native garage and accessibility menus
+
+- `UTNRGarageWidget` builds a runtime UMG garage list from the current native vehicle catalog. It displays the player credit balance, owned/equipped state, and invokes `BuyVehicle` / `SelectVehicle` through `UTNRPlatformSubsystem`.
+- `UTNRSettingsWidget` exposes steering sensitivity, dead zone, inversion and reset-to-defaults. It persists the values and applies them to the currently possessed `ATNRVehiclePawn`.
+- In the current playable pawn, F1 opens/closes the garage, F2 opens/closes controls/accessibility, and the gamepad special-right button opens the garage.
+- The native vehicle IDs and prices are currently a code catalog: starter, s13, supra, rx7, evo and silvia_s15. This menu does not yet display imported vehicle meshes or spawn/swap a corresponding vehicle asset. No Unreal Content vehicle assets are currently present in this source scaffold. The next asset integration requires importing the actual skeletal meshes, physics assets, wheel classes and assigning each catalog entry a vehicle Blueprint/mesh asset in the editor.
+- The menu widgets are functional source-level UMG constructs but still need visual styling, focus/navigation polish, responsive safe-area verification and in-editor interaction testing.
+
+## Verification boundaries
+
+The current GitHub workflow can run source-contract checks and the existing Capacitor Android/iOS prototype builds. Those Capacitor builds are not Unreal Engine builds. This repository does not contain the UE 5.7 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.7 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
