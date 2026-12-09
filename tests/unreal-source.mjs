@@ -61,3 +61,5 @@ assert.ok(sakuraCpp.includes('BuildPetals()')&&sakuraCpp.includes('ResetPetal(In
 for(const token of ['delete_asset(path)','destroy_previous_test_actors()','TNR_AsphaltBaseColor','TNR_AsphaltNormal','TNR_AsphaltRoughness','TNR_PuddleMask','TNR_TireWearMask','TNR_WetNightGenerated','MaterialExpressionClamp'])assert.ok(editorScript.includes(token),'missing repeatable PBR generator feature '+token);
 const scriptReadme=await readFile(join(base,'Scripts/README.md'),'utf8');
 for(const token of ['polyhaven.com/a/asphalt_05','T_Asphalt05_BaseColor','T_Asphalt05_Normal_DX','T_Asphalt05_Roughness','T_TNR_PuddleMask','T_TNR_TireWearMask','CC0'])assert.ok(scriptReadme.includes(token),'missing PBR texture intake instruction '+token);
+
+for(const token of ['generate_surface_masks()','write_gray_png','T_TNR_PuddleMask.png','T_TNR_TireWearMask.png','AssetImportTask','TC_MASKS','Storefront_Window_Left','Storefront_Window_Right','Storefront_Sign','Storefront_Awning','Vending_Machine','Streetlight_Pole_A','Streetlight_Pole_B'])assert.ok(wetNightScript.includes(token),'missing generated mask/storefront detail '+token);
