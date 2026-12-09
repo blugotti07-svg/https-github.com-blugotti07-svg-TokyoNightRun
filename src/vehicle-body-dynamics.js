@@ -9,7 +9,8 @@ export function createVehicleBodyDynamics({
   wheelbaseM = 2.65,
   trackWidthM = 1.68,
   yawInertiaScale = 1.08,
-  yawResponse = 3.2,
+  frontCorneringStiffness = 65000,
+  rearCorneringStiffness = 68000,
   yawDamping = 0.22,
   maxYawAcceleration = 8.5,
   rearDifferentialBias = 2.5
@@ -20,6 +21,9 @@ export function createVehicleBodyDynamics({
   let yawAcceleration = 0;
   let lastTargetYawRate = 0;
   let lastRecovery = 0;
+  let lastYawMoment = 0;
+  let lastFrontLateralForce = 0;
+  let lastRearLateralForce = 0;
 
   function distributeRearTorque(totalTorque, leftSlipRatio = 0, rightSlipRatio = 0, lock = 0.72) {
     const demandL = 1 / (1 + Math.abs(leftSlipRatio) * 4);
@@ -55,9 +59,23 @@ export function createVehicleBodyDynamics({
     const gripLimitedTarget = clamp(desired, -9.81 * grip / Math.max(3, Math.abs(speed)),
       9.81 * grip / Math.max(3, Math.abs(speed)));
     lastTargetYawRate = gripLimitedTarget;
-    const response = yawResponse * (handbrake ? .66 : 1) * clamp(grip, .35, 1.2);
-    const requestedYawAcceleration = (gripLimitedTarget - yawRate) * response - yawRate * yawDamping;
-    yawAcceleration = clamp(requestedYawAcceleration, -maxYawAcceleration, maxYawAcceleration);
+    // Two-axle bicycle model: axle slip angles generate lateral tire forces,
+    // which create a yaw moment through their CG lever arms. The rear axle
+    // loses capacity under handbrake, allowing controllable rotation.
+    const frontArm = wheelbaseM * .52;
+    const rearArm = wheelbaseM - frontArm;
+    const forwardSpeed = Math.max(2, Math.abs(speed));
+    const frontSlipAngle = steering - Math.atan2(lateralVelocityMps + frontArm * yawRate, forwardSpeed);
+    const rearSlipAngle = -Math.atan2(lateralVelocityMps - rearArm * yawRate, forwardSpeed);
+    const frontLoad = massKg * 9.81 * rearArm / wheelbaseM;
+    const rearLoad = massKg * 9.81 * frontArm / wheelbaseM;
+    const frontLimit = frontLoad * grip;
+    const rearLimit = rearLoad * grip * (handbrake ? .42 : 1);
+    lastFrontLateralForce = clamp(frontCorneringStiffness * frontSlipAngle, -frontLimit, frontLimit);
+    lastRearLateralForce = clamp(rearCorneringStiffness * rearSlipAngle, -rearLimit, rearLimit);
+    lastYawMoment = frontArm * lastFrontLateralForce - rearArm * lastRearLateralForce;
+    yawAcceleration = clamp(lastYawMoment / yawInertia - yawDamping * yawRate,
+      -maxYawAcceleration, maxYawAcceleration);
     if (safeDt > 0) yawRate += yawAcceleration * safeDt;
     // Countersteer and releasing the handbrake increase lateral velocity decay;
     // this avoids the old abrupt snap-to-heading behavior after a drift.
@@ -81,12 +99,17 @@ export function createVehicleBodyDynamics({
     yawAcceleration = 0;
     lastTargetYawRate = 0;
     lastRecovery = 0;
+    lastYawMoment = 0;
+    lastFrontLateralForce = 0;
+    lastRearLateralForce = 0;
   }
 
   function diagnostics() {
     return { model: 'planar-yaw-inertia-limited-slip-differential', yawInertiaKgM2: yawInertia,
       yawRate, yawAcceleration, targetYawRate: lastTargetYawRate,
-      lateralRecoveryRate: lastRecovery, rearDifferentialBias };
+      lateralRecoveryRate: lastRecovery, yawMomentNm: lastYawMoment,
+      frontLateralForceN: lastFrontLateralForce, rearLateralForceN: lastRearLateralForce,
+      rearDifferentialBias };
   }
 
   return { step, reset, diagnostics, distributeRearTorque };
