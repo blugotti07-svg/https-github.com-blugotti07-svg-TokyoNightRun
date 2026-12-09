@@ -15,6 +15,7 @@ void ATNRWetRoadController::BeginPlay()
     Super::BeginPlay();
     RefreshWetRoadMaterials();
     ApplyWeatherParameters();
+    SetActorTickEnabled(false);
 }
 
 void ATNRWetRoadController::SetWeatherTargets(float NewRainIntensity, float NewWetness, float NewPuddleAmount)
