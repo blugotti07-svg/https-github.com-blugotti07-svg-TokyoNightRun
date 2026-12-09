@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createTireDynamics } from '../src/tire-dynamics.js';
 import { createVehicleBodyDynamics } from '../src/vehicle-body-dynamics.js';
-import { normalizeWheelLoads, calculateSuspensionMoments } from '../src/vehicle-physics.js';
+import { normalizeWheelLoads, calculateSuspensionMoments, calculateSuspensionReactionForce } from '../src/vehicle-physics.js';
 
 // Fixed SI-unit baseline shared by every scenario. Keep these values stable
 // when comparing changes to the tire/vehicle model.
@@ -473,6 +473,22 @@ assert.ok(Number.isFinite(measuredForceBody.lateralAcceleration),
 const expectedMidpointLateralAcceleration = 3100 / mass - 20 * (measuredForceBody.yawRate * .5);
 assert.ok(Math.abs(measuredForceBody.lateralAcceleration - expectedMidpointLateralAcceleration) < 1e-8,
   'lateral acceleration must use midpoint yaw rate for stable force integration');
+const staticCornerReaction = calculateSuspensionReactionForce({massKg:mass});
+const compressedCornerReaction = calculateSuspensionReactionForce({
+  massKg:mass, compressionM:.04, suspensionVelocityMps:0
+});
+const extendingCornerReaction = calculateSuspensionReactionForce({
+  massKg:mass, compressionM:.04, suspensionVelocityMps:.5
+});
+assert.ok(Math.abs(staticCornerReaction.reactionForceN - mass*9.81/4) < 1e-6,
+  'static suspension reaction must equal one quarter of chassis weight');
+assert.ok(compressedCornerReaction.reactionForceN > staticCornerReaction.reactionForceN,
+  'spring compression must increase the corner reaction force');
+assert.ok(extendingCornerReaction.reactionForceN < compressedCornerReaction.reactionForceN,
+  'damper extension velocity must oppose compression and unload the tire');
+assert.ok(compressedCornerReaction.springForceN > 0 && extendingCornerReaction.damperForceN < 0,
+  'spring and damper reactions must be exposed separately in newtons');
+
 const staticSuspensionMoments = calculateSuspensionMoments([
   { front: true, side: -1, contact: true, normalLoad: .96 },
   { front: true, side: 1, contact: true, normalLoad: .96 },
