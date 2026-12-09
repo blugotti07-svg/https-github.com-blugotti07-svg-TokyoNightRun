@@ -161,7 +161,7 @@ const isAutomatedBrowser=navigator.webdriver===true;
 // nonessential world presentation while retaining player input, vehicle physics and road collision.
 let physicsSmokeRenderSuppressed=false;
 if(isAutomatedBrowser&&isSoftwareRenderer){
- window.__tnrUsePhysicsSmokeMode=()=>{physicsSmokeRenderSuppressed=true;return true};
+ window.__tnrUsePhysicsSmokeMode=()=>{physicsSmokeRenderSuppressed=true;cancelScheduledAnimation();scheduleAnimation();return true};
 }
 // Avoid a high-DPI framebuffer spike during startup; adaptive quality can raise this
 // only after the frame-time monitor confirms sustained headroom.
@@ -192,7 +192,7 @@ function processTextureWarmup(){
 let webglContextLost=false;
 renderer.domElement.addEventListener('webglcontextlost',event=>{
  event.preventDefault();webglContextLost=true;pageActive=false;
- if(animationFrameId)cancelAnimationFrame(animationFrameId);animationFrameId=0;
+ cancelScheduledAnimation();
  const box=document.getElementById('gameError');
  if(box){box.dataset.webglContextMessage='true';box.style.display='block';box.textContent='GPU CONTEXT LOST · PAUSING RENDERING\nThe browser or graphics driver reset the WebGL device. Tokyo Night Run will attempt to restore the scene.'}
  console.error('TOKYO NIGHT RUN: WebGL context lost; render loop paused.');
@@ -1455,8 +1455,7 @@ function setVehicleTestTrackMode(enabled){
   testTrackWetSurface=false;
   vehicleTestTrack.setActive(true);
   setWeather('clear');
-  if(animationFrameId)cancelAnimationFrame(animationFrameId);
-  animationFrameId=0;pageActive=!document.hidden&&!webglContextLost;
+  cancelScheduledAnimation();pageActive=!document.hidden&&!webglContextLost;
   if(pageActive)animate();
   document.querySelector('#testTrackToggle').textContent='TEST TRACK · ACTIVE [F9]';
  }else{
@@ -1982,10 +1981,12 @@ const clock=new THREE.Clock();
 const cameraOrbitOffset=new THREE.Vector3(),cameraTargetOffset=new THREE.Vector3(),cameraDesiredPosition=new THREE.Vector3(),cameraLookTarget=new THREE.Vector3(),cameraSmoothedLookTarget=new THREE.Vector3(),cameraWorldUp=new THREE.Vector3(0,1,0),bikeCameraEye=new THREE.Vector3(),bikeCameraTarget=new THREE.Vector3();
 let animationFrameId=0;
 let pageActive=!document.hidden;
+function cancelScheduledAnimation(){if(!animationFrameId)return;if(physicsSmokeRenderSuppressed)clearTimeout(animationFrameId);else cancelAnimationFrame(animationFrameId);animationFrameId=0;}
+function scheduleAnimation(){animationFrameId=physicsSmokeRenderSuppressed?setTimeout(animate,16):requestAnimationFrame(animate);}
 function animate(){
  if(!pageActive||webglContextLost)return;
  window.__tnrAnimationTickCount=(window.__tnrAnimationTickCount||0)+1;
- animationFrameId=requestAnimationFrame(animate);
+ scheduleAnimation();
  try{
  pollReflectionGpuQueries();
  const dt=Math.min(clock.getDelta(),.0333);trafficCadenceClock+=dt;const trafficInterval=1/Math.max(30,adaptiveSimulationHz);shouldUpdateTraffic=trafficCadenceClock>=trafficInterval;if(shouldUpdateTraffic)trafficCadenceClock%=trafficInterval;if(!physicsSmokeRenderSuppressed)updateDayNight(dt);
@@ -2439,7 +2440,7 @@ function animate(){
 }
 document.addEventListener('visibilitychange',()=>{
  pageActive=!document.hidden;
- if(!pageActive){if(animationFrameId)cancelAnimationFrame(animationFrameId);animationFrameId=0;return}
+ if(!pageActive){cancelScheduledAnimation();return}
  clock.getDelta(); // discard the time spent in a background tab
  if(!animationFrameId)animate();
 });
