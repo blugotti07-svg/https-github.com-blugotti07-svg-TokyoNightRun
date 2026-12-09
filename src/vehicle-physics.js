@@ -38,9 +38,13 @@ export function createVehiclePhysics(T, {
   }));
   for (let i = 0; i < contacts.length; i++) {
     const state = contacts[i].state;
-    contacts[i].antiRollIndex = contacts.findIndex((other, index) => index !== i
-      && other.state.front === state.front
-      && (other.state.side || 0) === -(state.side || 0));
+    contacts[i].antiRollIndex = Number.isFinite(state.side) && Math.abs(state.side) > .5
+      ? contacts.findIndex((other, index) => index !== i
+        && other.state.front === state.front
+        && Number.isFinite(other.state.side)
+        && Math.abs(other.state.side) > .5
+        && other.state.side === -state.side)
+      : -1;
   }
   const lastStepSummary = {
     bodyOffset: 0,
