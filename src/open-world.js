@@ -89,8 +89,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     // Facade atlases are deliberately tiered: 32 district variants can otherwise
     // reserve hundreds of MB of GPU texture memory before the player starts driving.
     const canvas = document.createElement('canvas');
-    canvas.width = options.mobile ? 512 : 768;
-    canvas.height = options.mobile ? 1024 : 1536;
+    canvas.width = options.mobile ? 384 : 768;
+    canvas.height = options.mobile ? 768 : 1536;
     const ctx = canvas.getContext('2d');
     ctx.scale(canvas.width / 512, canvas.height / 1024);
     const base = ctx.createLinearGradient(0, 0, 512, 0);
@@ -221,7 +221,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const h = (12 + random() * 35) * district.height;
     // Three shared deterministic facade atlases vary room lighting and curtains
     // without creating a unique high-resolution texture for every building.
-    const facadeVariant=Math.floor(random()*3);
+    const facadeVariant=Math.floor(random()*(options.mobile?2:3));
     const textureKey = district.id + (warm ? '-warm-' : '-cool-') + facadeVariant + '-' + districtMaterialProfiles[district.id].family;
     if (!facadeTextures.has(textureKey)) facadeTextures.set(textureKey, makeFacadeTexture(9301 + districts.indexOf(district) * 97 + facadeVariant * 7919, warm, parent, districtMaterialProfiles[district.id].family));
     const facadeColor = district.palette[Math.floor(random() * district.palette.length)];
