@@ -144,7 +144,7 @@ try {
       !driveTurn.input?.throttle || !driveTurn.input?.steerRight ||
       !(driveTurn.body?.yawRate > .05) || !(driveTurn.body?.yawInertiaKgM2 > 0) ||
       !driveCounter.input?.steerLeft ||
-      !(driveCounter.body?.yawAcceleration < driveTurn.body.yawAcceleration) ||
+      !(Math.abs(driveCounter.body?.yawRate) < Math.abs(driveTurn.body?.yawRate)) ||
       !(driveTurn.differential?.totalTorque > 0) || !driveTurn.differential?.torqueConserved ||
       Math.abs((driveTurn.differential.left + driveTurn.differential.right) -
         driveTurn.differential.totalTorque) > 1e-6 ||
