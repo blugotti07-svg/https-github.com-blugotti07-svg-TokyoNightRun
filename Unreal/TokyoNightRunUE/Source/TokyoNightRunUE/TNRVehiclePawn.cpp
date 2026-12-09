@@ -1,4 +1,5 @@
 #include "TNRVehiclePawn.h"
+#include "TNRPlatformSubsystem.h"
 #include "ChaosVehicleMovementComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/WorldPartitionStreamingSourceComponent.h"
@@ -6,8 +7,6 @@
 ATNRVehiclePawn::ATNRVehiclePawn(const FObjectInitializer& ObjectInitializer)
     : Super(ObjectInitializer)
 {
-    // Mesh, wheel classes and axle offsets are authored in a child Blueprint.
-    // The vehicle also acts as a runtime World Partition streaming source.
     DistrictStreamingSource = CreateDefaultSubobject<UWorldPartitionStreamingSourceComponent>(TEXT("DistrictStreamingSource"));
 }
 
@@ -15,6 +14,12 @@ void ATNRVehiclePawn::BeginPlay()
 {
     Super::BeginPlay();
     if (DistrictStreamingSource) DistrictStreamingSource->EnableStreamingSource();
+    if (UGameInstance* GI = GetGameInstance())
+        if (UTNRPlatformSubsystem* Platform = GI->GetSubsystem<UTNRPlatformSubsystem>())
+        {
+            Platform->OnApplicationSuspended.AddDynamic(this, &ATNRVehiclePawn::HandleApplicationSuspended);
+            Platform->OnApplicationResumed.AddDynamic(this, &ATNRVehiclePawn::HandleApplicationResumed);
+        }
 }
 
 void ATNRVehiclePawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -28,27 +33,62 @@ void ATNRVehiclePawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
     PlayerInputComponent->BindAction("Handbrake", IE_Released, this, &ATNRVehiclePawn::InputHandbrakeReleased);
 }
 
-void ATNRVehiclePawn::InputThrottle(float Value)
+void ATNRVehiclePawn::ApplyThrottle(float Value)
 {
     if (auto* Movement = GetVehicleMovementComponent()) Movement->SetThrottleInput(FMath::Clamp(Value, 0.f, 1.f));
 }
-
-void ATNRVehiclePawn::InputSteering(float Value)
+void ATNRVehiclePawn::ApplySteering(float Value)
 {
-    if (auto* Movement = GetVehicleMovementComponent()) Movement->SetSteeringInput(FMath::Clamp(Value, -1.f, 1.f));
+    float Adjusted = FMath::Clamp(Value, -1.f, 1.f);
+    if (FMath::Abs(Adjusted) < SteeringDeadZone) Adjusted = 0.f;
+    else Adjusted = FMath::Sign(Adjusted) * (FMath::Abs(Adjusted) - SteeringDeadZone) / (1.f - SteeringDeadZone);
+    Adjusted = FMath::Clamp(Adjusted * SteeringSensitivity * (bInvertSteering ? -1.f : 1.f), -1.f, 1.f);
+    if (auto* Movement = GetVehicleMovementComponent()) Movement->SetSteeringInput(Adjusted);
 }
-
-void ATNRVehiclePawn::InputBrake(float Value)
+void ATNRVehiclePawn::ApplyBrake(float Value)
 {
     if (auto* Movement = GetVehicleMovementComponent()) Movement->SetBrakeInput(FMath::Clamp(Value, 0.f, 1.f));
 }
-
-void ATNRVehiclePawn::InputHandbrakePressed()
+void ATNRVehiclePawn::ApplyHandbrake(bool bPressed)
 {
-    if (auto* Movement = GetVehicleMovementComponent()) Movement->SetHandbrakeInput(true);
+    if (auto* Movement = GetVehicleMovementComponent()) Movement->SetHandbrakeInput(bPressed);
+}
+void ATNRVehiclePawn::InputThrottle(float Value) { ApplyThrottle(Value); }
+void ATNRVehiclePawn::InputSteering(float Value) { ApplySteering(Value); }
+void ATNRVehiclePawn::InputBrake(float Value) { ApplyBrake(Value); }
+void ATNRVehiclePawn::InputHandbrakePressed() { ApplyHandbrake(true); }
+void ATNRVehiclePawn::InputHandbrakeReleased() { ApplyHandbrake(false); }
+
+void ATNRVehiclePawn::SetTouchThrottle(float Value) { ApplyThrottle(Value); }
+void ATNRVehiclePawn::SetTouchBrake(float Value) { ApplyBrake(Value); }
+void ATNRVehiclePawn::SetTouchSteering(float Value) { ApplySteering(Value); }
+void ATNRVehiclePawn::SetTouchHandbrake(bool bPressed) { ApplyHandbrake(bPressed); }
+void ATNRVehiclePawn::ResetTouchControls()
+{
+    ApplyThrottle(0.f);
+    ApplyBrake(0.f);
+    ApplySteering(0.f);
+    ApplyHandbrake(false);
 }
 
-void ATNRVehiclePawn::InputHandbrakeReleased()
+void ATNRVehiclePawn::SetSteeringAccessibility(float Sensitivity, float DeadZone, bool bInvert)
 {
-    if (auto* Movement = GetVehicleMovementComponent()) Movement->SetHandbrakeInput(false);
+    SteeringSensitivity = FMath::Clamp(Sensitivity, 0.25f, 2.0f);
+    SteeringDeadZone = FMath::Clamp(DeadZone, 0.0f, 0.4f);
+    bInvertSteering = bInvert;
+}
+
+void ATNRVehiclePawn::HandleApplicationSuspended()
+{
+    bPausedForApplicationLifecycle = true;
+    ResetTouchControls();
+    if (DistrictStreamingSource) DistrictStreamingSource->DisableStreamingSource();
+    if (GetVehicleMovementComponent()) GetVehicleMovementComponent()->SetComponentTickEnabled(false);
+}
+
+void ATNRVehiclePawn::HandleApplicationResumed()
+{
+    if (DistrictStreamingSource) DistrictStreamingSource->EnableStreamingSource();
+    if (GetVehicleMovementComponent()) GetVehicleMovementComponent()->SetComponentTickEnabled(true);
+    bPausedForApplicationLifecycle = false;
 }
