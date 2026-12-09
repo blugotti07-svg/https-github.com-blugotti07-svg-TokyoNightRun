@@ -221,13 +221,14 @@ const transientInput = { longitudinalVelocity: 22, lateralVelocity: 0, angularVe
   radius, normalLoad: 3500, surfaceGrip: 1, dt: 1 / 120 };
 const straightState = transientSolver.solveWheel('transient', transientInput);
 const firstTurn = transientSolver.solveWheel('transient', { ...transientInput, lateralVelocity: 8 });
-assert.ok(Math.abs(firstTurn.effectiveSlipAngle) < Math.abs(firstTurn.slipAngle),
+const firstTurnEffectiveSlipAngle = Math.abs(firstTurn.effectiveSlipAngle);
+assert.ok(firstTurnEffectiveSlipAngle < Math.abs(firstTurn.slipAngle),
   'tire lateral force should lag a sudden steering/slip-angle change');
 let settledTurn = firstTurn;
 for (let frame = 0; frame < 120; frame++) {
   settledTurn = transientSolver.solveWheel('transient', { ...transientInput, lateralVelocity: 8 });
 }
-assert.ok(Math.abs(settledTurn.effectiveSlipAngle) > Math.abs(firstTurn.effectiveSlipAngle),
+assert.ok(Math.abs(settledTurn.effectiveSlipAngle) > firstTurnEffectiveSlipAngle,
   'relaxed slip angle should converge toward steady-state cornering');
 assert.ok(Math.abs(settledTurn.effectiveSlipAngle) <= Math.abs(settledTurn.slipAngle) + 1e-8,
   'relaxed slip angle must remain bounded by the requested slip');
