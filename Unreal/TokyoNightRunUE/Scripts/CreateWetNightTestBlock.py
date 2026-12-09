@@ -62,10 +62,30 @@ def create_wet_asphalt():
 
     film_lerp = make_lerp(material, -300, 180)
     puddle_lerp = make_lerp(material, 40, 180)
+
+    # Film wetness is still controllable in drizzle; rain intensity scales it
+    # from 65% to 100% rather than acting as an unused UI parameter.
+    rain_scale = make_lerp(material, -600, 520)
+    rain_scale_min = make_constant(material, 0.65, -850, 620)
+    rain_scale_max = make_constant(material, 1.0, -850, 780)
+    wetness_multiply = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -300, 520)
+    for expression, output, input_name in [
+        (rain_scale_min, "", "A"),
+        (rain_scale_max, "", "B"),
+        (rain, "", "Alpha"),
+    ]:
+        unreal.MaterialEditingLibrary.connect_material_expressions(
+            expression, output, rain_scale, input_name)
+    unreal.MaterialEditingLibrary.connect_material_expressions(
+        wetness, "", wetness_multiply, "A")
+    unreal.MaterialEditingLibrary.connect_material_expressions(
+        rain_scale, "", wetness_multiply, "B")
+
     for expression, output, input_name in [
         (dry_rough, "", "A"),
         (wet_rough, "", "B"),
-        (wetness, "", "Alpha"),
+        (wetness_multiply, "", "Alpha"),
     ]:
         unreal.MaterialEditingLibrary.connect_material_expressions(
             expression, output, film_lerp, input_name)
