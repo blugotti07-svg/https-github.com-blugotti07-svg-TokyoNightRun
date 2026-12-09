@@ -290,6 +290,24 @@ assert.ok(transferredLoads[1] > transferredLoads[0], 'cornering should load the 
 assert.ok(Math.abs(transferredLoads.reduce((a, b) => a + b, 0) - 4) < .03,
   'longitudinal and lateral transfer should conserve total normalized tire load');
 
+// Direction reversals should not teleport tire load across the chassis. The
+// outside load first decays, then transfers to the opposite side over the
+// configured roll-response time constant.
+const initialRightLoad = loadWheels[1].userData.suspension.normalLoad;
+const initialLeftLoad = loadWheels[0].userData.suspension.normalLoad;
+assert.ok(initialRightLoad > initialLeftLoad, 'positive lateral acceleration should load the right-side tires');
+loadPhysics.step(1 / 60, { lateralAcceleration: -7 });
+const reversalRightLoad = loadWheels[1].userData.suspension.normalLoad;
+const reversalLeftLoad = loadWheels[0].userData.suspension.normalLoad;
+assert.ok(reversalRightLoad > reversalLeftLoad,
+  'first frame of a direction reversal should retain the previous roll load before transferring');
+for (let frame = 0; frame < 120; frame++) loadPhysics.step(1 / 60, { lateralAcceleration: -7 });
+assert.ok(loadWheels[0].userData.suspension.normalLoad > loadWheels[1].userData.suspension.normalLoad,
+  'sustained opposite cornering should transfer load to the new outside tires');
+assert.ok(loadPhysics.diagnostics().filteredLateralAcceleration < -6,
+  'load-transfer telemetry should follow the reversed lateral acceleration');
+
+
 // Uneven terrain must move each corner independently and engage progressive bump stops.
 const bumpChassis = new THREE.Group();
 const bumpWheels = [];
