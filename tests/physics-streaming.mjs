@@ -291,3 +291,14 @@ assert.equal(air.setHeight(.5),.22,'stance height is safely clamped');
 assert.equal(air.getScrapeIntensity(.2,40),0,'normal ride height should not scrape');
 assert.ok(air.getScrapeIntensity(.04,20)>0,'low chassis at speed should scrape');
 assert.equal(air.getScrapeIntensity(.04,0),0,'stationary chassis should not paint a road streak');
+const abrasionVehicle=new THREE.Group();
+const paintedPanel=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshPhysicalMaterial({color:0xb80e37,roughness:.19,clearcoat:1}));
+paintedPanel.userData.paintSurface=true;abrasionVehicle.add(paintedPanel);
+const unpaintedPanel=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x222222,roughness:.4}));
+abrasionVehicle.add(unpaintedPanel);
+const originalRoughness=paintedPanel.material.roughness;
+assert.ok(air.applyPaintAbrasion(abrasionVehicle,.25)>.2,'scraping should accumulate paint abrasion');
+assert.ok(paintedPanel.material.roughness>originalRoughness,'abraded paint should become rougher');
+assert.equal(unpaintedPanel.material.roughness,.4,'abrasion must not alter unpainted trim');
+assert.equal(air.applyPaintAbrasion(abrasionVehicle,0),abrasionVehicle.userData.paintAbrasion,'zero abrasion should not add damage');
+
