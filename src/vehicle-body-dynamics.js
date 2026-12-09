@@ -89,7 +89,7 @@ export function createVehicleBodyDynamics({
       targetYawRate: gripLimitedTarget,
       yawInertiaKgM2: yawInertia,
       lateralRecoveryRate: recovery,
-      lateralAcceleration: speed * yawRate,
+      lateralAcceleration: (lastFrontLateralForce + lastRearLateralForce) / massKg,
       gripLimited: Math.abs(desired - gripLimitedTarget) > .001
     };
   }
