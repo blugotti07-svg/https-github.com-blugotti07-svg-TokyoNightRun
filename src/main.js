@@ -2172,7 +2172,10 @@ function animate(){
  // At low speed, lateral velocity can be small while yaw inertia is still carrying
  // the chassis into the original turn; detecting drift alone misses that phase.
  const countersteerInput=(steerInput*yawRate<-.02)||(steerInput*driftVelocity<-.05);
- steeringResponseRate=countersteerInput?4.8:12.5;
+ // Steering input reversals must not be filtered more slowly than normal steering.
+ // The tire relaxation model already supplies the physical transient; a second slow
+ // steering filter delays front-axle force reversal and can amplify the original yaw.
+ steeringResponseRate=12.5;
  steer=THREE.MathUtils.damp(steer,steerInput,steeringResponseRate,dt);
  // Speed-sensitive steering and a friction circle keep cornering demand inside available tire grip.
  const wheelbase=dirtbikeMode?1.42:2.65;
@@ -2188,15 +2191,14 @@ function animate(){
       pitchMomentNm:suspensionFrame.pitchMomentNm,rollMomentNm:suspensionFrame.rollMomentNm});
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip)*suspensionLoadFactor;
   if(freeRoam){
-   const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*(hand?1.22:1)*surfaceGrip;
    driftVelocity+=bodyFrame.lateralAcceleration*dt;
    driftVelocity=THREE.MathUtils.clamp(driftVelocity,-Math.abs(speed)*.34,Math.abs(speed)*.34);
    const slipYaw=THREE.MathUtils.clamp(driftVelocity/Math.max(7,Math.abs(speed)),-.28,.28);
    const countersteering=countersteerInput;
-   // Countersteer should arrest the existing yaw before building opposite yaw.
-   // Reduce the secondary kinematic correction and soften its response while the
-   // measured tire forces reverse the yaw moment; do not add artificial yaw damping.
-   yawRate=THREE.MathUtils.damp(yawRate,bodyFrame.yawRate+(turnRate-bodyFrame.targetYawRate)*(countersteering?.04:.35),countersteering?3.5:hand?6.2:10.5,dt);car.rotation.y+=yawRate*dt;
+   // The measured tire-force/yaw-inertia solver is authoritative. Do not blend
+   // a second kinematic turn-rate into it: that term can inject opposite yaw
+   // during a steering reversal before the tires have completed force relaxation.
+   yawRate=bodyFrame.yawRate;car.rotation.y+=yawRate*dt;
    const heading=car.rotation.y,forward=speed*dt*.72,previousX=car.position.x,previousZ=car.position.z;
    car.position.x-=Math.sin(heading)*forward;car.position.z-=Math.cos(heading)*forward;
    car.position.x+=Math.cos(heading)*driftVelocity*dt*.24;car.position.z-=Math.sin(heading)*driftVelocity*dt*.24;
