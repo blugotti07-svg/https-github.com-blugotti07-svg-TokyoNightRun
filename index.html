@@ -102,6 +102,21 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 @media(max-width:700px){.profile-grid{grid-template-columns:1fr}.profile-wide{grid-column:auto}#qualityBox{right:14px;top:150px}#profileBadge{left:14px;top:40px}}
 
 
+
+/* High-visibility HUD and crisp loading credits; preserve contrast over every weather preset. */
+#help{color:#ff334f!important;font-size:12px;font-weight:800;line-height:1.95;letter-spacing:.025em;padding:11px 14px;border:1px solid #ff304f88;border-radius:10px;background:linear-gradient(110deg,rgba(8,5,12,.94),rgba(12,7,16,.82));box-shadow:0 5px 24px #000b,0 0 18px #ff214522;text-shadow:0 1px 2px #000,0 0 7px #ff294866;max-width:min(760px,calc(100vw - 32px))}
+#help b{color:#ff6478!important;font-weight:1000;text-shadow:0 0 9px #ff294888}
+.ui-btn{color:#ff5269;border-color:#ff405eaa;background:rgba(10,5,12,.94);font-weight:900;text-shadow:0 0 8px #ff294855;box-shadow:0 3px 14px #0009}
+.ui-btn:hover,.ui-btn:focus-visible{color:#fff;border-color:#ff7185;background:#5a1022;box-shadow:0 0 18px #ff294866;outline:2px solid #ff5269;outline-offset:2px}
+.control,.bike-control{color:#ff5269;border-color:#ff405e;background:rgba(12,5,13,.94);font-weight:950;text-shadow:0 1px 3px #000}
+.loading-tip{font-size:14px;font-weight:750;line-height:1.55;letter-spacing:.055em;color:#fff;text-shadow:0 2px 5px #000,0 0 12px #000;max-width:90%;margin:8px auto}
+.loading-percent{font-size:12px;font-weight:900;color:#fff;text-shadow:0 2px 5px #000,0 0 10px #ff2848}
+.loading-creator{font-size:14px;font-weight:950;letter-spacing:.12em;padding:13px 20px;border:1px solid #ff526a;background:rgba(5,5,10,.96);text-shadow:0 2px 4px #000;box-shadow:0 0 24px #ff284533}
+.loading-creator strong{color:#ff536d;font-size:1.08em;text-shadow:0 0 10px #ff294866}
+.loading-independent{font-size:11px;font-weight:850;letter-spacing:.12em;line-height:1.6;color:#fff;text-shadow:0 2px 4px #000;max-width:92%;margin:10px auto 0}
+.profile-credit{font-size:12px!important;font-weight:900;letter-spacing:.12em;color:#ff657a!important;text-shadow:0 2px 4px #000}
+@media(max-width:700px){#help{display:none}.loading-tip{font-size:12px}.loading-creator{font-size:11px}.loading-independent{font-size:9px}}
+
 /* MPH cluster, boost controls and texture-pack manager */
 #speedbox{position:absolute;right:24px;bottom:24px;top:auto;text-align:right;padding:12px 16px;border:1px solid #ffffff22;border-radius:14px;background:linear-gradient(145deg,#ffffff14,#05070dbb);backdrop-filter:blur(12px);box-shadow:0 8px 32px #0008,inset 0 1px #ffffff20}
 #speed{font-size:clamp(44px,7vw,76px);font-weight:900;letter-spacing:-.055em;color:#f7fbff;text-shadow:0 0 7px #fff9,0 0 24px #dceaff88;transition:color .12s,text-shadow .12s}
