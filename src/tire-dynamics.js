@@ -31,7 +31,13 @@ export function createTireDynamics({
     const slipRatio = (wheelSurfaceSpeed - wheelVx) / Math.max(2.5, Math.abs(wheelVx), Math.abs(wheelSurfaceSpeed));
     const slipAngle = Math.atan2(wheelVy, Math.max(1.5, Math.abs(wheelVx)));
     const normalizedLoad = clamp(load / 3500, .12, 2.2);
-    const mu = peakFriction * grip * (1 - loadSensitivity * Math.max(0, normalizedLoad - 1));
+    const priorTemperature = states.get(id)?.temperature
+      ?? (Number.isFinite(input.ambientTemperature) ? input.ambientTemperature : 22);
+    const priorThermalGrip = priorTemperature < 55
+      ? .88 + .12 * clamp((priorTemperature - 15) / 40, 0, 1)
+      : priorTemperature <= 95 ? 1
+      : clamp(1 - (priorTemperature - 95) * .006, .72, 1);
+    const mu = peakFriction * grip * (1 - loadSensitivity * Math.max(0, normalizedLoad - 1)) * priorThermalGrip;
     let fx = longitudinalStiffness * slipRatio * load;
     let fy = -corneringStiffness * Math.tan(slipAngle) * load;
     const requested = Math.hypot(fx, fy);
