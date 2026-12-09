@@ -5,6 +5,10 @@ full PBR graph. Without them, clearly named parameter nodes remain unassigned
 and the material uses a neutral fallback. This script runs only in UE Editor.
 """
 import unreal
+import math
+import os
+import struct
+import zlib
 
 ASSET_TOOLS = unreal.Asset_tools_helpers.get_asset_tools() if hasattr(unreal, "Asset_tools_helpers") else unreal.AssetToolsHelpers.get_asset_tools()
 MATERIAL_DIR = "/Game/Materials"
@@ -19,8 +23,9 @@ TEXTURES = {
     "PuddleMask": TEXTURE_DIR + "/T_TNR_PuddleMask",
     "TireWearMask": TEXTURE_DIR + "/T_TNR_TireWearMask",
 }
+MASK_SOURCE_DIR = os.path.join(unreal.Paths.project_saved_dir(), "TNRGeneratedMasks")
 
-GENERATED_LABELS = {
+GENERATED_LABELS = {\n    "Storefront_Facade", "Storefront_Window_Left", "Storefront_Window_Right",\n    "Storefront_Sign", "Storefront_Awning", "Vending_Machine",\n    "Streetlight_Pole_A", "Streetlight_Pole_B", "Streetlight_Arm_A", "Streetlight_Arm_B",
     "Road_Dry", "Road_Damp", "Road_Puddled",
     "Sidewalk_Left", "Sidewalk_Right", "Storefront_Block",
     "Streetlight_A", "Streetlight_B", "Storefront_Fill",
@@ -62,6 +67,69 @@ def texture_parameter(material, name, asset_path, x, y, srgb):
 
 def connect(source, output, target, input_name):
     unreal.MaterialEditingLibrary.connect_material_expressions(source, output, target, input_name)
+
+
+
+def write_gray_png(path, pixels, width, height):
+    """Write an 8-bit grayscale PNG using Python standard library only."""
+    def chunk(kind, data):
+        payload = kind + data
+        return struct.pack(">I", len(data)) + payload + struct.pack(">I", zlib.crc32(payload) & 0xffffffff)
+    raw = b"".join(b"\\x00" + bytes(pixels[row * width:(row + 1) * width])
+                   for row in range(height))
+    png = (b"\\x89PNG\\r\\n\\x1a\\n" +
+           chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 0, 0, 0, 0)) +
+           chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+    with open(path, "wb") as stream:
+        stream.write(png)
+
+
+def generate_surface_masks():
+    """Create deterministic, non-uniform puddle islands and paired tire paths."""
+    width = height = 512
+    os.makedirs(MASK_SOURCE_DIR, exist_ok=True)
+    puddles = bytearray(width * height)
+    tire = bytearray(width * height)
+    for py in range(height):
+        for px in range(width):
+            # Multi-frequency warped field creates uneven connected islands.
+            warp = (math.sin(px * 0.037 + math.sin(py * 0.019) * 2.4) +
+                    math.cos(py * 0.031 - math.sin(px * 0.014) * 2.0) +
+                    0.42 * math.sin((px + py) * 0.071))
+            gutter = (math.exp(-((py - 52.0) / 19.0) ** 2) +
+                      math.exp(-((py - 460.0) / 24.0) ** 2)) * 1.25
+            seam = math.exp(-((px - 258.0) / 13.0) ** 2) * 0.28
+            p = max(0.0, min(1.0, (warp + gutter + seam - 0.72) * 0.56))
+            puddles[py * width + px] = int(p * 255)
+
+            # Two broken, gently wandering wheel paths; never reuse puddle noise.
+            path_values = []
+            for center in (174.0, 338.0):
+                centerline = center + math.sin(py * 0.024 + center) * 5.0
+                width_px = 13.0 + 2.5 * math.sin(py * 0.043 + center)
+                stripe = max(0.0, 1.0 - abs(px - centerline) / width_px)
+                breaks = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(py * 0.11 + center * 0.07))
+                path_values.append(stripe * breaks)
+            tire[py * width + px] = int(max(path_values) * 255)
+
+    puddle_path = os.path.join(MASK_SOURCE_DIR, "T_TNR_PuddleMask.png")
+    tire_path = os.path.join(MASK_SOURCE_DIR, "T_TNR_TireWearMask.png")
+    write_gray_png(puddle_path, puddles, width, height)
+    write_gray_png(tire_path, tire, width, height)
+
+    tasks = []
+    for source, asset_name in [(puddle_path, "T_TNR_PuddleMask"),
+                               (tire_path, "T_TNR_TireWearMask")]:
+        task = unreal.AssetImportTask()
+        task.set_editor_property("filename", source)
+        task.set_editor_property("destination_path", TEXTURE_DIR)
+        task.set_editor_property("destination_name", asset_name)
+        task.set_editor_property("automated", True)
+        task.set_editor_property("replace_existing", True)
+        task.set_editor_property("save", True)
+        tasks.append(task)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
+    unreal.log("Generated and imported independent 512x512 puddle and tire-wear masks.")
 
 
 def create_wet_asphalt():
