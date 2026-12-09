@@ -136,4 +136,11 @@ assert.ok(openWorld.includes('canvas.width = options.mobile ? 384 : 768')&&openW
 assert.ok(openWorld.includes('maxConcurrent:options.assetLoadConcurrency||(options.mobile?1:2)')&&openWorld.includes('(options.mobile?160:384)*1024*1024'),'mobile district asset streaming must use lower concurrency and resident-memory budget');
 assert.ok(openWorld.includes('options.mobile?320:420'),'mobile district visibility radius must be reduced to limit active geometry');
 
+
+assert.ok(main.includes('scene.background=skyEnvironment;scene.environment=skyEnvironment'),'procedural sky must remain visible to local vehicle reflection captures');
+assert.ok(main.includes('new THREE.CubeCamera(.1,180,playerReflectionTarget)'),'vehicle reflection probe must include nearby city geometry within its local capture range');
+assert.ok(main.includes('material.envMap=playerReflectionTarget.texture')&&main.includes('renderReflectionFace(playerReflectionCamera,playerReflectionTarget,playerReflectionFace)'),'vehicle physical materials must sample a continuously refreshed local cubemap');
+assert.ok(main.includes('const wasVisible=car.visible;car.visible=false;')&&main.includes('finally{car.visible=wasVisible}'),'local cubemap captures must exclude the vehicle itself and restore visibility safely');
+assert.ok(main.includes('metalness:.06,roughness:.052,transparent:true,opacity:.84,clearcoat:1')&&main.includes('envMapIntensity:2.65'),'windshield and side glass must retain a clear, reflective physical response');
+
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
