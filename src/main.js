@@ -2049,7 +2049,9 @@ function animate(){
  const engineAcceleration=(dirtbikeMode?5.8:6.8)*powerBand*rpmBand*boostTorque*(.78+gearRatio*.12);
  lastDifferentialSplit=vehicleBodyDynamics.distributeRearTorque(gas?engineAcceleration*210:0,
   tireDynamics.getState(1)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72,
-  carWheels[1]?.userData.suspension?.normalLoad??1,carWheels[3]?.userData.suspension?.normalLoad??1);
+  carWheels[1]?.userData.suspension?.normalLoad??1,carWheels[3]?.userData.suspension?.normalLoad??1,
+  (tireDynamics.getState(1)?.frictionCoefficient||baseSurfaceGrip*1.12)*(carWheels[1]?.userData.suspension?.normalLoad??1)*(1350*9.81/4)*.448,
+  (tireDynamics.getState(3)?.frictionCoefficient||baseSurfaceGrip*1.12)*(carWheels[3]?.userData.suspension?.normalLoad??1)*(1350*9.81/4)*.448);
  const frontAxleArmM=2.65*.52,rearAxleArmM=2.65-frontAxleArmM;
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
@@ -2098,7 +2100,9 @@ function animate(){
  // updated contact loads and torque split into the second tire half-step.
  lastDifferentialSplit=vehicleBodyDynamics.distributeRearTorque(gas?engineAcceleration*210:0,
   tireDynamics.getState(1)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72,
-  carWheels[1]?.userData.suspension?.normalLoad??1,carWheels[3]?.userData.suspension?.normalLoad??1);
+  carWheels[1]?.userData.suspension?.normalLoad??1,carWheels[3]?.userData.suspension?.normalLoad??1,
+  (tireDynamics.getState(1)?.frictionCoefficient||baseSurfaceGrip*1.12)*(carWheels[1]?.userData.suspension?.normalLoad??1)*(1350*9.81/4)*.448,
+  (tireDynamics.getState(3)?.frictionCoefficient||baseSurfaceGrip*1.12)*(carWheels[3]?.userData.suspension?.normalLoad??1)*(1350*9.81/4)*.448);
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const wheelState=carWheels[wheelIndex].userData.suspension;
   const tireInput=tireFrameInputs[wheelIndex];
