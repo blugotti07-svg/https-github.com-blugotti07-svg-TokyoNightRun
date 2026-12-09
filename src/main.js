@@ -2093,9 +2093,12 @@ function animate(){
  const wheelbase=dirtbikeMode?1.42:2.65;
   const steeringAngle=steer*(.43/(1+Math.abs(speed)*.018));
   const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
-  const bodyFrame=vehicleBodyDynamics.step(dt,{speedMps:speed,lateralVelocityMps:driftVelocity,
-   yawRateRadS:yawRate,steeringAngleRad:steeringAngle,surfaceGrip,handbrake:hand,
-   counterSteer:steer*driftVelocity<-.05});
+  const bodyFrame=dirtbikeMode
+   ? {yawRate:THREE.MathUtils.damp(yawRate,desiredYaw,hand?6.5:11.5,dt),
+      targetYawRate:desiredYaw,lateralRecoveryRate:hand?1.05:3.8}
+   : vehicleBodyDynamics.step(dt,{speedMps:speed,lateralVelocityMps:driftVelocity,
+      yawRateRadS:yawRate,steeringAngleRad:steeringAngle,surfaceGrip,handbrake:hand,
+      counterSteer:steer*driftVelocity<-.05});
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip)*suspensionLoadFactor;
   if(freeRoam){
    const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*(hand?1.22:1)*surfaceGrip;
