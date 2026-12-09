@@ -2047,7 +2047,8 @@ function animate(){
  const boostTorque=nitroActive?1.24:1;
  const engineAcceleration=(dirtbikeMode?5.8:6.8)*powerBand*rpmBand*boostTorque*(.78+gearRatio*.12);
  lastDifferentialSplit=vehicleBodyDynamics.distributeRearTorque(gas?engineAcceleration*210:0,
-  tireDynamics.getState(2)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72);
+  tireDynamics.getState(2)?.slipRatio||0,tireDynamics.getState(3)?.slipRatio||0,.72,
+  carWheels[2]?.userData.suspension?.normalLoad??1,carWheels[3]?.userData.suspension?.normalLoad??1);
  const frontAxleArmM=2.65*.52,rearAxleArmM=2.65-frontAxleArmM;
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
@@ -2106,13 +2107,19 @@ function animate(){
  const wheelbase=dirtbikeMode?1.42:2.65;
   const steeringAngle=steer*(.43/(1+Math.abs(speed)*.018));
   const desiredYaw=speed>.2?(speed/wheelbase)*Math.tan(steeringAngle):0;
+  const suspensionFrame=vehiclePhysics.step(dt,{
+   longitudinalAcceleration:longitudinalAccel,
+   lateralAcceleration:THREE.MathUtils.clamp(tireLateralAcceleration,-12,12),
+   steer,speed,rideHeightMeters:airSuspension.height,springRateScale:airSuspension.springScale
+  });
   const bodyFrame=dirtbikeMode
    ? {yawRate:THREE.MathUtils.damp(yawRate,desiredYaw,hand?6.5:11.5,dt),
       targetYawRate:desiredYaw,lateralRecoveryRate:hand?1.05:3.8}
    : vehicleBodyDynamics.step(dt,{speedMps:speed,lateralVelocityMps:driftVelocity,
       yawRateRadS:yawRate,steeringAngleRad:steeringAngle,surfaceGrip,handbrake:hand,
       counterSteer:steer*driftVelocity<-.05,
-      frontLateralForceN:frontTireLateralForce,rearLateralForceN:rearTireLateralForce});
+      frontLateralForceN:frontTireLateralForce,rearLateralForceN:rearTireLateralForce,
+      pitchMomentNm:suspensionFrame.pitchMomentNm,rollMomentNm:suspensionFrame.rollMomentNm});
   const rearGrip=surfaceGrip*(hand?.40:1),lateralLimit=9.81*Math.min(surfaceGrip,rearGrip)*suspensionLoadFactor;
   if(freeRoam){
    const turnRate=-steer*(.34+Math.min(Math.abs(speed),42)*.024)*(hand?1.22:1)*surfaceGrip;
@@ -2154,19 +2161,13 @@ function animate(){
    const yawSlip=THREE.MathUtils.clamp(driftVelocity/Math.max(5,speed),-.38,.38);
    car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-yawSlip+yawRate*.12,hand?2.8:5.5,dt);car.rotation.y+=yawRate*dt;
   }
- // Subtle body pitch/roll communicates acceleration, braking and cornering load.
- car.rotation.x=THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*(dirtbikeMode?.005:.0035),-.12,.15),3.8,dt);
- car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*(dirtbikeMode?.12:.045)-driftVelocity*.009,4.2,dt);
- // Four-corner surface sampling drives independent suspension travel and tire contact.
- const lateralLoad=THREE.MathUtils.clamp(tireLateralAcceleration,-12,12);
- const suspensionFrame=vehiclePhysics.step(dt,{
-  longitudinalAcceleration:longitudinalAccel,
-  lateralAcceleration:lateralLoad,
-  steer,
-  speed,
-  rideHeightMeters:airSuspension.height,
-  springRateScale:airSuspension.springScale
- });
+ // Sprung-mass attitude follows the measured four-corner suspension moments.
+ car.rotation.x=dirtbikeMode
+  ? THREE.MathUtils.damp(car.rotation.x,THREE.MathUtils.clamp(-longitudinalAccel*.005,-.12,.15),3.8,dt)
+  : bodyFrame.pitchAngleRad;
+ car.rotation.z=dirtbikeMode
+  ? THREE.MathUtils.damp(car.rotation.z,-steer*.12-driftVelocity*.009,4.2,dt)
+  : bodyFrame.rollAngleRad;
  updateAirSuspensionScrape(dt);updateScrapeMarkAging(dt);
  for(let wi=0;wi<carWheels.length;wi++){
   const wheel=carWheels[wi],s=wheel.userData.suspension;
