@@ -84,6 +84,7 @@ try {
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing.');
+  if (!(await page.evaluate(() => typeof window.__tnrBenchmarkReflections === 'function'))) throw new Error('On-device reflection preset benchmark API is missing.');
   if (!diagnostics.vehicleTestTrack || diagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
     throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(diagnostics.vehicleTestTrack));
   }
