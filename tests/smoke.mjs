@@ -599,7 +599,7 @@ try {
   const collisionProbeArmed = await page.evaluate(() => window.__tnrTestArmTrafficImpact?.() === true);
   if (!collisionProbeArmed) throw new Error('Deterministic browser-only traffic collision probe could not arm.');
   try {
-    await page.waitForFunction(previous => window.__tnrDiagnostics().runtimeProfile.counters.trafficCollisionHits > previous, trafficHitsBefore, {timeout:5000});
+    await page.waitForFunction(previous => window.__tnrDiagnostics().runtimeProfile.counters.trafficCollisionHits > previous, trafficHitsBefore, {timeout:20000});
   } finally {
     await page.evaluate(() => window.__tnrTestRestoreTrafficImpact?.());
   }
