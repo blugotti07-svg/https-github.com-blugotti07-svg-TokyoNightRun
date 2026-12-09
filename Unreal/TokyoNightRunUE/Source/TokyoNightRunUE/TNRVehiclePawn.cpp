@@ -13,6 +13,7 @@ ATNRVehiclePawn::ATNRVehiclePawn(const FObjectInitializer& ObjectInitializer)
     : Super(ObjectInitializer)
 {
     DistrictStreamingSource = CreateDefaultSubobject<UWorldPartitionStreamingSourceComponent>(TEXT("DistrictStreamingSource"));
+    MobileControlsWidgetClass = UTNRMobileControlsWidget::StaticClass();
 }
 
 void ATNRVehiclePawn::BeginPlay()
