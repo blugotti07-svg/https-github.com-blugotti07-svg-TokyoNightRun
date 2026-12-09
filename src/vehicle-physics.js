@@ -56,7 +56,9 @@ export function createVehiclePhysics(T, {
     longitudinalAcceleration = 0,
     lateralAcceleration = 0,
     steer = 0,
-    speed = 0
+    speed = 0,
+    rideHeightMeters = 0,
+    springRateScale = 1
   } = {}) {
     const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, .0333);
     if (safeDt <= 0 || !chassis || !contacts.length) return diagnostics();
