@@ -187,6 +187,13 @@ assert.ok(Math.abs(highSlipCurve.lateralForce) <= highSlipCurve.frictionCoeffici
   'nonlinear lateral slip curve must remain inside the tire friction limit');
 const lowRatioCurve = tireForceAtSlip(0, .02);
 const highRatioCurve = tireForceAtSlip(0, .25);
+const postPeakLateral = tireForceAtSlip(.55);
+assert.ok(Math.abs(postPeakLateral.lateralForce) < Math.abs(tireForceAtSlip(.14).lateralForce),
+  'lateral tire force must fall after peak slip angle instead of increasing monotonically');
+const postPeakLongitudinal = tireForceAtSlip(0, .45);
+assert.ok(Math.abs(postPeakLongitudinal.longitudinalForce) < Math.abs(tireForceAtSlip(0, .12).longitudinalForce),
+  'longitudinal tire force must fall after peak slip ratio instead of increasing monotonically');
+
 assert.ok(Math.abs(highRatioCurve.longitudinalForce) > Math.abs(lowRatioCurve.longitudinalForce),
   'nonlinear longitudinal slip curve must build drive/braking force with slip ratio');
 assert.ok(Math.abs(highRatioCurve.longitudinalForce) <= highRatioCurve.frictionCoefficient * highRatioCurve.normalLoad + 1e-4,
