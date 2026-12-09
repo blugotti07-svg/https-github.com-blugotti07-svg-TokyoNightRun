@@ -22,6 +22,10 @@ References:
 - [Epic: Lumen Technical Details](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine)
 - [Epic: Lumen Performance Guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-performance-guide-for-unreal-engine)
 
+## Environment production plan
+
+The detailed first-district production specification is in [`ENVIRONMENT_BUILD_SPEC.md`](ENVIRONMENT_BUILD_SPEC.md), with machine-readable district and quality targets in [`Config/TNRWorldDesign.json`](Config/TNRWorldDesign.json). Follow the free-only asset intake rules in [`FREE_ASSET_MANIFEST.md`](FREE_ASSET_MANIFEST.md). These documents define the intended build and validation gates; they do not mean the World Partition map or imported art assets already exist.
+
 ## First editor setup
 
 1. Open `TokyoNightRunUE.uproject` in Unreal Engine 5.7 and allow C++ modules to compile.
