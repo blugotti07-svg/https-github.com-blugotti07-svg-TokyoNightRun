@@ -1,5 +1,10 @@
 #include "TNRVehiclePawn.h"
 #include "TNRPlatformSubsystem.h"
+#include "TNRMobileControlsWidget.h"
+#include "TNRSaveGame.h"
+#include "Blueprint/UserWidget.h"
+#include "GameFramework/PlayerController.h"
+#include "GenericPlatform/GenericPlatformProperties.h"
 #include "ChaosVehicleMovementComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/WorldPartitionStreamingSourceComponent.h"
@@ -19,7 +24,18 @@ void ATNRVehiclePawn::BeginPlay()
         {
             Platform->OnApplicationSuspended.AddDynamic(this, &ATNRVehiclePawn::HandleApplicationSuspended);
             Platform->OnApplicationResumed.AddDynamic(this, &ATNRVehiclePawn::HandleApplicationResumed);
+            if (UTNRSaveGame* Save = Platform->GetCurrentSave())
+            {
+                SteeringSensitivity = FMath::Clamp(Save->SteeringSensitivity, 0.25f, 2.0f);
+                SteeringDeadZone = FMath::Clamp(Save->SteeringDeadZone, 0.0f, 0.4f);
+                bInvertSteering = Save->bInvertSteering;
+            }
         }
+
+    if (FPlatformProperties::IsMobilePlatform() && MobileControlsWidgetClass)
+        if (APlayerController* PC = Cast<APlayerController>(GetController()))
+            if (UTNRMobileControlsWidget* Controls = CreateWidget<UTNRMobileControlsWidget>(PC, MobileControlsWidgetClass))
+                Controls->AddToViewport(100);
 }
 
 void ATNRVehiclePawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -76,6 +92,15 @@ void ATNRVehiclePawn::SetSteeringAccessibility(float Sensitivity, float DeadZone
     SteeringSensitivity = FMath::Clamp(Sensitivity, 0.25f, 2.0f);
     SteeringDeadZone = FMath::Clamp(DeadZone, 0.0f, 0.4f);
     bInvertSteering = bInvert;
+    if (UGameInstance* GI = GetGameInstance())
+        if (UTNRPlatformSubsystem* Platform = GI->GetSubsystem<UTNRPlatformSubsystem>())
+            if (UTNRSaveGame* Save = Platform->GetCurrentSave())
+            {
+                Save->SteeringSensitivity = SteeringSensitivity;
+                Save->SteeringDeadZone = SteeringDeadZone;
+                Save->bInvertSteering = bInvertSteering;
+                Platform->SaveProgress();
+            }
 }
 
 void ATNRVehiclePawn::HandleApplicationSuspended()
