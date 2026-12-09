@@ -303,8 +303,12 @@ const recoveryCounter = bodyDynamics.step(dt, {
   speedMps: 16, yawRateRadS: recoveryNormal.yawRate, lateralVelocityMps: 7,
   steeringAngleRad: -.12, surfaceGrip: .9, handbrake: false, counterSteer: true
 });
-assert.ok(recoveryCounter.lateralRecoveryRate > recoveryNormal.lateralRecoveryRate,
-  'countersteer should increase controlled lateral-velocity recovery');
+assert.equal(recoveryNormal.lateralRecoveryRate, 0,
+  'lateral recovery must not use artificial velocity damping');
+assert.equal(recoveryCounter.lateralRecoveryRate, 0,
+  'countersteer must not receive a hidden damping multiplier');
+assert.equal(recoveryCounter.measuredAxleForces, false,
+  'standalone body tests should retain the documented bicycle-model fallback');
 const openDifferential = bodyDynamics.distributeRearTorque(1000, .2, .2, 0);
 assert.ok(Math.abs(openDifferential.left - 500) < 1e-8 &&
   Math.abs(openDifferential.right - 500) < 1e-8,
@@ -336,8 +340,7 @@ function runDriftExit(countersteerEnabled) {
       steeringAngleRad: .22, surfaceGrip: 1, handbrake: true
     });
     yaw = frameState.yawRate;
-    lateralVelocity += (frameState.lateralAcceleration - speedMps * yaw
-      - lateralVelocity * frameState.lateralRecoveryRate) * scenarioDt;
+    lateralVelocity += frameState.lateralAcceleration * scenarioDt;
   }
   const driftState = { yawRate: yaw, lateralVelocity };
   for (let frame = 0; frame < 240; frame++) {
