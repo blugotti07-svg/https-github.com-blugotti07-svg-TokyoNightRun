@@ -62,10 +62,6 @@ def create_wet_asphalt():
 
     film_lerp = make_lerp(material, -300, 180)
     puddle_lerp = make_lerp(material, 40, 180)
-    # Rain gently gates the puddle influence; wetness drives the broad film.
-    rain_gate = make_lerp(material, -300, 520)
-    rain_zero = make_constant(material, 0.0, -700, 700)
-
     for expression, output, input_name in [
         (dry_rough, "", "A"),
         (wet_rough, "", "B"),
@@ -80,13 +76,6 @@ def create_wet_asphalt():
         puddle_rough, "", puddle_lerp, "B")
     unreal.MaterialEditingLibrary.connect_material_expressions(
         puddles, "", puddle_lerp, "Alpha")
-
-    unreal.MaterialEditingLibrary.connect_material_expressions(
-        rain_zero, "", rain_gate, "A")
-    unreal.MaterialEditingLibrary.connect_material_expressions(
-        rain, "", rain_gate, "B")
-    unreal.MaterialEditingLibrary.connect_material_expressions(
-        puddle_lerp, "", rain_gate, "A")
 
     # A neutral charcoal asphalt base; replace with free PBR albedo/normal maps
     # during the texture-intake pass.
@@ -141,11 +130,11 @@ def build_level(material):
 
     # Three lanes/states share one road mesh layout; material parameter values
     # are set on separate MIDs so dry/damp/puddle comparisons are simultaneous.
-    for index, (label, y, wet, puddle) in enumerate([
+    for label, y, wet, puddle in [
         ("Dry", -900.0, 0.0, 0.0),
         ("Damp", 0.0, 0.55, 0.0),
         ("Puddled", 900.0, 0.85, 0.8),
-    ]):
+    ]:
         road = spawn_cube(cube, "Road_" + label,
                           unreal.Vector(0.0, y, -20.0),
                           unreal.Vector(24.0, 5.0, 0.2), material)
