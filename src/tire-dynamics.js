@@ -10,7 +10,8 @@ export function createTireDynamics({
   loadSensitivity = .12,
   rollingResistance = .014,
   maxSteerAngle = .58,
-  wheelInertia = 1.35
+  wheelInertia = 1.35,
+  referenceLoad = 3500
 } = {}) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const states = new Map();
@@ -48,7 +49,7 @@ export function createTireDynamics({
     state.filteredSlipAngle = (state.filteredSlipAngle || 0) + (rawSlipAngle - (state.filteredSlipAngle || 0)) * relaxationAlpha;
     const effectiveSlipRatio = state.filteredSlipRatio;
     const slipAngle = state.filteredSlipAngle;
-    const normalizedLoad = clamp(load / 3500, .12, 2.2);
+    const normalizedLoad = clamp(load / Math.max(1, referenceLoad), .12, 2.2);
     state.wetness = clamp(state.wetness + (clamp(input.wetness ?? 0, 0, 1) - state.wetness) * (1 - Math.exp(-dt / .65)), 0, 1);
     state.wear = Math.max(state.wear || 0, clamp(input.wear ?? 0, 0, 1));
     const priorTemperature = state.temperature;
