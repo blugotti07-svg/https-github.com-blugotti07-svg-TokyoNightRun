@@ -157,8 +157,8 @@ const rendererName=debugRendererInfo?String(glContext.getParameter(debugRenderer
 const isSoftwareRenderer=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(rendererName);
 const isAutomatedBrowser=navigator.webdriver===true;
 // SwiftShader can take around a second to rasterize a single frame. The browser
-// smoke first proves a real frame was rendered, then may suppress only further
-// rasterization while exercising the unchanged live simulation/input loop.
+// smoke first proves a real frame was rendered, then bypasses rasterization and
+// nonessential world presentation while retaining player input, vehicle physics and road collision.
 let physicsSmokeRenderSuppressed=false;
 if(isAutomatedBrowser&&isSoftwareRenderer){
  window.__tnrUsePhysicsSmokeMode=()=>{physicsSmokeRenderSuppressed=true;return true};
