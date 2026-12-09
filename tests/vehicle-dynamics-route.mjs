@@ -361,6 +361,25 @@ assert.ok(limitedSlip.left >= 1000 / 3.5 && limitedSlip.right <= 1000 * 2.5 / 3.
   'differential torque bias must respect its configured 2.5:1 limit');
 assert.ok(Math.abs(limitedSlip.left + limitedSlip.right - 1000) < 1e-8,
   'differential must conserve total rear axle torque');
+const differentialTires = createTireDynamics();
+const rearWheelInputs = [
+  { id: 'rear-left', radius, normalLoad: 3500, surfaceGrip: 1,
+    longitudinalVelocity: 10, lateralVelocity: 0, angularVelocity: 10 / radius,
+    driveTorque: limitedSlip.left, dt },
+  { id: 'rear-right', radius, normalLoad: 3500, surfaceGrip: 1,
+    longitudinalVelocity: 10, lateralVelocity: 0, angularVelocity: 10 / radius,
+    driveTorque: limitedSlip.right, dt }
+];
+differentialTires.step(rearWheelInputs);
+const leftDrivenState = differentialTires.getState('rear-left');
+const rightDrivenState = differentialTires.getState('rear-right');
+assert.equal(leftDrivenState.driveTorque, limitedSlip.left,
+  'left limited-slip allocation must reach the left rear tire solver');
+assert.equal(rightDrivenState.driveTorque, limitedSlip.right,
+  'right limited-slip allocation must reach the right rear tire solver');
+assert.ok(Math.abs(leftDrivenState.driveTorque + rightDrivenState.driveTorque - 1000) < 1e-8,
+  'rear tire solvers must receive the full conserved differential torque');
+
 
 
 
