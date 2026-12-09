@@ -126,27 +126,66 @@ try {
       pageActive:d?.pageActive, visibilityState:d?.visibilityState };
   });
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',key:'w',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyD',key:'d',bubbles:true})); });
-  await page.waitForFunction(() => {
-    const d = window.__tnrDiagnostics?.();
-    return (d?.speed || 0) > 1.2 && Math.abs(d?.vehicleBody?.yawRate || 0) > .05;
-  }, null, { timeout: 12000, polling: 100 });
-  const driveTurn = await page.evaluate(() => {
-    const d = window.__tnrDiagnostics?.();
-    return { heading: d?.heading ?? 0, speed: d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
-      pageActive:d?.pageActive, visibilityState:d?.visibilityState,
-      body: d?.vehicleBody || null, differential: d?.rearDifferential || null, input: d?.input || null };
-  });
+  const driveTrace = [];
+  let driveTurn = null;
+  const driveDeadline = Date.now() + 12000;
+  while (Date.now() < driveDeadline) {
+    const sample = await page.evaluate(() => {
+      const d = window.__tnrDiagnostics?.();
+      return { heading:d?.heading ?? 0, speed:d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
+        animationTickCount:d?.animationTickCount ?? 0, frameTimeMs:d?.performanceSystems?.frameTimeMs ?? null,
+        pageActive:d?.pageActive, visibilityState:d?.visibilityState,
+        yawRate:d?.vehicleBody?.yawRate ?? 0, input:d?.input || null };
+    });
+    if (driveTrace.length === 0 || sample.animationTickCount !== driveTrace[driveTrace.length - 1].animationTickCount) {
+      driveTrace.push(sample);
+      if (driveTrace.length > 32) driveTrace.shift();
+    }
+    if (sample.speed > 1.2 && Math.abs(sample.yawRate) > .05) {
+      driveTurn = await page.evaluate(() => {
+        const d = window.__tnrDiagnostics?.();
+        return { heading:d?.heading ?? 0, speed:d?.speed ?? 0, frameCount:d?.frameCount ?? 0,
+          animationTickCount:d?.animationTickCount ?? 0, pageActive:d?.pageActive, visibilityState:d?.visibilityState,
+          body:d?.vehicleBody || null, differential:d?.rearDifferential || null, input:d?.input || null };
+      });
+      break;
+    }
+    await page.waitForTimeout(200);
+  }
+  if (!driveTurn) {
+    throw new Error('Live drive did not reach the acceleration/turn threshold; sampled runtime trace: ' +
+      JSON.stringify({driveStart,driveTrace,pageErrors,consoleErrors}));
+  }
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD',key:'d',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA',key:'a',bubbles:true})); });
   const countersteerStart = await page.evaluate(() => Math.abs(window.__tnrDiagnostics?.().vehicleBody?.yawRate || 0));
-  await page.waitForFunction(previous => {
-    const d = window.__tnrDiagnostics?.();
-    return d?.input?.steerLeft === true && Math.abs(d?.vehicleBody?.yawRate || 0) < previous * .8;
-  }, countersteerStart, { timeout: 8000, polling: 100 });
-  const driveCounter = await page.evaluate(() => {
-    const d = window.__tnrDiagnostics?.();
-    return { frameCount:d?.frameCount ?? 0, pageActive:d?.pageActive, visibilityState:d?.visibilityState,
-      body: d?.vehicleBody || null, input: d?.input || null };
-  });
+  const countersteerTrace = [];
+  let driveCounter = null;
+  const countersteerDeadline = Date.now() + 8000;
+  while (Date.now() < countersteerDeadline) {
+    const sample = await page.evaluate(() => {
+      const d = window.__tnrDiagnostics?.();
+      return { animationTickCount:d?.animationTickCount ?? 0, yawRate:d?.vehicleBody?.yawRate ?? 0,
+        steerLeft:d?.input?.steerLeft === true, pageActive:d?.pageActive, visibilityState:d?.visibilityState };
+    });
+    if (countersteerTrace.length === 0 || sample.animationTickCount !== countersteerTrace[countersteerTrace.length - 1].animationTickCount) {
+      countersteerTrace.push(sample);
+      if (countersteerTrace.length > 32) countersteerTrace.shift();
+    }
+    if (sample.steerLeft && Math.abs(sample.yawRate) < countersteerStart * .8) {
+      driveCounter = await page.evaluate(() => {
+        const d = window.__tnrDiagnostics?.();
+        return { frameCount:d?.frameCount ?? 0, animationTickCount:d?.animationTickCount ?? 0,
+          pageActive:d?.pageActive, visibilityState:d?.visibilityState,
+          body:d?.vehicleBody || null, input:d?.input || null };
+      });
+      break;
+    }
+    await page.waitForTimeout(200);
+  }
+  if (!driveCounter) {
+    throw new Error('Countersteer did not produce yaw-rate recovery; sampled runtime trace: ' +
+      JSON.stringify({countersteerStart,countersteerTrace,pageErrors,consoleErrors}));
+  }
   await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyA',key:'a',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW',key:'w',bubbles:true})); });
   await page.waitForTimeout(350);
   const driveEnd = await page.evaluate(() => {
