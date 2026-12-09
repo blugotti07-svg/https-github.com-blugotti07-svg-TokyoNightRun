@@ -314,11 +314,19 @@ assert.ok(rubFrame.sparks > 0, 'continuous metal contact should emit sparks');
 assert.ok(rubFrame.paintTransfer > 0, 'friction should accumulate a measurable opposing-paint transfer amount');
 assert.ok(rubFrame.vinylBurn > 0, 'sustained sparks should progressively burn nearby vinyl');
 assert.ok(rubFrame.glassDamage > 0 && rubFrame.glassDamage < 1, 'window damage should progress through a crack stage');
-for (let i = 0; i < 20; i++) rubFrame = rubDamage.step('player:traffic-a', { touching: true, dt: .1, relativeSpeed: 12, pressure: 1.2 });
-assert.equal(rubFrame.shouldShatter, true, 'prolonged rubbing should eventually shatter glass');
+let shatterTriggered = rubFrame.shouldShatter;
+for (let i = 0; i < 20; i++) {
+  rubFrame = rubDamage.step('player:traffic-a', { touching: true, dt: .1, relativeSpeed: 12, pressure: 1.2 });
+  shatterTriggered ||= rubFrame.shouldShatter;
+}
+assert.equal(shatterTriggered, true, 'prolonged rubbing should emit a one-time glass-shatter event');
 assert.equal(rubFrame.shattered, true, 'shattered state should persist while contact continues');
-const cooling = rubDamage.step('player:traffic-a', { touching: false, dt: .1 });
-assert.ok(cooling.contactSeconds < rubFrame.contactSeconds, 'separating vehicles should cool the contact timer');
+assert.equal(rubFrame.shouldShatter, false, 'shatter event should not retrigger on every frame');
+const separated = rubDamage.step('player:traffic-a', { touching: false, dt: .1 });
+assert.ok(separated.contactSeconds < rubFrame.contactSeconds, 'separating vehicles should cool the contact timer');
+assert.equal(separated.shattered, true, 'glass must remain broken after the cars separate');
+const resumed = rubDamage.step('player:traffic-a', { touching: true, dt: .1, relativeSpeed: 8, pressure: .8 });
+assert.equal(resumed.shattered, true, 'recontact must not repair previously shattered glass');
 rubDamage.end('player:traffic-a');
 assert.equal(rubDamage.diagnostics().trackedPairs, 0, 'ended contacts should release pair state');
 
