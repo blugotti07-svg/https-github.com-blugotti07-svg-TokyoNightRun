@@ -49,7 +49,10 @@ export function createTireDynamics({
       ? input.brakeTorque : brake * 2400);
     // A lightweight ABS controller releases brake pressure as the tire approaches
     // lock. It targets a useful braking slip band instead of allowing sustained lock.
-    const absEnabled = input.abs !== false && brake > 0;
+    // Disable ABS below 2.5 m/s (9 km/h). At parking-lot speeds the
+    // wheel-speed denominator is intentionally floored for numerical stability;
+    // continuing ABS pulsing there can hold a small residual crawl indefinitely.
+    const absEnabled = input.abs !== false && brake > 0 && Math.abs(wheelVx) > 2.5;
     const brakingSlip = Math.max(0, -slipRatio);
     const absFactor = absEnabled
       ? clamp(1 - Math.max(0, brakingSlip - .12) / .2, .12, 1)
