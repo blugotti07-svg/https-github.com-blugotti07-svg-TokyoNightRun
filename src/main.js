@@ -2387,6 +2387,41 @@ window.__tnrBenchmarkReflections=async(durationMs=2000)=>{
  }finally{applyQuality(originalQuality);reflectionBenchmarkRunning=false}
 };
 if(isAutomatedBrowser){
+ // Real renderer-backed create/dispose/recreate regression. This uses an isolated
+ // scene and unique collision IDs so the live street grid and its heightfield remain untouched.
+ window.__tnrRunStreetNetworkLifecycleTest=()=>{
+  const baseline={textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,
+   heightfields:terrainCollision.diagnostics().heightfieldCount};
+  const sharedTextures=Object.values(surfaceTextures).filter(value=>value?.isTexture);
+  let sharedTextureDisposeEvents=0;
+  const onSharedDispose=()=>{sharedTextureDisposeEvents++};
+  for(const texture of sharedTextures)texture.addEventListener('dispose',onSharedDispose);
+  const cycles=[];
+  try{
+   for(let cycle=0;cycle<3;cycle++){
+    const testScene=new THREE.Scene();
+    const testNetwork=createFreeRoamNetwork(THREE,testScene,{mobile:isMobileDevice,surfaceTextures,terrainCollision,terrainId:'__tnr-lifecycle-test-'+cycle});
+    const registered=terrainCollision.diagnostics().heightfieldCount;
+    renderer.render(testScene,camera);
+    const during={textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries};
+    const firstDispose=testNetwork.dispose();
+    const secondDispose=testNetwork.dispose();
+    renderer.render(scene,camera);
+    const after={textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,
+     heightfields:terrainCollision.diagnostics().heightfieldCount};
+    cycles.push({cycle,registered,firstDispose,secondDispose,during,after});
+    if(!firstDispose||secondDispose!==false)throw new Error('Street network disposal was not idempotent in cycle '+cycle);
+    if(after.textures!==baseline.textures||after.geometries!==baseline.geometries)
+     throw new Error('Renderer resources did not return to baseline in cycle '+cycle+': '+JSON.stringify({baseline,after,during}));
+    if(after.heightfields!==baseline.heightfields)throw new Error('Terrain heightfield leaked in cycle '+cycle+': '+JSON.stringify({baseline,after}));
+   }
+  }finally{
+   for(const texture of sharedTextures)texture.removeEventListener('dispose',onSharedDispose);
+  }
+  if(sharedTextureDisposeEvents!==0)throw new Error('Street network disposed a caller-owned shared PBR texture.');
+  return {passed:true,cycles,baseline,sharedPbrTextureCount:sharedTextures.length,sharedTextureDisposeEvents,
+   renderer:renderer.info.memory,terrain:terrainCollision.diagnostics()};
+ };
  let trafficImpactRestore=null;
  window.__tnrTestArmTrafficImpact=()=>{
   const target=traffic.find(vehicle=>vehicle.group.userData.adaptiveActive!==false);
