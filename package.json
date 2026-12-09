@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:smoke": "node tests/runtime-profiler.mjs && node tests/physics-streaming.mjs && node tests/vehicle-dynamics-route.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/console-platforms.mjs && node tests/performance-contract.mjs && node tests/release-policy.mjs && node tests/underground-culture.mjs && node tests/smoke.mjs",
+    "test:smoke": "node tests/runtime-profiler.mjs && node tests/physics-streaming.mjs && node tests/vehicle-dynamics-route.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/platform-readiness.mjs && node tests/console-platforms.mjs && node tests/performance-contract.mjs && node tests/release-policy.mjs && node tests/underground-culture.mjs && node tests/smoke.mjs",
     "build:ios": "vite build && cap sync ios",
     "build:android": "vite build && cap sync android",
     "test:physics": "node tests/physics-streaming.mjs",
