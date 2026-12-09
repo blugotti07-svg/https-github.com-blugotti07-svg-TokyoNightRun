@@ -1,6 +1,9 @@
 #include "TNRVehiclePawn.h"
 #include "TNRPlatformSubsystem.h"
 #include "TNRMobileControlsWidget.h"
+#include "TNRGarageWidget.h"
+#include "TNRSettingsWidget.h"
+#include "InputCoreTypes.h"
 #include "TNRSaveGame.h"
 #include "Blueprint/UserWidget.h"
 #include "GameFramework/PlayerController.h"
@@ -66,6 +69,9 @@ void ATNRVehiclePawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
     PlayerInputComponent->BindAxis("Brake", this, &ATNRVehiclePawn::InputBrake);
     PlayerInputComponent->BindAction("Handbrake", IE_Pressed, this, &ATNRVehiclePawn::InputHandbrakePressed);
     PlayerInputComponent->BindAction("Handbrake", IE_Released, this, &ATNRVehiclePawn::InputHandbrakeReleased);
+    PlayerInputComponent->BindKey(EKeys::F1, IE_Pressed, this, &ATNRVehiclePawn::ToggleGarage);
+    PlayerInputComponent->BindKey(EKeys::F2, IE_Pressed, this, &ATNRVehiclePawn::ToggleSettings);
+    PlayerInputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ATNRVehiclePawn::ToggleGarage);
 }
 
 void ATNRVehiclePawn::ApplyThrottle(float Value)
@@ -135,4 +141,23 @@ void ATNRVehiclePawn::HandleApplicationResumed()
     if (DistrictStreamingSource) DistrictStreamingSource->EnableStreamingSource();
     if (GetVehicleMovementComponent()) GetVehicleMovementComponent()->SetComponentTickEnabled(true);
     bPausedForApplicationLifecycle = false;
+}
+
+void ATNRVehiclePawn::ToggleGarage()
+{
+    APlayerController* PC = Cast<APlayerController>(GetController());
+    if (!PC || !PC->IsLocalController()) return;
+    if (GarageWidget) { GarageWidget->RemoveFromParent(); GarageWidget = nullptr; return; }
+    if (SettingsWidget) { SettingsWidget->RemoveFromParent(); SettingsWidget = nullptr; }
+    GarageWidget = CreateWidget<UTNRGarageWidget>(PC, UTNRGarageWidget::StaticClass());
+    if (GarageWidget) { GarageWidget->AddToViewport(200); PC->SetInputMode(FInputModeGameAndUI()); PC->bShowMouseCursor = true; }
+}
+void ATNRVehiclePawn::ToggleSettings()
+{
+    APlayerController* PC = Cast<APlayerController>(GetController());
+    if (!PC || !PC->IsLocalController()) return;
+    if (SettingsWidget) { SettingsWidget->RemoveFromParent(); SettingsWidget = nullptr; return; }
+    if (GarageWidget) { GarageWidget->RemoveFromParent(); GarageWidget = nullptr; }
+    SettingsWidget = CreateWidget<UTNRSettingsWidget>(PC, UTNRSettingsWidget::StaticClass());
+    if (SettingsWidget) { SettingsWidget->AddToViewport(200); PC->SetInputMode(FInputModeGameAndUI()); PC->bShowMouseCursor = true; }
 }
