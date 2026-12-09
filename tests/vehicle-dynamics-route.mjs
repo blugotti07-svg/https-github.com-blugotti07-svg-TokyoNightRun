@@ -160,6 +160,37 @@ const hotSlip = hotTireSolver.solveWheel('hot-corner', {
 assert.ok(Math.hypot(hotSlip.longitudinalForce, hotSlip.lateralForce) <=
   hotSlip.frictionCoefficient * hotSlip.normalLoad + 1e-4,
   'reported hot-tire friction coefficient must match the force limiter');
+assert.ok(hotSlip.frictionCoefficient < dryMuForTemperatureReference(),
+  'overheated tire temperature must reduce the available friction coefficient');
+function tireForceAtSlip(slipAngleRad, slipRatio = 0) {
+  const solver = createTireDynamics();
+  return solver.solveWheel('curve', {
+    longitudinalVelocity: 20,
+    lateralVelocity: 20 * Math.tan(slipAngleRad),
+    angularVelocity: (20 * (1 + slipRatio)) / radius,
+    radius, normalLoad: mass * 9.81 / 4, surfaceGrip: 1,
+    ambientTemperature: 75, dt: .0333, relaxationLength: .12
+  });
+}
+function dryMuForTemperatureReference() {
+  return createTireDynamics().solveWheel('temperature-reference', {
+    longitudinalVelocity: 20, lateralVelocity: 0, angularVelocity: 20 / radius,
+    radius, normalLoad: mass * 9.81 / 4, surfaceGrip: 1,
+    ambientTemperature: 75, dt: .0333, relaxationLength: .12
+  }).frictionCoefficient;
+}
+const lowSlipCurve = tireForceAtSlip(.04);
+const highSlipCurve = tireForceAtSlip(.30);
+assert.ok(Math.abs(highSlipCurve.lateralForce) > Math.abs(lowSlipCurve.lateralForce),
+  'nonlinear lateral slip curve must build force as slip angle increases');
+assert.ok(Math.abs(highSlipCurve.lateralForce) <= highSlipCurve.frictionCoefficient * highSlipCurve.normalLoad + 1e-4,
+  'nonlinear lateral slip curve must remain inside the tire friction limit');
+const lowRatioCurve = tireForceAtSlip(0, .02);
+const highRatioCurve = tireForceAtSlip(0, .25);
+assert.ok(Math.abs(highRatioCurve.longitudinalForce) > Math.abs(lowRatioCurve.longitudinalForce),
+  'nonlinear longitudinal slip curve must build drive/braking force with slip ratio');
+assert.ok(Math.abs(highRatioCurve.longitudinalForce) <= highRatioCurve.frictionCoefficient * highRatioCurve.normalLoad + 1e-4,
+  'nonlinear longitudinal slip curve must remain inside the tire friction limit');
 
 // With matched wheel/road speed and no normal load, airflow alone must cool a hot tire faster.
 function coolAtSpeed(speedMps) {
