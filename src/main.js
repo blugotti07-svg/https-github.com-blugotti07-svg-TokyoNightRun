@@ -1527,7 +1527,7 @@ function updateSkids(dt,hand,slip,travel){
   for(const side of [-1,1])addSkidMark(car.position.x+side*.78,car.position.z+1.35,intensity*speed);
   skidClock=.075;
   const abrasion=(burnoutActive?3.6:hand?2.3:.65)+Math.max(0,slip)*1.4;tireWear=Math.min(100,tireWear+abrasion*dt*2.8);tireHeat=Math.min(145,tireHeat+abrasion*dt*13);
- }else{tireHeat=Math.max(24,tireHeat-dt*2.4);tireWear=Math.max(0,tireWear-dt*.002)}
+ }else{tireHeat=Math.max(24,tireHeat-dt*2.4)}
  for(let i=skidMarks.length-1;i>=0;i--){const mark=skidMarks[i];mark.life+=dt;mark.mesh.position.z+=travel;if(mark.life>mark.maxLife){scene.remove(mark.mesh);mark.mesh.material.dispose();skidMarks.splice(i,1)}else mark.mesh.material.opacity*=Math.pow(.999,dt*60)}
 }
 function updateBurnoutSmoke(dt){
@@ -2023,7 +2023,7 @@ function animate(){
  const max=dirtbikeMode?Math.min(62,(snowOn?38:rainOn?52:60)+(nitroActive?12:0))*vehicleSpeedMultiplier:((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
  const tireCondition=THREE.MathUtils.clamp(1-tireWear*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
- const waterPenalty = vehicleTestTrack.active ? (testTrackWetSurface ? 0.38 : 0) : (snowOn ? 0.48 + snowAccumulation * 0.2 : rainOn ? wetness * 0.38 : wetness * 0.12);
+ const waterPenalty = snowOn ? 0.48 + snowAccumulation * 0.2 : 0; // Rain film is applied per tire with temporal hysteresis below.
  const asphaltTextureGrip=1-Math.abs(Math.sin(car.position.z*.31)*Math.cos(car.position.x*.47))*.035;
  const wornRuttingGrip=1-Math.min(.045,tireWear*.00045);
  const terrainGrip=freeRoam?freeRoamNetwork.getSurfaceInfo(car.position.x,car.position.z).grip:1;
@@ -2050,6 +2050,9 @@ function animate(){
   input.dt=dt;
   input.normalLoad=(Number.isFinite(suspension?.normalLoad)?suspension.normalLoad:1)*3500;
   input.surfaceGrip=(suspension?.surfaceGrip||1)*baseSurfaceGrip;
+  input.wetness=vehicleTestTrack.active?(testTrackWetSurface?.85:0):(snowOn?.25+snowAccumulation*.5:wetness);
+  input.wear=tireWear/100;
+  input.ambientTemperature=seasonalClimate.diagnostics().temperature||22;
   input.steerAngle=front?steer*(.43/(1+Math.abs(speed)*.018)):0;
   input.brake=brake?1:(hand&&!front?1:0);
   input.brakeTorque=brake?2600:hand&&!front?3200:0;
