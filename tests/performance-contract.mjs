@@ -33,8 +33,8 @@ assert.ok(main.includes('let tireFrame=tireDynamics.step(tireFrameInputs)'),
   'hot loop should pass preallocated tire samples through the first coupled tire pass');
 assert.ok(main.includes('const tireSubstepDt=dt*.5'),
   'tire and suspension coupling should preserve the full frame duration across two half-steps');
-assert.ok(main.includes('tireFrame=vehiclePhysics')===false,
-  'suspension integration must remain a separate solver stage');
+assert.equal(main.split('vehiclePhysics.step(tireSubstepDt').length - 1, 2,
+  'suspension loads must be solved twice using half-frame integration');
 assert.ok(main.includes('tireFrame=tireDynamics.step(tireFrameInputs)'),
   'second tire pass must consume the updated suspension contact loads');
 assert.ok(main.includes('tireSuspensionCouplingIterations:2'),
