@@ -29,7 +29,9 @@ export function calculateSuspensionReactionForce({
     * (Number.isFinite(suspensionVelocityMps) ? suspensionVelocityMps : 0);
   const antiRollForceN = quarterMass
     * (Number.isFinite(antiRollAcceleration) ? antiRollAcceleration : 0);
-  const transferForceN = staticLoadN
+  // Acceleration transfer is expressed as a fraction of one static quarter
+  // load, independent of the front/rear static distribution multiplier.
+  const transferForceN = quarterMass * 9.81
     * ((Number.isFinite(longitudinalLoadTransfer) ? longitudinalLoadTransfer : 0)
       + (Number.isFinite(lateralLoadTransfer) ? lateralLoadTransfer : 0));
   return {
