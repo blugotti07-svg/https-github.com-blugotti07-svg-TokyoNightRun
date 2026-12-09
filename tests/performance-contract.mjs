@@ -7,6 +7,7 @@ const profiler=await readFile(new URL('../src/runtime-profiler.js',import.meta.u
 const vehiclePhysics=await readFile(new URL('../src/vehicle-physics.js',import.meta.url),'utf8');
 const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js',import.meta.url),'utf8');
 const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
+const freeRoamNetwork=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
 const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url),'utf8');
 
 // Reflection captures must restore visibility and environment state even if WebGL throws.
@@ -124,3 +125,8 @@ assert.ok(openWorld.includes('onTextureCreated?.(texture,visibilityRoot)')&&open
 assert.ok(openWorld.includes('tnrTextureWarmupPending')&&openWorld.includes('tnrStreamVisible'),'districts must stay hidden until texture warmup completes');
 assert.ok(districtStreamer.includes('onAssetLoaded?.(instance,asset,asset.root)'),'streamed assets must be texture-prepared before becoming visible');
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
+
+assert.ok(main.includes('wheelWellArchGeometry')&&main.includes('suspensionDamperGeometry'),'player car must include shared wheel-well liners and suspension dampers');
+assert.ok(freeRoamNetwork.includes('puddleNormalMap')&&freeRoamNetwork.includes('metalness:.025')&&freeRoamNetwork.includes('puddleCount = mobile ? 180 : 520'),'wet-road pools must use water-like ripple normals and a bounded mobile instance budget');
+assert.ok(freeRoamNetwork.includes('puddleMaterial.normalScale.setScalar')&&freeRoamNetwork.includes('puddleMaterial.roughness=T.MathUtils.lerp'),'puddle roughness and ripple strength must respond to wetness');
+assert.ok(openWorld.includes("facadeFamily==='commercial-glass'")&&openWorld.includes("facadeFamily==='historic-masonry'")&&openWorld.includes("facadeFamily==='coastal-concrete'")&&openWorld.includes("facadeFamily==='weathered-natural'"),'district facade atlases must encode distinct construction styles');
