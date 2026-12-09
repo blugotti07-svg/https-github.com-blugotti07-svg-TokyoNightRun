@@ -13,6 +13,11 @@ const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import
 assert.ok(main.includes('let captureComplete=false;'),'world reflection capture must track completion');
 assert.ok(main.includes('}finally{\n   scene.environment=captureComplete&&worldReflectionFace===0?worldReflectionTarget.texture:oldEnvironment;'),'world reflection state must always be restored');
 assert.ok(main.includes('}finally{car.visible=wasVisible}'),'player visibility must be restored after reflection capture errors');
+assert.ok(main.includes('smoothedFrameMs+Math.min(measuredReflectionCost,5.5)<16.0'),'reflection faces must reserve measured frame-time headroom');
+assert.ok(main.includes('reflectionQueryBacklog<4'),'reflection capture must be throttled when GPU timer queries backlog');
+assert.ok(main.includes('metalness:.06,roughness:.052')&&main.includes('envMapIntensity:2.65'),'vehicle glass must use a low-metalness, high-clarity reflective PBR response');
+assert.ok(main.includes('metalness:.08,roughness:.16')&&main.includes('envMapIntensity:2.7'),'wet-road pools must use water-like rather than metallic reflection response');
+
 
 // Per-frame exhaust animation must be deterministic and avoid repeated random-number work.
 assert.ok(main.includes('const flame=exhaustFlames[flameIndex],pulse=Math.sin(clock.elapsedTime*17+flameIndex*1.7)'),'exhaust animation should use a stable time-based pulse');
