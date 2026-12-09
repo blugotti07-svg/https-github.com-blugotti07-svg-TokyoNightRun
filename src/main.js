@@ -1299,6 +1299,9 @@ function setVehicleTestTrackMode(enabled){
   testTrackWetSurface=false;
   vehicleTestTrack.setActive(true);
   setWeather('clear');
+  if(animationFrameId)cancelAnimationFrame(animationFrameId);
+  animationFrameId=0;pageActive=!document.hidden&&!webglContextLost;
+  if(pageActive)animate();
   document.querySelector('#testTrackToggle').textContent='TEST TRACK · ACTIVE [F9]';
  }else{
   vehicleTestTrack.setActive(false);
