@@ -11,6 +11,34 @@
  * contact patches carry the requested total vehicle load. A bounded water-fill
  * keeps each tire inside its configured minimum/maximum share.
  */
+/** Convert suspension travel, damper velocity and chassis acceleration into
+ * a per-corner vertical tire reaction. Positive compression increases support;
+ * positive extension velocity unloads the contact patch through damper force.
+ */
+export function calculateSuspensionReactionForce({
+  massKg = 1350, staticLoadScale = 1, compressionM = 0,
+  suspensionVelocityMps = 0, springRate = 112, damperRate = 19,
+  springRateScale = 1, antiRollAcceleration = 0,
+  longitudinalLoadTransfer = 0, lateralLoadTransfer = 0
+} = {}) {
+  const quarterMass = Math.max(1, massKg) / 4;
+  const staticLoadN = quarterMass * 9.81 * Math.max(0, staticLoadScale);
+  const springForceN = quarterMass * Math.max(0, compressionM)
+    * Math.max(0, springRate) * clampSpringScale(springRateScale);
+  const damperForceN = -quarterMass * Math.max(0, damperRate)
+    * (Number.isFinite(suspensionVelocityMps) ? suspensionVelocityMps : 0);
+  const antiRollForceN = quarterMass
+    * (Number.isFinite(antiRollAcceleration) ? antiRollAcceleration : 0);
+  const transferForceN = staticLoadN
+    * ((Number.isFinite(longitudinalLoadTransfer) ? longitudinalLoadTransfer : 0)
+      + (Number.isFinite(lateralLoadTransfer) ? lateralLoadTransfer : 0));
+  return {
+    reactionForceN: Math.max(0, staticLoadN + springForceN + damperForceN + antiRollForceN + transferForceN),
+    staticLoadN, springForceN, damperForceN, antiRollForceN, transferForceN
+  };
+}
+function clampSpringScale(value) { return Math.max(.65, Math.min(1.65, Number.isFinite(value) ? value : 1)); }
+
 export function normalizeWheelLoads(contacts, totalLoad = 4, minLoad = .08, maxLoad = 2.2) {
   const active = [];
   for (let i = 0; i < contacts.length; i++) {
@@ -205,9 +233,20 @@ export function createVehiclePhysics(T, {
       state.compression = clamp(-state.offset, 0, travel * .86);
       state.extension = Math.max(0, state.offset);
       const staticAxleLoad = state.front ? .96 : 1.04;
-      state.normalLoad = hasContact ? clamp(staticAxleLoad + frontTransfer + sideTransfer, .08, 2.2) : 0;
-      // Per-corner normal reaction is the chassis load carried by this contact.
-      // It is exported in newtons for tire capacity and suspension diagnostics.
+      const suspensionReaction = hasContact ? calculateSuspensionReactionForce({
+        massKg, staticLoadScale: staticAxleLoad, compressionM: state.compression,
+        suspensionVelocityMps: relativeDamperVelocity, springRate, damperRate,
+        springRateScale, antiRollAcceleration,
+        longitudinalLoadTransfer: frontTransfer, lateralLoadTransfer: sideTransfer
+      }) : { reactionForceN: 0, springForceN: 0, damperForceN: 0,
+        antiRollForceN: 0, transferForceN: 0, staticLoadN: 0 };
+      state.springForceN = suspensionReaction.springForceN;
+      state.damperForceN = suspensionReaction.damperForceN;
+      state.antiRollForceN = suspensionReaction.antiRollForceN;
+      state.transferForceN = suspensionReaction.transferForceN;
+      state.rawReactionForceN = suspensionReaction.reactionForceN;
+      state.normalLoad = hasContact
+        ? clamp(suspensionReaction.reactionForceN / (massKg * 9.81 / 4), .08, 2.2) : 0;
       state.reactionForceN = state.normalLoad * (massKg * 9.81 / 4);
       state.longitudinalLoadTransfer = frontTransfer;
       state.lateralLoadTransfer = sideTransfer;
@@ -348,6 +387,10 @@ export function createVehiclePhysics(T, {
       contactRadiusMeters: wheelRadius,
       perWheelSurfaceGrip: grips,
       perWheelReactionForcesN: contacts.map(contact => contact.state.reactionForceN || 0),
+      perWheelSpringForcesN: contacts.map(contact => contact.state.springForceN || 0),
+      perWheelDamperForcesN: contacts.map(contact => contact.state.damperForceN || 0),
+      perWheelAntiRollForcesN: contacts.map(contact => contact.state.antiRollForceN || 0),
+      perWheelRawReactionForcesN: contacts.map(contact => contact.state.rawReactionForceN || 0),
       totalReactionForceN: contacts.reduce((sum, contact) => sum + (contact.state.reactionForceN || 0), 0),
       perWheelLongitudinalLoadTransfer: contacts.map(contact => contact.state.longitudinalLoadTransfer || 0),
       perWheelLateralLoadTransfer: contacts.map(contact => contact.state.lateralLoadTransfer || 0),
@@ -383,6 +426,11 @@ export function createVehiclePhysics(T, {
       state.antiRollAcceleration = 0;
       state.normalLoad = 0;
       state.reactionForceN = 0;
+      state.rawReactionForceN = 0;
+      state.springForceN = 0;
+      state.damperForceN = 0;
+      state.antiRollForceN = 0;
+      state.transferForceN = 0;
       state.longitudinalLoadTransfer = 0;
       state.lateralLoadTransfer = 0;
       state.previousTerrainOffset = undefined;
