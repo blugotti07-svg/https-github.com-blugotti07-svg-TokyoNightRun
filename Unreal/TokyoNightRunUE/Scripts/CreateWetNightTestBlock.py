@@ -87,6 +87,46 @@ def write_gray_png(path, pixels, width, height):
         stream.write(png)
 
 
+def import_asphalt_source_maps():
+    """Import downloaded Poly Haven 2K maps from Saved/TNRAsphalt05 when present."""
+    source_dir = os.path.join(unreal.Paths.project_saved_dir(), "TNRAsphalt05")
+    candidates = {
+        "T_Asphalt05_BaseColor": ("asphalt_05_diff_2k.jpg", "asphalt_05_diff_2k.png"),
+        "T_Asphalt05_Normal_DX": ("asphalt_05_nor_dx_2k.png", "asphalt_05_nor_dx_2k.jpg"),
+        "T_Asphalt05_Roughness": ("asphalt_05_rough_2k.png", "asphalt_05_rough_2k.jpg"),
+    }
+    tasks = []
+    for asset_name, filenames in candidates.items():
+        source = next((os.path.join(source_dir, name) for name in filenames
+                       if os.path.isfile(os.path.join(source_dir, name))), None)
+        if not source:
+            unreal.log_warning("Missing optional Poly Haven source map: " + asset_name +
+                               " (expected in " + source_dir + ")")
+            continue
+        task = unreal.AssetImportTask()
+        task.set_editor_property("filename", source)
+        task.set_editor_property("destination_path", TEXTURE_DIR)
+        task.set_editor_property("destination_name", asset_name)
+        task.set_editor_property("automated", True)
+        task.set_editor_property("replace_existing", True)
+        task.set_editor_property("save", True)
+        tasks.append(task)
+    if tasks:
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
+    settings = {
+        "T_Asphalt05_BaseColor": (True, unreal.TextureCompressionSettings.TC_DEFAULT),
+        "T_Asphalt05_Normal_DX": (False, unreal.TextureCompressionSettings.TC_NORMALMAP),
+        "T_Asphalt05_Roughness": (False, unreal.TextureCompressionSettings.TC_MASKS),
+    }
+    for asset_name, (srgb, compression) in settings.items():
+        texture = unreal.EditorAssetLibrary.load_asset(TEXTURE_DIR + "/" + asset_name)
+        if texture:
+            texture.set_editor_property("srgb", srgb)
+            texture.set_editor_property("compression_settings", compression)
+            unreal.EditorAssetLibrary.save_loaded_asset(texture)
+    unreal.log("Poly Haven texture intake complete; absent maps remain optional fallback inputs.")
+
+
 def generate_surface_masks():
     """Create deterministic, non-uniform puddle islands and paired tire paths."""
     width = height = 512
@@ -345,6 +385,7 @@ def build_level(material):
 
 
 if __name__ == "__main__":
+    import_asphalt_source_maps()
     generate_surface_masks()
     material = create_wet_asphalt()
     build_level(material)
