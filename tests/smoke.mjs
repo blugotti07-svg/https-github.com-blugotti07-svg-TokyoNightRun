@@ -120,6 +120,10 @@ try {
   if (!String(diagnostics.performanceSystems?.reflections || '').includes('global world cube probe') || diagnostics.performanceSystems?.reflectionCapture !== 'incremental six-face cubemap updates spread across frames' || (diagnostics.streetEffects?.flags || 0) < 7) {
     throw new Error('Global environment reflections or wind-driven street flags did not initialize: ' + JSON.stringify({reflections:diagnostics.performanceSystems?.reflections,streetEffects:diagnostics.streetEffects}));
   }
+  const reflectionProbes=diagnostics.performanceSystems?.reflectionProbes;
+  if (!reflectionProbes?.playerBoundToPaint || reflectionProbes.playerMaterials < 1 || reflectionProbes.playerResolution < 32 || reflectionProbes.worldResolution < 32 || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('frozen-position face')) {
+    throw new Error('Player paint cubemap is not bound or reflection capture scheduling is incomplete: ' + JSON.stringify(reflectionProbes));
+  }
   if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 34 || diagnostics.roadSurface.roadWidth < 25) {
     throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(diagnostics.roadSurface));
   }
