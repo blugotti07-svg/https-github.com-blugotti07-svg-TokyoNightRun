@@ -77,7 +77,9 @@ def write_gray_png(path, pixels, width, height):
         return struct.pack(">I", len(data)) + payload + struct.pack(">I", zlib.crc32(payload) & 0xffffffff)
     raw = b"".join(b"\\x00" + bytes(pixels[row * width:(row + 1) * width])
                    for row in range(height))
-    png = (b"\\x89PNG\\r\\n\\x1a\\n" +
+    png = (b"\\x89PNG\\r
+\\x1a
+" +
            chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 0, 0, 0, 0)) +
            chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
     with open(path, "wb") as stream:
