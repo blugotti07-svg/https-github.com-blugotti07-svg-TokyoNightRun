@@ -20,10 +20,10 @@
     "test:performance": "node tests/performance-contract.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "^7.4.3",
-    "@capacitor/core": "^7.4.3",
-    "@capacitor/ios": "^7.4.3",
-    "three": "^0.170.0"
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/ios": "^9.1.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
