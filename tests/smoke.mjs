@@ -262,6 +262,13 @@ try {
   console.log('Procedural asphalt cracks, repair patches, faded abrasion and 320 instanced tire tread blocks passed');
   console.log('3D scene diagnostics passed: ' + JSON.stringify(diagnostics));
 
+  // The vehicle test track intentionally enters expressway mode. Restore the
+  // free-roam baseline explicitly so this keyboard regression always tests the
+  // same free-roam -> expressway transition, independent of earlier test state.
+  const modeBeforeSwitch = await page.evaluate(() => window.__tnrDiagnostics?.().freeRoam);
+  if (modeBeforeSwitch === false) await fastClick('#driveMode');
+  await page.waitForFunction(() => window.__tnrDiagnostics?.().freeRoam === true, null, {timeout:10000,polling:100});
+
   // Exercise the two reported crash triggers immediately, before slower visual/UI checks.
   const sendModeKey = () => page.evaluate(() => {
     window.dispatchEvent(new KeyboardEvent('keydown', {key:'m', code:'KeyM', bubbles:true}));
