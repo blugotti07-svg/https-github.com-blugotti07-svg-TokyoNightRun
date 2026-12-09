@@ -33,4 +33,10 @@ public:
 
     UPROPERTY(SaveGame, BlueprintReadWrite, Category="Settings")
     bool bInvertSteering = false;
+
+    UPROPERTY(SaveGame, BlueprintReadWrite, Category="Settings")
+    float SteeringSensitivity = 1.0f;
+
+    UPROPERTY(SaveGame, BlueprintReadWrite, Category="Settings")
+    float SteeringDeadZone = 0.04f;
 };
