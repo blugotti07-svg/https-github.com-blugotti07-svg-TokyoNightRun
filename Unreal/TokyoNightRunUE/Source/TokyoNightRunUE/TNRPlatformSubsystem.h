@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "InputCoreTypes.h"
+#include "TimerManager.h"
 #include "TNRPlatformSubsystem.generated.h"
 
 class UTNRSaveGame;
