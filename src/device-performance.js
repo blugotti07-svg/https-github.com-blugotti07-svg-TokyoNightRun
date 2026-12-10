@@ -47,6 +47,13 @@ export function createDevicePerformanceManager(){
   catch(error){console.info('TNR native performance bridge not installed yet; using conservative mobile defaults.',error)}
   return profile;
  };
+ // Do not wake the native bridge every five seconds while the app is backgrounded.
+ const stopPolling=()=>{if(pollTimer!==null){clearInterval(pollTimer);pollTimer=null}};
+ const startPolling=()=>{if(pollTimer===null&&document.visibilityState!=='hidden')pollTimer=setInterval(refresh,5000)};
+ const handleVisibilityChange=()=>{
+  if(document.visibilityState==='hidden')stopPolling();
+  else{void refresh();startPolling()}
+ };
  return {
   getProfile:()=>profile,
   setScanResults(results){scanOverride={...results};profile=platform!=='web'&&profile.native?mergeNative():Object.freeze({...profile,...scanOverride});notify();return profile},
@@ -56,8 +63,8 @@ export function createDevicePerformanceManager(){
    initialized=true;
    if(platform==='web')return profile;
    await refresh();
-   if(!pollTimer)pollTimer=setInterval(refresh,5000);
-   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+   startPolling();
+   document.addEventListener('visibilitychange',handleVisibilityChange);
    return profile;
   }
  };
