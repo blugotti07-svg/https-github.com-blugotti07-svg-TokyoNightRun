@@ -8,30 +8,49 @@ export function createGpuTimer(gl) {
   let cursor = 0;
   let count = 0;
   let activeQuery = null;
-  let supported = !!(extension && typeof gl.createQuery === 'function' && typeof gl.getQueryParameter === 'function');
+  let invalidatedActiveQuery = false;
+  let supported = !!(extension && typeof gl.createQuery === 'function'
+    && typeof gl.getQueryParameter === 'function' && typeof gl.getParameter === 'function');
+
+  function safeDelete(query) {
+    if (!query) return;
+    try { gl.deleteQuery(query); } catch { /* Context may already be lost. */ }
+  }
 
   function clearPending() {
-    for (const query of pending) gl.deleteQuery(query);
+    for (const query of pending) safeDelete(query);
     pending.length = 0;
+  }
+
+  function disableAfterContextError() {
+    supported = false;
+    clearPending();
+    if (activeQuery) invalidatedActiveQuery = true;
   }
 
   function poll() {
     if (!supported) return;
-    if (gl.getParameter(extension.GPU_DISJOINT_EXT)) {
-      clearPending();
-      return;
-    }
-    for (let i = pending.length - 1; i >= 0; i--) {
-      const query = pending[i];
-      if (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) continue;
-      const nanoseconds = gl.getQueryParameter(query, gl.QUERY_RESULT);
-      gl.deleteQuery(query);
-      pending.splice(i, 1);
-      if (Number.isFinite(nanoseconds) && nanoseconds >= 0) {
-        samples[cursor] = nanoseconds / 1e6;
-        cursor = (cursor + 1) % SAMPLE_CAPACITY;
-        count = Math.min(SAMPLE_CAPACITY, count + 1);
+    try {
+      if (gl.getParameter(extension.GPU_DISJOINT_EXT)) {
+        clearPending();
+        if (activeQuery) invalidatedActiveQuery = true;
+        return;
       }
+      for (let i = pending.length - 1; i >= 0; i--) {
+        const query = pending[i];
+        if (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) continue;
+        const nanoseconds = gl.getQueryParameter(query, gl.QUERY_RESULT);
+        safeDelete(query);
+        pending.splice(i, 1);
+        if (Number.isFinite(nanoseconds) && nanoseconds >= 0) {
+          samples[cursor] = nanoseconds / 1e6;
+          cursor = (cursor + 1) % SAMPLE_CAPACITY;
+          count = Math.min(SAMPLE_CAPACITY, count + 1);
+        }
+      }
+    } catch {
+      // Timer diagnostics must never take down the render loop during WebGL context loss.
+      disableAfterContextError();
     }
   }
 
@@ -40,10 +59,11 @@ export function createGpuTimer(gl) {
     try {
       activeQuery = gl.createQuery();
       if (!activeQuery) return false;
+      invalidatedActiveQuery = false;
       gl.beginQuery(extension.TIME_ELAPSED_EXT, activeQuery);
       return true;
     } catch {
-      if (activeQuery) gl.deleteQuery(activeQuery);
+      safeDelete(activeQuery);
       activeQuery = null;
       supported = false;
       return false;
@@ -52,14 +72,17 @@ export function createGpuTimer(gl) {
 
   function end() {
     if (!activeQuery) return;
+    const query = activeQuery;
+    activeQuery = null;
     try {
       gl.endQuery(extension.TIME_ELAPSED_EXT);
-      pending.push(activeQuery);
+      if (supported && !invalidatedActiveQuery) pending.push(query);
+      else safeDelete(query);
     } catch {
-      gl.deleteQuery(activeQuery);
+      safeDelete(query);
       supported = false;
     } finally {
-      activeQuery = null;
+      invalidatedActiveQuery = false;
     }
   }
 
