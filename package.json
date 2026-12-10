@@ -31,8 +31,8 @@
     "vite": "^6.0.0",
     "playwright": "^1.56.1",
     "source-map": "^0.7.6",
-    "electron": "^39.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "^45.7.0",
+    "electron-builder": "25.1.0"
   },
   "engines": {
     "node": ">=24 <25"
@@ -66,5 +66,10 @@
     "portable": {
       "artifactName": "TokyoNightRun-${version}-Windows-x64.${ext}"
     }
+  },
+  "allowScripts": {
+    "electron": true,
+    "electron-winstaller": true,
+    "esbuild": true
   }
 }
