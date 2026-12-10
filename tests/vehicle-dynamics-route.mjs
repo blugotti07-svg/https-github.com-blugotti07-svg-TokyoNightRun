@@ -118,8 +118,8 @@ const equalGripShare=getLimitedSlipLeftShare(1,1);
 const leftHighGripShare=getLimitedSlipLeftShare(4,1);
 const rightHighGripShare=getLimitedSlipLeftShare(1,4);
 assert.equal(equalGripShare,.5,'equal rear tire traction must retain an even torque split');
-assert.ok(leftHighGripShare>.5&&leftHighGripShare<=1/1.6,'left wheel must receive more torque when it has more traction, within the 1.6:1 bias limit');
-assert.ok(rightHighGripShare<.5&&rightHighGripShare>=1-1/1.6,'right wheel must receive more torque when it has more traction, within the 1.6:1 bias limit');
+assert.ok(Math.abs(leftHighGripShare-(1-1/2.6))<1e-9,'left wheel must receive more torque when it has more traction, capped at the 1.6:1 bias limit');
+assert.ok(Math.abs(rightHighGripShare-1/2.6)<1e-9,'right wheel must receive more torque when it has more traction, capped at the 1.6:1 bias limit');
 assert.ok(Math.abs(leftHighGripShare+rightHighGripShare-1)<1e-9,'differential torque shares must conserve total axle torque');
 assert.equal(getLimitedSlipLeftShare(0,0),.5,'zero-traction fallback must remain symmetric');
 
