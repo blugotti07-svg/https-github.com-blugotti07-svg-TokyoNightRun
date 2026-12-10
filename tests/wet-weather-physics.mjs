@@ -83,7 +83,7 @@ assert.ok(Math.abs(stoppingResults[6].stop.distance - stoppingResults[0].stop.di
 const responseSolver = createTireDynamics();
 const response = weatherStages.map(stage => ({
   ...stage,
-  tire: responseSolver.solveWheel('weather-response', {
+  frictionCoefficient: responseSolver.solveWheel('weather-response', {
     longitudinalVelocity: 24,
     lateralVelocity: 3,
     angularVelocity: 24 / 0.34,
@@ -92,17 +92,17 @@ const response = weatherStages.map(stage => ({
     surfaceGrip: stage.grip,
     steerAngle: 0.12,
     dt: 0
-  })
+  }).frictionCoefficient
 }));
 
 for (let i = 1; i < response.length; i++) {
   const previous = response[i - 1];
   const current = response[i];
   if (current.grip < previous.grip) {
-    assert.ok(current.tire.frictionCoefficient < previous.tire.frictionCoefficient,
+    assert.ok(current.frictionCoefficient < previous.frictionCoefficient,
       `${current.name}: tire friction coefficient must fall with surface grip`);
   } else if (current.grip > previous.grip) {
-    assert.ok(current.tire.frictionCoefficient > previous.tire.frictionCoefficient,
+    assert.ok(current.frictionCoefficient > previous.frictionCoefficient,
       `${current.name}: tire friction coefficient must recover with surface grip`);
   }
 }
