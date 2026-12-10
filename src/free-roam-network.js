@@ -253,9 +253,9 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   // repeated glass texture across every building while keeping texture memory bounded.
   buildingMats.forEach((mat,index) => {
     mat.map=index===1?(surfaceTextures?.concreteColor||facade):index===2?(surfaceTextures?.brickColor||facade):facade;
-    mat.normalMap=index===2?null:(surfaceTextures?.concreteNormal||null);
-    mat.normalScale.set(.16,.16);
-    mat.roughnessMap=index===0?null:(surfaceTextures?.concreteRoughness||null);
+    mat.normalMap=index===2?(surfaceTextures?.brickNormal||null):(surfaceTextures?.concreteNormal||null);
+    mat.normalScale.set(index===2?.28:.16,index===2?.28:.16);
+    mat.roughnessMap=index===0?null:index===2?(surfaceTextures?.brickRoughness||surfaceTextures?.concreteRoughness||null):(surfaceTextures?.concreteRoughness||null);
     mat.roughness=index===0?.7:index===1?.94:.82;
     mat.needsUpdate=true;
   });
