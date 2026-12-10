@@ -119,6 +119,8 @@ assert.ok(!main.includes("if(code==='F9'") && main.includes("if(code==='F10'"),'
 assert.ok(main.includes('ground.position.set(0,-.5,-390)'),'expressway ground must remain clearly below the asphalt surface');
 assert.ok(main.includes('polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2'),'transparent road puddles must be biased away from the road depth plane');
 assert.ok(main.includes('pool.position.set(x,.022+(i%3)*.0005,z)'),'puddle overlay must keep a stable positive road clearance');
+assert.ok(freeRoam.includes('roadAlongMat.polygonOffset=true')&&freeRoam.includes('roadAlong.renderOrder=1'),'perpendicular free-roam road ribbons must use deterministic depth bias at intersections');
+assert.ok(openWorld.includes('intersectionAsphalt.polygonOffset=true')&&openWorld.includes('cross.renderOrder=1'),'district cross streets must use deterministic depth bias where they overlap side roads');
 assert.ok(main.includes('scene.fog.density=Math.min(.00055') && main.includes('scene.backgroundIntensity=.38+daylight*.36'),'distant fog and background intensity must stay below the washed-out haze budget');
 assert.ok(main.includes('scene.fog.density=Math.min(.00055,qualityPresets[qualityLevel].fog*.42*(.82+wetness*.18))') && !main.includes('Math.min(.0013,qualityPresets[qualityLevel].fog'),'per-frame weather updates must not restore the old high fog density');
 assert.ok(main.split('scene.fog.density=Math.min(.00055').length-1>=3,'all initial, quality and weather fog updates must share the capped haze budget');
