@@ -12,6 +12,40 @@ This profiler measures browser-side frame pacing and selected CPU phases. It is 
 
 The snapshot also includes traffic vehicles updated, traffic collision tests/hits, player sweep queries, district stream updates and free-roam grid frames. Frame windows are split by runtime platform (`web`, `android`, `ios`) so samples from one target do not contaminate another. Pedestrian/crowd and street-effect update phases are timed separately.
 
+## Actual GPU timing on a Windows desktop
+
+The game now attempts non-blocking WebGL2 GPU elapsed-time queries through
+`EXT_disjoint_timer_query_webgl2`. The query wraps the primary scene render
+(or the active post-processing composer), not JavaScript simulation, reflection
+probe captures, browser compositing, or display scan-out. Results are collected
+asynchronously; the game never calls `gl.finish()` to force the GPU to wait.
+Disjoint samples are discarded. If the browser/driver does not expose the
+extension, `gpuTiming.supported` is false and the GPU time is unavailable.
+
+For a real desktop sample, use the normal Windows Edge installation with hardware
+acceleration enabled (do not use a remote desktop session or a software-rendered
+CI runner). Open the game, wait until the city and textures finish loading, then
+warm up for 60 seconds. In Edge DevTools Console, inspect:
+
+```js
+({
+  gpu: window.__tnrDiagnostics().gpuTiming,
+  device: window.__tnrDiagnostics().performanceSystems,
+  frame: window.__tnrDiagnostics().runtimeProfile.frames,
+  phases: window.__tnrDiagnostics().runtimeProfile.phases,
+  scene: window.__tnrDiagnostics().gpuResources
+})
+```
+
+Capture one run at 1920x1080 and one at 2560x1440 if the display supports it.
+Keep the same quality preset and repeat the same route for three 60-second
+captures: normal dry traffic, dense traffic with rain, and free-roam district
+streaming. Record the GPU renderer string, resolution, quality preset, GPU P50/P95,
+frame P50/P95/P99, CPU phase times, draw calls and triangles. A GPU P95 below
+16.67 ms is a useful 60 Hz rendering target, but the full frame P95 must also
+remain below 16.67 ms to sustain 60 FPS. Share the captured object for analysis;
+do not treat one short startup run as a benchmark.
+
 ## Browser capture
 
 1. Run `npm install` and `npm run dev`, then open the game in a desktop Chromium browser.
