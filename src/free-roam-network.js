@@ -113,9 +113,20 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
 
   // Broken puddle films sit just above the asphalt and catch the scene environment.
   // They fade in with rain/wetness and are batched to one draw call.
+  const rippleCanvas=document.createElement('canvas');rippleCanvas.width=rippleCanvas.height=128;
+  const rippleContext=rippleCanvas.getContext('2d'),rippleImage=rippleContext.createImageData(128,128);
+  const rippleHeight=(x,y)=>Math.sin(x*.17+Math.sin(y*.075)*1.8)*.55+Math.cos(y*.14+x*.035)*.32+Math.sin((x+y)*.09)*.13;
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+    const i=(y*128+x)*4,nx=-(rippleHeight(x+1,y)-rippleHeight(x-1,y))*34,ny=-(rippleHeight(x,y+1)-rippleHeight(x,y-1))*34,nz=255,len=Math.hypot(nx,ny,nz);
+    rippleImage.data[i]=128+nx/len*127;rippleImage.data[i+1]=128+ny/len*127;rippleImage.data[i+2]=128+nz/len*127;rippleImage.data[i+3]=255;
+  }
+  rippleContext.putImageData(rippleImage,0,0);
+  const puddleNormalMap=new T.CanvasTexture(rippleCanvas);puddleNormalMap.colorSpace=T.NoColorSpace;
+  puddleNormalMap.wrapS=puddleNormalMap.wrapT=T.RepeatWrapping;puddleNormalMap.repeat.set(3,2);
   const puddleMaterial = new T.MeshPhysicalMaterial({
-    color:0x6e8799, metalness:.38, roughness:.065, clearcoat:1,
-    clearcoatRoughness:.018, envMapIntensity:3.8, transparent:true,
+    color:0x6e8799, metalness:.2, roughness:.075, clearcoat:1,
+    clearcoatRoughness:.025, envMapIntensity:3.4, normalMap:puddleNormalMap,
+    normalScale:new T.Vector2(.2,.2), transparent:true,
     opacity:0, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1
   });
   const puddleCount = mobile ? 240 : 520;
@@ -535,20 +546,26 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     vehicle.position.set(0, 0, 4);
     vehicle.rotation.set(0, 0, 0);
   }
-  function setWeather(wetness=0,raining=false){
-    const wet=T.MathUtils.clamp(wetness,0,1);
-    roadMat.roughness=T.MathUtils.lerp(.94,.16,wet);
-    roadMat.clearcoat=T.MathUtils.lerp(.08,.98,wet);
-    roadMat.clearcoatRoughness=T.MathUtils.lerp(.42,.045,wet);
-    roadMat.envMapIntensity=.85+wet*2.05;
-    roadMat.bumpScale=T.MathUtils.lerp(.12,.055,wet);
-    puddleMaterial.opacity=wet*(raining?.34:.2);
-    puddleMaterial.envMapIntensity=1.1+wet*2.6;
+  let weatherRippleClock=0;
+  function updateWeather(dt=0,wetness=0,raining=false,wind=.25){
+    const wet=T.MathUtils.clamp(wetness,0,1),step=Math.max(0,Math.min(.1,Number(dt)||0));
+    weatherRippleClock+=step;
+    roadMat.roughness=T.MathUtils.lerp(.92,.27,wet);
+    roadMat.clearcoat=T.MathUtils.lerp(.08,.88,wet);
+    roadMat.clearcoatRoughness=T.MathUtils.lerp(.42,.075,wet);
+    roadMat.envMapIntensity=.85+wet*1.85;
+    roadMat.bumpScale=T.MathUtils.lerp(.12,.065,wet);
+    sidewalkMat.roughness=T.MathUtils.lerp(.92,.66,wet);
+    puddleMaterial.opacity=wet*(raining?.36:.19);
+    puddleMaterial.envMapIntensity=1.1+wet*2.35;
+    puddleNormalMap.offset.x=(weatherRippleClock*(.018+Math.max(0,wind)*.012))%1;
+    puddleNormalMap.offset.y=(weatherRippleClock*(.011+Math.max(0,wind)*.008))%1;
     puddles.visible=wet>.035;
   }
+  function setWeather(wetness=0,raining=false){updateWeather(0,wetness,raining,0)};
 
   return {
-    root, axes, spacing, getRoadInfo, getSurfaceInfo, resetVehicle, updateLod, updateCrowd, setWeather,
+    root, axes, spacing, getRoadInfo, getSurfaceInfo, resetVehicle, updateLod, updateCrowd, setWeather, updateWeather,
     diagnostics: () => ({
       intersections: axes.length * axes.length,
       roadSegments: axes.length * 2,
@@ -586,6 +603,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
       crackTexture:true,
       repairPatchTexture:true,
       asphaltBumpMap:true,
+      animatedWetSurface:true,
+      puddleRippleNormalMap:!!puddleMaterial.normalMap,
       pbrSurfaceSet:!!surfaceTextures,
       surfaceMaps:surfaceTextures?['asphalt-normal','asphalt-roughness','concrete-color','concrete-normal','brick-facade','concrete-roughness']:[],
       architectureStyle:'rounded-modern-glass-facades',
