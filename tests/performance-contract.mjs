@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
-const profiler=await readFile(new URL('../src/runtime-profiler.js',import.meta.url),'utf8');
-const vehiclePhysics=await readFile(new URL('../src/vehicle-physics.js',import.meta.url),'utf8');
-const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js',import.meta.url),'utf8');
-const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
-const freeRoam=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
-const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url),'utf8');
+const readSource=async url=>(await readFile(url,'utf8')).replace(/\\r\\n/g,'\\n');
+const main=await readSource(new URL('../src/main.js',import.meta.url));
+const html=await readSource(new URL('../index.html',import.meta.url));
+const profiler=await readSource(new URL('../src/runtime-profiler.js',import.meta.url));
+const vehiclePhysics=await readSource(new URL('../src/vehicle-physics.js',import.meta.url));
+const districtStreamer=await readSource(new URL('../src/district-asset-streamer.js',import.meta.url));
+const openWorld=await readSource(new URL('../src/open-world.js',import.meta.url));
+const freeRoam=await readSource(new URL('../src/free-roam-network.js',import.meta.url));
+const profilingDocs=await readSource(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url));
 
 // Reflection captures must restore visibility and environment state even if WebGL throws.
 assert.ok(main.includes('let captureComplete=false;'),'world reflection capture must track completion');
