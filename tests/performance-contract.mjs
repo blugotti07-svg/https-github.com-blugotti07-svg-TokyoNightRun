@@ -6,6 +6,7 @@ const main=await readSource(new URL('../src/main.js',import.meta.url));
 const html=await readSource(new URL('../index.html',import.meta.url));
 const profiler=await readSource(new URL('../src/runtime-profiler.js',import.meta.url));
 const vehiclePhysics=await readSource(new URL('../src/vehicle-physics.js',import.meta.url));
+const differential=await readSource(new URL('../src/limited-slip-differential.js',import.meta.url));
 const districtStreamer=await readSource(new URL('../src/district-asset-streamer.js',import.meta.url));
 const openWorld=await readSource(new URL('../src/open-world.js',import.meta.url));
 const freeRoam=await readSource(new URL('../src/free-roam-network.js',import.meta.url));
@@ -46,6 +47,8 @@ assert.ok(main.includes('const tireFrameInputs=carWheels.map((wheel,index)=>({id
   'tire solver inputs should be allocated once');
 assert.ok(main.includes('const tireFrame=tireDynamics.step(tireFrameInputs)'),
   'hot loop should pass preallocated tire samples');
+assert.ok(main.includes("import { getLimitedSlipLeftShare } from './limited-slip-differential.js'")&&main.includes('const rearWheelIndices=carWheels.reduce')&&main.includes('getLimitedSlipLeftShare(rearLeftTraction,rearRightTraction,1.6)')&&main.includes('engineAcceleration*420'), 'rear drive torque must use a traction-aware, torque-conserving limited-slip split');
+assert.ok(differential.includes('const minimumShare = 1 / (1 + bias)')&&differential.includes('return Math.max(minimumShare, Math.min(1 - minimumShare, left / total))'), 'limited-slip torque bias must remain bounded and symmetric');
 
 // Suspension hot path reuses per-wheel contacts and mutable summary state.
 assert.ok(vehiclePhysics.includes('const contacts = (wheels || []).map(wheel => ({'));
