@@ -87,7 +87,7 @@ updateSkyEnvironment(gameDayCycle,0);
 
 // Runtime-generated tileable surface maps keep the build self-contained and avoid missing asset files.
 function makeSurfaceTexture(kind,base,seed=1){
- const c=document.createElement('canvas');const textureResolution=isMobileDevice?512:1024;c.width=c.height=textureResolution;const x=c.getContext('2d');x.scale(textureResolution/512,textureResolution/512);x.fillStyle=base;x.fillRect(0,0,512,512);
+ const c=document.createElement('canvas');const textureResolution=isMobileDevice?512:(Number(navigator.deviceMemory)>=8?2048:1024);c.width=c.height=textureResolution;const x=c.getContext('2d');x.scale(textureResolution/512,textureResolution/512);x.fillStyle=base;x.fillRect(0,0,512,512);
  let n=seed>>>0;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
  if(kind==='asphalt'){
   for(let i=0;i<19000;i++){const v=Math.floor(70+rand()*100),a=.035+rand()*.15;x.fillStyle=`rgba(${v},${v+2},${v+5},${a})`;const r=.25+rand()*1.4;x.fillRect(rand()*512,rand()*512,r,r)}
@@ -317,7 +317,7 @@ const qualityPresets={
  ULTIMATE:{pixel:2.1,shadow:3072,fog:.00065,renderDistance:1900,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.65,detail:1.38}
 };
 let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedGraphicsSettings?.quality||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
-let graphicsPreference=['balanced','smooth','visual'].includes(savedGraphicsSettings?.preference)?savedGraphicsSettings.preference:'balanced';
+let graphicsPreference=['balanced','smooth','visual'].includes(savedGraphicsSettings?.preference)?savedGraphicsSettings.preference:(isMobileDevice?'balanced':'visual');
 if(!qualityPresets[qualityLevel])qualityLevel=isMobileDevice?'LOW':'MEDIUM';
 let adaptivePixelRatio=Math.min(devicePixelRatio,isMobileDevice?1.2:1.5);
 let frameSampleTime=0,frameSampleCount=0,smoothedFrameMs=16.7,adaptiveScaleTimer=0;
