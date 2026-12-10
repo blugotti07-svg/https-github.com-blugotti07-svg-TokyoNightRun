@@ -55,4 +55,24 @@ disjointGl.getParameter = () => true;
 disjointTimer.poll();
 assert.equal(disjointTimer.snapshot().pending, 0, 'disjoint GPU timing queries must be discarded');
 
-console.log('GPU timer asynchronous sampling tests passed');
+const activeDisjointGl = mockGl();
+const activeDisjointTimer = createGpuTimer(activeDisjointGl);
+assert.equal(activeDisjointTimer.begin(), true);
+activeDisjointGl.getParameter = () => true;
+activeDisjointTimer.poll();
+activeDisjointTimer.end();
+activeDisjointGl.completeAll(9);
+activeDisjointTimer.poll();
+assert.equal(activeDisjointTimer.snapshot().samples, 0, 'a query active during a disjoint event must also be discarded');
+assert.equal(activeDisjointGl.pendingCount, 0, 'invalidated active queries must be deleted');
+
+const lostContextGl = mockGl();
+const lostContextTimer = createGpuTimer(lostContextGl);
+assert.equal(lostContextTimer.begin(), true);
+lostContextGl.getParameter = () => { throw new Error('WebGL context lost'); };
+assert.doesNotThrow(() => lostContextTimer.poll(), 'context loss must not throw into the render loop');
+assert.doesNotThrow(() => lostContextTimer.end(), 'ending an invalidated query must remain safe');
+assert.equal(lostContextTimer.snapshot().supported, false);
+assert.equal(lostContextTimer.snapshot().samples, 0);
+
+console.log('GPU timer asynchronous sampling and context-loss tests passed');
