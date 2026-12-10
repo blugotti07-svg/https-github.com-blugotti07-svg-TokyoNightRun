@@ -28,18 +28,23 @@ try {
   if (!listening) throw new Error('Vite preview did not start.\n' + serverOutput);
 
   const browserChannel = process.env.TNR_BROWSER_CHANNEL || undefined;
+  const browserArgs = browserChannel
+    ? ['--enable-webgl', '--ignore-gpu-blocklist', '--disable-dev-shm-usage']
+    : ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage'];
   browser = await chromium.launch({
     ...(browserChannel ? { channel: browserChannel } : {}),
     headless: true,
-    args: ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
+    args: browserArgs
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(30000);
   const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
   const pageErrors = [];
   const consoleErrors = [];
+  const failedResponses = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('response', response => { if (response.status() >= 400) failedResponses.push({status:response.status(),url:response.url()}); });
 
   await page.goto(base, { waitUntil: 'networkidle', timeout: 30000 });
   const creatorBranding = await page.evaluate(() => ({
@@ -78,7 +83,15 @@ try {
         }
       } catch (mapError) { mapped = '\nSource-map decode failed: ' + mapError.message; }
     }
-    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
+    const runtime = await page.evaluate(() => ({
+      ready:window.__tnrGameReady===true,
+      visibility:document.visibilityState,
+      canvas:[...document.querySelectorAll('canvas')].map(canvas=>({width:canvas.width,height:canvas.height,display:getComputedStyle(canvas).display})),
+      webglSupported:(()=>{const canvas=document.createElement('canvas');return !!(canvas.getContext('webgl2')||canvas.getContext('webgl'))})(),
+      gameError:document.querySelector('#gameError')?.textContent||'',
+      bootError:window.__tnrBootError||window.__tnrInitError||null
+    })).catch(error=>({diagnosticError:String(error)}));
+    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nRuntime: ' + JSON.stringify(runtime) + '\nFailed responses: ' + JSON.stringify(failedResponses) + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
   }
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
