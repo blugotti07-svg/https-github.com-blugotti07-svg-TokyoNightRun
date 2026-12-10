@@ -12,6 +12,12 @@ const freeRoam=await readSource(new URL('../src/free-roam-network.js',import.met
 const profilingDocs=await readSource(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url));
 const browserSmoke=await readSource(new URL('./smoke.mjs',import.meta.url));
 
+// The desktop Visual + Ultimate path must be able to use the full measured GPU pixel-ratio budget.
+assert.ok(main.includes("return Math.min(q.pixel,cap,isMobileDevice?mobileCap:(visualOverride?2.1:1.25));"),
+  'desktop visual mode must not clamp Ultimate below its measured 2.1 pixel-ratio ceiling');
+assert.ok(main.includes("ULTIMATE:{pixel:2.1,shadow:3072")&&main.includes("anisotropy:16"),
+  'Ultimate must retain its highest authored desktop shadow and texture-filtering settings');
+
 // Reflection captures must restore visibility and environment state even if WebGL throws.
 assert.ok(main.includes('let captureComplete=false;'),'world reflection capture must track completion');
 assert.ok(main.includes('}finally{\n   scene.environment=captureComplete&&worldReflectionFace===0?worldReflectionTarget.texture:oldEnvironment;'),'world reflection state must always be restored');
