@@ -21,6 +21,8 @@ assert.ok(main.includes('isMobileDevice?512:(Number(navigator.deviceMemory)>=8?2
   'desktop systems with at least 8 GiB reported memory should receive 2K procedural surface textures');
 assert.ok(main.includes("(isMobileDevice?'balanced':'visual')"),
   'desktop installs should default to the visual graphics preference while mobile stays balanced');
+assert.ok(main.includes("(isMobileDevice?'LOW':'ULTIMATE')).toUpperCase()"),
+  'fresh desktop installs should start at Ultimate quality while mobile starts at Low');
 
 // Reflection captures must restore visibility and environment state even if WebGL throws.
 assert.ok(main.includes('let captureComplete=false;'),'world reflection capture must track completion');
