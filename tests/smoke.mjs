@@ -27,7 +27,9 @@ try {
   }
   if (!listening) throw new Error('Vite preview did not start.\n' + serverOutput);
 
+  const browserChannel = process.env.TNR_BROWSER_CHANNEL || undefined;
   browser = await chromium.launch({
+    ...(browserChannel ? { channel: browserChannel } : {}),
     headless: true,
     args: ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
   });
