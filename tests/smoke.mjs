@@ -30,7 +30,13 @@ try {
   browser = await chromium.launch({
     channel: process.env.TNR_BROWSER_CHANNEL || undefined,
     headless: true,
-    args: ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
+    // SwiftShader is required for the Linux headless runner, but forcing
+    // the Windows Edge runner onto SwiftShader prevents its compositor from
+    // delivering requestAnimationFrame callbacks. Let Edge use its native
+    // ANGLE/D3D11 backend there while keeping the Linux fallback deterministic.
+    args: process.platform === 'win32'
+      ? ['--enable-webgl', '--ignore-gpu-blocklist', '--disable-dev-shm-usage']
+      : ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(30000);
