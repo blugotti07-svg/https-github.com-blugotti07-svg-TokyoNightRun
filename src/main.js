@@ -14,6 +14,7 @@ import { createAirSuspension } from './air-suspension.js';
 import { createVehicleRubDamage } from './vehicle-rub-damage.js';
 import { getOrientedSideRubContact } from './vehicle-contact.js';
 import { createTireDynamics } from './tire-dynamics.js';
+import { getLimitedSlipLeftShare } from './limited-slip-differential.js';
 import { createVehicleTestTrack } from './vehicle-test-track.js';
 import { createTerrainCollision } from './terrain-collision.js';
 import { createDevicePerformanceManager } from './device-performance.js';
@@ -741,6 +742,7 @@ for(const x of [-1,1])for(const z of [-1.35,1.35]){
  wheelGroup.userData.spokesInstanced=true;wheelGroup.userData.lugNutsInstanced=true;wheelGroup.userData.treadBlockCount=80;
  carWheels.push(wheelGroup);
 }
+const rearWheelIndices=carWheels.reduce((indices,wheel,index)=>{if(!wheel.userData.suspension?.front)indices.push(index);return indices},[]);
 
 const vehiclePhysics=createVehiclePhysics(THREE,{
  chassis:car,
@@ -1986,6 +1988,10 @@ function animate(){
  const rpmBand=THREE.MathUtils.clamp(.72+Math.sin(Math.min(1,speedRatio*1.7)*Math.PI)*.28,.58,1);
  const boostTorque=nitroActive?1.24:1;
  const engineAcceleration=(dirtbikeMode?5.8:6.8)*powerBand*rpmBand*boostTorque*(.78+gearRatio*.12);
+ const rearLeftSuspension=carWheels[rearWheelIndices[0]]?.userData.suspension,rearRightSuspension=carWheels[rearWheelIndices[1]]?.userData.suspension;
+ const rearLeftTraction=Math.max(.01,(rearLeftSuspension?.normalLoad||1)*(rearLeftSuspension?.surfaceGrip||1)*baseSurfaceGrip);
+ const rearRightTraction=Math.max(.01,(rearRightSuspension?.normalLoad||1)*(rearRightSuspension?.surfaceGrip||1)*baseSurfaceGrip);
+ const rearLeftTorqueShare=getLimitedSlipLeftShare(rearLeftTraction,rearRightTraction,1.6);
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
   const wheel=carWheels[wheelIndex],suspension=wheel.userData.suspension,input=tireFrameInputs[wheelIndex],front=!!suspension?.front;
   input.longitudinalVelocity=speed;input.lateralVelocity=driftVelocity;
@@ -1997,7 +2003,7 @@ function animate(){
   input.brake=brake?1:(hand&&!front?1:0);
   input.brakeTorque=brake?2600:hand&&!front?3200:0;
   // Rear-wheel drive gives the drift chassis a believable rear-axle power path.
-  input.driveTorque=gas&&!front?engineAcceleration*210:0;
+  input.driveTorque=gas&&!front?engineAcceleration*420*(wheelIndex===rearWheelIndices[0]?rearLeftTorqueShare:1-rearLeftTorqueShare):0;
  }
  const tireFrame=tireDynamics.step(tireFrameInputs);
  for(let wheelIndex=0;wheelIndex<carWheels.length;wheelIndex++){
