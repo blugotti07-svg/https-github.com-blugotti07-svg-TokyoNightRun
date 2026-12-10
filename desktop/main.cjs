@@ -13,12 +13,12 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 let mainWindow = null;
 let crashDialogOpen = false;
-const gpuReportPath = path.join(app.getPath('userData'), 'gpu-diagnostics.json');
+const gpuReportPath = path.join(app.getPath('userData'), 'gpu-diagnostics.jsonl');
 
 function writeGpuReport(report) {
   try {
     fs.mkdirSync(path.dirname(gpuReportPath), { recursive: true });
-    fs.writeFileSync(gpuReportPath, JSON.stringify(report, null, 2));
+    fs.writeFileSync(gpuReportPath, JSON.stringify(report) + '\n');
     console.info('Tokyo Night Run GPU diagnostics saved:', gpuReportPath);
   } catch (error) {
     console.error('Could not save GPU diagnostics:', error);
@@ -84,7 +84,7 @@ function createWindow() {
       exitCode: details.exitCode ?? null
     };
     try {
-      fs.appendFileSync(gpuReportPath, '\n' + JSON.stringify(crashReport, null, 2) + '\n');
+      fs.appendFileSync(gpuReportPath, JSON.stringify(crashReport) + '\n');
     } catch (error) {
       console.error('Could not append renderer crash report:', error);
     }
@@ -115,7 +115,7 @@ app.on('child-process-gone', (_event, details) => {
       exitCode: details.exitCode ?? null
     };
     try {
-      fs.appendFileSync(gpuReportPath, '\n' + JSON.stringify(report, null, 2) + '\n');
+      fs.appendFileSync(gpuReportPath, JSON.stringify(report) + '\n');
     } catch (error) {
       console.error('Could not append GPU process report:', error);
     }
