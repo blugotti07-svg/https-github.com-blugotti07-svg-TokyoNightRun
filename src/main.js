@@ -316,7 +316,7 @@ const qualityPresets={
  'VERY HIGH':{pixel:1.45,shadow:2048,fog:.00075,renderDistance:1650,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.05,detail:1.18},
  ULTIMATE:{pixel:2.1,shadow:3072,fog:.00065,renderDistance:1900,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.65,detail:1.38}
 };
-let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedGraphicsSettings?.quality||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
+let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedGraphicsSettings?.quality||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'ULTIMATE')).toUpperCase();
 let graphicsPreference=['balanced','smooth','visual'].includes(savedGraphicsSettings?.preference)?savedGraphicsSettings.preference:(isMobileDevice?'balanced':'visual');
 if(!qualityPresets[qualityLevel])qualityLevel=isMobileDevice?'LOW':'MEDIUM';
 let adaptivePixelRatio=Math.min(devicePixelRatio,isMobileDevice?1.2:1.5);
