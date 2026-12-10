@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const readSource=async url=>(await readFile(url,'utf8')).replace(/\\r\\n/g,'\\n');
+const readSource=async url=>(await readFile(url,'utf8')).replace(/\r\n/g,'\n');
 const main=await readSource(new URL('../src/main.js',import.meta.url));
 const html=await readSource(new URL('../index.html',import.meta.url));
 const profiler=await readSource(new URL('../src/runtime-profiler.js',import.meta.url));
