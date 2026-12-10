@@ -188,7 +188,7 @@ export function createVehicleTestTrack(THREE, scene, car) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function diagnostics() {
-    return { active, lapsRecorded: laps.length, braking, brakingDistanceM: Number(brakingDistance.toFixed(2)),
+    return { active, lapsRecorded: laps.length, sampleCount, sampleAccumulatorSeconds:Number(sampleAccumulator.toFixed(3)), braking, brakingDistanceM: Number(brakingDistance.toFixed(2)),
       stopMarkerVisible: stopMarker.visible, telemetryRateHz: 10, perFrameDomWrites: false,
       results: laps.slice(-10), lastSnapshot };
   }

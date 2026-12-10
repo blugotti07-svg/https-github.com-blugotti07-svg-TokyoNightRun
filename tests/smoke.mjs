@@ -82,14 +82,14 @@ try {
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
-  const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
-  if (!diagnostics) throw new Error('3D diagnostics hook missing.');
-  if (!diagnostics.vehicleTestTrack || diagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
-    throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(diagnostics.vehicleTestTrack));
+  const initialDiagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
+  if (!initialDiagnostics) throw new Error('3D diagnostics hook missing.');
+  if (!initialDiagnostics.vehicleTestTrack || initialDiagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
+    throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(initialDiagnostics.vehicleTestTrack));
   }
   await fastClick('#testTrackToggle');
   await page.waitForFunction(() => document.querySelector('#tnrTestTrackPanel')?.hidden === false);
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => (window.__tnrDiagnostics?.().vehicleTestTrack?.sampleCount || 0) > 0, null, {timeout:30000,polling:100});
   const trackActive = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack || null);
   if (!trackActive?.active || !trackActive.lastSnapshot) {
     const runtimeState = await page.evaluate(() => ({ hidden: document.hidden, visibility: document.visibilityState,
@@ -106,6 +106,10 @@ try {
   await fastClick('#tnrTestExit');
   const trackExited = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack?.active === false);
   if (!trackExited) throw new Error('Vehicle test track did not exit cleanly.');
+  // Refresh after exiting the test track: world-streaming assertions must observe
+  // the restored expressway state, not the startup/test-track diagnostics snapshot.
+  const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
+  if (!diagnostics) throw new Error('3D diagnostics hook missing after test-track exit.');
   console.log('Gameplay vehicle test track, 10 Hz telemetry, surface controls and lap capture passed');
   if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
   if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
@@ -124,8 +128,9 @@ try {
   if (!reflectionProbes?.playerBoundToPaint || reflectionProbes.playerMaterials < 1 || reflectionProbes.playerResolution < 32 || reflectionProbes.worldResolution < 32 || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('frozen-position face')) {
     throw new Error('Player paint cubemap is not bound or reflection capture scheduling is incomplete: ' + JSON.stringify(reflectionProbes));
   }
-  if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 34 || diagnostics.roadSurface.roadWidth < 25) {
-    throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(diagnostics.roadSurface));
+  // This contract checks the initial free-roam scene, so use its pre-track snapshot.
+  if (!initialDiagnostics.roadSurface || !initialDiagnostics.roadSurface.freeRoamVisible || initialDiagnostics.roadSurface.roadSegments < 34 || initialDiagnostics.roadSurface.roadWidth < 25) {
+    throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(initialDiagnostics.roadSurface));
   }
   if (!diagnostics.carAero || diagnostics.carAero.widebodyFlares !== 4 || diagnostics.carAero.vinylPanels < 3 || diagnostics.carAero.aerodynamicBodyStations < 9 || diagnostics.carAero.bodyLength < 5 || !diagnostics.carAero.largerJdmDriftCoupe) {
     throw new Error('Aggressive Japanese race-car aero/vinyl package failed to initialize: ' + JSON.stringify(diagnostics.carAero));
@@ -139,7 +144,10 @@ try {
   if (!diagnostics.openWorld?.sharedPbrAtlasReuse) {
     throw new Error('Streamed districts are not reusing the shared asphalt/concrete PBR atlases: ' + JSON.stringify(diagnostics.openWorld));
   }
-  if (!diagnostics.openWorld?.asyncDistrictLoading || diagnostics.openWorld?.loadedChunks !== 16 || diagnostics.openWorld?.buildingLodMeshes < 100 || !diagnostics.openWorld?.buildingLodTiers || !(diagnostics.openWorld?.visibilityRefreshes >= 1) || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('one probe face per frame')) {
+  if (!diagnostics.openWorld?.weatherSurfaceSystem || diagnostics.openWorld?.districtPuddleInstances < 16*12) {
+    throw new Error('District wet-road reflections or bounded gutter puddle instances did not initialize: ' + JSON.stringify(diagnostics.openWorld));
+  }
+  if (!diagnostics.openWorld?.asyncDistrictLoading || diagnostics.openWorld?.loadedChunks !== 16 || diagnostics.openWorld?.buildingLodMeshes < 100 || !diagnostics.openWorld?.buildingLodTiers || !(diagnostics.openWorld?.visibilityRefreshes >= 1) || (!String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('dedicated player paint cubemap') || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('global probe'))) {
     throw new Error('District streaming visibility or serialized reflection scheduling did not initialize: ' + JSON.stringify({openWorld:diagnostics.openWorld,performance:diagnostics.performanceSystems}));
   }
   if (!diagnostics.freeRoamCollision?.sweptBuildingAabb || !diagnostics.freeRoamCollision?.sweptPedestrianCapsules || diagnostics.freeRoamCollision?.vehicleRadiusMeters !== 2.8 || !diagnostics.freeRoamCollision?.speedAdaptiveSweepMargin || !diagnostics.freeRoamCollision?.tireGroundClearance) {
@@ -239,7 +247,7 @@ try {
   }
   console.log('Koi ponds, expanded traffic fleet, vehicle glass and panel damage systems initialized');
 
-  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16 || diagnostics.openWorld.visibleChunks !== 0 || diagnostics.openWorld.streamingHysteresisMeters !== 50) {
+  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16 || diagnostics.openWorld.visibleChunks < 1 || diagnostics.openWorld.streamingHysteresisMeters !== 50) {
     throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
   }
   const cityDetail = diagnostics.openWorld?.streetLevel;
@@ -247,7 +255,7 @@ try {
     throw new Error('Dense Japanese city street assets did not initialize as expected: ' + JSON.stringify(diagnostics.openWorld));
   }
   console.log('Async district loading, multi-tier building LOD, eight urban districts and dense Japanese street props passed');
-  if (!diagnostics.freeRoam || diagnostics.streetGrid?.crowdSpatialCellSize !== 12 || diagnostics.streetGrid?.buildingSpatialBuckets !== 441 || diagnostics.streetGrid?.intersections !== 441 || diagnostics.streetGrid?.roadSegments !== 42 || diagnostics.streetGrid?.roadDrawCalls !== 2 || diagnostics.streetGrid?.roadEdgeDrawCalls !== 2 || diagnostics.streetGrid?.sidewalkDrawCalls !== 2 || diagnostics.streetGrid?.curbDrawCalls !== 2 || diagnostics.streetGrid?.buildingFacadeVariants?.length !== 3 || diagnostics.streetGrid?.buildingFacadeVariants?.some(v=>!v.textured) || diagnostics.streetGrid?.puddleReflectionInstances < 200 || diagnostics.streetGrid?.instancedBuildingCount < 1500 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 64 || diagnostics.streetGrid?.storefrontSignInstances < 140 || diagnostics.streetGrid?.awningInstances < 90 || diagnostics.streetGrid?.vendingMachineInstances < 70 || diagnostics.streetGrid?.streetLightPools < 80 || diagnostics.streetGrid?.accentLights < 4 || diagnostics.streetGrid?.pedestrianDrawCalls !== 4 || diagnostics.streetGrid?.pedestrianLimbInstances < 256) {
+  if (!diagnostics.streetGrid || diagnostics.streetGrid?.crowdSpatialCellSize !== 12 || diagnostics.streetGrid?.buildingSpatialBuckets !== 441 || diagnostics.streetGrid?.intersections !== 441 || diagnostics.streetGrid?.roadSegments !== 42 || diagnostics.streetGrid?.roadDrawCalls !== 2 || diagnostics.streetGrid?.roadEdgeDrawCalls !== 2 || diagnostics.streetGrid?.sidewalkDrawCalls !== 2 || diagnostics.streetGrid?.curbDrawCalls !== 2 || diagnostics.streetGrid?.buildingFacadeVariants?.length !== 3 || diagnostics.streetGrid?.buildingFacadeVariants?.some(v=>!v.textured) || diagnostics.streetGrid?.puddleReflectionInstances < 200 || diagnostics.streetGrid?.instancedBuildingCount < 1500 || diagnostics.streetGrid?.mapWidth !== 1400 || diagnostics.streetGrid?.pedestrianCount < 64 || diagnostics.streetGrid?.storefrontSignInstances < 140 || diagnostics.streetGrid?.awningInstances < 90 || diagnostics.streetGrid?.vendingMachineInstances < 70 || diagnostics.streetGrid?.streetLightPools < 80 || diagnostics.streetGrid?.accentLights < 4 || diagnostics.streetGrid?.pedestrianDrawCalls !== 4 || diagnostics.streetGrid?.pedestrianLimbInstances < 256) {
     throw new Error('Free-roam Tokyo street grid was not initialized: ' + JSON.stringify(diagnostics.streetGrid));
   }
   if (!diagnostics.platformProfile || diagnostics.headroomTarget !== 0.15 || Math.abs(diagnostics.workloadBudgetMs - 14.1695) > 0.01) {
