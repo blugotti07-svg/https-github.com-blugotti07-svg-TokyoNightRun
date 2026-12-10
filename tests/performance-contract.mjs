@@ -112,4 +112,19 @@ assert.ok(surfaceLibrary.includes('Longitudinal tire-polished bands')&&surfaceLi
 assert.ok(main.includes('openWorld.setWeather(wetness,rainOn,dt,windStrength)')&&main.includes('freeRoamNetwork.updateWeather(dt,wetness,rainOn,windStrength)'),'both expressway and free-roam district surfaces must receive per-frame weather updates');
 assert.ok(openWorld.includes('tnrTextureWarmupPending')&&openWorld.includes('tnrStreamVisible'),'districts must stay hidden until texture warmup completes');
 assert.ok(districtStreamer.includes('onAssetLoaded?.(instance,asset,asset.root)'),'streamed assets must be texture-prepared before becoming visible');
+// Regression guards for the reported Edge shortcut collision and depth-buffer flicker.
+assert.ok(!main.includes("if(code==='F9'") && main.includes("if(code==='F10'"),'F9 must remain unbound so it cannot toggle game modes in Edge');
+assert.ok(main.includes('ground.position.set(0,-.5,-390)'),'expressway ground must remain clearly below the asphalt surface');
+assert.ok(main.includes('polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2'),'transparent road puddles must be biased away from the road depth plane');
+assert.ok(main.includes('pool.position.set(x,.022+(i%3)*.0005,z)'),'puddle overlay must keep a stable positive road clearance');
+assert.ok(main.includes('scene.fog.density=Math.min(.00055') && main.includes('scene.backgroundIntensity=.38+daylight*.36'),'distant fog and background intensity must stay below the washed-out haze budget');
+
+// Desktop packaging must not expose Node APIs to game content or force SwiftShader.
+const packageJson=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+const desktopMain=await readFile(new URL('../desktop/main.cjs',import.meta.url),'utf8');
+assert.equal(packageJson.main,'desktop/main.cjs');
+assert.ok(packageJson.scripts['build:desktop']?.includes('electron-builder'),'Windows desktop build command must be available');
+assert.ok(desktopMain.includes('contextIsolation: true')&&desktopMain.includes('nodeIntegration: false')&&desktopMain.includes('sandbox: true'),'desktop renderer must remain isolated');
+assert.ok(!desktopMain.includes('disableHardwareAcceleration')&&!desktopMain.includes('use-angle=swiftshader'),'desktop package must retain native GPU selection');
+
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
