@@ -12,7 +12,7 @@ const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import
 
 // Reflection captures must restore visibility and environment state even if WebGL throws.
 assert.ok(main.includes('let captureComplete=false;'),'world reflection capture must track completion');
-assert.ok(main.includes('}finally{\n   scene.environment=captureComplete&&worldReflectionFace===0?worldReflectionTarget.texture:oldEnvironment;'),'world reflection state must always be restored');
+assert.match(main,/\}finally\s*\{\s*scene\.environment=captureComplete&&worldReflectionFace===0\?worldReflectionTarget\.texture:oldEnvironment;\s*car\.visible=wasCarVisible;\s*dirtbike\.root\.visible=wasBikeVisible;\s*\}/,'world reflection state and visibility must always be restored');
 assert.ok(main.includes('}finally{car.visible=wasVisible}'),'player visibility must be restored after reflection capture errors');
 
 // Per-frame exhaust animation must be deterministic and avoid repeated random-number work.
