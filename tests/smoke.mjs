@@ -35,7 +35,16 @@ try {
     // delivering requestAnimationFrame callbacks. Let Edge use its native
     // ANGLE/D3D11 backend there while keeping the Linux fallback deterministic.
     args: process.platform === 'win32'
-      ? ['--enable-webgl', '--ignore-gpu-blocklist', '--disable-dev-shm-usage']
+      ? [
+          '--enable-webgl',
+          '--ignore-gpu-blocklist',
+          '--disable-dev-shm-usage',
+          '--disable-backgrounding-occluded-windows',
+          '--disable-renderer-backgrounding',
+          '--disable-background-timer-throttling',
+          '--disable-features=CalculateNativeWinOcclusion',
+          '--disable-gpu-vsync'
+        ]
       : ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
