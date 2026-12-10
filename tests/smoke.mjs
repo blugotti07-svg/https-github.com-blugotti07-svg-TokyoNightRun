@@ -105,6 +105,11 @@ try {
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
   const initialDiagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!initialDiagnostics) throw new Error('3D diagnostics hook missing.');
+  if (!initialDiagnostics.gpuTiming || typeof initialDiagnostics.gpuTiming.supported !== 'boolean' ||
+      !Number.isFinite(initialDiagnostics.gpuTiming.samples)) {
+    throw new Error('GPU timing capability diagnostics are missing or malformed: ' + JSON.stringify(initialDiagnostics.gpuTiming));
+  }
+  console.log('GPU timer query capability: ' + JSON.stringify(initialDiagnostics.gpuTiming));
   if (!initialDiagnostics.vehicleTestTrack || initialDiagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
     throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(initialDiagnostics.vehicleTestTrack));
   }
