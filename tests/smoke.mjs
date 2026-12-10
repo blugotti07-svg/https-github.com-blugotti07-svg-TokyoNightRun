@@ -140,7 +140,7 @@ try {
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing after test-track exit.');
   console.log('Gameplay vehicle test track, 10 Hz telemetry, surface controls and lap capture passed');
-  if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
+  if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || (diagnostics.textureWarmup.prepared + (diagnostics.textureWarmup.skippedForSoftwareRenderer || 0)) < 1 || (diagnostics.performanceSystems?.softwareRenderer && diagnostics.textureWarmup.skippedForSoftwareRenderer < 1)) throw new Error('Initial texture preparation policy did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
   if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
     throw new Error('Terrain heightfield or tire-force model was not initialized: ' + JSON.stringify({terrain:diagnostics.terrainCollision,tires:diagnostics.tireDynamics}));
   }
