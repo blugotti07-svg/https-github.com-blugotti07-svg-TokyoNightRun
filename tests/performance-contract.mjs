@@ -10,6 +10,7 @@ const districtStreamer=await readSource(new URL('../src/district-asset-streamer.
 const openWorld=await readSource(new URL('../src/open-world.js',import.meta.url));
 const freeRoam=await readSource(new URL('../src/free-roam-network.js',import.meta.url));
 const profilingDocs=await readSource(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url));
+const browserSmoke=await readSource(new URL('./smoke.mjs',import.meta.url));
 
 // Reflection captures must restore visibility and environment state even if WebGL throws.
 assert.ok(main.includes('let captureComplete=false;'),'world reflection capture must track completion');
@@ -121,6 +122,7 @@ assert.ok(main.includes('pool.position.set(x,.022+(i%3)*.0005,z)'),'puddle overl
 assert.ok(main.includes('scene.fog.density=Math.min(.00055') && main.includes('scene.backgroundIntensity=.38+daylight*.36'),'distant fog and background intensity must stay below the washed-out haze budget');
 assert.ok(main.includes('scene.fog.density=Math.min(.00055,qualityPresets[qualityLevel].fog*.42*(.82+wetness*.18))') && !main.includes('Math.min(.0013,qualityPresets[qualityLevel].fog'),'per-frame weather updates must not restore the old high fog density');
 assert.ok(main.split('scene.fog.density=Math.min(.00055').length-1>=3,'all initial, quality and weather fog updates must share the capped haze budget');
+assert.ok(browserSmoke.includes('const browserArgs = browserChannel\\n    ? []')&&!browserSmoke.includes("browserChannel\\n    ? ['--enable-webgl', '--ignore-gpu-blocklist'"),'Microsoft Edge validation must use its default GPU/WebGL policy without forced flags');
 
 // Desktop packaging must not expose Node APIs to game content or force SwiftShader.
 const packageJson=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
