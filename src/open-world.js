@@ -46,7 +46,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // texture only as a fallback for callers that do not supply the shared library.
   const districtAsphaltMap=surfaceTextures?.asphaltColor||makeDistrictAsphalt(1921);
   const districtAsphaltBump=surfaceTextures?.asphaltNormal?null:makeDistrictAsphalt(4219,true);
-  const asphalt = new T.MeshStandardMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.97, metalness:.015 });
+  const asphalt = new T.MeshPhysicalMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.96, metalness:.025, clearcoat:.04, clearcoatRoughness:.48, envMapIntensity:.85 });
   function makeConcreteTexture(seed, bump=false){
     const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
     const base=bump?142:91;ctx.fillStyle='rgb('+base+','+base+','+base+')';ctx.fillRect(0,0,1024,1024);
@@ -58,9 +58,22 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // Reuse the same concrete PBR maps across district sidewalks and street-grid assets.
   const sidewalkMap=surfaceTextures?.concreteColor||makeConcreteTexture(7221);
   const sidewalkBump=surfaceTextures?.concreteNormal?null:makeConcreteTexture(7222,true);
-  const sidewalk = new T.MeshStandardMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94 });
+  const sidewalk = new T.MeshPhysicalMaterial({ color:0xffffff,map:sidewalkMap,bumpMap:sidewalkBump,bumpScale:.075,normalMap:surfaceTextures?.concreteNormal||null,normalScale:new T.Vector2(.18,.18),roughnessMap:surfaceTextures?.concreteRoughness||null,roughness:.94,clearcoat:.025,clearcoatRoughness:.62 });
   const curb = new T.MeshStandardMaterial({ color: 0x9aa2ad, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.16,.16), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.8 });
   const concrete = new T.MeshStandardMaterial({ color: 0x4b5360, map:surfaceTextures?.concreteColor||null, normalMap:surfaceTextures?.concreteNormal||null, normalScale:new T.Vector2(.2,.2), roughnessMap:surfaceTextures?.concreteRoughness||null, roughness:.85 });
+  // Shared animated normal map and one material keep district puddles to a small, bounded GPU cost.
+  const districtRippleCanvas=document.createElement('canvas');districtRippleCanvas.width=districtRippleCanvas.height=128;
+  const districtRippleContext=districtRippleCanvas.getContext('2d'),districtRippleImage=districtRippleContext.createImageData(128,128);
+  const districtRippleHeight=(x,y)=>Math.sin(x*.16+Math.sin(y*.08)*1.6)*.58+Math.cos(y*.13+x*.04)*.3;
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+    const i=(y*128+x)*4,nx=-(districtRippleHeight(x+1,y)-districtRippleHeight(x-1,y))*32,ny=-(districtRippleHeight(x,y+1)-districtRippleHeight(x,y-1))*32,nz=255,len=Math.hypot(nx,ny,nz);
+    districtRippleImage.data[i]=128+nx/len*127;districtRippleImage.data[i+1]=128+ny/len*127;districtRippleImage.data[i+2]=128+nz/len*127;districtRippleImage.data[i+3]=255;
+  }
+  districtRippleContext.putImageData(districtRippleImage,0,0);
+  const districtPuddleNormalMap=new T.CanvasTexture(districtRippleCanvas);districtPuddleNormalMap.colorSpace=T.NoColorSpace;
+  districtPuddleNormalMap.wrapS=districtPuddleNormalMap.wrapT=T.RepeatWrapping;districtPuddleNormalMap.repeat.set(2,2);
+  const districtPuddleMaterial=new T.MeshPhysicalMaterial({color:0x71899a,metalness:.16,roughness:.075,clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.8,normalMap:districtPuddleNormalMap,normalScale:new T.Vector2(.18,.18),transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+  const districtPuddleGeometry=new T.CircleGeometry(1,12);
   const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, metalness: .82, roughness: .3 });
   const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .58, roughness: .18, clearcoat: .8 });
   const neonMaterials = [0xff397d, 0x24c9ff, 0xa46cff, 0xffb84d, 0x70e0c1].map(color =>
@@ -652,6 +665,19 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         for(let dash=0;dash<3;dash++)box(root,.09,.012,3.4,roadLineMat,side*52+(dash-1)*1.8,.006,z+15+dash*5,false);
       }
     }
+    // Standing water collects in low spots near gutters and intersection approaches.
+    // Twelve irregular instances per district reuse one geometry and one ripple material.
+    const districtPuddles=new T.InstancedMesh(districtPuddleGeometry,districtPuddleMaterial,12);
+    districtPuddles.name='DistrictGutterPuddleReflections';
+    const puddleDummy=new T.Object3D();
+    for(let i=0;i<12;i++){
+      const side=i%2?1:-1,x=side*(46.2+random()*9.2),z=-12-random()*174;
+      puddleDummy.position.set(x,-.012,z);puddleDummy.rotation.set(-Math.PI/2,0,random()*Math.PI);
+      puddleDummy.scale.set(1.1+random()*2.5,.2+random()*.42,1);puddleDummy.updateMatrix();
+      districtPuddles.setMatrixAt(i,puddleDummy.matrix);
+    }
+    districtPuddles.instanceMatrix.setUsage(T.StaticDrawUsage);districtPuddles.instanceMatrix.needsUpdate=true;
+    districtPuddles.frustumCulled=false;root.add(districtPuddles);root.userData.districtPuddleCount=12;
     // Dense but bounded city blocks on both sides of the main expressway.
     for (let side = -1; side <= 1; side += 2) {
       for (let b = 0; b < 9; b++) {
@@ -769,6 +795,17 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     else setTimeout(run,16);
   }
 
+  let weatherRippleClock=0;
+  function setWeather(wetness=0,raining=false,dt=0,wind=.25){
+    const wet=T.MathUtils.clamp(wetness,0,1),step=Math.max(0,Math.min(.1,Number(dt)||0));
+    weatherRippleClock+=step;
+    asphalt.roughness=T.MathUtils.lerp(.96,.25,wet);asphalt.clearcoat=T.MathUtils.lerp(.04,.9,wet);
+    asphalt.clearcoatRoughness=T.MathUtils.lerp(.48,.07,wet);asphalt.envMapIntensity=.85+wet*1.9;
+    sidewalk.roughness=T.MathUtils.lerp(.94,.68,wet);
+    districtPuddleMaterial.opacity=wet*(raining?.34:.18);districtPuddleMaterial.envMapIntensity=1.05+wet*2.1;
+    districtPuddleNormalMap.offset.x=(weatherRippleClock*(.016+Math.max(0,wind)*.012))%1;
+    districtPuddleNormalMap.offset.y=(weatherRippleClock*(.01+Math.max(0,wind)*.008))%1;
+  }
   let distanceTravelled = 0;
   let streamingEnabled = false;
   let streamingPlayerZ = 0;
@@ -846,11 +883,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     districts,
     update,
     setActive,
+    setWeather,
     getDistrictName,
     setAssetLoadConcurrency:value=>districtAssetStreamer.setConcurrency(value),
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,
-    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), weatherSurfaceSystem:true, districtPuddleInstances:chunks.reduce((sum,chunk)=>sum+(chunk.root.userData.districtPuddleCount||0),0), softwareLod:!!options.softwareRenderer })
   };
 }
