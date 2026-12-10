@@ -15,6 +15,12 @@ assert.ok(main.includes('let captureComplete=false;'),'world reflection capture 
 assert.match(main,/\}finally\s*\{\s*scene\.environment=captureComplete&&worldReflectionFace===0\?worldReflectionTarget\.texture:oldEnvironment;\s*car\.visible=wasCarVisible;\s*dirtbike\.root\.visible=wasBikeVisible;\s*\}/,'world reflection state and visibility must always be restored');
 assert.ok(main.includes('}finally{car.visible=wasVisible}'),'player visibility must be restored after reflection capture errors');
 
+// Identify Windows' Microsoft Basic Render Driver and WARP as software fallbacks.
+assert.match(main,/swiftshader\|llvmpipe\|softpipe\|software rasterizer\|basic render driver\|microsoft basic render driver\|warp/i,
+  'software renderer detection must include Windows Basic Render Driver and WARP');
+assert.ok(main.includes("fpsBenchmarkNote:isSoftwareRenderer?'Software renderer ('+rendererName+'); not representative of desktop GPU performance'"),
+  'software-renderer diagnostics must name the actual fallback adapter');
+
 // Per-frame exhaust animation must be deterministic and avoid repeated random-number work.
 assert.ok(main.includes('const flame=exhaustFlames[flameIndex],pulse=Math.sin(clock.elapsedTime*17+flameIndex*1.7)'),'exhaust animation should use a stable time-based pulse');
 assert.ok(!main.includes('flame.mesh.scale.set(1,.7+Math.random()*.75,1)'),'remove per-frame random exhaust scaling');
