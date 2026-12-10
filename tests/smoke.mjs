@@ -48,6 +48,7 @@ try {
     args: browserArgs
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await page.addInitScript(() => localStorage.setItem('tnr-wallet','2000'));
   page.setDefaultTimeout(30000);
   const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
   const pageErrors = [];
@@ -420,8 +421,24 @@ try {
   await fastClick('#systemsBtn');await fastClick('#systemsClose');
   console.log('Testing meet modal');
   await fastClick('#meetBtn');await fastClick('#meetClose');
-  console.log('Testing garage modal');
-  await fastClick('#garageBtn');await fastClick('#garageClose');
+  console.log('Testing garage modal and nitro-pack purchase/use flow');
+  await fastClick('#garageBtn');
+  await fastClick('#buyGarageKey');
+  await page.waitForFunction(() => document.querySelector('#buyNitroPack') && !document.querySelector('#buyNitroPack').disabled);
+  await fastClick('#buyNitroPack');
+  const packPurchased = await page.locator('#garageItems').innerText();
+  if (!packPurchased.includes('Stored refills: 2') || !packPurchased.includes('USE ONE REFILL')) {
+    throw new Error('Garage nitro-pack purchase did not add two usable refills: ' + packPurchased);
+  }
+  await fastClick('#buyNitroPack');
+  const packUsed = await page.locator('#garageItems').innerText();
+  if (!packUsed.includes('Stored refills: 1') || !packUsed.includes('USE ONE REFILL')) {
+    throw new Error('Garage nitro-pack use did not consume exactly one refill: ' + packUsed);
+  }
+  if ((await page.locator('#bank').innerText()).trim() !== '900') {
+    throw new Error('Garage key and nitro-pack purchases deducted an unexpected wallet balance.');
+  }
+  await fastClick('#garageClose');
   console.log('Testing underground exchange tabs');
   await fastClick('#marketBtn');
   if(await page.locator('#marketItems .market-item').count()!==6)throw new Error('Weekly limited-import rotation did not show six parts');
