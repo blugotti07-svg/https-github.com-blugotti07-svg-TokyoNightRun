@@ -422,6 +422,7 @@ try {
   console.log('Testing meet modal');
   await fastClick('#meetBtn');await fastClick('#meetClose');
   console.log('Testing garage modal and nitro-pack purchase/use flow');
+  const garageStartingBalance=Number((await page.locator('#bank').innerText()).replace(/,/g,''));
   await fastClick('#garageBtn');
   await fastClick('#buyGarageKey');
   await page.waitForFunction(() => document.querySelector('#buyNitroPack') && !document.querySelector('#buyNitroPack').disabled);
@@ -435,8 +436,9 @@ try {
   if (!packUsed.includes('Stored refills: 1') || !packUsed.includes('USE ONE REFILL')) {
     throw new Error('Garage nitro-pack use did not consume exactly one refill: ' + packUsed);
   }
-  if ((await page.locator('#bank').innerText()).trim() !== '900') {
-    throw new Error('Garage key and nitro-pack purchases deducted an unexpected wallet balance.');
+  const garageEndingBalance=Number((await page.locator('#bank').innerText()).replace(/,/g,''));
+  if (garageEndingBalance !== garageStartingBalance-1100) {
+    throw new Error('Garage key and nitro-pack purchases deducted an unexpected wallet balance: '+garageStartingBalance+' -> '+garageEndingBalance);
   }
   await fastClick('#garageClose');
   console.log('Testing underground exchange tabs');
