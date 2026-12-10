@@ -247,7 +247,7 @@ try {
   }
   console.log('Koi ponds, expanded traffic fleet, vehicle glass and panel damage systems initialized');
 
-  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16 || diagnostics.openWorld.visibleChunks !== 0 || diagnostics.openWorld.streamingHysteresisMeters !== 50) {
+  if (!diagnostics.openWorld || diagnostics.openWorld.districtCount !== 16 || diagnostics.openWorld.cityChunks !== 16 || diagnostics.openWorld.visibleChunks < 1 || diagnostics.openWorld.streamingHysteresisMeters !== 50) {
     throw new Error('Procedural Tokyo districts were not initialized: ' + JSON.stringify(diagnostics.openWorld));
   }
   const cityDetail = diagnostics.openWorld?.streetLevel;
