@@ -11,6 +11,7 @@
     "build:ios": "vite build && cap sync ios",
     "build:android": "vite build && cap sync android",
     "test:physics": "node tests/physics-streaming.mjs",
+    "test:wet-weather": "node tests/wet-weather-physics.mjs",
     "test:vehicle-route": "node tests/vehicle-dynamics-route.mjs",
     "test:assets": "node tests/district-assets.mjs",
     "test:unreal-source": "node tests/unreal-source.mjs",
