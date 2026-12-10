@@ -21,6 +21,16 @@ assert.ok(main.includes('/swiftshader|llvmpipe|softpipe|software rasterizer|basi
 assert.ok(main.includes("fpsBenchmarkNote:isSoftwareRenderer?'Software renderer ('+rendererName+'); not representative of desktop GPU performance'"),
   'software-renderer diagnostics must name the actual fallback adapter');
 
+// GPU elapsed time must be sampled asynchronously and never block the render loop.
+const gpuTimer=await readFile(new URL('../src/gpu-timer.js',import.meta.url),'utf8');
+assert.ok(main.includes("import { createGpuTimer } from './gpu-timer.js'"));
+assert.ok(main.includes('const gpuTimer=createGpuTimer(glContext)'));
+assert.ok(main.includes('gpuTimer.poll();')&&main.includes('gpuTimer.begin();')&&main.includes('finally{gpuTimer.end()}'));
+assert.ok(main.includes('gpuTiming:gpuTimer.snapshot()'));
+assert.ok(gpuTimer.includes('EXT_disjoint_timer_query_webgl2')&&gpuTimer.includes('QUERY_RESULT_AVAILABLE'));
+assert.ok(gpuTimer.includes('GPU_DISJOINT_EXT')&&gpuTimer.includes('nanoseconds / 1e6'));
+assert.ok(!gpuTimer.includes('gl.finish('),'GPU profiling must not force a pipeline stall');
+
 // Per-frame exhaust animation must be deterministic and avoid repeated random-number work.
 assert.ok(main.includes('const flame=exhaustFlames[flameIndex],pulse=Math.sin(clock.elapsedTime*17+flameIndex*1.7)'),'exhaust animation should use a stable time-based pulse');
 assert.ok(!main.includes('flame.mesh.scale.set(1,.7+Math.random()*.75,1)'),'remove per-frame random exhaust scaling');
