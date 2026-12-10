@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { calculateSurfaceGrip } from '../src/surface-grip.js';
+import { createTireDynamics } from '../src/tire-dynamics.js';
+
+const dry=calculateSurfaceGrip({raining:false,wetness:0});
+const rainOnset=calculateSurfaceGrip({raining:true,wetness:.2});
+const steadyRain=calculateSurfaceGrip({raining:true,wetness:.55});
+const heavyRain=calculateSurfaceGrip({raining:true,wetness:1});
+const drying=calculateSurfaceGrip({raining:true,wetness:.35});
+const recovered=calculateSurfaceGrip({raining:false,wetness:0});
+const snow=calculateSurfaceGrip({snowing:true,snowAccumulation:.65});
+
+assert.equal(dry.baseSurfaceGrip,1,'dry road should preserve full baseline grip');
+assert.ok(rainOnset.baseSurfaceGrip<dry.baseSurfaceGrip,'rain onset must reduce grip');
+assert.ok(steadyRain.baseSurfaceGrip<rainOnset.baseSurfaceGrip,'steady rain must reduce grip further');
+assert.ok(heavyRain.baseSurfaceGrip<steadyRain.baseSurfaceGrip,'heavy rain must produce the lowest rain grip');
+assert.ok(drying.baseSurfaceGrip>heavyRain.baseSurfaceGrip,'drying must restore grip');
+assert.equal(recovered.baseSurfaceGrip,dry.baseSurfaceGrip,'dry recovery must restore baseline grip');
+assert.ok(snow.baseSurfaceGrip<heavyRain.baseSurfaceGrip,'accumulated snow must reduce grip beyond heavy rain');
+
+const trackWet=calculateSurfaceGrip({testTrackActive:true,testTrackWet:true,raining:false});
+const trackDry=calculateSurfaceGrip({testTrackActive:true,testTrackWet:false,raining:true,wetness:1});
+assert.ok(trackWet.baseSurfaceGrip<trackDry.baseSurfaceGrip,'test-track wet/dry controls must override ambient weather');
+const worn=calculateSurfaceGrip({tireWear:80,tireHeat:130,terrainGrip:.8,asphaltTextureGrip:.97});
+assert.ok(worn.baseSurfaceGrip<dry.baseSurfaceGrip,'tire wear, overheating and low-grip terrain must compound');
+
+function peakBrakingForce(grip) {
+  const solver=createTireDynamics();
+  return Math.abs(solver.step([0,1,2,3].map(id=>({
+    id,longitudinalVelocity:30,angularVelocity:0,radius:.448,normalLoad:3500,
+    surfaceGrip:grip,brake:1,brakeTorque:2600,abs:false,dt:1/120
+  }))).totalLongitudinalForce);
+}
+const dryBrake=peakBrakingForce(dry.baseSurfaceGrip);
+const wetBrake=peakBrakingForce(heavyRain.baseSurfaceGrip);
+const snowBrake=peakBrakingForce(snow.baseSurfaceGrip);
+assert.ok(wetBrake<dryBrake,'live tire solver must receive rain-reduced grip and braking force');
+assert.ok(snowBrake<wetBrake,'live tire solver must receive accumulated-snow grip penalty');
+
+console.log('Weather → tire/road condition → live tire-force integration passed.');
