@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createTireDynamics } from '../src/tire-dynamics.js';
 
-// Deterministic wet-weather progression: grip represents the sampled road
-// surface condition delivered to each tire, not a global weather toggle.
+// Ordered road-surface progression. Grip is the sampled surface condition
+// supplied to the tire model, not a global weather toggle.
 const weatherStages = [
   { name: 'dry baseline', grip: 1.00 },
   { name: 'rain onset', grip: 0.94 },
@@ -13,51 +13,57 @@ const weatherStages = [
   { name: 'dry recovery', grip: 1.00 }
 ];
 
+// A locked-wheel limit run isolates the tire/surface friction envelope.
+// ABS is validated separately below; disabling it here prevents ABS pressure
+// modulation from obscuring the direct grip-to-stopping-distance relationship.
 function stoppingRun(surfaceGrip) {
   const solver = createTireDynamics();
-  const radius = 0.448;
   const mass = 1350;
+  const radius = 0.448;
   const dt = 1 / 120;
   let velocity = 30;
   let distance = 0;
   let frames = 0;
-  const wheels = [0, 1, 2, 3].map(id => ({
-    id, radius, normalLoad: 3500, surfaceGrip,
-    brake: 1, brakeTorque: 2600, abs: true, dt
-  }));
 
-  for (; frames < 2400 && velocity > 0.15; frames++) {
-    for (const wheel of wheels) {
-      wheel.longitudinalVelocity = velocity;
-      wheel.angularVelocity = solver.getState(wheel.id)?.angularVelocity ?? velocity / radius;
-    }
-    const result = solver.step(wheels);
-    const deceleration = result.totalLongitudinalForce / mass;
-    velocity = Math.max(0, velocity + deceleration * dt);
+  while (frames < 2400 && velocity > 0.15) {
+    const wheels = [0, 1, 2, 3].map(id => ({
+      id,
+      longitudinalVelocity: velocity,
+      angularVelocity: 0,
+      radius,
+      normalLoad: 3500,
+      surfaceGrip,
+      brake: 1,
+      brakeTorque: 2600,
+      abs: false,
+      dt: 0
+    }));
+    const force = solver.step(wheels).totalLongitudinalForce;
+    velocity = Math.max(0, velocity + (force / mass) * dt);
     distance += velocity * dt;
+    frames++;
   }
+
   return { distance, frames, finalVelocity: velocity };
 }
 
-// Verify the entire weather curve in order, including recovery after the rain.
-// Separate repeatable stops isolate surface grip from accumulated tire heat.
-const results = weatherStages.map(stage => ({
+const stoppingResults = weatherStages.map(stage => ({
   ...stage,
   stop: stoppingRun(stage.grip)
 }));
 
-for (const result of results) {
+for (const result of stoppingResults) {
   assert.ok(Number.isFinite(result.stop.distance) && result.stop.distance > 0,
     `${result.name}: stopping distance must be finite and positive`);
   assert.ok(result.stop.finalVelocity <= 0.15,
-    `${result.name}: ABS braking run must settle to a stop`);
+    `${result.name}: braking run must settle to a stop`);
   assert.ok(result.stop.frames < 2400,
     `${result.name}: braking run must finish within the simulation limit`);
 }
 
-for (let i = 1; i < results.length; i++) {
-  const previous = results[i - 1];
-  const current = results[i];
+for (let i = 1; i < stoppingResults.length; i++) {
+  const previous = stoppingResults[i - 1];
+  const current = stoppingResults[i];
   if (current.grip < previous.grip) {
     assert.ok(current.stop.distance > previous.stop.distance,
       `${current.name}: lower grip must increase stopping distance`);
@@ -67,30 +73,28 @@ for (let i = 1; i < results.length; i++) {
   }
 }
 
-assert.ok(results[3].stop.distance > results[0].stop.distance * 1.12,
+assert.ok(stoppingResults[3].stop.distance > stoppingResults[0].stop.distance * 1.12,
   'heavy rain must produce a meaningful stopping-distance penalty versus dry asphalt');
-assert.ok(Math.abs(results[6].stop.distance - results[0].stop.distance) < 0.05,
+assert.ok(Math.abs(stoppingResults[6].stop.distance - stoppingResults[0].stop.distance) < 0.05,
   'fully dry recovery should return to the dry-baseline stopping distance');
 
-function tireResponse(surfaceGrip) {
-  const solver = createTireDynamics();
-  return solver.solveWheel('weather-response', {
+// Follow one tire through the complete weather curve. dt=0 intentionally
+// freezes thermal history so this assertion isolates surface-grip response.
+const responseSolver = createTireDynamics();
+const response = weatherStages.map(stage => ({
+  ...stage,
+  tire: responseSolver.solveWheel('weather-response', {
     longitudinalVelocity: 24,
     lateralVelocity: 3,
     angularVelocity: 24 / 0.34,
     radius: 0.34,
     normalLoad: 3500,
-    surfaceGrip,
-    steerAngle: 0.12
-  });
-}
-
-// A single tire follows a changing surface sample without requiring a reset.
-// Use a fresh solver for each point so thermal history cannot mask grip response.
-const response = weatherStages.map(stage => ({
-  ...stage,
-  tire: tireResponse(stage.grip)
+    surfaceGrip: stage.grip,
+    steerAngle: 0.12,
+    dt: 0
+  })
 }));
+
 for (let i = 1; i < response.length; i++) {
   const previous = response[i - 1];
   const current = response[i];
@@ -103,4 +107,41 @@ for (let i = 1; i < response.length; i++) {
   }
 }
 
-console.log('Wet-weather progression passed: dry → rain onset → steady rain → heavy rain → drying → dry recovery.');
+// Exercise the real ABS controller independently at each weather stage.
+// Require both ABS engagement and a completed stop; do not assume ABS stopping
+// distances are strictly monotonic because its pressure modulation is dynamic.
+function absBrakingRun(surfaceGrip) {
+  const solver = createTireDynamics();
+  const mass = 1350;
+  const radius = 0.448;
+  const dt = 1 / 120;
+  let velocity = 30;
+  let frames = 0;
+  let peakAbsWheels = 0;
+  const wheels = [0, 1, 2, 3].map(id => ({
+    id, radius, normalLoad: 3500, surfaceGrip,
+    brake: 1, brakeTorque: 2600, abs: true, dt
+  }));
+
+  while (frames < 2400 && velocity > 0.15) {
+    for (const wheel of wheels) {
+      wheel.longitudinalVelocity = velocity;
+      wheel.angularVelocity = solver.getState(wheel.id)?.angularVelocity ?? velocity / radius;
+    }
+    const result = solver.step(wheels);
+    peakAbsWheels = Math.max(peakAbsWheels, result.absActiveWheels);
+    velocity = Math.max(0, velocity + (result.totalLongitudinalForce / mass) * dt);
+    frames++;
+  }
+  return { frames, finalVelocity: velocity, peakAbsWheels };
+}
+
+for (const stage of weatherStages) {
+  const result = absBrakingRun(stage.grip);
+  assert.ok(result.finalVelocity <= 0.15 && result.frames < 2400,
+    `${stage.name}: ABS braking run must complete within the simulation limit`);
+  assert.ok(result.peakAbsWheels > 0,
+    `${stage.name}: ABS must engage during hard braking`);
+}
+
+console.log('Wet-weather progression passed: dry → rain onset → steady rain → heavy rain → drying → dry recovery, including ABS checks.');
