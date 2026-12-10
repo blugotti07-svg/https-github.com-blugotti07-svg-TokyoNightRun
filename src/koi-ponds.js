@@ -53,6 +53,19 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
   const tailShape=new T.Shape();
   tailShape.moveTo(0,0);tailShape.quadraticCurveTo(-.48,.32,-.62,.02);tailShape.quadraticCurveTo(-.45,-.3,0,0);
   const fishTailGeometry=new T.ShapeGeometry(tailShape);
+  // Fish share two global instance batches instead of creating two draw calls per fish.
+  const fishCapacity=8*fishLimit;
+  const fishBodyBatch=new T.InstancedMesh(fishBodyGeometry,fishMat,fishCapacity);
+  const fishTailBatch=new T.InstancedMesh(fishTailGeometry,tailMat,fishCapacity);
+  fishBodyBatch.name='KoiFishBodyInstances';fishTailBatch.name='KoiFishTailInstances';
+  fishBodyBatch.instanceMatrix.setUsage(T.DynamicDrawUsage);fishTailBatch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  fishBodyBatch.frustumCulled=false;fishTailBatch.frustumCulled=false;
+  const hiddenFishMatrix=new T.Object3D();hiddenFishMatrix.scale.setScalar(0);hiddenFishMatrix.updateMatrix();
+  for(let i=0;i<fishCapacity;i++){fishBodyBatch.setMatrixAt(i,hiddenFishMatrix.matrix);fishTailBatch.setMatrixAt(i,hiddenFishMatrix.matrix)}
+  fishBodyBatch.instanceMatrix.needsUpdate=true;fishTailBatch.instanceMatrix.needsUpdate=true;
+  root.add(fishBodyBatch,fishTailBatch);
+  const fishDummy=new T.Object3D(),tailDummy=new T.Object3D(),tailWorldMatrix=new T.Matrix4();
+  let nextFishIndex=0;
   const baseGeometry=new T.CylinderGeometry(5.25,5.4,.42,32);
   const waterGeometry=new T.CircleGeometry(4.95,48);
   const rimGeometry=new T.TorusGeometry(5.05,.2,8,48);
@@ -61,13 +74,8 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
   const flowerGeometry=new T.SphereGeometry(.09,8,6);
   const rippleGeometry=new T.RingGeometry(.28,.34,32);
 
-  function makeFish(parent, seed, radius) {
-    const fish=new T.Group();
-    const body=new T.Mesh(fishBodyGeometry,fishMat);
-    const tail=new T.Mesh(fishTailGeometry,tailMat);
-    tail.position.z=.43;tail.position.y=.02;
-    fish.add(body,tail);parent.add(fish);
-    return {group:fish,tail,phase:seed*1.7,radius,speed:.22+seed*.035,offset:seed*2.1};
+  function makeFish(seed, radius) {
+    return {index:nextFishIndex++,phase:seed*1.7,radius,speed:.22+seed*.035,offset:seed*2.1};
   }
 
   function addPond(x,z,index,expressway=false) {
@@ -82,7 +90,7 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
     const lilies=new T.InstancedMesh(lilyGeometry,lilyMat,3),flowers=new T.InstancedMesh(flowerGeometry,flowerMat,3);
     for(let i=0;i<3;i++){const a=random(i+50)*Math.PI*2,r=2.4+random(i+70)*1.3;const px=Math.cos(a)*r,pz=Math.sin(a)*r;dummy.position.set(px,.29,pz);dummy.rotation.set(-Math.PI/2,0,a);dummy.scale.setScalar(.8+random(i+90)*.5);dummy.updateMatrix();lilies.setMatrixAt(i,dummy.matrix);dummy.position.set(px,.34,pz);dummy.scale.setScalar(1);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix)}
     lilies.instanceMatrix.needsUpdate=true;flowers.instanceMatrix.needsUpdate=true;pond.add(lilies,flowers);
-    const fish=[];for(let i=0;i<fishLimit;i++)fish.push(makeFish(pond,index*4+i+1,1.05+random(i+120)*2.2));
+    const fish=[];for(let i=0;i<fishLimit;i++)fish.push(makeFish(index*4+i+1,1.05+random(i+120)*2.2));
     const ripples=new T.InstancedMesh(rippleGeometry,rippleMat,2);
     const rippleState=[{x:-1.7,z:.9,phase:0},{x:1.7,z:-.8,phase:Math.PI}];
     for(let i=0;i<2;i++){dummy.position.set(rippleState[i].x,.265,rippleState[i].z);dummy.rotation.x=-Math.PI/2;dummy.scale.setScalar(.7);dummy.updateMatrix();ripples.setMatrixAt(i,dummy.matrix)}
@@ -94,16 +102,35 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
   [[-78,-180],[78,-420],[-78,-720],[78,-1020]].forEach(([x,z],i)=>addPond(x,z,i+4,true));
 
   function update(dt,{freeRoam=true,travel=0,player=null}={}) {
+    let fishMatricesDirty=false;
+    const hideFish=fish=>{
+      fishDummy.position.set(0,0,0);fishDummy.rotation.set(0,0,0);fishDummy.scale.setScalar(0);fishDummy.updateMatrix();
+      fishBodyBatch.setMatrixAt(fish.index,fishDummy.matrix);fishTailBatch.setMatrixAt(fish.index,fishDummy.matrix);
+      fishMatricesDirty=true;
+    };
     for(const pond of ponds){
       pond.group.visible=pond.expressway?!freeRoam:freeRoam;
       if(pond.expressway){pond.group.position.z+=travel;if(pond.group.position.z>35)pond.group.position.z-=1200}
       // Hidden or distant ponds do not spend CPU updating fish and ripples.
-      if(!pond.group.visible)continue;
-      if(player&&pond.group.position.distanceToSquared(player)>190*190)continue;
-      for(const fish of pond.fish){fish.phase+=dt*fish.speed;const a=fish.phase+fish.offset;fish.group.position.set(Math.cos(a)*fish.radius,.43+Math.sin(a*2.1)*.045,Math.sin(a)*fish.radius);fish.group.rotation.y=-a+Math.PI/2;fish.tail.rotation.y=Math.sin(fish.phase*7)*.34}
+      if(!pond.group.visible||(player&&pond.group.position.distanceToSquared(player)>190*190)){
+        for(const fish of pond.fish)hideFish(fish);
+        continue;
+      }
+      for(const fish of pond.fish){
+        fish.phase+=dt*fish.speed;
+        const a=fish.phase+fish.offset,localX=Math.cos(a)*fish.radius,localZ=Math.sin(a)*fish.radius;
+        fishDummy.position.set(pond.group.position.x+localX,.43+Math.sin(a*2.1)*.045,pond.group.position.z+localZ);
+        fishDummy.rotation.set(0,-a+Math.PI/2,0);fishDummy.scale.set(1,1,1);fishDummy.updateMatrix();
+        fishBodyBatch.setMatrixAt(fish.index,fishDummy.matrix);
+        tailDummy.position.set(0,.02,.43);tailDummy.rotation.set(0,Math.sin(fish.phase*7)*.34,0);tailDummy.scale.set(1,1,1);tailDummy.updateMatrix();
+        tailWorldMatrix.multiplyMatrices(fishDummy.matrix,tailDummy.matrix);
+        fishTailBatch.setMatrixAt(fish.index,tailWorldMatrix);
+        fishMatricesDirty=true;
+      }
       for(let i=0;i<pond.rippleState.length;i++){const r=pond.rippleState[i];r.phase+=dt*.8;const pulse=(r.phase%(Math.PI*2))/(Math.PI*2);dummy.position.set(r.x,.265,r.z);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.setScalar(.7+pulse*1.35);dummy.updateMatrix();pond.ripples.setMatrixAt(i,dummy.matrix)}
       pond.ripples.instanceMatrix.needsUpdate=true;
     }
+    if(fishMatricesDirty){fishBodyBatch.instanceMatrix.needsUpdate=true;fishTailBatch.instanceMatrix.needsUpdate=true}
   }
-  return {root,update,diagnostics:()=>({ponds:ponds.length,fish:ponds.reduce((n,p)=>n+p.fish.length,0),expresswayPonds:ponds.filter(p=>p.expressway).length,freeRoamPonds:ponds.filter(p=>!p.expressway).length,estimatedPondDrawCalls:ponds.length*(7+fishLimit*2)})};
+  return {root,update,diagnostics:()=>({ponds:ponds.length,fish:ponds.reduce((n,p)=>n+p.fish.length,0),expresswayPonds:ponds.filter(p=>p.expressway).length,freeRoamPonds:ponds.filter(p=>!p.expressway).length,fishBatched:true,fishDrawCalls:2,fishInstances:ponds.reduce((n,p)=>n+p.fish.length,0),estimatedPondDrawCalls:ponds.length*7+2})};
 }
