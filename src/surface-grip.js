@@ -10,8 +10,8 @@ export function calculateSurfaceGrip({
   asphaltTextureGrip=1,terrainGrip=1
 }={}) {
   const waterPenalty=testTrackActive
-    ? (testTrackWet?.38:0)
-    : (snowing?.48+Math.max(0,snowAccumulation)*.2:raining?clamp(wetness,0,1)*.38:clamp(wetness,0,1)*.12);
+    ? (testTrackWet ? .38 : 0)
+    : (snowing ? .48+Math.max(0,snowAccumulation)*.2 : raining ?clamp(wetness,0,1)*.38:clamp(wetness,0,1)*.12);
   const tireCondition=clamp(1-Math.max(0,tireWear)*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
   const wornRuttingGrip=1-Math.min(.045,Math.max(0,tireWear)*.00045);
   const textureGrip=clamp(asphaltTextureGrip,.5,1.1);
