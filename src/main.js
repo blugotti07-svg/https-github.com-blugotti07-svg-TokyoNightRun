@@ -14,6 +14,7 @@ import { createAirSuspension } from './air-suspension.js';
 import { createVehicleRubDamage } from './vehicle-rub-damage.js';
 import { getOrientedSideRubContact } from './vehicle-contact.js';
 import { createTireDynamics } from './tire-dynamics.js';
+import { calculateSurfaceGrip } from './surface-grip.js';
 import { createVehicleTestTrack } from './vehicle-test-track.js';
 import { createTerrainCollision } from './terrain-collision.js';
 import { createDevicePerformanceManager } from './device-performance.js';
@@ -1960,13 +1961,11 @@ function animate(){
  if(nitroActive)nitro=Math.max(0,nitro-34*dt);else nitro=Math.min(100,nitro+10*dt);
  const max=dirtbikeMode?Math.min(62,(snowOn?38:rainOn?52:60)+(nitroActive?12:0))*vehicleSpeedMultiplier:((snowOn?42:rainOn?58:66)+(nitroActive?24:0))*vehicleSpeedMultiplier;
  // Longitudinal vehicle dynamics: power delivery, rolling resistance, aero drag and braking.
- const tireCondition=THREE.MathUtils.clamp(1-tireWear*.0022-Math.max(0,tireHeat-90)*.0012,.62,1);
- const waterPenalty = vehicleTestTrack.active ? (testTrackWetSurface ? 0.38 : 0) : (snowOn ? 0.48 + snowAccumulation * 0.2 : rainOn ? wetness * 0.38 : wetness * 0.12);
  const asphaltTextureGrip=1-Math.abs(Math.sin(car.position.z*.31)*Math.cos(car.position.x*.47))*.035;
- const wornRuttingGrip=1-Math.min(.045,tireWear*.00045);
  const terrainGrip=freeRoam?freeRoamNetwork.getSurfaceInfo(car.position.x,car.position.z).grip:1;
+ const surfaceGripState=calculateSurfaceGrip({wetness,raining:rainOn,snowing:snowOn,snowAccumulation,testTrackActive:vehicleTestTrack.active,testTrackWet:testTrackWetSurface,tireWear,tireHeat,asphaltTextureGrip,terrainGrip});
+ const baseSurfaceGrip=surfaceGripState.baseSurfaceGrip;
  const suspensionLoadFactor=vehiclePhysics.getAverageNormalLoad();
- const baseSurfaceGrip=THREE.MathUtils.clamp((1-waterPenalty)*tireCondition*asphaltTextureGrip*wornRuttingGrip*terrainGrip,.28,1);
  const previousSpeed=speed;
  const aeroDrag=.00092*speed*speed;
  const rollingResistance=speed>.05?.18:0;
