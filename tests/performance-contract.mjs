@@ -136,7 +136,7 @@ assert.ok(openWorld.includes('intersectionAsphalt.polygonOffset=true')&&openWorl
 assert.ok(main.includes('scene.fog.density=Math.min(.00055') && main.includes('scene.backgroundIntensity=.38+daylight*.36'),'distant fog and background intensity must stay below the washed-out haze budget');
 assert.ok(main.includes('scene.fog.density=Math.min(.00055,qualityPresets[qualityLevel].fog*.42*(.82+wetness*.18))') && !main.includes('Math.min(.0013,qualityPresets[qualityLevel].fog'),'per-frame weather updates must not restore the old high fog density');
 assert.ok(main.split('scene.fog.density=Math.min(.00055').length-1>=3,'all initial, quality and weather fog updates must share the capped haze budget');
-assert.ok(browserSmoke.includes('const browserArgs = browserChannel')&&browserSmoke.includes('? []')&&browserSmoke.includes('The generic Chromium lane retains SwiftShader')&&!browserSmoke.includes("? ['--enable-webgl', '--ignore-gpu-blocklist', '--disable-dev-shm-usage']"),'Microsoft Edge validation must use its default GPU/WebGL policy without forced flags');
+assert.ok(browserSmoke.includes('const browserArgs = [')&&browserSmoke.includes("'--use-angle=swiftshader'")&&browserSmoke.includes("'--enable-unsafe-swiftshader'")&&browserSmoke.includes('only in this isolated headless test process'),'hosted Edge smoke must use a CI-only software WebGL fallback when virtual GPU contexts reset');
 
 // Desktop packaging must not expose Node APIs to game content or force SwiftShader.
 const packageJson=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
