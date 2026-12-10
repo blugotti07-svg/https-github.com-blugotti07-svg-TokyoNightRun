@@ -26,6 +26,13 @@ jobs:
         run: npm install
       - name: Build Windows portable application
         run: npm run build:desktop
+      - name: Install Microsoft Edge for compatibility regression
+        run: npx playwright install msedge
+      - name: Run full gameplay smoke suite in Microsoft Edge
+        shell: pwsh
+        run: |
+          $env:TNR_BROWSER_CHANNEL = 'msedge'
+          npm run test:smoke
       - name: Verify packaged executable exists
         shell: pwsh
         run: |
