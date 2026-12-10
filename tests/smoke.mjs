@@ -37,8 +37,12 @@ try {
   const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
   const pageErrors = [];
   const consoleErrors = [];
+  const failedResponses = [];
+  const failedRequests = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('response', response => { if (response.status() >= 400) failedResponses.push({status:response.status(),url:response.url()}); });
+  page.on('requestfailed', request => failedRequests.push({url:request.url(),error:request.failure()?.errorText || 'unknown'}));
 
   await page.goto(base, { waitUntil: 'networkidle', timeout: 30000 });
   const creatorBranding = await page.evaluate(() => ({
@@ -77,7 +81,8 @@ try {
         }
       } catch (mapError) { mapped = '\nSource-map decode failed: ' + mapError.message; }
     }
-    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
+    const startupState = await page.evaluate(() => ({ready:window.__tnrGameReady===true,webgl:typeof WebGLRenderingContext!=='undefined',webgl2:typeof WebGL2RenderingContext!=='undefined',canvas:[...document.querySelectorAll('canvas')].map(canvas=>({width:canvas.width,height:canvas.height,rect:canvas.getBoundingClientRect().toJSON()})),loading:document.querySelector('#loadingScreen')?.style.display,gameError:document.querySelector('#gameError')?.outerHTML?.slice(0,1200),scripts:[...document.scripts].map(script=>script.src).filter(Boolean)})).catch(error=>({diagnosticError:error.message}));
+    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nStartup state: ' + JSON.stringify(startupState) + '\nFailed HTTP responses: ' + JSON.stringify(failedResponses) + '\nFailed requests: ' + JSON.stringify(failedRequests) + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
   }
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
