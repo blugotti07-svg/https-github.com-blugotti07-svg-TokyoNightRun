@@ -332,7 +332,7 @@ function getQualityPixelCap(q=qualityPresets[qualityLevel]){
   cap=Math.max(cap,visualCap);
  }
  const mobileCap=profile.platform==='ios'?(profile.family==='apple-gpu-9+'?1.5:profile.family==='apple-gpu-8'?1.32:profile.family==='apple-gpu-7'?1.12:.95):(profile.tier==='mobile-high'?1.2:profile.tier==='mobile-ultra'?1.35:profile.tier==='mobile-balanced'?1.05:.9);
- return Math.min(q.pixel,cap,isMobileDevice?mobileCap:(visualOverride?1.6:1.25));
+ return Math.min(q.pixel,cap,isMobileDevice?mobileCap:(visualOverride?2.1:1.25));
 }
 function applyQuality(level){
  qualityLevel=qualityPresets[level]?level:'HIGH';
