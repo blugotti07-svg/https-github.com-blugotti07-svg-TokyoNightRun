@@ -87,6 +87,9 @@ try {
   if (!initialDiagnostics.vehicleTestTrack || initialDiagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
     throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(initialDiagnostics.vehicleTestTrack));
   }
+  await page.keyboard.press('F9');
+  const f9State = await page.evaluate(() => ({active:window.__tnrDiagnostics?.().vehicleTestTrack?.active, label:document.querySelector('#testTrackToggle')?.textContent||''}));
+  if (f9State.active || /ACTIVE/.test(f9State.label)) throw new Error('F9 unexpectedly activated the developer test track; browser tooling shortcuts must be isolated: '+JSON.stringify(f9State));
   await fastClick('#testTrackToggle');
   await page.waitForFunction(() => document.querySelector('#tnrTestTrackPanel')?.hidden === false);
   await page.waitForFunction(() => (window.__tnrDiagnostics?.().vehicleTestTrack?.sampleCount || 0) > 0, null, {timeout:30000,polling:100});
