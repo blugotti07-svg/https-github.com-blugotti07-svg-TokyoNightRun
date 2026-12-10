@@ -37,4 +37,30 @@ const snowBrake=peakBrakingForce(snow.baseSurfaceGrip);
 assert.ok(wetBrake<dryBrake,'live tire solver must receive rain-reduced grip and braking force');
 assert.ok(snowBrake<wetBrake,'live tire solver must receive accumulated-snow grip penalty');
 
-console.log('Weather → tire/road condition → live tire-force integration passed.');
+
+function peakCorneringForce(grip) {
+  const solver=createTireDynamics();
+  return Math.abs(solver.step([{
+    id:'cornering',longitudinalVelocity:20,lateralVelocity:8,
+    angularVelocity:20/.448,radius:.448,normalLoad:3500,
+    surfaceGrip:grip,steerAngle:0,dt:0
+  }]).totalLateralForce);
+}
+const dryCornering=peakCorneringForce(dry.baseSurfaceGrip);
+const wetCornering=peakCorneringForce(heavyRain.baseSurfaceGrip);
+const snowCornering=peakCorneringForce(snow.baseSurfaceGrip);
+assert.ok(wetCornering<dryCornering,'live tire solver must reduce cornering force on wet asphalt');
+assert.ok(snowCornering<wetCornering,'live tire solver must reduce cornering force further on accumulated snow');
+
+const combinedSolver=createTireDynamics();
+const combined=combinedSolver.step([{
+  id:'combined-slip',longitudinalVelocity:20,lateralVelocity:8,
+  angularVelocity:22/.448,radius:.448,normalLoad:3500,
+  surfaceGrip:heavyRain.baseSurfaceGrip,steerAngle:0,dt:0
+}]);
+const combinedForce=Math.hypot(combined.totalLongitudinalForce,combined.totalLateralForce);
+assert.ok(Number.isFinite(combinedForce),'combined braking/cornering force must remain finite');
+assert.ok(combinedForce<=1.12*heavyRain.baseSurfaceGrip*3500+1e-6,
+  'combined braking and cornering must remain inside the wet-road friction circle');
+
+console.log('Weather → tire/road condition → live tire-force integration passed (braking, cornering and combined-slip friction circle).');
