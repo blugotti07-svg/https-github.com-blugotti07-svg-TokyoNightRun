@@ -28,8 +28,11 @@ try {
   if (!listening) throw new Error('Vite preview did not start.\n' + serverOutput);
 
   const browserChannel = process.env.TNR_BROWSER_CHANNEL || undefined;
+  // Microsoft Edge must run with its ordinary graphics policy. Do not
+  // force WebGL on or bypass the GPU blocklist in the Edge validation lane.
+  // The generic Chromium lane retains SwiftShader for deterministic CI smoke.
   const browserArgs = browserChannel
-    ? ['--enable-webgl', '--ignore-gpu-blocklist', '--disable-dev-shm-usage']
+    ? []
     : ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage'];
   browser = await chromium.launch({
     ...(browserChannel ? { channel: browserChannel } : {}),
