@@ -13,7 +13,9 @@ server.stdout.on('data', chunk => serverOutput += chunk.toString());
 server.stderr.on('data', chunk => serverOutput += chunk.toString());
 
 let browser;
-const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 540 seconds'); process.exit(1); }, 540000);
+const watchdogMs = Number(process.env.TNR_SMOKE_WATCHDOG_MS || 960000);
+if (!Number.isFinite(watchdogMs) || watchdogMs < 540000 || watchdogMs > 1080000) throw new Error('TNR_SMOKE_WATCHDOG_MS must be between 540000 and 1080000.');
+const watchdog = setTimeout(() => { console.error(`Smoke-test watchdog expired after ${Math.round(watchdogMs / 60000)} minutes`); process.exit(1); }, watchdogMs);
 let testPassed = false;
 try {
   const base = 'http://127.0.0.1:' + port + '/?quality=LOW';
@@ -27,17 +29,34 @@ try {
   }
   if (!listening) throw new Error('Vite preview did not start.\n' + serverOutput);
 
+  const browserChannel = process.env.TNR_BROWSER_CHANNEL || undefined;
+  // Hosted Windows CI runners can expose a virtual GPU that repeatedly resets
+  // WebGL contexts. Use SwiftShader only in this isolated headless test process;
+  // the packaged desktop app and users' installed Edge keep their normal GPU policy.
+  // This validates Edge's WebGL/gameplay path without changing production GPU selection.
+  const browserArgs = [
+    '--enable-webgl',
+    '--ignore-gpu-blocklist',
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--disable-dev-shm-usage'
+  ];
   browser = await chromium.launch({
+    ...(browserChannel ? { channel: browserChannel } : {}),
     headless: true,
-    args: ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
+    args: browserArgs
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await page.addInitScript(() => localStorage.setItem('tnr-wallet','2000'));
   page.setDefaultTimeout(30000);
   const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
   const pageErrors = [];
   const consoleErrors = [];
+  const failedResponses = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('response', response => { if (response.status() >= 400) failedResponses.push({status:response.status(),url:response.url()}); });
 
   await page.goto(base, { waitUntil: 'networkidle', timeout: 30000 });
   const creatorBranding = await page.evaluate(() => ({
@@ -76,7 +95,15 @@ try {
         }
       } catch (mapError) { mapped = '\nSource-map decode failed: ' + mapError.message; }
     }
-    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
+    const runtime = await page.evaluate(() => ({
+      ready:window.__tnrGameReady===true,
+      visibility:document.visibilityState,
+      canvas:[...document.querySelectorAll('canvas')].map(canvas=>({width:canvas.width,height:canvas.height,display:getComputedStyle(canvas).display})),
+      webglSupported:(()=>{const canvas=document.createElement('canvas');return !!(canvas.getContext('webgl2')||canvas.getContext('webgl'))})(),
+      gameError:document.querySelector('#gameError')?.textContent||'',
+      bootError:window.__tnrBootError||window.__tnrInitError||null
+    })).catch(error=>({diagnosticError:String(error)}));
+    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nRuntime: ' + JSON.stringify(runtime) + '\nFailed responses: ' + JSON.stringify(failedResponses) + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
   }
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
@@ -87,6 +114,9 @@ try {
   if (!initialDiagnostics.vehicleTestTrack || initialDiagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
     throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(initialDiagnostics.vehicleTestTrack));
   }
+  await page.keyboard.press('F9');
+  const f9State = await page.evaluate(() => ({active:window.__tnrDiagnostics?.().vehicleTestTrack?.active, label:document.querySelector('#testTrackToggle')?.textContent||''}));
+  if (f9State.active || /ACTIVE/.test(f9State.label)) throw new Error('F9 unexpectedly activated the developer test track; browser tooling shortcuts must be isolated: '+JSON.stringify(f9State));
   await fastClick('#testTrackToggle');
   await page.waitForFunction(() => document.querySelector('#tnrTestTrackPanel')?.hidden === false);
   await page.waitForFunction(() => (window.__tnrDiagnostics?.().vehicleTestTrack?.sampleCount || 0) > 0, null, {timeout:30000,polling:100});
@@ -111,7 +141,7 @@ try {
   const diagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!diagnostics) throw new Error('3D diagnostics hook missing after test-track exit.');
   console.log('Gameplay vehicle test track, 10 Hz telemetry, surface controls and lap capture passed');
-  if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || diagnostics.textureWarmup.prepared < 1) throw new Error('Initial texture prewarm did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
+  if (!diagnostics.textureWarmup || diagnostics.textureWarmup.queued !== 0 || diagnostics.textureWarmup.failures > 0 || (diagnostics.textureWarmup.prepared + (diagnostics.textureWarmup.skippedForSoftwareRenderer || 0)) < 1 || (diagnostics.performanceSystems?.softwareRenderer && diagnostics.textureWarmup.skippedForSoftwareRenderer < 1)) throw new Error('Initial texture preparation policy did not finish cleanly before the first playable frame: ' + JSON.stringify(diagnostics.textureWarmup));
   if (diagnostics.terrainCollision?.heightfieldCount !== 1 || diagnostics.tireDynamics?.model !== 'load-sensitive-friction-circle-brush') {
     throw new Error('Terrain heightfield or tire-force model was not initialized: ' + JSON.stringify({terrain:diagnostics.terrainCollision,tires:diagnostics.tireDynamics}));
   }
@@ -391,8 +421,26 @@ try {
   await fastClick('#systemsBtn');await fastClick('#systemsClose');
   console.log('Testing meet modal');
   await fastClick('#meetBtn');await fastClick('#meetClose');
-  console.log('Testing garage modal');
-  await fastClick('#garageBtn');await fastClick('#garageClose');
+  console.log('Testing garage modal and nitro-pack purchase/use flow');
+  const garageStartingBalance=Number((await page.locator('#bank').innerText()).replace(/,/g,''));
+  await fastClick('#garageBtn');
+  await fastClick('#buyGarageKey');
+  await page.waitForFunction(() => document.querySelector('#buyNitroPack') && !document.querySelector('#buyNitroPack').disabled);
+  await fastClick('#buyNitroPack');
+  const packPurchased = await page.locator('#garageItems').innerText();
+  if (!packPurchased.includes('Stored refills: 2') || !packPurchased.includes('USE ONE REFILL')) {
+    throw new Error('Garage nitro-pack purchase did not add two usable refills: ' + packPurchased);
+  }
+  await fastClick('#buyNitroPack');
+  const packUsed = await page.locator('#garageItems').innerText();
+  if (!packUsed.includes('Stored refills: 1') || !packUsed.includes('USE ONE REFILL')) {
+    throw new Error('Garage nitro-pack use did not consume exactly one refill: ' + packUsed);
+  }
+  const garageEndingBalance=Number((await page.locator('#bank').innerText()).replace(/,/g,''));
+  if (garageEndingBalance !== garageStartingBalance-1100) {
+    throw new Error('Garage key and nitro-pack purchases deducted an unexpected wallet balance: '+garageStartingBalance+' -> '+garageEndingBalance);
+  }
+  await fastClick('#garageClose');
   console.log('Testing underground exchange tabs');
   await fastClick('#marketBtn');
   if(await page.locator('#marketItems .market-item').count()!==6)throw new Error('Weekly limited-import rotation did not show six parts');

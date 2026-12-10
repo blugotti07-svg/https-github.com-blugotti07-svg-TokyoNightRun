@@ -81,8 +81,14 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   ];
 
   // Asphalt ribbons are instanced by orientation: 42 street meshes become two draw calls.
+  // The two perpendicular ribbons overlap at every junction. A small polygon-depth
+  // bias on the north/south ribbon makes the overlap deterministic at long distance,
+  // where the 2 mm physical clearance can fall below depth-buffer precision.
+  const roadAlongMat=roadMat.clone();
+  roadAlongMat.polygonOffset=true;roadAlongMat.polygonOffsetFactor=-1;roadAlongMat.polygonOffsetUnits=-1;
   const roadAcross=new T.InstancedMesh(new T.PlaneGeometry(1500,roadWidth),roadMat,axes.length);
-  const roadAlong=new T.InstancedMesh(new T.PlaneGeometry(roadWidth,1500),roadMat,axes.length);
+  const roadAlong=new T.InstancedMesh(new T.PlaneGeometry(roadWidth,1500),roadAlongMat,axes.length);
+  roadAlong.renderOrder=1;
   const roadDummy=new T.Object3D();
   for(let i=0;i<axes.length;i++){
     roadDummy.position.set(0,.012,axes[i]);roadDummy.rotation.set(-Math.PI/2,0,0);roadDummy.updateMatrix();roadAcross.setMatrixAt(i,roadDummy.matrix);
@@ -247,9 +253,9 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   // repeated glass texture across every building while keeping texture memory bounded.
   buildingMats.forEach((mat,index) => {
     mat.map=index===1?(surfaceTextures?.concreteColor||facade):index===2?(surfaceTextures?.brickColor||facade):facade;
-    mat.normalMap=index===2?null:(surfaceTextures?.concreteNormal||null);
-    mat.normalScale.set(.16,.16);
-    mat.roughnessMap=index===0?null:(surfaceTextures?.concreteRoughness||null);
+    mat.normalMap=index===2?(surfaceTextures?.brickNormal||null):(surfaceTextures?.concreteNormal||null);
+    mat.normalScale.set(index===2 ? .28 : .16,index===2 ? .28 : .16);
+    mat.roughnessMap=index===0?null:index===2?(surfaceTextures?.brickRoughness||surfaceTextures?.concreteRoughness||null):(surfaceTextures?.concreteRoughness||null);
     mat.roughness=index===0?.7:index===1?.94:.82;
     mat.needsUpdate=true;
   });

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createTireDynamics } from '../src/tire-dynamics.js';
+import { getLimitedSlipLeftShare } from '../src/limited-slip-differential.js';
 
 // Fixed SI-unit baseline shared by every scenario. Keep these values stable
 // when comparing changes to the tire/vehicle model.
@@ -110,6 +111,17 @@ function runDriftLaps() {
   }
   return samples;
 }
+
+// Limited-slip differential must bias torque toward the tire with more usable grip,
+ // preserve total axle torque, and cap the bias so a low-grip wheel remains driven.
+const equalGripShare=getLimitedSlipLeftShare(1,1);
+const leftHighGripShare=getLimitedSlipLeftShare(4,1);
+const rightHighGripShare=getLimitedSlipLeftShare(1,4);
+assert.equal(equalGripShare,.5,'equal rear tire traction must retain an even torque split');
+assert.ok(Math.abs(leftHighGripShare-(1-1/2.6))<1e-9,'left wheel must receive more torque when it has more traction, capped at the 1.6:1 bias limit');
+assert.ok(Math.abs(rightHighGripShare-1/2.6)<1e-9,'right wheel must receive more torque when it has more traction, capped at the 1.6:1 bias limit');
+assert.ok(Math.abs(leftHighGripShare+rightHighGripShare-1)<1e-9,'differential torque shares must conserve total axle torque');
+assert.equal(getLimitedSlipLeftShare(0,0),.5,'zero-traction fallback must remain symmetric');
 
 // 1–2: same car, speed, brake command and route distance; only surface grip changes.
 const dry = runBraking(1);

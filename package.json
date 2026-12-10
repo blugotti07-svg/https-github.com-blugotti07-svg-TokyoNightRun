@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:smoke": "node tests/runtime-profiler.mjs && node tests/physics-streaming.mjs && node tests/vehicle-dynamics-route.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/unreal-platform-integration.mjs && node tests/platform-readiness.mjs && node tests/console-platforms.mjs && node tests/performance-contract.mjs && node tests/release-policy.mjs && node tests/underground-culture.mjs && node tests/smoke.mjs",
+    "test:smoke": "node tests/desktop-gpu-policy.mjs && node tests/runtime-profiler.mjs && node tests/physics-streaming.mjs && node tests/vehicle-dynamics-route.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/unreal-platform-integration.mjs && node tests/platform-readiness.mjs && node tests/console-platforms.mjs && node tests/performance-contract.mjs && node tests/release-policy.mjs && node tests/underground-culture.mjs && node tests/smoke.mjs",
     "build:ios": "vite build && cap sync ios",
     "build:android": "vite build && cap sync android",
     "test:physics": "node tests/physics-streaming.mjs",
@@ -17,7 +17,9 @@
     "test:policy": "node tests/release-policy.mjs",
     "test:culture": "node tests/underground-culture.mjs",
     "test:console": "node tests/console-platforms.mjs",
-    "test:performance": "node tests/performance-contract.mjs"
+    "test:performance": "node tests/performance-contract.mjs",
+    "build:desktop": "npm run build && electron-builder --win portable --x64",
+    "test:desktop-gpu": "node tests/desktop-gpu-policy.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
@@ -29,12 +31,46 @@
     "@capacitor/cli": "^7.4.3",
     "vite": "^6.0.0",
     "playwright": "^1.56.1",
-    "source-map": "^0.7.6"
+    "source-map": "^0.7.6",
+    "electron": "^45.7.0",
+    "electron-builder": "26.18.0"
   },
   "engines": {
     "node": ">=24 <25"
   },
   "overrides": {
     "tar": "^8.1.3"
+  },
+  "main": "desktop/main.cjs",
+  "build": {
+    "appId": "com.tokyonightrun.desktop",
+    "productName": "Tokyo Night Run",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "TokyoNightRun-${version}-Windows-x64.${ext}"
+    }
+  },
+  "allowScripts": {
+    "electron": true,
+    "electron-winstaller": true,
+    "esbuild": true
   }
 }

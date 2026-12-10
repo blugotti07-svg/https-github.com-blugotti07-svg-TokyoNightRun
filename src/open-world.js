@@ -47,6 +47,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const districtAsphaltMap=surfaceTextures?.asphaltColor||makeDistrictAsphalt(1921);
   const districtAsphaltBump=surfaceTextures?.asphaltNormal?null:makeDistrictAsphalt(4219,true);
   const asphalt = new T.MeshPhysicalMaterial({ color:0xffffff, map:districtAsphaltMap, bumpMap:districtAsphaltBump, bumpScale:.09, normalMap:surfaceTextures?.asphaltNormal||null, normalScale:new T.Vector2(.3,.3), roughnessMap:surfaceTextures?.asphaltRoughness||null, roughness:.96, metalness:.025, clearcoat:.04, clearcoatRoughness:.48, envMapIntensity:.85 });
+  const intersectionAsphalt=asphalt.clone();intersectionAsphalt.polygonOffset=true;intersectionAsphalt.polygonOffsetFactor=-1;intersectionAsphalt.polygonOffsetUnits=-1;
   function makeConcreteTexture(seed, bump=false){
     const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
     const base=bump?142:91;ctx.fillStyle='rgb('+base+','+base+','+base+')';ctx.fillRect(0,0,1024,1024);
@@ -653,8 +654,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       }
     }
     for (const z of [-38, -98, -158]) {
-      const cross = new T.Mesh(new T.PlaneGeometry(210, 9), asphalt);
-      cross.rotation.x = -Math.PI / 2; cross.position.set(0, -.025, z); root.add(cross);
+      // Intersection asphalt overlaps the side-road ribbons; depth-bias the
+      // crossing surface so the seam cannot alternate at distance.
+      const cross = new T.Mesh(new T.PlaneGeometry(210, 9), intersectionAsphalt);
+      cross.rotation.x = -Math.PI / 2; cross.position.set(0, -.025, z); cross.renderOrder=1; root.add(cross);
       for (let x = -95; x < 100; x += 13) {
         box(root, 5.5, .035, .45, curb, x, .012, z, false);
       }
