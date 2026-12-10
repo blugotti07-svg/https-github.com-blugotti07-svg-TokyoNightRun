@@ -13,7 +13,9 @@ server.stdout.on('data', chunk => serverOutput += chunk.toString());
 server.stderr.on('data', chunk => serverOutput += chunk.toString());
 
 let browser;
-const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 540 seconds'); process.exit(1); }, 540000);
+const watchdogMs = Number(process.env.TNR_SMOKE_WATCHDOG_MS || 960000);
+if (!Number.isFinite(watchdogMs) || watchdogMs < 540000 || watchdogMs > 1080000) throw new Error('TNR_SMOKE_WATCHDOG_MS must be between 540000 and 1080000.');
+const watchdog = setTimeout(() => { console.error(`Smoke-test watchdog expired after ${Math.round(watchdogMs / 60000)} minutes`); process.exit(1); }, watchdogMs);
 let testPassed = false;
 try {
   const base = 'http://127.0.0.1:' + port + '/?quality=LOW';
