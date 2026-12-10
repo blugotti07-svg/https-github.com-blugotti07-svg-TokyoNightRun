@@ -16,7 +16,7 @@ assert.match(main,/\}finally\s*\{\s*scene\.environment=captureComplete&&worldRef
 assert.ok(main.includes('}finally{car.visible=wasVisible}'),'player visibility must be restored after reflection capture errors');
 
 // Identify Windows' Microsoft Basic Render Driver and WARP as software fallbacks.
-assert.match(main,/swiftshader\|llvmpipe\|softpipe\|software rasterizer\|basic render driver\|microsoft basic render driver\|warp/i,
+assert.ok(main.includes('/swiftshader|llvmpipe|softpipe|software rasterizer|basic render driver|microsoft basic render driver|warp/i.test(rendererName)'),
   'software renderer detection must include Windows Basic Render Driver and WARP');
 assert.ok(main.includes("fpsBenchmarkNote:isSoftwareRenderer?'Software renderer ('+rendererName+'); not representative of desktop GPU performance'"),
   'software-renderer diagnostics must name the actual fallback adapter');
