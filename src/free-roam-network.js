@@ -81,8 +81,14 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   ];
 
   // Asphalt ribbons are instanced by orientation: 42 street meshes become two draw calls.
+  // The two perpendicular ribbons overlap at every junction. A small polygon-depth
+  // bias on the north/south ribbon makes the overlap deterministic at long distance,
+  // where the 2 mm physical clearance can fall below depth-buffer precision.
+  const roadAlongMat=roadMat.clone();
+  roadAlongMat.polygonOffset=true;roadAlongMat.polygonOffsetFactor=-1;roadAlongMat.polygonOffsetUnits=-1;
   const roadAcross=new T.InstancedMesh(new T.PlaneGeometry(1500,roadWidth),roadMat,axes.length);
-  const roadAlong=new T.InstancedMesh(new T.PlaneGeometry(roadWidth,1500),roadMat,axes.length);
+  const roadAlong=new T.InstancedMesh(new T.PlaneGeometry(roadWidth,1500),roadAlongMat,axes.length);
+  roadAlong.renderOrder=1;
   const roadDummy=new T.Object3D();
   for(let i=0;i<axes.length;i++){
     roadDummy.position.set(0,.012,axes[i]);roadDummy.rotation.set(-Math.PI/2,0,0);roadDummy.updateMatrix();roadAcross.setMatrixAt(i,roadDummy.matrix);
