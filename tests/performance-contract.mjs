@@ -103,6 +103,9 @@ assert.ok(main.includes('cameraOrbitTargetYaw')&&main.includes('cameraOrbitPinne
 assert.ok(main.includes('const radial=64')&&main.includes('segments=5'),'player body must use denser Catmull-Rom tessellation');
 assert.ok(surfaceLibrary.includes('const size=mobile?512:1024'),'PBR atlas resolution must be upgraded');
 assert.ok(devicePerformance.includes('activeProcessorCount')&&devicePerformance.includes('assetLoadConcurrency'),'iOS CPU core telemetry must inform background preparation');
+assert.ok(devicePerformance.includes('const stopPolling=()=>{if(pollTimer!==null){clearInterval(pollTimer);pollTimer=null}}'),'native performance polling must stop when the app is backgrounded');
+assert.ok(devicePerformance.includes("if(document.visibilityState==='hidden')stopPolling()"),'backgrounding must release the periodic native polling timer');
+assert.ok(devicePerformance.includes('else{void refresh();startPolling()}'),'foregrounding must refresh telemetry and resume polling');
 assert.ok(districtStreamer.includes('setConcurrency')&&openWorld.includes('preloadDistricts'),'streamer must support CPU-aware concurrency and look-ahead preload');
 assert.ok(openWorld.includes('onTextureCreated?.(texture,visibilityRoot)')&&openWorld.includes('STREAM_RADIUS+CHUNK_LENGTH*1.5'),'district textures and adjacent districts must be prepared before visibility');
 assert.ok(openWorld.includes('new T.MeshPhysicalMaterial({ color:0xffffff, map:districtAsphaltMap')&&openWorld.includes('districtPuddleNormalMap')&&openWorld.includes('function setWeather(wetness=0,raining=false,dt=0,wind=.25)'),'streamed district asphalt and gutter puddles must respond to wet weather with animated ripple normals');
