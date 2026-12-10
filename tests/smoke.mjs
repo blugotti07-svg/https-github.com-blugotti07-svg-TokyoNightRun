@@ -89,7 +89,7 @@ try {
   }
   await fastClick('#testTrackToggle');
   await page.waitForFunction(() => document.querySelector('#tnrTestTrackPanel')?.hidden === false);
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => (window.__tnrDiagnostics?.().vehicleTestTrack?.sampleCount || 0) > 0, null, {timeout:30000,polling:100});
   const trackActive = await page.evaluate(() => window.__tnrDiagnostics?.().vehicleTestTrack || null);
   if (!trackActive?.active || !trackActive.lastSnapshot) {
     const runtimeState = await page.evaluate(() => ({ hidden: document.hidden, visibility: document.visibilityState,
