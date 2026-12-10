@@ -12,6 +12,6 @@ assert.match(main, /render-process-gone/, 'renderer crashes must be recorded');
 assert.match(main, /child-process-gone/, 'GPU process exits must be recorded');
 assert.doesNotMatch(main, /appendSwitch\(['"](?:disable-gpu|disable-software-rasterizer|use-gl|use-angle)['"]/, 'desktop must not force software rendering or override GPU selection');
 assert.equal(packageJson.scripts['test:desktop-gpu'], 'node tests/desktop-gpu-policy.mjs');
-assert.match(packageJson.scripts['test:smoke'], /test:desktop-gpu\.mjs/);
+assert.match(packageJson.scripts['test:smoke'], /tests\/desktop-gpu-policy\.mjs/);
 
 console.log('Desktop GPU diagnostics, crash reporting and normal hardware-selection policy passed');
