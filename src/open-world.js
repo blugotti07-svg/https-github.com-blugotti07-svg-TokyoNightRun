@@ -677,7 +677,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       districtPuddles.setMatrixAt(i,puddleDummy.matrix);
     }
     districtPuddles.instanceMatrix.setUsage(T.StaticDrawUsage);districtPuddles.instanceMatrix.needsUpdate=true;
-    districtPuddles.frustumCulled=false;root.add(districtPuddles);root.userData.districtPuddleCount=12;
+    // Compute bounds from all 12 transforms so whole district puddle batches can be frustum-culled.
+    districtPuddles.computeBoundingSphere();districtPuddles.frustumCulled=true;root.add(districtPuddles);root.userData.districtPuddleCount=12;
     // Dense but bounded city blocks on both sides of the main expressway.
     for (let side = -1; side <= 1; side += 2) {
       for (let b = 0; b < 9; b++) {
