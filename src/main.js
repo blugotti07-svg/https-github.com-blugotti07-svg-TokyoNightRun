@@ -2307,8 +2307,10 @@ if(isAutomatedBrowser){
   const target=traffic.find(vehicle=>vehicle.group.userData.adaptiveActive!==false);
   if(!target)return false;
   trafficImpactRestore={target,position:target.group.position.clone(),routeAxis:target.routeAxis,routeFixed:target.routeFixed,routeDirection:target.routeDirection,routeSpeed:target.routeSpeed,hitCooldown:target.hitCooldown,speed};
-  target.routeAxis='z';target.routeFixed=car.position.x;target.routeDirection=1;target.routeSpeed=0;
-  target.group.position.set(car.position.x,0,car.position.z-1.25);target.hitCooldown=0;
+  target.routeAxis='z';target.routeFixed=car.position.x+2.3;target.routeDirection=1;target.routeSpeed=0;
+  // Place a deterministic corner impact just inside the radial collision envelope,
+  // but outside the oriented side-rub overlap so the hard-impact path is exercised.
+  target.group.position.set(car.position.x+2.3,0,car.position.z-.4);target.hitCooldown=0;
   speed=20;trafficSimulationAccumulator=Math.max(trafficSimulationAccumulator,1/30);shouldUpdateTraffic=true;
   return true;
  };
