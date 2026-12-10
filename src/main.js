@@ -221,11 +221,12 @@ function setDiagnosticsOverlayVisible(visible){
 function updatePerformanceOverlay(){
  if(!diagnosticsOverlayVisible||!diagnosticsOverlay)return;
  const now=performance.now();if(now-diagnosticsOverlayUpdatedAt<500)return;diagnosticsOverlayUpdatedAt=now;
- const fps=1000/Math.max(1,smoothedFrameMs),memory=renderer.info.memory,render=renderer.info.render,heap=performance.memory?.usedJSHeapSize,profile=runtimeProfiler.snapshot(),worldStats=openWorld.diagnostics(),assetStats=worldStats.districtAssets;
+ const fps=1000/Math.max(1,smoothedFrameMs),memory=renderer.info.memory,render=renderer.info.render,heap=performance.memory?.usedJSHeapSize,profile=runtimeProfiler.snapshot(),gpu=gpuTimer.snapshot(),worldStats=openWorld.diagnostics(),assetStats=worldStats.districtAssets;
  diagnosticsOverlay.textContent=[
   'TOKYO NIGHT RUN · F10 TO HIDE',
   (isSoftwareRenderer?'CI FPS   ':'FPS       ')+fps.toFixed(1)+'  | FRAME '+smoothedFrameMs.toFixed(1)+' ms'+(isSoftwareRenderer?' | SOFTWARE RENDERER - NOT GPU BENCHMARK':''),
   'FRAME P95 '+profile.frames.p95Ms.toFixed(1)+' ms · P99 '+profile.frames.p99Ms.toFixed(1)+' ms · MAX '+maxObservedFrameMs.toFixed(1)+' ms',
+  'GPU MAIN P50/P95 '+(gpu.supported?gpu.p50Ms.toFixed(2)+' / '+gpu.p95Ms.toFixed(2)+' ms':'UNAVAILABLE · DRIVER EXTENSION NOT EXPOSED')+' · SAMPLES '+gpu.samples,
   'CPU ms T/C/S/R '+profile.phases.traffic.emaMs.toFixed(2)+' / '+profile.phases.collision.emaMs.toFixed(2)+' / '+profile.phases.streaming.emaMs.toFixed(2)+' / '+profile.phases.render.emaMs.toFixed(2),
   'CPU ms P/E '+profile.phases.pedestrian.emaMs.toFixed(2)+' / '+profile.phases.effects.emaMs.toFixed(2),
   'LONG '+longFrameCount+' · TRAFFIC CANDIDATES '+(profile.counters.trafficCollisionCandidates||0)+' · NARROW '+(profile.counters.trafficCollisionTests||0)+' · HITS '+(profile.counters.trafficCollisionHits||0),
@@ -240,6 +241,8 @@ function updatePerformanceOverlay(){
   'JS HEAP   '+(heap?Math.round(heap/1048576)+' MB':'not exposed'),
   'QUALITY   '+qualityLevel+'  | PIXEL RATIO '+adaptivePixelRatio.toFixed(2),
   'DISTANCE  '+Math.round(camera.far)+'  | WEBGL '+(webglContextLost?'LOST':'OK'),
+  'GPU ADAPTER '+(rendererName||'not exposed').slice(0,72),
+  'RESOLUTION '+renderer.domElement.width+'×'+renderer.domElement.height+' · QUALITY '+qualityLevel+' · PIXEL '+adaptivePixelRatio.toFixed(2),
   'POST FX   '+(postProcessingActive?'ON':'OFF')+'  | SOFTWARE '+(isSoftwareRenderer?'YES':'NO')
  ].join('\n');
 }
