@@ -8,6 +8,7 @@ const vehiclePhysics=await readFile(new URL('../src/vehicle-physics.js',import.m
 const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js',import.meta.url),'utf8');
 const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
 const freeRoam=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
+const koiPonds=await readFile(new URL('../src/koi-ponds.js',import.meta.url),'utf8');
 const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url),'utf8');
 
 // Reflection captures must restore visibility and environment state even if WebGL throws.
@@ -107,6 +108,7 @@ assert.ok(districtStreamer.includes('setConcurrency')&&openWorld.includes('prelo
 assert.ok(openWorld.includes('onTextureCreated?.(texture,visibilityRoot)')&&openWorld.includes('STREAM_RADIUS+CHUNK_LENGTH*1.5'),'district textures and adjacent districts must be prepared before visibility');
 assert.ok(openWorld.includes('new T.MeshPhysicalMaterial({ color:0xffffff, map:districtAsphaltMap')&&openWorld.includes('districtPuddleNormalMap')&&openWorld.includes('function setWeather(wetness=0,raining=false,dt=0,wind=.25)'),'streamed district asphalt and gutter puddles must respond to wet weather with animated ripple normals');
 assert.ok(openWorld.includes('districtPuddleInstances:chunks.reduce')&&openWorld.includes('DistrictGutterPuddleReflections')&&openWorld.includes('districtPuddles.computeBoundingSphere()')&&openWorld.includes('districtPuddles.frustumCulled=true'),'district puddle instances must remain bounded and observable');
+assert.ok(koiPonds.includes('new T.InstancedMesh(fishBodyGeometry,fishMat,fishCapacity)')&&koiPonds.includes('new T.InstancedMesh(fishTailGeometry,tailMat,fishCapacity)')&&koiPonds.includes('fishDrawCalls:2'),'animated koi fish must use two shared instance batches instead of per-fish draw calls');
 assert.ok(freeRoam.includes('function updateWeather(dt=0,wetness=0,raining=false,wind=.25)')&&freeRoam.includes('puddleNormalMap.offset.x'),'free-roam puddle reflections must animate with wind and weather');
 assert.ok(surfaceLibrary.includes('Longitudinal tire-polished bands')&&surfaceLibrary.includes('Sealant patches'),'asphalt atlas must include tire-polished wear and irregular repair patches');
 assert.ok(main.includes('openWorld.setWeather(wetness,rainOn,dt,windStrength)')&&main.includes('freeRoamNetwork.updateWeather(dt,wetness,rainOn,windStrength)'),'both expressway and free-roam district surfaces must receive per-frame weather updates');
