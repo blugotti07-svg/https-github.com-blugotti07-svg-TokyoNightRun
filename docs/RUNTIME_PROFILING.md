@@ -25,7 +25,10 @@ extension, `gpuTiming.supported` is false and the GPU time is unavailable.
 For a real desktop sample, use the normal Windows Edge installation with hardware
 acceleration enabled (do not use a remote desktop session or a software-rendered
 CI runner). Open the game, wait until the city and textures finish loading, then
-warm up for 60 seconds. In Edge DevTools Console, inspect:
+warm up for 60 seconds. Press **F10** in-game to open the performance overlay. It now
+shows the actual WebGL adapter name, measured GPU P50/P95 (when the driver exposes
+the timer-query extension), frame percentiles, CPU phases, draw calls, and resolution.
+You can also inspect the structured report in Edge DevTools Console:
 
 ```js
 ({
