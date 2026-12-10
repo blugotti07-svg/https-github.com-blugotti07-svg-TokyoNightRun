@@ -128,8 +128,9 @@ try {
   if (!reflectionProbes?.playerBoundToPaint || reflectionProbes.playerMaterials < 1 || reflectionProbes.playerResolution < 32 || reflectionProbes.worldResolution < 32 || !String(diagnostics.performanceSystems?.reflectionScheduling || '').includes('frozen-position face')) {
     throw new Error('Player paint cubemap is not bound or reflection capture scheduling is incomplete: ' + JSON.stringify(reflectionProbes));
   }
-  if (!diagnostics.roadSurface || !diagnostics.roadSurface.freeRoamVisible || diagnostics.roadSurface.roadSegments < 34 || diagnostics.roadSurface.roadWidth < 25) {
-    throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(diagnostics.roadSurface));
+  // This contract checks the initial free-roam scene, so use its pre-track snapshot.
+  if (!initialDiagnostics.roadSurface || !initialDiagnostics.roadSurface.freeRoamVisible || initialDiagnostics.roadSurface.roadSegments < 34 || initialDiagnostics.roadSurface.roadWidth < 25) {
+    throw new Error('Playable Tokyo road surface is hidden or missing: ' + JSON.stringify(initialDiagnostics.roadSurface));
   }
   if (!diagnostics.carAero || diagnostics.carAero.widebodyFlares !== 4 || diagnostics.carAero.vinylPanels < 3 || diagnostics.carAero.aerodynamicBodyStations < 9 || diagnostics.carAero.bodyLength < 5 || !diagnostics.carAero.largerJdmDriftCoupe) {
     throw new Error('Aggressive Japanese race-car aero/vinyl package failed to initialize: ' + JSON.stringify(diagnostics.carAero));
