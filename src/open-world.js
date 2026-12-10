@@ -653,8 +653,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       }
     }
     for (const z of [-38, -98, -158]) {
-      const cross = new T.Mesh(new T.PlaneGeometry(210, 9), asphalt);
-      cross.rotation.x = -Math.PI / 2; cross.position.set(0, -.025, z); root.add(cross);
+      // Intersection asphalt overlaps the side-road ribbons; depth-bias the
+      // crossing surface so the seam cannot alternate at distance.
+      const intersectionAsphalt=asphalt.clone();
+      intersectionAsphalt.polygonOffset=true;intersectionAsphalt.polygonOffsetFactor=-1;intersectionAsphalt.polygonOffsetUnits=-1;
+      const cross = new T.Mesh(new T.PlaneGeometry(210, 9), intersectionAsphalt);
+      cross.rotation.x = -Math.PI / 2; cross.position.set(0, -.025, z); cross.renderOrder=1; root.add(cross);
       for (let x = -95; x < 100; x += 13) {
         box(root, 5.5, .035, .45, curb, x, .012, z, false);
       }
