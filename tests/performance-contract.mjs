@@ -27,6 +27,7 @@ assert.ok(main.includes("import { createGpuTimer } from './gpu-timer.js'"));
 assert.ok(main.includes('const gpuTimer=createGpuTimer(glContext)'));
 assert.ok(main.includes('gpuTimer.poll();')&&main.includes('gpuTimer.begin();')&&main.includes('finally{gpuTimer.end()}'));
 assert.ok(main.includes('gpuTiming:gpuTimer.snapshot()'));
+assert.ok(main.includes("'GPU MAIN P50/P95 '")&&main.includes("'GPU ADAPTER '"),'in-game F10 performance overlay must expose GPU timing and actual adapter identity');
 assert.ok(gpuTimer.includes('EXT_disjoint_timer_query_webgl2')&&gpuTimer.includes('QUERY_RESULT_AVAILABLE'));
 assert.ok(gpuTimer.includes('GPU_DISJOINT_EXT')&&gpuTimer.includes('nanoseconds / 1e6'));
 assert.ok(!gpuTimer.includes('gl.finish('),'GPU profiling must not force a pipeline stall');
