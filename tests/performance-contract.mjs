@@ -7,6 +7,7 @@ const profiler=await readFile(new URL('../src/runtime-profiler.js',import.meta.u
 const vehiclePhysics=await readFile(new URL('../src/vehicle-physics.js',import.meta.url),'utf8');
 const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js',import.meta.url),'utf8');
 const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
+const freeRoam=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
 const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url),'utf8');
 
 // Reflection captures must restore visibility and environment state even if WebGL throws.
