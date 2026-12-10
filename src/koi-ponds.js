@@ -60,6 +60,9 @@ export function createKoiPonds(T, scene, { mobile = false } = {}) {
   fishBodyBatch.name='KoiFishBodyInstances';fishTailBatch.name='KoiFishTailInstances';
   fishBodyBatch.instanceMatrix.setUsage(T.DynamicDrawUsage);fishTailBatch.instanceMatrix.setUsage(T.DynamicDrawUsage);
   fishBodyBatch.frustumCulled=false;fishTailBatch.frustumCulled=false;
+  const hiddenFishMatrix=new T.Object3D();hiddenFishMatrix.scale.setScalar(0);hiddenFishMatrix.updateMatrix();
+  for(let i=0;i<fishCapacity;i++){fishBodyBatch.setMatrixAt(i,hiddenFishMatrix.matrix);fishTailBatch.setMatrixAt(i,hiddenFishMatrix.matrix)}
+  fishBodyBatch.instanceMatrix.needsUpdate=true;fishTailBatch.instanceMatrix.needsUpdate=true;
   root.add(fishBodyBatch,fishTailBatch);
   const fishDummy=new T.Object3D(),tailDummy=new T.Object3D(),tailWorldMatrix=new T.Matrix4();
   let nextFishIndex=0;
