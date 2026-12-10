@@ -1,0 +1,41 @@
+name: Windows desktop build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-portable:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Build Windows portable application
+        run: npm run build:desktop
+      - name: Verify packaged executable exists
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem release -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "Portable Windows executable was not produced." }
+          Write-Host "Built $($exe.FullName) ($($exe.Length) bytes)"
+      - name: Upload Windows portable build
+        uses: actions/upload-artifact@v5
+        with:
+          name: TokyoNightRun-Windows-x64
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30
