@@ -10,6 +10,20 @@ const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'
 const freeRoam=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
 const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url),'utf8');
 
+// Sky clarity: reject the former dense white cloud veil and keep distance fog subtle.
+assert.ok(main.includes("sky.addColorStop(0,'#06162f')")&&main.includes("sky.addColorStop(.56,'#285b80')"),
+  'procedural sky must use a saturated blue gradient with a defined horizon');
+assert.ok(main.includes("rgba(205,222,239,.105)")&&main.includes('for(let i=0;i<76;i++)'),
+  'cloud detail must use sparse, low-opacity cirrus rather than a broad white haze');
+assert.ok(!main.includes('for(let i=0;i<190;i++)')&&!main.includes("rgba(238,241,250,.30)"),
+  'legacy dense pale radial cloud haze must stay removed');
+assert.ok(main.includes('scene.fog=new THREE.FogExp2(0x07162a,0.00042)'),
+  'startup fog must not begin with the former heavy haze density');
+assert.ok(main.includes('scene.fog.density=Math.min(.0007,qualityPresets[qualityLevel].fog*(.88+wetness*.12)*(1-daylight*.08))'),
+  'runtime fog must remain bounded and must not bloom into a white veil');
+assert.ok(main.includes('ULTIMATE:{pixel:2.1,shadow:3072,fog:.00025,'),
+  'higher graphics presets must retain a clean long-distance horizon');
+
 // Reflection captures must restore visibility and environment state even if WebGL throws.
 assert.ok(main.includes('let captureComplete=false;'),'world reflection capture must track completion');
 assert.match(main,/\}finally\s*\{\s*scene\.environment=captureComplete&&worldReflectionFace===0\?worldReflectionTarget\.texture:oldEnvironment;\s*car\.visible=wasCarVisible;\s*dirtbike\.root\.visible=wasBikeVisible;\s*\}/,'world reflection state and visibility must always be restored');
