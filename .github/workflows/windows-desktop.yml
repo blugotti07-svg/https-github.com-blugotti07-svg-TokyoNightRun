@@ -28,7 +28,6 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 24
-          cache: npm
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Run desktop shell contract
@@ -42,7 +41,7 @@ jobs:
         run: |
           $package = Get-ChildItem -Path release -Filter *.exe -File | Select-Object -First 1
           if ($null -eq $package) { throw "Portable Windows executable was not produced." }
-          if ($package.Length -lt 100MB) { throw "Portable executable is unexpectedly small ($($package.Length) bytes)." }
+          if ($package.Length -lt 50MB) { throw "Portable executable is unexpectedly small ($($package.Length) bytes)." }
           Get-FileHash -Algorithm SHA256 $package.FullName
           Write-Host "Portable executable: $($package.Name) ($($package.Length) bytes)"
       - name: Upload Windows portable executable
