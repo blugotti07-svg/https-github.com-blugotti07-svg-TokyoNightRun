@@ -30,4 +30,22 @@ other.position.x = 3;
 other.updateMatrixWorld(true);
 assert.equal(getOrientedSideRubContact(THREE, player, other), null, 'separated vehicles should not produce a contact');
 
-console.log('VEHICLE CONTACT SCRATCH-REUSE TEST PASSED');
+// Rotated, parallel vehicles should preserve side-contact detection.
+const yaw = .37;
+player.rotation.y = yaw;
+other.rotation.y = yaw;
+other.position.set(Math.cos(yaw) * 1.9, 0, -Math.sin(yaw) * 1.9);
+player.updateMatrixWorld(true);
+other.updateMatrixWorld(true);
+const rotated = getOrientedSideRubContact(THREE, player, other);
+assert.ok(rotated, 'rotated parallel vehicles should still produce a side-rub contact');
+assert.ok(rotated.overlap > 0 && rotated.overlap <= .42, 'rotated contact overlap should remain bounded');
+
+// A contact on the opposite side must also be detected with finite world points.
+other.position.set(-Math.cos(yaw) * 1.9, 0, Math.sin(yaw) * 1.9);
+other.updateMatrixWorld(true);
+const opposite = getOrientedSideRubContact(THREE, player, other);
+assert.ok(opposite, 'opposite-side rotated contact should be detected');
+assert.ok(Number.isFinite(opposite.playerPoint.z) && Number.isFinite(opposite.otherPoint.z), 'rotated world contact points should remain finite');
+
+console.log('VEHICLE CONTACT SCRATCH-REUSE AND ROTATION TESTS PASSED');
