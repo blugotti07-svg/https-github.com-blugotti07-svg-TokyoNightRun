@@ -80,15 +80,20 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     new T.MeshStandardMaterial({ color: 0x66534f, roughness: .78, metalness: .12 })
   ];
 
-  // Asphalt ribbons are instanced by orientation: 42 street meshes become two draw calls.
-  const roadAcross=new T.InstancedMesh(new T.PlaneGeometry(1500,roadWidth),roadMat,axes.length);
-  const roadAlong=new T.InstancedMesh(new T.PlaneGeometry(roadWidth,1500),roadMat,axes.length);
+  // One asphalt batch owns both street directions. Separate, nearly coplanar
+  // road meshes fought for depth at every intersection and added a second draw call.
+  const roadGeometry=new T.PlaneGeometry(1500,roadWidth);
+  const roadSurface=new T.InstancedMesh(roadGeometry,roadMat,axes.length*2);
   const roadDummy=new T.Object3D();
+  const roadAcrossQuaternion=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,0));
+  const roadAlongQuaternion=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI/2).multiply(roadAcrossQuaternion);
   for(let i=0;i<axes.length;i++){
-    roadDummy.position.set(0,.012,axes[i]);roadDummy.rotation.set(-Math.PI/2,0,0);roadDummy.updateMatrix();roadAcross.setMatrixAt(i,roadDummy.matrix);
-    roadDummy.position.set(axes[i],.014,0);roadDummy.rotation.set(-Math.PI/2,0,0);roadDummy.updateMatrix();roadAlong.setMatrixAt(i,roadDummy.matrix);
+    roadDummy.position.set(0,.012,axes[i]);roadDummy.quaternion.copy(roadAcrossQuaternion);roadDummy.updateMatrix();roadSurface.setMatrixAt(i,roadDummy.matrix);
+    roadDummy.position.set(axes[i],.012,0);roadDummy.quaternion.copy(roadAlongQuaternion);roadDummy.updateMatrix();roadSurface.setMatrixAt(axes.length+i,roadDummy.matrix);
   }
-  for(const mesh of [roadAcross,roadAlong]){mesh.instanceMatrix.setUsage(T.StaticDrawUsage);mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.frustumCulled=false;root.add(mesh)}
+  roadSurface.name='UnifiedInstancedTokyoRoadSurface';
+  roadSurface.instanceMatrix.setUsage(T.StaticDrawUsage);roadSurface.instanceMatrix.needsUpdate=true;
+  roadSurface.receiveShadow=true;roadSurface.frustumCulled=false;root.add(roadSurface);
   
   //  // Continuous edge guides remain lightweight; the thousands of lane dashes are instanced.
   const dashPerStreet=Math.ceil(1440/34),laneDashInstanceCount=axes.length*dashPerStreet;

@@ -10,6 +10,19 @@ const vehicleContact=await readFile(new URL('../src/vehicle-contact.js',import.m
 const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js',import.meta.url),'utf8');
 const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
 const freeRoam=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
+
+ // Free-roam asphalt uses one shared-depth batch for both street directions.
+ // This prevents the old 2 mm-separated coplanar road meshes from fighting at crossings.
+const roadBatchStart=freeRoam.indexOf('// One asphalt batch owns both street directions.');
+const roadBatchEnd=freeRoam.indexOf('//  // Continuous edge guides',roadBatchStart);
+const roadBatch=freeRoam.slice(roadBatchStart,roadBatchEnd);
+assert.ok(roadBatchStart>=0&&roadBatchEnd>roadBatchStart,'free-roam roads should use the unified asphalt batch');
+assert.ok(roadBatch.includes('new T.InstancedMesh(roadGeometry,roadMat,axes.length*2)'));
+assert.ok(roadBatch.includes('roadSurface.setMatrixAt(i,roadDummy.matrix)')&&roadBatch.includes('roadSurface.setMatrixAt(axes.length+i,roadDummy.matrix)'));
+assert.ok(roadBatch.includes('roadDummy.position.set(axes[i],.012,0)'),'both road directions must share the same surface height');
+assert.ok(roadBatch.includes('roadAlongQuaternion')&&roadBatch.includes('roadAcrossQuaternion'));
+assert.ok(!roadBatch.includes('roadAcross=')&&!roadBatch.includes('roadAlong='),'separate coplanar road meshes must not return');
+
 const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url),'utf8');
 
 // Sky clarity: reject the former dense white cloud veil and keep distance fog subtle.
