@@ -179,7 +179,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,isMobileDevice?.9:isSoftwareRen
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;renderer.setClearColor(0x101a2b,1);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x101a2b,1);
 document.body.appendChild(renderer.domElement);
 
 const textureWarmupQueue=createTextureWarmupQueue(),textureWarmupSet=new WeakSet(),textureWarmupVisibilityRoots=new Set();
@@ -322,10 +322,10 @@ function updateDayNight(dt){
  hemisphereLight.groundColor.setRGB(.012+daylight*.075,.014+daylight*.085,.025+daylight*.11);
  warmFill.intensity=(.12+twilight*.38)*(oldTown?1.12:waterfront?.72:1)*qualityPresets[qualityLevel].lights;
  scene.environmentIntensity=qualityPresets[qualityLevel].reflections*(.95+daylight*.85);
- scene.backgroundIntensity=.52+daylight*.58;
+ scene.backgroundIntensity=.42+daylight*.48;
  scene.fog.color.setRGB(.008+daylight*.035,.012+daylight*.05,.026+daylight*.075);
  scene.fog.density=Math.min(.0007,qualityPresets[qualityLevel].fog*(.88+wetness*.12)*(1-daylight*.08));
- renderer.toneMappingExposure=qualityPresets[qualityLevel].lights*(.94+daylight*.2);
+ renderer.toneMappingExposure=Math.min(1.18,qualityPresets[qualityLevel].lights*(.94+daylight*.2));
  dayNightRefresh+=dt;
  if(dayNightRefresh>20){dayNightRefresh=0;updateSkyEnvironment(gameDayCycle,daylight)}
 }
@@ -385,7 +385,7 @@ function applyQuality(level){
  scene.fog.density=Math.min(.0007,q.fog*(.88+wetness*.12)*(1-daylightFactor*.08));
  rain.visible=rainOn&&q.rain;
  if(typeof rain.material!=='undefined')rain.material.size=qualityLevel==='LOW'?.045:.075;
- scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});sunLight.intensity=2.25*daylightFactor*q.lights;moon.intensity=.58*(1-daylightFactor)*q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=1.18*q.lights;
+ scene.traverse(o=>{if(o.isPointLight){if(o.userData.baseIntensity===undefined)o.userData.baseIntensity=o.intensity;o.intensity=o.userData.baseIntensity*q.lights}});sunLight.intensity=2.25*daylightFactor*q.lights;moon.intensity=.58*(1-daylightFactor)*q.lights;warmFill.intensity=.42*q.lights;renderer.toneMappingExposure=Math.min(1.18,1.08*q.lights);
  document.querySelector('#qualitySelect').value=qualityLevel;const prioritySelect=document.querySelector('#graphicsPreferenceSelect');if(prioritySelect)prioritySelect.value=graphicsPreference;
  paint.envMapIntensity=q.reflections;glass.envMapIntensity=q.reflections*1.15;scene.environmentIntensity=q.reflections;
  applyHardwareBudget();

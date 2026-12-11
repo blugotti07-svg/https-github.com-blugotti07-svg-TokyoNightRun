@@ -45,6 +45,13 @@ assert.ok(main.includes('scene.fog.density=Math.min(.0007,qualityPresets[quality
 assert.ok(main.includes('ULTIMATE:{pixel:2.1,shadow:3072,fog:.00025,'),
   'higher graphics presets must retain a clean long-distance horizon');
 
+// Prevent high graphics presets from overexposing the sky and flattening cloud contrast.
+assert.ok(main.includes('renderer.toneMappingExposure=1.12;'),'startup exposure should avoid an initially washed-out sky');
+assert.ok(main.includes('renderer.toneMappingExposure=Math.min(1.18,qualityPresets[qualityLevel].lights*(.94+daylight*.2))'),'day/night exposure must be capped at 1.18 across all graphics presets');
+assert.ok(main.includes('renderer.toneMappingExposure=Math.min(1.18,1.08*q.lights)'),'graphics-preset changes must preserve the exposure ceiling');
+assert.ok(main.includes('scene.backgroundIntensity=.42+daylight*.48'),'sky background intensity must remain below 0.9 at full daylight');
+assert.ok(!main.includes('scene.backgroundIntensity=.52+daylight*.58'),'legacy over-bright background intensity must not return');
+
 // Reflection captures must restore visibility and environment state even if WebGL throws.
 assert.ok(main.includes('let captureComplete=false;'),'world reflection capture must track completion');
 assert.match(main,/\}finally\s*\{\s*scene\.environment=captureComplete&&worldReflectionFace===0\?worldReflectionTarget\.texture:oldEnvironment;\s*car\.visible=wasCarVisible;\s*dirtbike\.root\.visible=wasBikeVisible;\s*\}/,'world reflection state and visibility must always be restored');
