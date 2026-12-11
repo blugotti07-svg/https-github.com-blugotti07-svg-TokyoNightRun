@@ -113,8 +113,10 @@ assert.ok(districtStreamer.includes('if (queueNeedsSort)'));
 assert.ok(districtStreamer.includes('const pending = queue.slice(queueHead).sort((a, b) => a.asset.priority - b.asset.priority)'));
 assert.ok(districtStreamer.includes('const queuedEntry = queue[queueHead++]'));
 assert.ok(districtStreamer.includes('queuedEntry.version !== asset.queueVersion'));
-assert.ok(districtStreamer.includes('asset.retryExhausted')&&districtStreamer.includes('asset.retryAfter'),
-  'failed district assets must use bounded exponential retry backoff');
+assert.ok(districtStreamer.includes('function failAsset(asset, error)'));
+assert.ok(districtStreamer.includes('Math.min(30000, 1000 * (2 ** Math.min(asset.retryCount - 1, 5)))'));
+assert.ok(districtStreamer.includes('failAsset(asset, new Error(\'Asset exceeds district resident-memory budget.\'))'),
+  'network and memory-budget failures must share bounded retry backoff');
 assert.ok(!districtStreamer.includes('queue.shift()'));
 assert.ok(districtStreamer.includes('queuedAssets: queue.length - queueHead'));
 assert.ok(districtStreamer.includes('if (queueHead >= 64 && queueHead * 2 >= queue.length)'),

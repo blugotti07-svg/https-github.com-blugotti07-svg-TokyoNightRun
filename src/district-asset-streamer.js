@@ -72,6 +72,15 @@ export function createDistrictAssetStreamer(T, scene, {
     if (values) for (const value of values) target.add(value);
     return values != null;
   }
+  function failAsset(asset, error) {
+    asset.loading = false;
+    asset.error = error;
+    asset.retryCount++;
+    asset.retryAfter = performance.now() + Math.min(30000, 1000 * (2 ** Math.min(asset.retryCount - 1, 5)));
+    asset.retryExhausted = asset.retryCount >= 5;
+    try { onError(error, asset); }
+    catch (callbackError) { console.warn('District asset error callback failed:', asset.id, callbackError); }
+  }
   function disposeObject(root) {
     const geometries = new Set(), materials = new Set(), textures = new Set();
     root?.traverse?.(object => {
@@ -159,8 +168,8 @@ export function createDistrictAssetStreamer(T, scene, {
         const bytes = Math.max(1, asset.estimatedBytes || 0, memory.geometryBytes + memory.textureBytes);
         evictUntilBudget(bytes);
         if (bytes > maxResidentBytes || residentBytes + bytes > maxResidentBytes) {
-          asset.loading = false; asset.error = new Error('Asset exceeds district resident-memory budget.');
-          onError(asset.error, asset); pump(); return;
+          failAsset(asset, new Error('Asset exceeds district resident-memory budget.'));
+          pump(); return;
         }
         const entry = { scene: gltf.scene, bytes, geometryBytes:memory.geometryBytes,
           textureBytes:memory.textureBytes, textureCount:memory.textureCount,
@@ -177,12 +186,7 @@ export function createDistrictAssetStreamer(T, scene, {
         active--;
         failedCount++;
         recordLoadDuration(performance.now() - requestStartedAt);
-        if (asset.generation === requestGeneration) {
-          asset.loading = false; asset.error = error; asset.retryCount++;
-          asset.retryAfter = performance.now() + Math.min(30000, 1000 * (2 ** Math.min(asset.retryCount - 1, 5)));
-          asset.retryExhausted = asset.retryCount >= 5;
-          onError(error, asset);
-        }
+        if (asset.generation === requestGeneration) failAsset(asset, error);
         pump();
       });
     }
