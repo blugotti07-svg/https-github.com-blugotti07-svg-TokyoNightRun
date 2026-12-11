@@ -13,6 +13,7 @@ const first = getOrientedSideRubContact(THREE, player, other);
 assert.ok(first, 'overlapping parallel vehicles should produce a side-rub contact');
 assert.ok(first.overlap > 0 && first.overlap <= .42, 'side-rub overlap should stay within the configured contact threshold');
 assert.ok(Number.isFinite(first.playerPoint.x) && Number.isFinite(first.otherPoint.x), 'contact points should be finite');
+const firstOverlap = first.overlap;
 const resultReference = first;
 const playerPointReference = first.playerPoint;
 const otherPointReference = first.otherPoint;
@@ -23,7 +24,7 @@ const second = getOrientedSideRubContact(THREE, player, other);
 assert.equal(second, resultReference, 'contact result object should be reused between sequential checks');
 assert.equal(second.playerPoint, playerPointReference, 'player contact vector should be reused');
 assert.equal(second.otherPoint, otherPointReference, 'traffic contact vector should be reused');
-assert.ok(Math.abs(second.overlap - first.overlap) > 1e-6, 'reused result should be refreshed with the latest contact data');
+assert.ok(Math.abs(second.overlap - firstOverlap) > 1e-6, 'reused result should be refreshed with the latest contact data');
 
 other.position.x = 3;
 other.updateMatrixWorld(true);
