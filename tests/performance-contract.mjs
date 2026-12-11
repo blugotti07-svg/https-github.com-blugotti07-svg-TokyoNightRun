@@ -6,6 +6,7 @@ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const profiler=await readFile(new URL('../src/runtime-profiler.js',import.meta.url),'utf8');
 const textureQueue=await readFile(new URL('../src/texture-warmup-queue.js',import.meta.url),'utf8');
 const vehiclePhysics=await readFile(new URL('../src/vehicle-physics.js',import.meta.url),'utf8');
+const vehicleContact=await readFile(new URL('../src/vehicle-contact.js',import.meta.url),'utf8');
 const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js',import.meta.url),'utf8');
 const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
 const freeRoam=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
@@ -179,4 +180,10 @@ assert.ok(surfaceLibrary.includes('Longitudinal tire-polished bands')&&surfaceLi
 assert.ok(main.includes('openWorld.setWeather(wetness,rainOn,dt,windStrength)')&&main.includes('freeRoamNetwork.updateWeather(dt,wetness,rainOn,windStrength)'),'both expressway and free-roam district surfaces must receive per-frame weather updates');
 assert.ok(openWorld.includes('tnrTextureWarmupPending')&&openWorld.includes('tnrStreamVisible'),'districts must stay hidden until texture warmup completes');
 assert.ok(districtStreamer.includes('onAssetLoaded?.(instance,asset,asset.root)'),'streamed assets must be texture-prepared before becoming visible');
+const contactHotPath=vehicleContact.slice(vehicleContact.indexOf('export function getOrientedSideRubContact'));
+assert.ok(vehicleContact.includes('const contactScratchByThree = new WeakMap()'),'vehicle side-contact scratch objects should be cached per Three.js instance');
+assert.ok(vehicleContact.includes('const PLAYER_HALF_EXTENTS = [1.12, 2.32]')&&vehicleContact.includes('const OTHER_HALF_EXTENTS = [1.08, 2.12]'),'vehicle contact extents should be shared constants');
+assert.ok(contactHotPath.includes('const s = getContactScratch(THREE)')&&contactHotPath.includes('s.result.playerPoint.copy(s.playerPoint)'),'vehicle side-contact calculations should reuse scratch vectors and the result object');
+assert.ok(!/new THREE\\.Vector3|new THREE\\.Quaternion|\\.clone\\(|\\[[^\\]]+,\\s*[^\\]]+\\]/.test(contactHotPath),'vehicle side-contact hot path must not allocate vectors, quaternions, clones, or extent arrays');
+
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
