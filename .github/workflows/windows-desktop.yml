@@ -42,12 +42,28 @@ jobs:
           $package = Get-ChildItem -Path release -Filter *.exe -File | Select-Object -First 1
           if ($null -eq $package) { throw "Portable Windows executable was not produced." }
           if ($package.Length -lt 50MB) { throw "Portable executable is unexpectedly small ($($package.Length) bytes)." }
-          Get-FileHash -Algorithm SHA256 $package.FullName
+          $hash = (Get-FileHash -Algorithm SHA256 $package.FullName).Hash.ToLowerInvariant()
+          "$hash  $($package.Name)" | Set-Content -Path "$($package.FullName).sha256" -Encoding ascii
           Write-Host "Portable executable: $($package.Name) ($($package.Length) bytes)"
-      - name: Upload Windows portable executable
+      - name: Launch packaged desktop app
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem -Path release -Filter *.exe -File | Select-Object -First 1
+          $launcher = Start-Process -FilePath $package.FullName -PassThru
+          Start-Sleep -Seconds 12
+          $appProcesses = Get-Process | Where-Object { $_.ProcessName -like "*Tokyo*" }
+          if ($appProcesses.Count -eq 0) {
+            $launcher.Refresh()
+            throw "Portable launcher did not leave a Tokyo Night Run application process running (launcher exit code: $($launcher.ExitCode))."
+          }
+          Write-Host "Desktop process started: $($appProcesses[0].ProcessName)"
+          $appProcesses | Stop-Process -Force
+      - name: Upload Windows portable executable and checksum
         uses: actions/upload-artifact@v5
         with:
           name: tokyo-night-run-windows-x64-portable
-          path: release/*.exe
+          path: |
+            release/*.exe
+            release/*.exe.sha256
           if-no-files-found: error
           retention-days: 14

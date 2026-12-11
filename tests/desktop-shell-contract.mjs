@@ -17,4 +17,7 @@ assert.ok(desktop.includes("mainWindow.loadFile(entry)"), 'desktop shell must lo
 assert.ok(desktop.includes("return { action: 'deny' }"), 'unexpected window creation must be blocked');
 assert.ok(workflow.includes('runs-on: windows-2025') && workflow.includes('electron-builder --win portable --x64'), 'Windows CI must build on a Windows runner');
 assert.ok(workflow.includes('tokyo-night-run-windows-x64-portable') && workflow.includes('release/*.exe'), 'Windows CI must upload the portable executable');
+assert.ok(workflow.includes('Launch packaged desktop app') && workflow.includes('Start-Process -FilePath $package.FullName'), 'Windows CI must launch the packaged desktop app after packaging');
+assert.ok(workflow.includes('Get-Process | Where-Object') && workflow.includes('Stop-Process -Force'), 'Windows CI must verify a running app process and clean it up');
+assert.ok(workflow.includes('Set-Content -Path "$($package.FullName).sha256"'), 'Windows CI must emit a SHA-256 checksum beside the executable');
 console.log('Windows desktop shell contract passed');
