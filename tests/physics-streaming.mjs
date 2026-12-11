@@ -90,6 +90,45 @@ assert.equal(physicsWheels[0].userData.suspension.surfaceNormal, suspensionNorma
 assert.equal(secondSuspensionFrame.groundedWheels, 0);
 
 
+// Longitudinal and lateral load transfer must move load to the physically correct axle/side
+// while conserving the normalized four-wheel static load and avoiding negative tire loads.
+function makeLoadTransferRig() {
+  const chassis = new THREE.Group();
+  chassis.position.y = 1;
+  const wheels = [];
+  for (const front of [true, false]) for (const side of [-1, 1]) {
+    const wheel = new THREE.Group();
+    wheel.position.set(side, .5, front ? -1.2 : 1.2);
+    wheel.userData.suspension = { front, side };
+    chassis.add(wheel);
+    wheels.push(wheel);
+  }
+  const solver = createVehiclePhysics(THREE, {
+    chassis, wheels,
+    sampleSurface: () => ({ height: 0, normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'load-test', contact: true })
+  });
+  return { wheels, solver };
+}
+function axleLoads(acceleration) {
+  const rig = makeLoadTransferRig();
+  rig.solver.step(1 / 60, { longitudinalAcceleration: acceleration });
+  const front = rig.wheels.filter(w => w.userData.suspension.front).reduce((sum, w) => sum + w.userData.suspension.normalLoad, 0);
+  const rear = rig.wheels.filter(w => !w.userData.suspension.front).reduce((sum, w) => sum + w.userData.suspension.normalLoad, 0);
+  assert.ok(rig.wheels.every(w => w.userData.suspension.normalLoad >= .08), 'every contacting tire must retain a non-negative supported load');
+  assert.ok(Math.abs(front + rear - 4) < 1e-9, 'longitudinal load transfer must conserve normalized total axle load');
+  return { front, rear };
+}
+const accelerationLoads = axleLoads(5);
+assert.ok(accelerationLoads.rear > accelerationLoads.front, 'acceleration must transfer load rearward');
+const brakingLoads = axleLoads(-5);
+assert.ok(brakingLoads.front > brakingLoads.rear, 'braking must transfer load forward');
+const cornerRig = makeLoadTransferRig();
+cornerRig.solver.step(1 / 60, { lateralAcceleration: 8 });
+const leftLoad = cornerRig.wheels.filter(w => w.userData.suspension.side < 0).reduce((sum, w) => sum + w.userData.suspension.normalLoad, 0);
+const rightLoad = cornerRig.wheels.filter(w => w.userData.suspension.side > 0).reduce((sum, w) => sum + w.userData.suspension.normalLoad, 0);
+assert.ok(rightLoad > leftLoad, 'positive lateral acceleration must transfer load to the positive-side tires');
+assert.ok(Math.abs(leftLoad + rightLoad - 4) < 1e-9, 'lateral load transfer must conserve normalized total tire load');
+
 const tires = createTireDynamics();
 const tire = tires.solveWheel('front-left', {
   longitudinalVelocity: 18, lateralVelocity: 4, angularVelocity: 70,
