@@ -11,16 +11,16 @@ const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js
 const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
 const freeRoam=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
 
- // Free-roam asphalt uses one shared-depth batch for both street directions.
- // This prevents the old 2 mm-separated coplanar road meshes from fighting at crossings.
-const roadBatchStart=freeRoam.indexOf('// One asphalt batch owns both street directions.');
+// Free-roam road polygons are segmented so perpendicular ribbons do not overlap.
+const roadBatchStart=freeRoam.indexOf('// One asphalt batch owns the grid, but perpendicular road polygons never overlap:');
 const roadBatchEnd=freeRoam.indexOf('//  // Continuous edge guides',roadBatchStart);
 const roadBatch=freeRoam.slice(roadBatchStart,roadBatchEnd);
-assert.ok(roadBatchStart>=0&&roadBatchEnd>roadBatchStart,'free-roam roads should use the unified asphalt batch');
-assert.ok(roadBatch.includes('new T.InstancedMesh(roadGeometry,roadMat,axes.length*2)'));
+assert.ok(roadBatchStart>=0&&roadBatchEnd>roadBatchStart,'free-roam roads should use the non-overlapping asphalt batch');
+assert.ok(roadBatch.includes('new T.InstancedMesh(roadGeometry,roadMat,axes.length+verticalRoadSegments.length)'));
+assert.ok(roadBatch.includes('verticalRoadSegments.push({x,start:cursor,end:segmentEnd})'));
+assert.ok(roadBatch.includes('const segmentEnd=z-roadWidth*.5')&&roadBatch.includes('cursor=z+roadWidth*.5'),'vertical road segments must stop at both edges of each cross street');
+assert.ok(roadBatch.includes('roadDummy.scale.set(length/1500,1,1)'),'vertical road geometry must scale to the exact non-overlapping segment length');
 assert.ok(roadBatch.includes('roadSurface.setMatrixAt(i,roadDummy.matrix)')&&roadBatch.includes('roadSurface.setMatrixAt(axes.length+i,roadDummy.matrix)'));
-assert.ok(roadBatch.includes('roadDummy.position.set(axes[i],.012,0)'),'both road directions must share the same surface height');
-assert.ok(roadBatch.includes('roadAlongQuaternion')&&roadBatch.includes('roadAcrossQuaternion'));
 assert.ok(!roadBatch.includes('roadAcross=')&&!roadBatch.includes('roadAlong='),'separate coplanar road meshes must not return');
 
 const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import.meta.url),'utf8');

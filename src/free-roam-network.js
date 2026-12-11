@@ -80,21 +80,37 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     new T.MeshStandardMaterial({ color: 0x66534f, roughness: .78, metalness: .12 })
   ];
 
-  // One asphalt batch owns both street directions. Separate, nearly coplanar
-  // road meshes fought for depth at every intersection and added a second draw call.
+  // One asphalt batch owns the grid, but perpendicular road polygons never overlap:
+  // full east-west ribbons are paired with north-south segments trimmed at each junction.
+  // This avoids depth fighting at intersections instead of relying on coplanar draw order.
   const roadGeometry=new T.PlaneGeometry(1500,roadWidth);
-  const roadSurface=new T.InstancedMesh(roadGeometry,roadMat,axes.length*2);
+  const verticalRoadSegments=[];
+  for(const x of axes){
+    let cursor=-750;
+    for(const z of axes){
+      const segmentEnd=z-roadWidth*.5;
+      if(segmentEnd>cursor)verticalRoadSegments.push({x,start:cursor,end:segmentEnd});
+      cursor=z+roadWidth*.5;
+    }
+    if(cursor<750)verticalRoadSegments.push({x,start:cursor,end:750});
+  }
+  const roadSurface=new T.InstancedMesh(roadGeometry,roadMat,axes.length+verticalRoadSegments.length);
   const roadDummy=new T.Object3D();
   const roadAcrossQuaternion=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,0));
   const roadAlongQuaternion=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI/2).multiply(roadAcrossQuaternion);
   for(let i=0;i<axes.length;i++){
-    roadDummy.position.set(0,.012,axes[i]);roadDummy.quaternion.copy(roadAcrossQuaternion);roadDummy.updateMatrix();roadSurface.setMatrixAt(i,roadDummy.matrix);
-    roadDummy.position.set(axes[i],.012,0);roadDummy.quaternion.copy(roadAlongQuaternion);roadDummy.updateMatrix();roadSurface.setMatrixAt(axes.length+i,roadDummy.matrix);
+    roadDummy.position.set(0,.012,axes[i]);roadDummy.quaternion.copy(roadAcrossQuaternion);
+    roadDummy.scale.set(1,1,1);roadDummy.updateMatrix();roadSurface.setMatrixAt(i,roadDummy.matrix);
   }
-  roadSurface.name='UnifiedInstancedTokyoRoadSurface';
+  for(let i=0;i<verticalRoadSegments.length;i++){
+    const segment=verticalRoadSegments[i],length=segment.end-segment.start;
+    roadDummy.position.set(segment.x,.012,(segment.start+segment.end)*.5);
+    roadDummy.quaternion.copy(roadAlongQuaternion);roadDummy.scale.set(length/1500,1,1);
+    roadDummy.updateMatrix();roadSurface.setMatrixAt(axes.length+i,roadDummy.matrix);
+  }
+  roadSurface.name='NonOverlappingInstancedTokyoRoadSurface';
   roadSurface.instanceMatrix.setUsage(T.StaticDrawUsage);roadSurface.instanceMatrix.needsUpdate=true;
   roadSurface.receiveShadow=true;roadSurface.frustumCulled=false;root.add(roadSurface);
-  
   //  // Continuous edge guides remain lightweight; the thousands of lane dashes are instanced.
   const dashPerStreet=Math.ceil(1440/34),laneDashInstanceCount=axes.length*dashPerStreet;
   const dashAcross=new T.InstancedMesh(new T.PlaneGeometry(9,.18),laneDashMat,laneDashInstanceCount);
