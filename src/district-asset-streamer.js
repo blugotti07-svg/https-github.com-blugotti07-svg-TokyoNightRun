@@ -63,6 +63,7 @@ export function createDistrictAssetStreamer(T, scene, {
     asset.queued = true;
     asset.queueVersion++;
     asset.priority = distanceTo(asset);
+    asset.error = null; asset.retryAfter = 0;
     queue.push({ asset, version: asset.queueVersion });
     queueNeedsSort = true;
   }
@@ -169,13 +170,19 @@ export function createDistrictAssetStreamer(T, scene, {
         peakResidentBytes = Math.max(peakResidentBytes, residentBytes);
         peakTextureBytes = Math.max(peakTextureBytes, residentTextureBytes);
         loadedTextureCount += Math.max(0,memory.textureCount-memory.unresolvedTextureCount); unresolvedTextureCount += memory.unresolvedTextureCount;
+        asset.retryCount = 0; asset.retryAfter = 0; asset.retryExhausted = false;
         attach(asset, entry);
         pump();
       }, undefined, error => {
         active--;
         failedCount++;
         recordLoadDuration(performance.now() - requestStartedAt);
-        if (asset.generation === requestGeneration) { asset.loading = false; asset.error = error; onError(error, asset); }
+        if (asset.generation === requestGeneration) {
+          asset.loading = false; asset.error = error; asset.retryCount++;
+          asset.retryAfter = performance.now() + Math.min(30000, 1000 * (2 ** Math.min(asset.retryCount - 1, 5)));
+          asset.retryExhausted = asset.retryCount >= 5;
+          onError(error, asset);
+        }
         pump();
       });
     }
@@ -193,7 +200,7 @@ export function createDistrictAssetStreamer(T, scene, {
       if (!record?.id || !record.url) throw new TypeError('Every district asset needs an id and url.');
       const key = id + ':' + record.id;
       if (assets.has(key)) continue;
-      const asset = { ...record, id: key, districtId: id, position: record.position || { x: 0, z: 0 }, priority: Infinity, loaded: false, loading: false, cancelled: false, queued:false, queueVersion:0, generation:0, root: null, cacheUrl: null };
+      const asset = { ...record, id: key, districtId: id, position: record.position || { x: 0, z: 0 }, priority: Infinity, loaded: false, loading: false, cancelled: false, queued:false, queueVersion:0, generation:0, retryCount:0, retryAfter:0, retryExhausted:false, root: null, cacheUrl: null };
       assets.set(key, asset); registered.push(key);
     }
     return registered;
@@ -213,7 +220,8 @@ export function createDistrictAssetStreamer(T, scene, {
       asset.visibleWanted=visibleWanted;
       if(asset.root){asset.root.userData.tnrStreamVisible=visibleWanted;asset.root.visible=visibleWanted&&!asset.root.userData.tnrTextureWarmupPending;}
       if(wanted&&asset.cancelled&&!asset.loading)asset.cancelled=false;
-      if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued) enqueueAsset(asset);
+      if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued &&
+          !asset.retryExhausted && (!asset.retryAfter || performance.now() >= asset.retryAfter)) enqueueAsset(asset);
       if (!wanted && (asset.loaded || asset.loading || asset.queued)) unloadAsset(asset);
     }
     pump();
@@ -238,6 +246,7 @@ export function createDistrictAssetStreamer(T, scene, {
   function loadDistrict(id) {
     for (const asset of assets.values()) if (asset.districtId === id) {
       asset.cancelled = false;
+      asset.retryCount = 0; asset.retryAfter = 0; asset.retryExhausted = false;
       if (!asset.loaded && !asset.loading && !asset.queued) enqueueAsset(asset);
     }
     pump();

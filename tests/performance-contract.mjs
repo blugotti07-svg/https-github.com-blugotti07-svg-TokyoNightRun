@@ -110,8 +110,11 @@ assert.ok(textureQueue.includes('entries.splice(0, head)')&&textureQueue.include
 assert.ok(districtStreamer.includes('let queueHead = 0, queueNeedsSort = false'));
 assert.ok(districtStreamer.includes('Math.hypot(player.x - priorityAnchor.x, player.z - priorityAnchor.z) >= 24'));
 assert.ok(districtStreamer.includes('if (queueNeedsSort)'));
-assert.ok(districtStreamer.includes('const pending = queue.slice(queueHead).sort((a, b) => a.priority - b.priority)'));
-assert.ok(districtStreamer.includes('const asset = queue[queueHead++]'));
+assert.ok(districtStreamer.includes('const pending = queue.slice(queueHead).sort((a, b) => a.asset.priority - b.asset.priority)'));
+assert.ok(districtStreamer.includes('const queuedEntry = queue[queueHead++]'));
+assert.ok(districtStreamer.includes('queuedEntry.version !== asset.queueVersion'));
+assert.ok(districtStreamer.includes('asset.retryExhausted')&&districtStreamer.includes('asset.retryAfter'),
+  'failed district assets must use bounded exponential retry backoff');
 assert.ok(!districtStreamer.includes('queue.shift()'));
 assert.ok(districtStreamer.includes('queuedAssets: queue.length - queueHead'));
 assert.ok(districtStreamer.includes('if (queueHead >= 64 && queueHead * 2 >= queue.length)'),

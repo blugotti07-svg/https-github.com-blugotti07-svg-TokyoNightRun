@@ -79,4 +79,29 @@ stalePending[2].onLoad({ scene: new FakeGroup() });
 assert.equal(staleStreamer.diagnostics().loadedAssets, 2);
 assert.equal(staleStreamer.diagnostics().queuedAssets, 0);
 staleStreamer.dispose();
-console.log('DISTRICT STREAMER PRIORITY, FIFO DRAIN, CANCELLATION AND COMPACTION TESTS PASSED');
+
+// Failed network requests must back off instead of being re-enqueued every frame.
+// An explicit district reload is allowed to reset the retry state immediately.
+const failedPending = [];
+const failedStreamer = createDistrictAssetStreamer(
+  { Group: FakeGroup, Vector3: FakeVector3 },
+  scene,
+  { maxConcurrent: 1, maxResidentBytes: 1024 * 1024,
+    loader: { load(url, onLoad, _progress, onError) { failedPending.push({ url, onLoad, onError }); } },
+    onError() {} }
+);
+failedStreamer.registerDistrict('failure', [
+  { id: 'retryable', url: 'retryable.glb', position: { x: 0, z: 0 }, estimatedBytes: 1 }
+]);
+failedStreamer.update({ x: 0, z: 0 }, ['failure']);
+assert.equal(failedPending.length, 1);
+failedPending[0].onError(new Error('temporary network failure'));
+failedStreamer.update({ x: 0, z: 0 }, ['failure']);
+failedStreamer.update({ x: 0, z: 0 }, ['failure']);
+assert.equal(failedPending.length, 1, 'a failed asset must not retry every render frame');
+failedStreamer.loadDistrict('failure');
+assert.equal(failedPending.length, 2, 'manual district reload must reset retry backoff');
+failedPending[1].onLoad({ scene: new FakeGroup() });
+assert.equal(failedStreamer.diagnostics().loadedAssets, 1);
+failedStreamer.dispose();
+console.log('DISTRICT STREAMER PRIORITY, CANCELLATION, RETRY BACKOFF AND COMPACTION TESTS PASSED');
