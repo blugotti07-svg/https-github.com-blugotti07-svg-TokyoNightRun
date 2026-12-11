@@ -43,6 +43,14 @@ assert.ok(main.includes('/swiftshader|llvmpipe|softpipe|software rasterizer|basi
 assert.ok(main.includes("fpsBenchmarkNote:isSoftwareRenderer?'Software renderer ('+rendererName+'); not representative of desktop GPU performance'"),
   'software-renderer diagnostics must name the actual fallback adapter');
 
+// Keep browser-reserved function keys out of gameplay handlers. The test-track
+// remains reachable through its explicit in-game button, avoiding accidental mode
+// switches when Edge or its developer tools consume F9.
+assert.ok(!main.includes("if(code==='F9'"), 'F9 must not trigger a gameplay mode transition');
+assert.ok(main.includes("document.querySelector('#testTrackToggle').addEventListener('click'"),
+  'vehicle test track must remain accessible through its on-screen control');
+assert.ok(main.includes("if(code==='F10'&&!e.repeat)"), 'F10 diagnostics shortcut must remain available');
+
 // GPU elapsed time must be sampled asynchronously and never block the render loop.
 const gpuTimer=await readFile(new URL('../src/gpu-timer.js',import.meta.url),'utf8');
 assert.ok(main.includes("import { createGpuTimer } from './gpu-timer.js'"));
