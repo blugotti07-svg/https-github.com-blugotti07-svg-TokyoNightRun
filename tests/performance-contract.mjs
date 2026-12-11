@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const profiler=await readFile(new URL('../src/runtime-profiler.js',import.meta.url),'utf8');
+const textureQueue=await readFile(new URL('../src/texture-warmup-queue.js',import.meta.url),'utf8');
 const vehiclePhysics=await readFile(new URL('../src/vehicle-physics.js',import.meta.url),'utf8');
 const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js',import.meta.url),'utf8');
 const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
@@ -98,6 +99,13 @@ assert.ok(html.includes('if(loading)finishLoading();'),'first-frame event must f
 assert.ok(html.includes('},60000);'),'startup watchdog must prevent an infinite loading lock');
 assert.ok(html.includes('aria-valuenow'),'startup progress must expose accessible progress state');
 assert.ok(html.includes('% STARTUP'),'startup indicator must not claim a measured asset-load percentage');
+// Texture prewarming uses a head-index queue, not repeated Array.shift() copies.
+assert.ok(main.includes("import { createTextureWarmupQueue } from './texture-warmup-queue.js'"));
+assert.ok(main.includes('const textureWarmupQueue=createTextureWarmupQueue()'));
+assert.ok(main.includes('textureWarmupQueue.dequeue()')&&!main.includes('textureWarmupQueue.shift()'));
+assert.ok(main.includes('textureWarmupQueue.size===0'),'startup must wait until all texture uploads are prepared');
+assert.ok(textureQueue.includes('entries.splice(0,head)')&&textureQueue.includes('get size()'),'texture queue must compact occasionally while keeping O(1) ordinary dequeue');
+
 // Runtime profiler keeps a bounded frame window and exposes real subsystem samples.
 assert.ok(main.includes("import { createRuntimeProfiler } from './runtime-profiler.js'"));
 assert.ok(main.includes("runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web')"));
