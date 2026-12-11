@@ -118,7 +118,8 @@ assert.ok(districtStreamer.includes('Math.min(30000, 1000 * (2 ** Math.min(asset
 assert.ok(districtStreamer.includes('failAsset(asset, new Error(\'Asset exceeds district resident-memory budget.\'))'),
   'network and memory-budget failures must share bounded retry backoff');
 assert.ok(!districtStreamer.includes('queue.shift()'));
-assert.ok(districtStreamer.includes('queuedAssets: queue.length - queueHead'));
+assert.ok(districtStreamer.includes('queuedAssets: [...assets.values()].filter(asset => asset.queued).length'),
+  'queued diagnostics must exclude invalidated stale queue entries');
 assert.ok(districtStreamer.includes('if (queueHead >= 64 && queueHead * 2 >= queue.length)'),
   'district queue must compact consumed entries without per-request array shifting');
 assert.ok(main.includes('textureWarmupQueue.size')&&!main.includes('textureWarmupQueue.length'),
