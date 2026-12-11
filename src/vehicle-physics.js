@@ -82,10 +82,13 @@ export function createVehiclePhysics(T, {
 
       // Quasi-static load transfer from CG height and track/wheelbase geometry.
       // Per-wheel loads are normalized to the static quarter-car load (1.0).
-      const frontTransfer = state.front
+      // Cap each axle/side transfer before combining them. This preserves the four-wheel
+      // normalized load sum under extreme braking or cornering instead of creating
+      // extra tire grip when the old per-wheel clamp saturated inner/outer tires.
+      const frontTransfer = clamp((state.front
         ? -longitudinalAcceleration * (2 * .55 / 2.7) / 9.81
-        : longitudinalAcceleration * (2 * .55 / 2.7) / 9.81;
-      const sideTransfer = (state.side || 0) * lateralAcceleration * (2 * .55 / 2.08) / 9.81;
+        : longitudinalAcceleration * (2 * .55 / 2.7) / 9.81), -.42, .42);
+      const sideTransfer = clamp((state.side || 0) * lateralAcceleration * (2 * .55 / 2.08) / 9.81, -.42, .42);
       const terrainOffset = (Number.isFinite(sample.height) ? sample.height : nominalSurfaceHeight) - nominalSurfaceHeight;
       const loadTransfer = 0; // Geometry-based transfer is applied to tire normal load below.
       const hasContact = sample.contact !== false;

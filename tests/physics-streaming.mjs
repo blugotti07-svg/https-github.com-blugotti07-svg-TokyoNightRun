@@ -128,6 +128,12 @@ const leftLoad = cornerRig.wheels.filter(w => w.userData.suspension.side < 0).re
 const rightLoad = cornerRig.wheels.filter(w => w.userData.suspension.side > 0).reduce((sum, w) => sum + w.userData.suspension.normalLoad, 0);
 assert.ok(rightLoad > leftLoad, 'positive lateral acceleration must transfer load to the positive-side tires');
 assert.ok(Math.abs(leftLoad + rightLoad - 4) < 1e-9, 'lateral load transfer must conserve normalized total tire load');
+const combinedLoadRig = makeLoadTransferRig();
+combinedLoadRig.solver.step(1 / 60, { longitudinalAcceleration: 20, lateralAcceleration: 20 });
+const combinedLoads = combinedLoadRig.wheels.map(w => w.userData.suspension.normalLoad);
+assert.ok(combinedLoads.every(load => load >= .15 && load <= 1.85), 'combined high-g transfer must keep every contacting tire inside its bounded load envelope');
+assert.ok(Math.abs(combinedLoads.reduce((sum, load) => sum + load, 0) - 4) < 1e-9, 'combined high-g braking/cornering must not manufacture or destroy total tire load');
+
 
 const tires = createTireDynamics();
 const tire = tires.solveWheel('front-left', {
