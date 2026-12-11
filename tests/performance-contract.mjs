@@ -10,6 +10,8 @@ const vehicleContact=await readFile(new URL('../src/vehicle-contact.js',import.m
 const districtStreamer=await readFile(new URL('../src/district-asset-streamer.js',import.meta.url),'utf8');
 const openWorld=await readFile(new URL('../src/open-world.js',import.meta.url),'utf8');
 const freeRoam=await readFile(new URL('../src/free-roam-network.js',import.meta.url),'utf8');
+assert.ok(freeRoam.includes('const roadHeight = onRoad ? .012 : -.14;'),
+  'tire and suspension contact height must match the rendered asphalt plane at junctions');
 
 // Free-roam road polygons are segmented so perpendicular ribbons do not overlap.
 const roadBatchStart=freeRoam.indexOf('// One asphalt batch owns the grid, but perpendicular road polygons never overlap:');
