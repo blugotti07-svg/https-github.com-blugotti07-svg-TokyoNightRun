@@ -104,7 +104,7 @@ assert.ok(main.includes("import { createTextureWarmupQueue } from './texture-war
 assert.ok(main.includes('const textureWarmupQueue=createTextureWarmupQueue()'));
 assert.ok(main.includes('textureWarmupQueue.dequeue()')&&!main.includes('textureWarmupQueue.shift()'));
 assert.ok(main.includes('textureWarmupQueue.size===0'),'startup must wait until all texture uploads are prepared');
-assert.ok(textureQueue.includes('entries.splice(0,head)')&&textureQueue.includes('get size()'),'texture queue must compact occasionally while keeping O(1) ordinary dequeue');
+assert.ok(textureQueue.includes('entries.splice(0, head)')&&textureQueue.includes('get size()'),'texture queue must compact occasionally while keeping O(1) ordinary dequeue');
 
 // Runtime profiler keeps a bounded frame window and exposes real subsystem samples.
 assert.ok(main.includes("import { createRuntimeProfiler } from './runtime-profiler.js'"));
