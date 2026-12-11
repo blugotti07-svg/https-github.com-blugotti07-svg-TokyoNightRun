@@ -16,6 +16,8 @@ export function createDistrictAssetStreamer(T, scene, {
   let concurrency = Math.max(1,Math.floor(maxConcurrent));
   const assets = new Map();
   const queue = [];
+  let queueHead = 0, queueNeedsSort = false;
+  let priorityAnchor = { x: 0, z: 0 };
   const cache = new Map();
   let active = 0, residentBytes = 0, residentTextureBytes = 0, residentGeometryBytes = 0, peakResidentBytes = 0, peakTextureBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0, failedCount = 0, loadedTextureCount = 0, unresolvedTextureCount = 0;
   const loadDurations = new Float32Array(120); let loadDurationCount = 0, loadDurationIndex = 0, lastLoadMs = 0, maxLoadMs = 0;
@@ -110,9 +112,16 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   function pump() {
     if (disposed) return;
-    queue.sort((a, b) => a.priority - b.priority);
-    while (active < concurrency && queue.length) {
-      const asset = queue.shift();
+    // Re-rank only after meaningful travel or queue membership changes.
+    // This avoids sorting the entire waiting queue on every render frame.
+    if (queueNeedsSort) {
+      const pending = queue.slice(queueHead).sort((a, b) => a.priority - b.priority);
+      for (let i = 0; i < pending.length; i++) queue[queueHead + i] = pending[i];
+      queueNeedsSort = false;
+      priorityAnchor = { x: player.x, z: player.z };
+    }
+    while (active < concurrency && queueHead < queue.length) {
+      const asset = queue[queueHead++];
       asset.queued = false;
       if (asset.cancelled || asset.loaded || asset.loading) continue;
       const cached = cache.get(asset.url);
@@ -155,6 +164,11 @@ export function createDistrictAssetStreamer(T, scene, {
         pump();
       });
     }
+    if (queueHead >= 64 && queueHead * 2 >= queue.length) {
+      queue.splice(0, queueHead);
+      queueHead = 0;
+    }
+    if (queueHead === queue.length) { queue.length = 0; queueHead = 0; }
   }
   function registerDistrict(id, manifest) {
     const records = Array.isArray(manifest) ? manifest : manifest?.assets;
@@ -171,6 +185,7 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   function update(position = player, visibleDistricts = null, preloadDistricts = null) {
     player = { x: position.x || 0, z: position.z || 0 };
+    if (Math.hypot(player.x - priorityAnchor.x, player.z - priorityAnchor.z) >= 24) queueNeedsSort = true;
     const visible = visibleDistricts ? new Set(visibleDistricts) : null;
     const preload = preloadDistricts ? new Set(preloadDistricts) : null;
     for (const asset of assets.values()) {
@@ -180,7 +195,7 @@ export function createDistrictAssetStreamer(T, scene, {
       if(asset.root){asset.root.userData.tnrStreamVisible=visibleWanted;asset.root.visible=visibleWanted&&!asset.root.userData.tnrTextureWarmupPending;}
       asset.priority = wanted ? distanceTo(asset) : Infinity;
       if(wanted&&asset.cancelled&&!asset.loading)asset.cancelled=false;
-      if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued) {asset.queued=true;queue.push(asset);}
+      if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued) {asset.queued=true;queue.push(asset);queueNeedsSort=true;}
       if (!wanted && (asset.loaded || asset.loading || asset.queued)) unloadAsset(asset);
     }
     pump();
@@ -200,7 +215,7 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   function unloadDistrict(id) {
     for (const asset of assets.values()) if (asset.districtId === id) unloadAsset(asset);
-    for (let i = queue.length - 1; i >= 0; i--) if (queue[i].districtId === id) queue.splice(i, 1);
+    for (let i = queue.length - 1; i >= queueHead; i--) if (queue[i].districtId === id) { queue.splice(i, 1); queueNeedsSort = true; }
   }
   function loadDistrict(id) {
     for (const asset of assets.values()) if (asset.districtId === id) { asset.cancelled = false; asset.priority = distanceTo(asset); if (!asset.loaded && !asset.loading && !asset.queued) {asset.queued=true;queue.push(asset);} }
@@ -209,13 +224,13 @@ export function createDistrictAssetStreamer(T, scene, {
   function setConcurrency(value){concurrency=Math.max(1,Math.min(6,Math.floor(Number(value)||1)));pump();return concurrency;}
   function dispose() {
     disposed = true;
-    queue.length = 0;
+    queue.length = 0; queueHead = 0;
     for (const asset of assets.values()) unloadAsset(asset);
     for (const entry of cache.values()) disposeObject(entry.scene);
     cache.clear(); assets.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
   }
   return {
     registerDistrict, update, loadDistrict, unloadDistrict, dispose, setConcurrency,
-    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: queue.length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadedTextureCount, unresolvedTextureCount, loadLatency:loadLatencyStats(), boundedConcurrency: concurrency, boundedMemory: residentBytes <= maxResidentBytes })
+    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: queue.length - queueHead, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadedTextureCount, unresolvedTextureCount, loadLatency:loadLatencyStats(), boundedConcurrency: concurrency, boundedMemory: residentBytes <= maxResidentBytes })
   };
 }
