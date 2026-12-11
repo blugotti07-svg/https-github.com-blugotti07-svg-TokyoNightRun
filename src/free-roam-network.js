@@ -545,7 +545,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const alongRoad = dz <= roadWidth * .5;
     const onRoad = acrossRoad || alongRoad;
     const intersection = acrossRoad && alongRoad;
-    const roadHeight = intersection ? .014 : acrossRoad ? .012 : alongRoad ? .014 : -.14;
+    // Keep tire/suspension contact exactly on the rendered asphalt plane, including junctions.
+    const roadHeight = onRoad ? .012 : -.14;
     const terrainHit=terrainCollision?.sample?.(x,z);
     // A mesh ramp/bridge above asphalt takes precedence; the underlying city
     // heightfield remains the fallback off-road and never masks the road plane.
