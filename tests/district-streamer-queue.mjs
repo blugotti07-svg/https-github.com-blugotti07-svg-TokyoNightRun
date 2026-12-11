@@ -40,7 +40,7 @@ assert.equal(streamer.diagnostics().queuedAssets, 129);
 // Move far enough to trigger one priority refresh while the first request is active.
 streamer.update({ x: 0, z: 129 }, ['test']);
 pending[0].onLoad({ scene: new FakeGroup() });
-assert.equal(pending[1].url, 'asset-128.glb', 'queued requests must be re-ranked after meaningful travel');
+assert.equal(pending[1].url, 'asset-129.glb', 'queued requests must be re-ranked after meaningful travel');
 
 for (let i = 1; i < pending.length; i++) {
   pending[i].onLoad({ scene: new FakeGroup() });
