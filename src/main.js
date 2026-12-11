@@ -52,8 +52,22 @@ if(savedHardwareScan?.profile)devicePerformance.setScanResults(savedHardwareScan
 let skyEnvironmentCanvas=null,skyEnvironmentContext=null,skyEnvironmentBase=null;
 function makeSkyEnvironment(){
  const c=document.createElement('canvas');c.width=isMobileDevice?512:1024;c.height=isMobileDevice?256:512;const ctx=c.getContext('2d');ctx.scale(c.width/1024,c.height/512);
- const sky=ctx.createLinearGradient(0,0,0,512);sky.addColorStop(0,'#102b53');sky.addColorStop(.48,'#536d8b');sky.addColorStop(.76,'#e0a987');sky.addColorStop(1,'#151b2b');ctx.fillStyle=sky;ctx.fillRect(0,0,1024,512);
- for(let i=0;i<190;i++){const x=(i*137)%1024,y=90+(i*71)%245,rx=35+(i*17)%95,ry=7+(i*11)%20;const cloud=ctx.createRadialGradient(x,y,2,x,y,rx);cloud.addColorStop(0,'rgba(238,241,250,.30)');cloud.addColorStop(1,'rgba(160,184,214,0)');ctx.fillStyle=cloud;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+ // Deep, saturated atmospheric gradient: keep the horizon blue rather than washing it
+ // toward white. The warm band is narrow so sunrise/sunset still reads naturally.
+ const sky=ctx.createLinearGradient(0,0,0,512);
+ sky.addColorStop(0,'#06162f');sky.addColorStop(.28,'#10345d');sky.addColorStop(.56,'#285b80');
+ sky.addColorStop(.76,'#527b94');sky.addColorStop(.88,'#a87868');sky.addColorStop(1,'#111a2b');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,1024,512);
+ // Sparse, layered cirrus instead of hundreds of overlapping white radial blobs.
+ // Low alpha and narrow profiles preserve cloud shape without creating a milky sky veil.
+ for(let i=0;i<76;i++){
+  const x=(i*173)%1120-48,y=72+(i*97)%218,rx=42+(i*29)%118,ry=2.2+(i*7)%7;
+  const cloud=ctx.createLinearGradient(x-rx,y,x+rx,y);
+  cloud.addColorStop(0,'rgba(174,204,232,0)');cloud.addColorStop(.28,'rgba(174,204,232,.045)');
+  cloud.addColorStop(.52,'rgba(205,222,239,.105)');cloud.addColorStop(.78,'rgba(174,204,232,.045)');
+  cloud.addColorStop(1,'rgba(174,204,232,0)');
+  ctx.strokeStyle=cloud;ctx.lineWidth=ry;ctx.beginPath();ctx.ellipse(x,y,rx,ry,Math.sin(i*1.7)*.035,0,Math.PI*2);ctx.stroke();
+ }
  // The sun/moon are drawn at their current simulated positions by updateSkyEnvironment().
  // Neon skyline silhouettes and window bands give metallic paint a Tokyo night reflection, not just a flat sky tint.
  for(let i=0;i<58;i++){const x=(i*83)%1080-25,w=9+(i*19)%25,h=18+(i*31)%105,y=438-h;ctx.fillStyle=i%4===0?'rgba(11,17,31,.98)':'rgba(13,23,39,.96)';ctx.fillRect(x,y,w,h);for(let wy=y+7;wy<435;wy+=11){if((i+Math.floor(wy/11))%3!==0){ctx.fillStyle=i%3===0?'rgba(255,58,130,.72)':i%3===1?'rgba(47,207,255,.66)':'rgba(255,188,102,.62)';ctx.fillRect(x+2,wy,Math.max(2,w-4),2)}}}
@@ -145,7 +159,7 @@ const asphaltBump=makeSurfaceTexture('asphalt','#808080',71);asphaltBump.repeat.
 const facadeBump=makeSurfaceTexture('concrete','#808080',83);facadeBump.repeat.set(1,1);facadeBump.colorSpace=THREE.NoColorSpace;
 const surfaceTextures=createSurfaceTextureLibrary(THREE,{anisotropy:isMobileDevice?2:8,mobile:isMobileDevice});
 
-scene.fog=new THREE.FogExp2(0x081020,0.0032);
+scene.fog=new THREE.FogExp2(0x07162a,0.00042);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1200);
 const cameraOrbit={yaw:0,pitch:.18,distance:10.5,dragging:false,lastX:0,lastY:0};let cameraOrbitTargetYaw=0,cameraOrbitTargetPitch=.18,cameraFollowYaw=0,cameraFrontView=false,cameraLastFollowPosition=null,cameraFrontToggleCount=0,cameraLookInitialized=false,cameraOrbitPinned=false;
 function resetCameraOrbit(){cameraFrontView=false;cameraOrbitPinned=false;cameraOrbit.yaw=0;cameraOrbitTargetYaw=0;cameraOrbit.pitch=.18;cameraOrbitTargetPitch=.18;cameraOrbit.distance=10.5;cameraFollowYaw=car?.rotation?.y||0;cameraLastFollowPosition=null;cameraLookInitialized=false;}
@@ -309,18 +323,18 @@ function updateDayNight(dt){
  scene.environmentIntensity=qualityPresets[qualityLevel].reflections*(.95+daylight*.85);
  scene.backgroundIntensity=.52+daylight*.58;
  scene.fog.color.setRGB(.008+daylight*.035,.012+daylight*.05,.026+daylight*.075);
- scene.fog.density=Math.min(.0013,qualityPresets[qualityLevel].fog*(.82+wetness*.18)*(1-daylight*.13));
+ scene.fog.density=Math.min(.0007,qualityPresets[qualityLevel].fog*(.88+wetness*.12)*(1-daylight*.08));
  renderer.toneMappingExposure=qualityPresets[qualityLevel].lights*(.94+daylight*.2);
  dayNightRefresh+=dt;
  if(dayNightRefresh>20){dayNightRefresh=0;updateSkyEnvironment(gameDayCycle,daylight)}
 }
 
 const qualityPresets={
- LOW:{pixel:.82,shadow:512,fog:.00125,renderDistance:850,rain:false,lights:.72,anisotropy:1,particles:.45,worldScale:.62,reflections:.72,detail:.62},
- MEDIUM:{pixel:1,shadow:1024,fog:.00105,renderDistance:1050,rain:true,lights:.88,anisotropy:2,particles:.65,worldScale:.82,reflections:1,detail:.82},
- HIGH:{pixel:1.2,shadow:1536,fog:.0009,renderDistance:1350,rain:true,lights:1.04,anisotropy:4,particles:.85,worldScale:1,reflections:1.55,detail:1},
- 'VERY HIGH':{pixel:1.45,shadow:2048,fog:.00075,renderDistance:1650,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.05,detail:1.18},
- ULTIMATE:{pixel:2.1,shadow:3072,fog:.00065,renderDistance:1900,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.65,detail:1.38}
+ LOW:{pixel:.82,shadow:512,fog:.00048,renderDistance:850,rain:false,lights:.72,anisotropy:1,particles:.45,worldScale:.62,reflections:.72,detail:.62},
+ MEDIUM:{pixel:1,shadow:1024,fog:.00040,renderDistance:1050,rain:true,lights:.88,anisotropy:2,particles:.65,worldScale:.82,reflections:1,detail:.82},
+ HIGH:{pixel:1.2,shadow:1536,fog:.00034,renderDistance:1350,rain:true,lights:1.04,anisotropy:4,particles:.85,worldScale:1,reflections:1.55,detail:1},
+ 'VERY HIGH':{pixel:1.45,shadow:2048,fog:.00029,renderDistance:1650,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.05,detail:1.18},
+ ULTIMATE:{pixel:2.1,shadow:3072,fog:.00025,renderDistance:1900,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.65,detail:1.38}
 };
 let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedGraphicsSettings?.quality||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
 let graphicsPreference=['balanced','smooth','visual'].includes(savedGraphicsSettings?.preference)?savedGraphicsSettings.preference:'balanced';
