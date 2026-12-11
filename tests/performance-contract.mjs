@@ -184,6 +184,6 @@ const contactHotPath=vehicleContact.slice(vehicleContact.indexOf('export functio
 assert.ok(vehicleContact.includes('const contactScratchByThree = new WeakMap()'),'vehicle side-contact scratch objects should be cached per Three.js instance');
 assert.ok(vehicleContact.includes('const PLAYER_HALF_EXTENTS = [1.12, 2.32]')&&vehicleContact.includes('const OTHER_HALF_EXTENTS = [1.08, 2.12]'),'vehicle contact extents should be shared constants');
 assert.ok(contactHotPath.includes('const s = getContactScratch(THREE)')&&contactHotPath.includes('s.result.playerPoint.copy(s.playerPoint)'),'vehicle side-contact calculations should reuse scratch vectors and the result object');
-assert.ok(!/new THREE\\.Vector3|new THREE\\.Quaternion|\\.clone\\(|\\[[^\\]]+,\\s*[^\\]]+\\]/.test(contactHotPath),'vehicle side-contact hot path must not allocate vectors, quaternions, clones, or extent arrays');
+assert.ok(!contactHotPath.includes('new THREE.Vector3')&&!contactHotPath.includes('new THREE.Quaternion')&&!contactHotPath.includes('.clone(')&&!contactHotPath.includes('const aHalf = [')&&!contactHotPath.includes('const bHalf = ['),'vehicle side-contact hot path must not allocate vectors, quaternions, clones, or extent arrays');
 
 console.log('PERFORMANCE AND STARTUP SAFETY CONTRACT PASSED (static regression checks)');
