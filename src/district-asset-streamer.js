@@ -18,6 +18,7 @@ export function createDistrictAssetStreamer(T, scene, {
   const queue = [];
   let queueHead = 0, queueNeedsSort = false;
   let priorityAnchor = { x: 0, z: 0 };
+  const visibleDistrictSet = new Set(), preloadDistrictSet = new Set();
   const cache = new Map();
   let active = 0, residentBytes = 0, residentTextureBytes = 0, residentGeometryBytes = 0, peakResidentBytes = 0, peakTextureBytes = 0, requestCount = 0, loadedCount = 0, evictedCount = 0, failedCount = 0, loadedTextureCount = 0, unresolvedTextureCount = 0;
   const loadDurations = new Float32Array(120); let loadDurationCount = 0, loadDurationIndex = 0, lastLoadMs = 0, maxLoadMs = 0;
@@ -57,6 +58,18 @@ export function createDistrictAssetStreamer(T, scene, {
   function distanceTo(asset) {
     const dx = (asset.position?.x || 0) - player.x, dz = (asset.position?.z || 0) - player.z;
     return Math.hypot(dx, dz);
+  }
+  function enqueueAsset(asset) {
+    asset.queued = true;
+    asset.queueVersion++;
+    asset.priority = distanceTo(asset);
+    queue.push({ asset, version: asset.queueVersion });
+    queueNeedsSort = true;
+  }
+  function refillSet(target, values) {
+    target.clear();
+    if (values) for (const value of values) target.add(value);
+    return values != null;
   }
   function disposeObject(root) {
     const geometries = new Set(), materials = new Set(), textures = new Set();
@@ -115,13 +128,15 @@ export function createDistrictAssetStreamer(T, scene, {
     // Re-rank only after meaningful travel or queue membership changes.
     // This avoids sorting the entire waiting queue on every render frame.
     if (queueNeedsSort) {
-      const pending = queue.slice(queueHead).sort((a, b) => a.priority - b.priority);
+      const pending = queue.slice(queueHead).sort((a, b) => a.asset.priority - b.asset.priority);
       for (let i = 0; i < pending.length; i++) queue[queueHead + i] = pending[i];
       queueNeedsSort = false;
       priorityAnchor = { x: player.x, z: player.z };
     }
     while (active < concurrency && queueHead < queue.length) {
-      const asset = queue[queueHead++];
+      const queuedEntry = queue[queueHead++];
+      const asset = queuedEntry.asset;
+      if (queuedEntry.version !== asset.queueVersion || !asset.queued) continue;
       asset.queued = false;
       if (asset.cancelled || asset.loaded || asset.loading) continue;
       const cached = cache.get(asset.url);
@@ -178,24 +193,27 @@ export function createDistrictAssetStreamer(T, scene, {
       if (!record?.id || !record.url) throw new TypeError('Every district asset needs an id and url.');
       const key = id + ':' + record.id;
       if (assets.has(key)) continue;
-      const asset = { ...record, id: key, districtId: id, position: record.position || { x: 0, z: 0 }, priority: Infinity, loaded: false, loading: false, cancelled: false, queued:false, generation:0, root: null, cacheUrl: null };
+      const asset = { ...record, id: key, districtId: id, position: record.position || { x: 0, z: 0 }, priority: Infinity, loaded: false, loading: false, cancelled: false, queued:false, queueVersion:0, generation:0, root: null, cacheUrl: null };
       assets.set(key, asset); registered.push(key);
     }
     return registered;
   }
   function update(position = player, visibleDistricts = null, preloadDistricts = null) {
-    player = { x: position.x || 0, z: position.z || 0 };
-    if (Math.hypot(player.x - priorityAnchor.x, player.z - priorityAnchor.z) >= 24) queueNeedsSort = true;
-    const visible = visibleDistricts ? new Set(visibleDistricts) : null;
-    const preload = preloadDistricts ? new Set(preloadDistricts) : null;
+    player.x = position.x || 0; player.z = position.z || 0;
+    const moved = Math.hypot(player.x - priorityAnchor.x, player.z - priorityAnchor.z) >= 24;
+    if (moved) {
+      queueNeedsSort = true;
+      for (const asset of assets.values()) if (asset.queued) asset.priority = distanceTo(asset);
+    }
+    const hasVisibleFilter = refillSet(visibleDistrictSet, visibleDistricts);
+    refillSet(preloadDistrictSet, preloadDistricts);
     for (const asset of assets.values()) {
-      const visibleWanted = !visible || visible.has(asset.districtId);
-      const wanted = visibleWanted || !!preload?.has(asset.districtId);
+      const visibleWanted = !hasVisibleFilter || visibleDistrictSet.has(asset.districtId);
+      const wanted = visibleWanted || preloadDistrictSet.has(asset.districtId);
       asset.visibleWanted=visibleWanted;
       if(asset.root){asset.root.userData.tnrStreamVisible=visibleWanted;asset.root.visible=visibleWanted&&!asset.root.userData.tnrTextureWarmupPending;}
-      asset.priority = wanted ? distanceTo(asset) : Infinity;
       if(wanted&&asset.cancelled&&!asset.loading)asset.cancelled=false;
-      if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued) {asset.queued=true;queue.push(asset);queueNeedsSort=true;}
+      if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued) enqueueAsset(asset);
       if (!wanted && (asset.loaded || asset.loading || asset.queued)) unloadAsset(asset);
     }
     pump();
@@ -203,7 +221,7 @@ export function createDistrictAssetStreamer(T, scene, {
   function unloadAsset(asset) {
     asset.cancelled = true;
     asset.generation++;
-    asset.queued = false;
+    if (asset.queued) { asset.queued = false; asset.queueVersion++; }
     if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
     for(const id of asset.collisionIds||[])terrainCollision?.removeTriangleMesh?.(id);
     asset.collisionIds=[];
@@ -215,10 +233,13 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   function unloadDistrict(id) {
     for (const asset of assets.values()) if (asset.districtId === id) unloadAsset(asset);
-    for (let i = queue.length - 1; i >= queueHead; i--) if (queue[i].districtId === id) { queue.splice(i, 1); queueNeedsSort = true; }
+    for (let i = queue.length - 1; i >= queueHead; i--) if (queue[i].asset.districtId === id) { queue.splice(i, 1); queueNeedsSort = true; }
   }
   function loadDistrict(id) {
-    for (const asset of assets.values()) if (asset.districtId === id) { asset.cancelled = false; asset.priority = distanceTo(asset); if (!asset.loaded && !asset.loading && !asset.queued) {asset.queued=true;queue.push(asset);} }
+    for (const asset of assets.values()) if (asset.districtId === id) {
+      asset.cancelled = false;
+      if (!asset.loaded && !asset.loading && !asset.queued) enqueueAsset(asset);
+    }
     pump();
   }
   function setConcurrency(value){concurrency=Math.max(1,Math.min(6,Math.floor(Number(value)||1)));pump();return concurrency;}
@@ -231,6 +252,6 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   return {
     registerDistrict, update, loadDistrict, unloadDistrict, dispose, setConcurrency,
-    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: queue.length - queueHead, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadedTextureCount, unresolvedTextureCount, loadLatency:loadLatencyStats(), boundedConcurrency: concurrency, boundedMemory: residentBytes <= maxResidentBytes })
+    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: [...assets.values()].filter(asset => asset.queued).length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadedTextureCount, unresolvedTextureCount, loadLatency:loadLatencyStats(), boundedConcurrency: concurrency, boundedMemory: residentBytes <= maxResidentBytes })
   };
 }

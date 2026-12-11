@@ -52,4 +52,31 @@ assert.equal(stats.activeLoads, 0);
 assert.equal(stats.boundedConcurrency, 1);
 assert.ok(stats.boundedMemory);
 streamer.dispose();
-console.log('DISTRICT STREAMER PRIORITY, FIFO DRAIN AND COMPACTION TESTS PASSED');
+
+// Cancelling and re-requesting while a fetch is in flight must invalidate stale
+// queue entries and must not let an obsolete request consume the new queue slot.
+const stalePending = [];
+const staleStreamer = createDistrictAssetStreamer(
+  { Group: FakeGroup, Vector3: FakeVector3 },
+  scene,
+  { maxConcurrent: 1, maxResidentBytes: 1024 * 1024, loader: { load(url, onLoad) { stalePending.push({ url, onLoad }); } } }
+);
+staleStreamer.registerDistrict('retry', [
+  { id: 'far', url: 'far.glb', position: { x: 0, z: 100 }, estimatedBytes: 1 },
+  { id: 'near', url: 'near.glb', position: { x: 0, z: 1 }, estimatedBytes: 1 }
+]);
+staleStreamer.update({ x: 0, z: 0 }, ['retry']);
+assert.equal(stalePending[0].url, 'near.glb');
+staleStreamer.update({ x: 0, z: 0 }, []);
+assert.equal(staleStreamer.diagnostics().queuedAssets, 0);
+staleStreamer.update({ x: 0, z: 0 }, ['retry']);
+stalePending[0].onLoad({ scene: new FakeGroup() }); // stale generation is discarded
+assert.equal(stalePending.length, 2, 'stale queue entries must not start duplicate or out-of-date requests');
+assert.equal(stalePending[1].url, 'near.glb', 'the fresh nearest request must retain priority');
+stalePending[1].onLoad({ scene: new FakeGroup() });
+assert.equal(stalePending[2].url, 'far.glb');
+stalePending[2].onLoad({ scene: new FakeGroup() });
+assert.equal(staleStreamer.diagnostics().loadedAssets, 2);
+assert.equal(staleStreamer.diagnostics().queuedAssets, 0);
+staleStreamer.dispose();
+console.log('DISTRICT STREAMER PRIORITY, FIFO DRAIN, CANCELLATION AND COMPACTION TESTS PASSED');
