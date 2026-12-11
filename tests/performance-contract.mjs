@@ -106,6 +106,19 @@ assert.ok(main.includes('textureWarmupQueue.dequeue()')&&!main.includes('texture
 assert.ok(main.includes('textureWarmupQueue.size===0'),'startup must wait until all texture uploads are prepared');
 assert.ok(textureQueue.includes('entries.splice(0, head)')&&textureQueue.includes('get size()'),'texture queue must compact occasionally while keeping O(1) ordinary dequeue');
 
+// District request scheduling avoids a full sort and Array.shift() on every frame.
+assert.ok(districtStreamer.includes('let queueHead = 0, queueNeedsSort = false'));
+assert.ok(districtStreamer.includes('Math.hypot(player.x - priorityAnchor.x, player.z - priorityAnchor.z) >= 24'));
+assert.ok(districtStreamer.includes('if (queueNeedsSort)'));
+assert.ok(districtStreamer.includes('const pending = queue.slice(queueHead).sort((a, b) => a.priority - b.priority)'));
+assert.ok(districtStreamer.includes('const asset = queue[queueHead++]'));
+assert.ok(!districtStreamer.includes('queue.shift()'));
+assert.ok(districtStreamer.includes('queuedAssets: queue.length - queueHead'));
+assert.ok(districtStreamer.includes('if (queueHead >= 64 && queueHead * 2 >= queue.length)'),
+  'district queue must compact consumed entries without per-request array shifting');
+assert.ok(main.includes('textureWarmupQueue.size')&&!main.includes('textureWarmupQueue.length'),
+  'texture warmup diagnostics must use the queue size interface');
+
 // Runtime profiler keeps a bounded frame window and exposes real subsystem samples.
 assert.ok(main.includes("import { createRuntimeProfiler } from './runtime-profiler.js'"));
 assert.ok(main.includes("runtimeProfiler.recordFrame(frameMs,devicePerformance.getProfile().platform||'web')"));
