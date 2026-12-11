@@ -21,6 +21,12 @@ assert.ok(main.includes('scene.fog=new THREE.FogExp2(0x07162a,0.00042)'),
   'startup fog must not begin with the former heavy haze density');
 assert.ok(main.includes('scene.fog.density=Math.min(.0007,qualityPresets[qualityLevel].fog*(.88+wetness*.12)*(1-daylight*.08))'),
   'runtime fog must remain bounded and must not bloom into a white veil');
+assert.ok(!main.includes('scene.fog.density=Math.min(.0013'),
+  'graphics-preset and per-frame weather updates must not restore the old heavy fog cap');
+assert.ok(main.includes('scene.fog.density=Math.min(.0007,q.fog*(.88+wetness*.12)*(1-daylightFactor*.08))'),
+  'graphics-preset changes must preserve the reduced runtime fog ceiling');
+assert.ok(main.includes('scene.fog.density=Math.min(.0007,qualityPresets[qualityLevel].fog*(.88+wetness*.12)*(1-daylightFactor*.08))'),
+  'per-frame weather updates must preserve the reduced runtime fog ceiling');
 assert.ok(main.includes('ULTIMATE:{pixel:2.1,shadow:3072,fog:.00025,'),
   'higher graphics presets must retain a clean long-distance horizon');
 
