@@ -995,6 +995,7 @@ let rainOn=true,speed=0,steer=0,lateral=0,wetness=.72,crashed=0,score=0,weatherC
 let nitro=100,nitroActive=false,tireWear=0,tireHeat=24,skidClock=0,vehicleSpeedMultiplier=1,reverseEngaged=false;
 let driftVelocity=0,yawRate=0,driftAngle=0,hype=0,meetMode='',meetTimer=0,meetScore=0,meetCombo=0,meetBestCombo=0;
 let burnoutActive=false,burnoutClock=0,wheelSpin=0;
+const rubMidpointScratch=new THREE.Vector3();
 const burnoutSmoke=[];
 const skidMarks=[];const debrisPieces=[];const collisionScuffs=[];const glassBreaks=[];const glassCrackPool=[];const glassShardPool=[];let collisionScuffPoolCursor=0;const skidMaterial=new THREE.MeshBasicMaterial({color:0x07090c,transparent:true,opacity:.46,depthWrite:false});
 const snowTracks=[],snowTrackMaterial=new THREE.MeshBasicMaterial({color:0x35414d,transparent:true,opacity:.62,depthWrite:false});
@@ -2168,8 +2169,8 @@ function animate(){
   const closestTrafficX=previousTrafficX+segmentX*projection,closestTrafficZ=previousTrafficZ+segmentZ*projection;
   const dx=closestTrafficX-car.position.x,dz=closestTrafficZ-car.position.z;
   const rubContact=getOrientedSideRubContact(THREE,car,t.group),sideRub=!!rubContact&&Math.abs(speed)>2;
-  const rubPlayerPoint=sideRub?rubContact.playerPoint:new THREE.Vector3(),rubTrafficPoint=sideRub?rubContact.otherPoint:new THREE.Vector3();
-  const rubMidpoint=sideRub?rubPlayerPoint.clone().add(rubTrafficPoint).multiplyScalar(.5):null;
+  const rubPlayerPoint=sideRub?rubContact.playerPoint:null,rubTrafficPoint=sideRub?rubContact.otherPoint:null;
+  const rubMidpoint=sideRub?rubMidpointScratch.copy(rubPlayerPoint).add(rubTrafficPoint).multiplyScalar(.5):null;
   const rubState=vehicleRubDamage.step('player:'+t.group.uuid,{touching:sideRub,dt:trafficDt,relativeSpeed:Math.abs(speed)+(t.routeSpeed||0),pressure:1.15+rubContact?.overlap*.25||1.15});
   if(sideRub&&rubState){if(rubState.sparks>0)spawnRubSparks(rubMidpoint,rubState.intensity,rubState.sparks);applyRubVinylBurn(car,rubPlayerPoint,rubState.vinylBurn);applyRubVinylBurn(t.group,rubTrafficPoint,rubState.vinylBurn);const playerPaintColor=getVehicleRubPaint(car,rubPlayerPoint),trafficPaintColor=getVehicleRubPaint(t.group,rubTrafficPoint);applyRubPaintTransfer(car,rubPlayerPoint,trafficPaintColor,rubState.paintTransfer);applyRubPaintTransfer(t.group,rubTrafficPoint,playerPaintColor,rubState.paintTransfer);applyRubGlassDamage(car,rubPlayerPoint,rubState.glassDamage,rubState.shouldShatter);applyRubGlassDamage(t.group,rubTrafficPoint,rubState.glassDamage,rubState.shouldShatter)}
 
