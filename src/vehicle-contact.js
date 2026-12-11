@@ -1,6 +1,8 @@
 // Reuse scratch math objects across sequential traffic-contact checks. The returned
 // contact is consumed synchronously by the caller before the next vehicle is checked.
 const contactScratchByThree = new WeakMap();
+const PLAYER_HALF_EXTENTS = [1.12, 2.32];
+const OTHER_HALF_EXTENTS = [1.08, 2.12];
 
 function getContactScratch(THREE) {
   let scratch = contactScratchByThree.get(THREE);
@@ -51,11 +53,10 @@ export function getOrientedSideRubContact(THREE, player, other) {
   s.delta.copy(s.q).sub(s.p);
   let minOverlap = Infinity;
   let minAxis = null;
-  const aHalf = [1.12, 2.32], bHalf = [1.08, 2.12];
   for (let i = 0; i < 4; i++) {
     const axis = s.axes[i];
-    const aRadius = aHalf[0] * Math.abs(axis.dot(s.playerRight)) + aHalf[1] * Math.abs(axis.dot(s.playerForward));
-    const bRadius = bHalf[0] * Math.abs(axis.dot(s.otherRight)) + bHalf[1] * Math.abs(axis.dot(s.otherForward));
+    const aRadius = PLAYER_HALF_EXTENTS[0] * Math.abs(axis.dot(s.playerRight)) + PLAYER_HALF_EXTENTS[1] * Math.abs(axis.dot(s.playerForward));
+    const bRadius = OTHER_HALF_EXTENTS[0] * Math.abs(axis.dot(s.otherRight)) + OTHER_HALF_EXTENTS[1] * Math.abs(axis.dot(s.otherForward));
     const overlap = aRadius + bRadius - Math.abs(s.delta.dot(axis));
     if (overlap <= 0) return null;
     if (overlap < minOverlap) {
