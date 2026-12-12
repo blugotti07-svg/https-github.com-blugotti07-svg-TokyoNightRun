@@ -136,7 +136,7 @@ assert.equal(disposeStreamer.diagnostics().cacheEntries,0,'late response must no
 // per-frame chunk travel and on visibility refreshes, without offsetting chunks
 // whose procedural geometry has not finished building yet.
 const openWorldSource = await readFile(new URL('../src/open-world.js', import.meta.url), 'utf8');
-assert.equal((openWorldSource.match(/setDistrictOffset\\(chunk\\.district\\.id, chunk\\.loaded \\? chunk\\.root\\.position\\.z \\+ index \\* CHUNK_LENGTH : 0\\)/g) || []).length, 2,
+assert.equal((openWorldSource.match(/setDistrictOffset\(chunk\.district\.id, chunk\.loaded \? chunk\.root\.position\.z \+ index \* CHUNK_LENGTH : 0\)/g) || []).length, 2,
   'both streaming refresh and per-frame chunk travel must synchronize loaded district GLB roots');
 
 // Streamed GLB roots live outside the procedural chunk hierarchy. Their
