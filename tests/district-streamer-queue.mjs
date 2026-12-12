@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createDistrictAssetStreamer } from '../src/district-asset-streamer.js';
 
 class FakeGroup {
@@ -130,6 +131,13 @@ assert.equal(materialDisposed,1,'late material must be released');
 assert.equal(disposeStreamer.diagnostics().activeLoads,0,'late completion must release its concurrency slot');
 assert.equal(disposeStreamer.diagnostics().cacheEntries,0,'late response must not repopulate a disposed cache');
 
+
+// The open-world driver must keep separate GLB roots synchronized both on
+// per-frame chunk travel and on visibility refreshes, without offsetting chunks
+// whose procedural geometry has not finished building yet.
+const openWorldSource = await readFile(new URL('../src/open-world.js', import.meta.url), 'utf8');
+assert.equal((openWorldSource.match(/setDistrictOffset\\(chunk\\.district\\.id, chunk\\.loaded \\? chunk\\.root\\.position\\.z \\+ index \\* CHUNK_LENGTH : 0\\)/g) || []).length, 2,
+  'both streaming refresh and per-frame chunk travel must synchronize loaded district GLB roots');
 
 // Streamed GLB roots live outside the procedural chunk hierarchy. Their
 // district offset must move already-loaded roots and also apply to late loads.
