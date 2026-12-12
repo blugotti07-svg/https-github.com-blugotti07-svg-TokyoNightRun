@@ -320,6 +320,33 @@ assert.equal(callbackThenThrowDiagnostics.cacheEntries, 1,
   'post-callback throw must not discard the successful cache entry');
 callbackThenThrowStreamer.dispose();
 
+// Resident geometry accounting must include interleaved vertex storage and
+// per-instance matrices, without counting shared interleaved data per attribute.
+const memoryScene = new THREE.Scene();
+const interleavedGeometry = new THREE.BufferGeometry();
+const interleavedData = new THREE.InterleavedBuffer(new Float32Array([0,0,0, 0,1,0]), 6);
+interleavedGeometry.setAttribute('position', new THREE.InterleavedBufferAttribute(interleavedData, 3, 0));
+interleavedGeometry.setAttribute('normal', new THREE.InterleavedBufferAttribute(interleavedData, 3, 3));
+const instancedMesh = new THREE.InstancedMesh(
+  interleavedGeometry,
+  new THREE.MeshBasicMaterial(),
+  2
+);
+const memoryAssetScene = new THREE.Group();
+memoryAssetScene.add(instancedMesh);
+const memoryStreamer = createDistrictAssetStreamer(THREE, memoryScene, {
+  loader: { load(url, onLoad) { onLoad({ scene: memoryAssetScene }); } },
+  maxConcurrent: 1,
+  maxResidentBytes: 1024 * 1024
+});
+memoryStreamer.registerDistrict('memory-check', { assets: [
+  { id: 'instanced', url: '/districts/memory-check/instanced.glb' }
+] });
+memoryStreamer.update({ x: 0, z: 0 }, ['memory-check']);
+assert.equal(memoryStreamer.diagnostics().residentGeometryBytes, 24 + 2 * 16 * 4,
+  'memory estimate must count interleaved vertex data once plus per-instance matrices');
+memoryStreamer.dispose();
+
 console.log('Terrain heightfield/mesh, tire friction-circle and bounded district-streaming tests passed.');
 
 
