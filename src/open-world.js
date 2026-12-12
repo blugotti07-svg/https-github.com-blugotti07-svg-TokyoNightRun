@@ -656,7 +656,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       const cross = new T.Mesh(new T.PlaneGeometry(210, 9), asphalt);
       cross.rotation.x = -Math.PI / 2; cross.position.set(0, -.025, z); root.add(cross);
       for (let x = -95; x < 100; x += 13) {
-        box(root, 5.5, .035, .45, curb, x, .012, z, false);
+        // Lift crosswalk paint clear of the road plane; intersecting surfaces shimmer as the camera moves.
+        box(root, 5.5, .014, .45, curb, x, .02, z, false);
       }
       // Stop bars and short approach guides make intersections read correctly
       // from a driving camera, with lightly worn off-white road paint.

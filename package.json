@@ -3,14 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:smoke": "node tests/runtime-profiler.mjs && node tests/physics-streaming.mjs && node tests/vehicle-dynamics-route.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/unreal-platform-integration.mjs && node tests/platform-readiness.mjs && node tests/console-platforms.mjs && node tests/performance-contract.mjs && node tests/release-policy.mjs && node tests/underground-culture.mjs && node tests/smoke.mjs",
+    "package:windows": "npm run build && electron-builder --win portable --x64 --publish never",
+    "test:desktop-shell": "node tests/desktop-shell-contract.mjs",
+    "test:smoke": "node tests/gpu-timer.mjs && node tests/texture-warmup-queue.mjs && node tests/runtime-profiler.mjs && node tests/road-surface-contract.mjs && node tests/sky-atmosphere-contract.mjs && node tests/vehicle-contact-scratch.mjs && node tests/physics-streaming.mjs && node tests/wet-weather-physics.mjs && node tests/surface-grip-integration.mjs && node tests/vehicle-dynamics-route.mjs && node tests/district-streamer-queue.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/unreal-platform-integration.mjs && node tests/platform-readiness.mjs && node tests/console-platforms.mjs && node tests/performance-contract.mjs && node tests/desktop-shell-contract.mjs && node tests/release-policy.mjs && node tests/underground-culture.mjs && node tests/smoke.mjs",
     "build:ios": "vite build && cap sync ios",
     "build:android": "vite build && cap sync android",
     "test:physics": "node tests/physics-streaming.mjs",
+    "test:wet-weather": "node tests/wet-weather-physics.mjs",
+    "test:surface-grip": "node tests/surface-grip-integration.mjs",
     "test:vehicle-route": "node tests/vehicle-dynamics-route.mjs",
     "test:assets": "node tests/district-assets.mjs",
     "test:unreal-source": "node tests/unreal-source.mjs",
@@ -27,6 +32,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
+    "electron": "45.7.0",
+    "electron-builder": "^26.0.12",
     "vite": "^6.0.0",
     "playwright": "^1.56.1",
     "source-map": "^0.7.6"
@@ -36,5 +43,30 @@
   },
   "overrides": {
     "tar": "^8.1.3"
+  },
+  "build": {
+    "appId": "com.tokyonightrun.desktop",
+    "productName": "Tokyo Night Run",
+    "asar": true,
+    "compression": "maximum",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/main.cjs",
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "TokyoNightRun-${version}-Windows-x64.${ext}"
+    }
   }
 }

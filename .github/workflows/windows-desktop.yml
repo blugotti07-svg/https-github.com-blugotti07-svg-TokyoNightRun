@@ -1,0 +1,61 @@
+name: Windows desktop build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-desktop-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  windows-portable:
+    name: Package portable Windows x64 desktop build
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run desktop shell contract
+        run: npm run test:desktop-shell
+      - name: Build production game
+        run: npm run build
+      - name: Package Windows portable executable
+        run: npx electron-builder --win portable --x64 --publish never
+      - name: Verify portable executable exists and is non-empty
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem -Path release -Filter *.exe -File | Select-Object -First 1
+          if ($null -eq $package) { throw "Portable Windows executable was not produced." }
+          if ($package.Length -lt 50MB) { throw "Portable executable is unexpectedly small ($($package.Length) bytes)." }
+          $hash = (Get-FileHash -Algorithm SHA256 $package.FullName).Hash.ToLowerInvariant()
+          "$hash  $($package.Name)" | Set-Content -Path "$($package.FullName).sha256" -Encoding ascii
+          Write-Host "Portable executable: $($package.Name) ($($package.Length) bytes)"
+      - name: Launch packaged desktop app and verify playable startup
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem -Path release -Filter *.exe -File | Select-Object -First 1
+          node tests/desktop-package-smoke.mjs "$($package.FullName)"
+      - name: Upload Windows portable executable and checksum
+        uses: actions/upload-artifact@v5
+        with:
+          name: tokyo-night-run-windows-x64-portable
+          path: |
+            release/*.exe
+            release/*.exe.sha256
+          if-no-files-found: error
+          retention-days: 14

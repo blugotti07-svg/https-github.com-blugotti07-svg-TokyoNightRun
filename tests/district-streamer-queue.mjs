@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { createDistrictAssetStreamer } from '../src/district-asset-streamer.js';
+
+class FakeGroup {
+  constructor() {
+    this.userData = {};
+    this.position = { set() {} };
+    this.children = [];
+    this.visible = true;
+  }
+  add(child) { this.children.push(child); }
+  clear() { this.children.length = 0; }
+  updateMatrixWorld() {}
+  traverse(callback) { callback(this); for (const child of this.children) child.traverse?.(callback); }
+  clone() { return new FakeGroup(); }
+}
+class FakeVector3 {}
+const scene = { add() {}, remove() {} };
+const pending = [];
+const loader = {
+  load(url, onLoad) { pending.push({ url, onLoad }); }
+};
+const streamer = createDistrictAssetStreamer(
+  { Group: FakeGroup, Vector3: FakeVector3 },
+  scene,
+  { maxConcurrent: 1, maxResidentBytes: 1024 * 1024, loader }
+);
+const records = Array.from({ length: 130 }, (_, index) => ({
+  id: String(index),
+  url: 'asset-' + index + '.glb',
+  position: { x: 0, z: index },
+  estimatedBytes: 1
+})).reverse();
+streamer.registerDistrict('test', records);
+streamer.update({ x: 0, z: 0 }, ['test']);
+assert.equal(pending.length, 1);
+assert.equal(pending[0].url, 'asset-0.glb', 'initial request must select the nearest asset');
+assert.equal(streamer.diagnostics().queuedAssets, 129);
+
+// Move far enough to trigger one priority refresh while the first request is active.
+streamer.update({ x: 0, z: 129 }, ['test']);
+pending[0].onLoad({ scene: new FakeGroup() });
+assert.equal(pending[1].url, 'asset-129.glb', 'queued requests must be re-ranked after meaningful travel');
+
+for (let i = 1; i < pending.length; i++) {
+  pending[i].onLoad({ scene: new FakeGroup() });
+}
+const stats = streamer.diagnostics();
+assert.equal(stats.loadedAssets, 130, 'all district assets must load exactly once');
+assert.equal(stats.queuedAssets, 0, 'consumed queue entries must drain cleanly');
+assert.equal(stats.activeLoads, 0);
+assert.equal(stats.boundedConcurrency, 1);
+assert.ok(stats.boundedMemory);
+streamer.dispose();
+
+// Cancelling and re-requesting while a fetch is in flight must invalidate stale
+// queue entries and must not let an obsolete request consume the new queue slot.
+const stalePending = [];
+const staleStreamer = createDistrictAssetStreamer(
+  { Group: FakeGroup, Vector3: FakeVector3 },
+  scene,
+  { maxConcurrent: 1, maxResidentBytes: 1024 * 1024, loader: { load(url, onLoad) { stalePending.push({ url, onLoad }); } } }
+);
+staleStreamer.registerDistrict('retry', [
+  { id: 'far', url: 'far.glb', position: { x: 0, z: 100 }, estimatedBytes: 1 },
+  { id: 'near', url: 'near.glb', position: { x: 0, z: 1 }, estimatedBytes: 1 }
+]);
+staleStreamer.update({ x: 0, z: 0 }, ['retry']);
+assert.equal(stalePending[0].url, 'near.glb');
+staleStreamer.update({ x: 0, z: 0 }, []);
+assert.equal(staleStreamer.diagnostics().queuedAssets, 0);
+staleStreamer.update({ x: 0, z: 0 }, ['retry']);
+stalePending[0].onLoad({ scene: new FakeGroup() }); // stale generation is discarded
+assert.equal(stalePending.length, 2, 'stale queue entries must not start duplicate or out-of-date requests');
+assert.equal(stalePending[1].url, 'near.glb', 'the fresh nearest request must retain priority');
+stalePending[1].onLoad({ scene: new FakeGroup() });
+assert.equal(stalePending[2].url, 'far.glb');
+stalePending[2].onLoad({ scene: new FakeGroup() });
+assert.equal(staleStreamer.diagnostics().loadedAssets, 2);
+assert.equal(staleStreamer.diagnostics().queuedAssets, 0);
+staleStreamer.dispose();
+
+// Failed network requests must back off instead of being re-enqueued every frame.
+// An explicit district reload is allowed to reset the retry state immediately.
+const failedPending = [];
+const failedStreamer = createDistrictAssetStreamer(
+  { Group: FakeGroup, Vector3: FakeVector3 },
+  scene,
+  { maxConcurrent: 1, maxResidentBytes: 1024 * 1024,
+    loader: { load(url, onLoad, _progress, onError) { failedPending.push({ url, onLoad, onError }); } },
+    onError() {} }
+);
+failedStreamer.registerDistrict('failure', [
+  { id: 'retryable', url: 'retryable.glb', position: { x: 0, z: 0 }, estimatedBytes: 1 }
+]);
+failedStreamer.update({ x: 0, z: 0 }, ['failure']);
+assert.equal(failedPending.length, 1);
+failedPending[0].onError(new Error('temporary network failure'));
+failedStreamer.update({ x: 0, z: 0 }, ['failure']);
+failedStreamer.update({ x: 0, z: 0 }, ['failure']);
+assert.equal(failedPending.length, 1, 'a failed asset must not retry every render frame');
+failedStreamer.loadDistrict('failure');
+assert.equal(failedPending.length, 2, 'manual district reload must reset retry backoff');
+failedPending[1].onLoad({ scene: new FakeGroup() });
+assert.equal(failedStreamer.diagnostics().loadedAssets, 1);
+failedStreamer.dispose();
+
+
+// Disposing the world while a GLB request is in flight must invalidate the
+// callback, release the late response's GPU resources, and never attach it.
+const disposePending=[];
+const disposeScene={added:0,add(){this.added++},remove(){}};
+const disposeStreamer=createDistrictAssetStreamer(
+  {Group:FakeGroup,Vector3:FakeVector3},
+  disposeScene,
+  {maxConcurrent:1,maxResidentBytes:1024*1024,loader:{load(url,onLoad){disposePending.push({url,onLoad})}}}
+);
+disposeStreamer.registerDistrict('dispose',[{id:'late',url:'late.glb',position:{x:0,z:0},estimatedBytes:1}]);
+disposeStreamer.update({x:0,z:0},['dispose']);
+assert.equal(disposePending.length,1);
+disposeStreamer.dispose();
+let geometryDisposed=0,materialDisposed=0;
+const lateGeometry={dispose(){geometryDisposed++}};
+const lateMaterial={dispose(){materialDisposed++}};
+const lateScene={geometry:lateGeometry,material:lateMaterial,traverse(callback){callback(this)}};
+disposePending[0].onLoad({scene:lateScene});
+assert.equal(disposeScene.added,0,'a response arriving after dispose must never attach to the world');
+assert.equal(geometryDisposed,1,'late geometry must be released');
+assert.equal(materialDisposed,1,'late material must be released');
+assert.equal(disposeStreamer.diagnostics().activeLoads,0,'late completion must release its concurrency slot');
+assert.equal(disposeStreamer.diagnostics().cacheEntries,0,'late response must not repopulate a disposed cache');
+
+console.log('DISTRICT STREAMER PRIORITY, CANCELLATION, RETRY BACKOFF, DISPOSAL AND COMPACTION TESTS PASSED');

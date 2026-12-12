@@ -28,16 +28,36 @@ try {
   if (!listening) throw new Error('Vite preview did not start.\n' + serverOutput);
 
   browser = await chromium.launch({
+    channel: process.env.TNR_BROWSER_CHANNEL || undefined,
     headless: true,
-    args: ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
+    // SwiftShader is required for the Linux headless runner, but forcing
+    // the Windows Edge runner onto SwiftShader prevents its compositor from
+    // delivering requestAnimationFrame callbacks. Let Edge use its native
+    // ANGLE/D3D11 backend there while keeping the Linux fallback deterministic.
+    args: process.platform === 'win32'
+      ? [
+          '--enable-webgl',
+          '--ignore-gpu-blocklist',
+          '--disable-dev-shm-usage',
+          '--disable-backgrounding-occluded-windows',
+          '--disable-renderer-backgrounding',
+          '--disable-background-timer-throttling',
+          '--disable-features=CalculateNativeWinOcclusion',
+          '--disable-gpu-vsync'
+        ]
+      : ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(30000);
   const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
   const pageErrors = [];
   const consoleErrors = [];
+  const failedResponses = [];
+  const failedRequests = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('response', response => { if (response.status() >= 400) failedResponses.push({status:response.status(),url:response.url()}); });
+  page.on('requestfailed', request => failedRequests.push({url:request.url(),error:request.failure()?.errorText || 'unknown'}));
 
   await page.goto(base, { waitUntil: 'networkidle', timeout: 30000 });
   const creatorBranding = await page.evaluate(() => ({
@@ -76,14 +96,56 @@ try {
         }
       } catch (mapError) { mapped = '\nSource-map decode failed: ' + mapError.message; }
     }
-    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
+    const startupState = await page.evaluate(async () => {const d=window.__tnrDiagnostics?.();const rafProbe=await Promise.race([new Promise(resolve=>{let count=0;const start=performance.now();function tick(){count++;if(count>=10)resolve({count,elapsedMs:performance.now()-start});else requestAnimationFrame(tick)}requestAnimationFrame(tick)}),new Promise(resolve=>setTimeout(()=>resolve({timedOut:true}),1200))]);return {ready:window.__tnrGameReady===true,readyState:document.readyState,hidden:document.hidden,visibility:document.visibilityState,rafProbe,webgl:typeof WebGLRenderingContext!=='undefined',webgl2:typeof WebGL2RenderingContext!=='undefined',frameCount:window.__tnrFrameCount||0,diagnosticsFrameCount:d?.frameCount??null,rendererFrame:d?.gpuResources?.drawCalls??null,contextLost:d?.performanceSystems?.webglContextLost??null,appLoop:{animationFrameScheduled:d?.animationFrameScheduled??null,pageActive:d?.pageActive??null,documentHidden:d?.documentHidden??null,texturesReady:d?.texturesReady??null,textureWarmupQueue:d?.textureWarmupQueue??null,textureWarmupPrepared:d?.textureWarmupPrepared??null,textureWarmupFailures:d?.textureWarmupFailures??null},canvas:[...document.querySelectorAll('canvas')].map(canvas=>({width:canvas.width,height:canvas.height,rect:canvas.getBoundingClientRect().toJSON()})),loading:document.querySelector('#loadingScreen')?.style.display,loadingComputed:document.querySelector('#loadingScreen')?getComputedStyle(document.querySelector('#loadingScreen')).display:null,gameError:document.querySelector('#gameError')?.outerHTML?.slice(0,1200),scripts:[...document.scripts].map(script=>script.src).filter(Boolean)}}).catch(error=>({diagnosticError:error.message}));
+    throw new Error('3D renderer never produced its first frame. Overlay: ' + overlay + mapped + '\nStartup state: ' + JSON.stringify(startupState) + '\nFailed HTTP responses: ' + JSON.stringify(failedResponses) + '\nFailed requests: ' + JSON.stringify(failedRequests) + '\nPage errors: ' + pageErrors.join('\n') + '\nConsole errors: ' + consoleErrors.join('\n'));
   }
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
-  await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
+  // F9 is reserved for the host browser/OS. It must not switch gameplay
+  // modes, lose the WebGL context, or stop the render loop in Microsoft Edge.
+  const beforeF9 = await page.evaluate(() => ({
+    ready: window.__tnrGameReady === true,
+    frameCount: window.__tnrFrameCount || 0,
+    contextLost: window.__tnrDiagnostics?.().performanceSystems?.webglContextLost ?? false
+  }));
+  await page.keyboard.press('F9');
+  let f9WaitError = null;
+  try {
+    await page.waitForFunction(previous =>
+      window.__tnrGameReady === true && (window.__tnrFrameCount || 0) > previous.frameCount,
+      beforeF9, { timeout: 5000, polling: 100 });
+  } catch (error) {
+    f9WaitError = error.message;
+  }
+  const afterF9 = await page.evaluate(() => {
+    const d = window.__tnrDiagnostics?.();
+    return {
+      ready: window.__tnrGameReady === true,
+      frameCount: window.__tnrFrameCount || 0,
+      contextLost: d?.performanceSystems?.webglContextLost ?? false,
+      animationFrameScheduled: d?.animationFrameScheduled ?? null,
+      pageActive: d?.pageActive ?? null,
+      documentHidden: d?.documentHidden ?? document.hidden,
+      texturesReady: d?.texturesReady ?? null,
+      textureWarmupQueue: d?.textureWarmupQueue ?? null,
+      frameTimeMs: d?.performanceSystems?.frameTimeMs ?? null,
+      gameError: document.querySelector('#gameError')?.textContent?.slice(0, 600) || null
+    };
+  });
+  if (!afterF9.ready || afterF9.contextLost || afterF9.frameCount <= beforeF9.frameCount) {
+    throw new Error('F9 interrupted gameplay or WebGL rendering: ' + JSON.stringify({ beforeF9, afterF9, f9WaitError }));
+  }
+  console.log('F9 browser-reserved key leaves gameplay and WebGL render loop active');
+  // SwiftShader can take roughly a second per GPU texture upload. Keep the full 16-district visibility gate, but allow the deliberately one-upload-per-frame warmup to finish on software-rendered CI.
+  try{await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:180000,polling:100})}catch(error){const state=await page.evaluate(()=>{const d=window.__tnrDiagnostics?.();return {loadedChunks:d?.openWorld?.loadedChunks,visibleChunks:d?.openWorld?.visibleChunks,textureWarmup:d?.textureWarmup,frameTimeMs:d?.performanceSystems?.frameTimeMs,frameCount:d?.frameCount,streamer:d?.openWorld?.districtAssets,gameError:document.querySelector('#gameError')?.textContent||null}});throw new Error('World streaming/texture warmup did not settle: '+JSON.stringify(state)+'; '+error.message)}
   const initialDiagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!initialDiagnostics) throw new Error('3D diagnostics hook missing.');
+  if (!initialDiagnostics.gpuTiming || typeof initialDiagnostics.gpuTiming.supported !== 'boolean' ||
+      !Number.isFinite(initialDiagnostics.gpuTiming.samples)) {
+    throw new Error('GPU timing capability diagnostics are missing or malformed: ' + JSON.stringify(initialDiagnostics.gpuTiming));
+  }
+  console.log('GPU timer query capability: ' + JSON.stringify(initialDiagnostics.gpuTiming));
   if (!initialDiagnostics.vehicleTestTrack || initialDiagnostics.vehicleTestTrack.telemetryRateHz !== 10) {
     throw new Error('Gameplay vehicle test-track telemetry diagnostics are missing: ' + JSON.stringify(initialDiagnostics.vehicleTestTrack));
   }

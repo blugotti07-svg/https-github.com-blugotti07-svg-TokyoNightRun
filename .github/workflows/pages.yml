@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -46,13 +46,35 @@ jobs:
         with:
           path: ./dist
 
+  edge-smoke:
+    name: Microsoft Edge playable startup and regression smoke
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build game
+        run: npm run build
+      - name: Install Microsoft Edge for Playwright
+        run: npx playwright install msedge
+      - name: Verify playable 3D startup and regression suite in Microsoft Edge
+        env:
+          TNR_BROWSER_CHANNEL: msedge
+        run: npm run test:smoke
+
   deploy:
     if: github.event_name != 'pull_request'
     timeout-minutes: 5
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build
     steps:
       - name: Checkout for deployment freshness check
