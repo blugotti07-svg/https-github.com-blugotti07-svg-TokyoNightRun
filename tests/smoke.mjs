@@ -102,6 +102,26 @@ try {
 
   await page.waitForFunction(() => document.querySelector('#loadingScreen')?.style.display === 'none', null, { timeout: 30000 });
   console.log('First 3D frame rendered and loading overlay dismissed');
+  // F9 is reserved for the host browser/OS. It must not switch gameplay
+  // modes, lose the WebGL context, or stop the render loop in Microsoft Edge.
+  const beforeF9 = await page.evaluate(() => ({
+    ready: window.__tnrGameReady === true,
+    frameCount: window.__tnrFrameCount || 0,
+    contextLost: window.__tnrDiagnostics?.().performanceSystems?.webglContextLost ?? false
+  }));
+  await page.keyboard.press('F9');
+  await page.waitForFunction(previous =>
+    window.__tnrGameReady === true && (window.__tnrFrameCount || 0) > previous.frameCount,
+    beforeF9, { timeout: 5000, polling: 100 });
+  const afterF9 = await page.evaluate(() => ({
+    ready: window.__tnrGameReady === true,
+    frameCount: window.__tnrFrameCount || 0,
+    contextLost: window.__tnrDiagnostics?.().performanceSystems?.webglContextLost ?? false
+  }));
+  if (!afterF9.ready || afterF9.contextLost || afterF9.frameCount <= beforeF9.frameCount) {
+    throw new Error('F9 interrupted gameplay or WebGL rendering: ' + JSON.stringify({ beforeF9, afterF9 }));
+  }
+  console.log('F9 browser-reserved key leaves gameplay and WebGL render loop active');
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
   const initialDiagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!initialDiagnostics) throw new Error('3D diagnostics hook missing.');
