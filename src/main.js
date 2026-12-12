@@ -439,7 +439,8 @@ for(let i=0;i<34;i++){
 
 const roadShoulderMat=new THREE.MeshStandardMaterial({color:0x343b48,map:surfaceTextures.concreteColor,normalMap:surfaceTextures.concreteNormal,normalScale:new THREE.Vector2(.2,.2),roughnessMap:surfaceTextures.concreteRoughness,roughness:.86});
 const roadShoulders=[];
-for(const sx of [-11.25,11.25]){const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,900),roadShoulderMat);shoulder.position.set(sx,-.035,-390);scene.add(shoulder);roadShoulders.push(shoulder);}
+// Keep the shoulder's inner face exactly outside the 22 m asphalt ribbon; overlapping coplanar surfaces shimmer at the road edge.
+for(const sx of [-11.55,11.55]){const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,900),roadShoulderMat);shoulder.position.set(sx,-.035,-390);scene.add(shoulder);roadShoulders.push(shoulder);}
 
 const groundMaterial=new THREE.MeshStandardMaterial({color:0x080e18,map:surfaceTextures.concreteColor,normalMap:surfaceTextures.concreteNormal,normalScale:new THREE.Vector2(.16,.16),roughnessMap:surfaceTextures.concreteRoughness,roughness:.95});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,1100),groundMaterial);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,-390);scene.add(ground);
