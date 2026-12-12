@@ -62,7 +62,18 @@ assert.ok(heightHit && Number.isFinite(heightHit.height), 'heightfield should re
 assert.ok(heightHit.normal.y > .5, 'heightfield should return a normalized upward normal');
 assert.equal(heightHit.source, 'heightfield');
 
-terrain.addTriangleMesh('ramp', {
+// A stale heightfield disposer must not delete a newer registration with the same ID.
+const staleHeightfieldDisposer = terrain.addHeightfield('replaceable-field', {
+  width: 2, height: 2, heights: new Float32Array([1, 1, 1, 1]), surface: 'old-field'
+});
+const currentHeightfieldDisposer = terrain.addHeightfield('replaceable-field', {
+  width: 2, height: 2, heights: new Float32Array([5, 5, 5, 5]), surface: 'current-field'
+});
+assert.equal(staleHeightfieldDisposer(), false, 'stale heightfield disposer must not remove a replacement');
+assert.equal(terrain.sample(.5, .5).surface, 'current-field', 'replacement heightfield must remain registered');
+assert.equal(currentHeightfieldDisposer(), true, 'current heightfield disposer should remove its own registration');
+
+const staleRampDisposer = terrain.addTriangleMesh('ramp', {
   positions: new Float32Array([0,0,0, 10,10,0, 0,0,10]),
   indices: new Uint16Array([0,1,2]),
   surface: 'mesh-ramp', grip: .84
@@ -73,15 +84,17 @@ assert.equal(meshHit.source, 'triangle-mesh');
 assert.equal(meshHit.surface, 'mesh-ramp');
 assert.ok(terrain.diagnostics().triangleTests > 0);
 assert.ok(terrain.diagnostics().indexedWorldCells > 0, 'triangle meshes should share a world-space cell index');
-terrain.addTriangleMesh('ramp', {
+const currentRampDisposer = terrain.addTriangleMesh('ramp', {
   positions: new Float32Array([20,5,0, 30,15,0, 20,5,10]),
   indices: new Uint16Array([0,1,2]),
   surface: 'replacement-ramp', grip: .9
 });
+assert.equal(staleRampDisposer(), false, 'stale mesh disposer must not remove a replacement');
 const replacementHit = terrain.sample(22, 2, { minHeight: 4, maxHeight: 9 });
 assert.ok(replacementHit && Math.abs(replacementHit.height - 7) < 1e-5, 'replacing a mesh id should rebuild its world-cell references');
 assert.equal(replacementHit.surface, 'replacement-ramp');
-assert.equal(terrain.removeTriangleMesh('ramp'), true);
+assert.equal(currentRampDisposer(), true, 'current mesh disposer should remove its own registration');
+assert.equal(terrain.removeTriangleMesh('ramp'), false);
 assert.equal(terrain.sample(22, 2, { minHeight: 4, maxHeight: 9 }), null, 'removing a mesh should remove its shared-index references');
 
 // Missing terrain contacts must not be treated as invisible ground.
