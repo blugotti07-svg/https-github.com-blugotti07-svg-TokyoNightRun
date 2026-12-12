@@ -6,6 +6,37 @@ import { createTireDynamics } from '../src/tire-dynamics.js';
 import { createVehiclePhysics } from '../src/vehicle-physics.js';
 import { createAirSuspension } from '../src/air-suspension.js';
 import { createDistrictAssetStreamer } from '../src/district-asset-streamer.js';
+import { segmentRibbonIntervals } from '../src/ribbon-segmentation.js';
+
+
+// Junction ribbon regression: perpendicular sidewalk/curb runs must meet at
+// their edges without overlapping coplanar depth-buffer footprints.
+const streetAxes=Array.from({length:21},(_,i)=>-700+i*70);
+const sidewalkCrossings=streetAxes.flatMap(x=>[-1,1].map(side=>x+side*14.5));
+const sidewalkSegments=segmentRibbonIntervals(-750,750,sidewalkCrossings,1.9);
+assert.ok(sidewalkSegments.length>streetAxes.length*2,'sidewalk crossing cuts should split the long east-west ribbons');
+for(let i=0;i<sidewalkSegments.length;i++){
+  const [start,end]=sidewalkSegments[i];
+  assert.ok(end>start,'ribbon segments must have positive length');
+  if(i)assert.ok(start>=sidewalkSegments[i-1][1],'ribbon segments must be ordered and non-overlapping');
+  for(const center of sidewalkCrossings){
+    assert.ok(end<=center-1.9+1e-9||start>=center+1.9-1e-9,
+      'an east-west sidewalk segment must not intrude into a north-south sidewalk footprint');
+  }
+}
+const sidewalkRemoved=sidewalkCrossings.length*3.8;
+assert.ok(Math.abs(sidewalkSegments.reduce((sum,[a,b])=>sum+b-a,0)-(1500-sidewalkRemoved))<1e-7,
+  'sidewalk segmentation must preserve all uncovered walkway area');
+const curbCrossings=streetAxes.flatMap(x=>[-1,1].map(side=>x+side*12.9));
+const curbSegments=segmentRibbonIntervals(-750,750,curbCrossings,.14);
+for(const [start,end] of curbSegments)for(const center of curbCrossings){
+  assert.ok(end<=center-.14+1e-9||start>=center+.14-1e-9,
+    'curb segments must not overlap perpendicular curb footprints');
+}
+assert.deepEqual(segmentRibbonIntervals(-10,10,[0,3],2),[[-10,-2],[5,10]],
+  'overlapping crossing cutouts must merge without creating inverted segments');
+assert.deepEqual(segmentRibbonIntervals(-10,10,[],2),[[-10,10]],
+  'a ribbon without crossings must remain continuous');
 
 // Continuous collision coverage: fast sweeps cannot tunnel through walls,
 // while the rounded corner avoids the false-positive square expansion.
