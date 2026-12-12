@@ -157,6 +157,16 @@ assert.ok(districtStreamer.includes('if (queueHead >= 64 && queueHead * 2 >= que
   'district queue must compact consumed entries without per-request array shifting');
 assert.ok(main.includes('textureWarmupQueue.size')&&!main.includes('textureWarmupQueue.length'),
   'texture warmup diagnostics must use the queue size interface');
+assert.ok(main.includes('textureWarmupPreparedSet=new WeakSet()')&&main.includes('textureWarmupOwners=new WeakMap()'),
+  'texture upload ownership must be tracked per streamed root');
+assert.ok(main.includes('tnrTextureWarmupPendingCount')&&main.includes('if(root.userData.tnrTextureWarmupPendingCount===0)'),
+  'a streamed building root must become visible as soon as its own textures are ready');
+assert.ok(main.includes('Upload at most one new texture per frame.'),
+  'texture uploads must be amortized to avoid large multi-upload frame stalls');
+assert.ok(main.includes('else renderer.render(scene,camera);')&&!main.includes('if(texturesReady){\\n   if(postProcessingActive'),
+  'the main world must continue rendering while unrelated streamed textures are warming up');
+assert.ok(main.includes('window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;')&&!main.includes('if(texturesReady){window.__tnrFrameCount'),
+  'playable frame progress must not be blocked by the global texture warmup queue');
 
 // Runtime profiler keeps a bounded frame window and exposes real subsystem samples.
 assert.ok(main.includes("import { createRuntimeProfiler } from './runtime-profiler.js'"));
