@@ -139,6 +139,22 @@ const openWorldSource = await readFile(new URL('../src/open-world.js', import.me
 assert.equal((openWorldSource.match(/setDistrictOffset\(chunk\.district\.id, chunk\.loaded \? chunk\.root\.position\.z \+ index \* CHUNK_LENGTH : 0\)/g) || []).length, 2,
   'both streaming refresh and per-frame chunk travel must synchronize loaded district GLB roots');
 
+// Queue priority must use the translated position of a recycled district,
+// not its original manifest coordinate, or distant loads can starve nearby ones.
+const priorityPending = [];
+const priorityStreamer = createDistrictAssetStreamer(
+  { Group: FakeGroup, Vector3: FakeVector3 }, scene,
+  { maxConcurrent: 1, maxResidentBytes: 1024 * 1024, loader: { load(url, onLoad) { priorityPending.push({ url, onLoad }); } } }
+);
+priorityStreamer.registerDistrict('static', [{ id: 'far', url: 'static-far.glb', position: { x: 0, z: -200 }, estimatedBytes: 1 }]);
+priorityStreamer.registerDistrict('recycled', [{ id: 'near', url: 'recycled-near.glb', position: { x: 0, z: -200 }, estimatedBytes: 1 }]);
+priorityStreamer.setDistrictOffset('recycled', -3200);
+priorityStreamer.update({ x: 0, z: -3400 }, ['static', 'recycled']);
+assert.equal(priorityPending[0].url, 'recycled-near.glb', 'queue priority must rank using the district offset');
+priorityPending[0].onLoad({ scene: new FakeGroup() });
+priorityPending[1].onLoad({ scene: new FakeGroup() });
+priorityStreamer.dispose();
+
 // Streamed GLB roots live outside the procedural chunk hierarchy. Their
 // district offset must move already-loaded roots and also apply to late loads.
 const offsetPending = [];
