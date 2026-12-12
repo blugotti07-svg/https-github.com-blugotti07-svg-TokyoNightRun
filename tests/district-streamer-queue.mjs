@@ -104,4 +104,30 @@ assert.equal(failedPending.length, 2, 'manual district reload must reset retry b
 failedPending[1].onLoad({ scene: new FakeGroup() });
 assert.equal(failedStreamer.diagnostics().loadedAssets, 1);
 failedStreamer.dispose();
-console.log('DISTRICT STREAMER PRIORITY, CANCELLATION, RETRY BACKOFF AND COMPACTION TESTS PASSED');
+
+
+// Disposing the world while a GLB request is in flight must invalidate the
+// callback, release the late response's GPU resources, and never attach it.
+const disposePending=[];
+const disposeScene={added:0,add(){this.added++},remove(){}};
+const disposeStreamer=createDistrictAssetStreamer(
+  {Group:FakeGroup,Vector3:FakeVector3},
+  disposeScene,
+  {maxConcurrent:1,maxResidentBytes:1024*1024,loader:{load(url,onLoad){disposePending.push({url,onLoad})}}}
+);
+disposeStreamer.registerDistrict('dispose',[{id:'late',url:'late.glb',position:{x:0,z:0},estimatedBytes:1}]);
+disposeStreamer.update({x:0,z:0},['dispose']);
+assert.equal(disposePending.length,1);
+disposeStreamer.dispose();
+let geometryDisposed=0,materialDisposed=0;
+const lateGeometry={dispose(){geometryDisposed++}};
+const lateMaterial={dispose(){materialDisposed++}};
+const lateScene={geometry:lateGeometry,material:lateMaterial,traverse(callback){callback(this)}};
+disposePending[0].onLoad({scene:lateScene});
+assert.equal(disposeScene.added,0,'a response arriving after dispose must never attach to the world');
+assert.equal(geometryDisposed,1,'late geometry must be released');
+assert.equal(materialDisposed,1,'late material must be released');
+assert.equal(disposeStreamer.diagnostics().activeLoads,0,'late completion must release its concurrency slot');
+assert.equal(disposeStreamer.diagnostics().cacheEntries,0,'late response must not repopulate a disposed cache');
+
+console.log('DISTRICT STREAMER PRIORITY, CANCELLATION, RETRY BACKOFF, DISPOSAL AND COMPACTION TESTS PASSED');
