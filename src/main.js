@@ -205,9 +205,10 @@ function queueTextureWarmup(rootOrTexture,visibilityRoot=null){
 }
 queueTextureWarmup(skyEnvironment);
 function processTextureWarmup(){
- // Upload at most one new texture per frame. A large initTexture batch can
- // monopolize the main thread and make the city appear frozen on first entry.
- if(textureWarmupQueue.size){
+ // Spend a small upload-time budget per frame. Slow/software renderers do one
+ // upload; fast GPUs may prepare a few tiny textures without delaying gameplay.
+ const started=performance.now(),maxBatch=isSoftwareRenderer?1:3;
+ for(let i=0;i<maxBatch&&textureWarmupQueue.size&&(i===0||performance.now()-started<2.5);i++){
   const texture=textureWarmupQueue.dequeue();
   try{renderer.initTexture(texture);textureWarmupPrepared++}
   catch(error){textureWarmupFailures++;console.warn('TNR texture prewarm failed',texture.name||texture.uuid,error)}
