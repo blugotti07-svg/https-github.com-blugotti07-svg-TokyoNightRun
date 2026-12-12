@@ -656,8 +656,15 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       const cross = new T.Mesh(new T.PlaneGeometry(210, 9), asphalt);
       cross.rotation.x = -Math.PI / 2; cross.position.set(0, -.025, z); root.add(cross);
       for (let x = -95; x < 100; x += 13) {
-        // Lift crosswalk paint clear of the road plane; intersecting surfaces shimmer as the camera moves.
-        box(root, 5.5, .014, .45, curb, x, .02, z, false);
+        // The cross street sits 25 mm below the expressway. Split each stripe at
+        // the expressway edges so neither layer floats nor intersects the other.
+        const stripeLeft = x - 2.75, stripeRight = x + 2.75;
+        const leftWidth = Math.max(0, Math.min(stripeRight, -11) - stripeLeft);
+        const centerWidth = Math.max(0, Math.min(stripeRight, 11) - Math.max(stripeLeft, -11));
+        const rightWidth = Math.max(0, stripeRight - Math.max(stripeLeft, 11));
+        if (leftWidth > 0) box(root, leftWidth, .014, .45, curb, stripeLeft + leftWidth / 2, -.016, z, false);
+        if (centerWidth > 0) box(root, centerWidth, .014, .45, curb, Math.max(stripeLeft, -11) + centerWidth / 2, .008, z, false);
+        if (rightWidth > 0) box(root, rightWidth, .014, .45, curb, Math.max(stripeLeft, 11) + rightWidth / 2, -.016, z, false);
       }
       // Stop bars and short approach guides make intersections read correctly
       // from a driving camera, with lightly worn off-white road paint.
