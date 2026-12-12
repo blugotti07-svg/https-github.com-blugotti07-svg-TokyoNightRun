@@ -30,11 +30,25 @@ export function createDistrictAssetStreamer(T, scene, {
       for (const material of materials) if (material) for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
     });
     let geometryBytes = 0, textureBytes = 0, unresolvedTextures = 0;
+    const countedAttributeStorage = new Set();
+    const countAttributeStorage = attribute => {
+      // InterleavedBufferAttributes share their backing InterleavedBuffer.
+      // Count that storage once, and include InstancedMesh per-instance buffers.
+      const storage = attribute?.data || attribute;
+      if (!storage || countedAttributeStorage.has(storage)) return;
+      countedAttributeStorage.add(storage);
+      geometryBytes += storage.array?.byteLength || 0;
+    };
     for (const geometry of geometries) {
-      for (const attribute of Object.values(geometry.attributes || {})) geometryBytes += attribute.array?.byteLength || 0;
-      if (geometry.index) geometryBytes += geometry.index.array?.byteLength || 0;
-      for (const attribute of Object.values(geometry.morphAttributes || {}).flat()) geometryBytes += attribute.array?.byteLength || 0;
+      for (const attribute of Object.values(geometry.attributes || {})) countAttributeStorage(attribute);
+      if (geometry.index) countAttributeStorage(geometry.index);
+      for (const attribute of Object.values(geometry.morphAttributes || {}).flat()) countAttributeStorage(attribute);
     }
+    root?.traverse?.(object => {
+      countAttributeStorage(object.instanceMatrix);
+      countAttributeStorage(object.instanceColor);
+      if (object.skeleton?.boneTexture) textures.add(object.skeleton.boneTexture);
+    });
     for (const texture of textures) {
       const image = texture.image || texture.source?.data;
       const width = Number(image?.width || image?.videoWidth || 0), height = Number(image?.height || image?.videoHeight || 0);
