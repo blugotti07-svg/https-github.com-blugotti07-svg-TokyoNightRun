@@ -98,7 +98,8 @@ export function createDistrictAssetStreamer(T, scene, {
   function disposeObject(root) {
     const geometries = new Set(), materials = new Set(), textures = new Set();
     root?.traverse?.(object => {
-      if (!object.isMesh) return;
+      // GLTF scenes can contain Mesh, Line, Points, and Sprite renderables.
+      // Release every renderable's resources, not only mesh resources.
       if (object.geometry) geometries.add(object.geometry);
       const objectMaterials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of objectMaterials) {
