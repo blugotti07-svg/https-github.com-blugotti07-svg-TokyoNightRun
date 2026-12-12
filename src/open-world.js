@@ -832,7 +832,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     visibilityRefreshes++;
     if (isTransition) districtTransitionCount++;
     let visibleChunks = 0;
-    for (const chunk of chunks) {
+    for (let index = 0; index < chunks.length; index++) {
+      const chunk = chunks[index];
+      districtAssetStreamer.setDistrictOffset(chunk.district.id, chunk.root.position.z + index * CHUNK_LENGTH);
       const chunkCenterZ = chunk.root.position.z - CHUNK_LENGTH * .5;
       const distance=Math.abs(chunkCenterZ-streamingPlayerZ);
       const visible=streamingEnabled&&distance<=(chunk.streamingVisible?STREAM_RADIUS+STREAM_HYSTERESIS:STREAM_RADIUS);
@@ -870,8 +872,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
     if (Math.abs(delta) < 1e-6) return;
     let recycled = false;
-    for (const chunk of chunks) {
+    for (let index = 0; index < chunks.length; index++) {
+      const chunk = chunks[index];
       chunk.root.position.z += delta;
+      // Streamed GLB roots are separate scene children; carry them with their
+      // procedural district chunk instead of leaving them at their spawn Z.
+      districtAssetStreamer.setDistrictOffset(chunk.district.id, chunk.root.position.z + index * CHUNK_LENGTH);
       if (chunk.root.position.z > 90) {
         chunk.root.position.z -= LOOP_LENGTH;
         recycled = true;
