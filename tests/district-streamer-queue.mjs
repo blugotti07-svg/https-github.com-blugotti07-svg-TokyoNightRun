@@ -138,9 +138,9 @@ assert.equal(disposeStreamer.diagnostics().cacheEntries,0,'late response must no
 const openWorldSource = await readFile(new URL('../src/open-world.js', import.meta.url), 'utf8');
 const streamerSource = await readFile(new URL('../src/district-asset-streamer.js', import.meta.url), 'utf8');
 const offsetImplementation = streamerSource.slice(streamerSource.indexOf('function setDistrictOffset'), streamerSource.indexOf('function loadDistrict'));
-assert.match(offsetImplementation, /districtAssets\\.get\\(id\\)/,
+assert.match(offsetImplementation, /districtAssets\.get\(id\)/,
   'district offset updates must iterate district-local asset membership');
-assert.doesNotMatch(offsetImplementation, /assets\\.values\\(\\)|updateMatrixWorld/,
+assert.doesNotMatch(offsetImplementation, /assets\.values\(\)|updateMatrixWorld/,
   'district offset updates must not scan all assets or force redundant matrix propagation');
 assert.equal((openWorldSource.match(/setDistrictOffset\(chunk\.district\.id, chunk\.loaded \? chunk\.root\.position\.z \+ index \* CHUNK_LENGTH : 0\)/g) || []).length, 2,
   'both streaming refresh and per-frame chunk travel must synchronize loaded district GLB roots');
