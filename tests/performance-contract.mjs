@@ -46,6 +46,8 @@ assert.ok(main.includes('scene.fog.density=Math.min(.0007,qualityPresets[quality
   'per-frame weather updates must preserve the reduced runtime fog ceiling');
 assert.ok(main.includes('ULTIMATE:{pixel:2.1,shadow:3072,fog:.000188,'),
   'higher graphics presets must retain a clean long-distance horizon');
+assert.ok(main.includes('const visualCap=score<30?.9:score<43?1:score<59?1.2:score<76?1.4:2.1;') && main.includes('return Math.min(q.pixel,cap,isMobileDevice?mobileCap:(visualOverride?2.1:1.25));'),
+  'benchmark-qualified desktop visual mode must be able to reach the Ultimate 2.1 render scale while balanced mode remains capped');
 
 // Prevent high graphics presets from overexposing the sky and flattening cloud contrast.
 assert.ok(main.includes('renderer.toneMappingExposure=1.12;'),'startup exposure should avoid an initially washed-out sky');
