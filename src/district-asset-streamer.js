@@ -68,6 +68,7 @@ export function createDistrictAssetStreamer(T, scene, {
     return { samples: values.length, lastMs: Number(lastLoadMs.toFixed(1)), p50Ms: Number(at(.5).toFixed(1)), p95Ms: Number(at(.95).toFixed(1)), maxMs: Number(maxLoadMs.toFixed(1)) };
   }
   let player = { x: 0, z: 0 };
+  const districtOffsets = new Map();
   let disposed = false;
 
   function distanceTo(asset) {
@@ -139,7 +140,8 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   function attach(asset, entry) {
     if (asset.cancelled || disposed) return;
-    if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; asset.root.position.set(asset.position?.x||0,asset.position?.y||0,asset.position?.z||0); scene.add(asset.root); }
+    if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; scene.add(asset.root); }
+    asset.root.position.set(asset.position?.x||0,asset.position?.y||0,(asset.position?.z||0)+(districtOffsets.get(asset.districtId)||0));
     const instance=cloneSkeleton(entry.scene);
     asset.root.userData.tnrStreamVisible=!!asset.visibleWanted;
     asset.root.add(instance);
@@ -295,6 +297,16 @@ export function createDistrictAssetStreamer(T, scene, {
     for (const asset of assets.values()) if (asset.districtId === id) unloadAsset(asset);
     for (let i = queue.length - 1; i >= queueHead; i--) if (queue[i].asset.districtId === id) { queue.splice(i, 1); queueNeedsSort = true; }
   }
+  function setDistrictOffset(id, offsetZ) {
+    if (!id || !Number.isFinite(offsetZ)) throw new TypeError('District offset requires an id and finite Z offset.');
+    districtOffsets.set(id, offsetZ);
+    for (const asset of assets.values()) {
+      if (asset.districtId !== id || !asset.root) continue;
+      asset.root.position.z = (asset.position?.z || 0) + offsetZ;
+      asset.root.updateMatrixWorld(true);
+    }
+    return offsetZ;
+  }
   function loadDistrict(id) {
     for (const asset of assets.values()) if (asset.districtId === id) {
       asset.cancelled = false;
@@ -312,7 +324,7 @@ export function createDistrictAssetStreamer(T, scene, {
     cache.clear(); assets.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
   }
   return {
-    registerDistrict, update, loadDistrict, unloadDistrict, dispose, setConcurrency,
-    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: [...assets.values()].filter(asset => asset.queued).length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadedTextureCount, unresolvedTextureCount, loadLatency:loadLatencyStats(), boundedConcurrency: concurrency, boundedMemory: residentBytes <= maxResidentBytes })
+    registerDistrict, update, loadDistrict, unloadDistrict, dispose, setConcurrency, setDistrictOffset,
+    diagnostics: () => ({ registeredAssets: assets.size, queuedAssets: [...assets.values()].filter(asset => asset.queued).length, activeLoads: active, loadedAssets: [...assets.values()].filter(a => a.loaded).length, residentBytes, residentTextureBytes, residentGeometryBytes, peakResidentBytes, peakTextureBytes, memoryBudgetBytes: maxResidentBytes, cacheEntries: cache.size, requestCount, loadedCount, failedCount, evictedCount, loadedTextureCount, unresolvedTextureCount, loadLatency:loadLatencyStats(), boundedConcurrency: concurrency, boundedMemory: residentBytes <= maxResidentBytes, districtOffsets: Object.fromEntries(districtOffsets) })
   };
 }
