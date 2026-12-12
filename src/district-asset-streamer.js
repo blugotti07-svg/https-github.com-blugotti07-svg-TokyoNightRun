@@ -153,42 +153,56 @@ export function createDistrictAssetStreamer(T, scene, {
       if (cached) { attach(asset, cached); continue; }
       active++; requestCount++; asset.loading = true;
       const requestGeneration = asset.generation, requestStartedAt = performance.now();
-      loader.load(asset.url, gltf => {
-        active--;
+      let requestSettled = false;
+      const finishRequest = () => {
+        if (requestSettled) return false;
+        requestSettled = true;
+        active = Math.max(0, active - 1);
         recordLoadDuration(performance.now() - requestStartedAt);
-        // A district may have streamed out (or the scene may have been
-        // disposed) while this request was in flight. Never cache stale
-        // results: a newer generation may already be loading the same URL.
-        if (disposed || asset.generation !== requestGeneration || asset.cancelled) {
-          disposeObject(gltf?.scene);
+        return true;
+      };
+      try {
+        loader.load(asset.url, gltf => {
+          if (!finishRequest()) { disposeObject(gltf?.scene); return; }
+          // A district may have streamed out (or the scene may have been
+          // disposed) while this request was in flight. Never cache stale
+          // results: a newer generation may already be loading the same URL.
+          if (disposed || asset.generation !== requestGeneration || asset.cancelled) {
+            disposeObject(gltf?.scene);
+            pump();
+            return;
+          }
+          const memory = estimateSceneMemory(gltf?.scene);
+          const bytes = Math.max(1, asset.estimatedBytes || 0, memory.geometryBytes + memory.textureBytes);
+          evictUntilBudget(bytes);
+          if (bytes > maxResidentBytes || residentBytes + bytes > maxResidentBytes) {
+            failAsset(asset, new Error('Asset exceeds district resident-memory budget.'));
+            pump(); return;
+          }
+          const entry = { scene: gltf.scene, bytes, geometryBytes:memory.geometryBytes,
+            textureBytes:memory.textureBytes, textureCount:memory.textureCount,
+            geometryCount:memory.geometryCount, refs:0, lastUsed:performance.now() };
+          cache.set(asset.url, entry);
+          residentBytes += bytes; residentTextureBytes += memory.textureBytes; residentGeometryBytes += memory.geometryBytes;
+          peakResidentBytes = Math.max(peakResidentBytes, residentBytes);
+          peakTextureBytes = Math.max(peakTextureBytes, residentTextureBytes);
+          loadedTextureCount += Math.max(0,memory.textureCount-memory.unresolvedTextureCount); unresolvedTextureCount += memory.unresolvedTextureCount;
+          asset.retryCount = 0; asset.retryAfter = 0; asset.retryExhausted = false;
+          attach(asset, entry);
           pump();
-          return;
+        }, undefined, error => {
+          if (!finishRequest()) return;
+          failedCount++;
+          if (asset.generation === requestGeneration) failAsset(asset, error);
+          pump();
+        });
+      } catch (error) {
+        if (finishRequest()) {
+          failedCount++;
+          if (asset.generation === requestGeneration) failAsset(asset, error);
+          pump();
         }
-        const memory = estimateSceneMemory(gltf?.scene);
-        const bytes = Math.max(1, asset.estimatedBytes || 0, memory.geometryBytes + memory.textureBytes);
-        evictUntilBudget(bytes);
-        if (bytes > maxResidentBytes || residentBytes + bytes > maxResidentBytes) {
-          failAsset(asset, new Error('Asset exceeds district resident-memory budget.'));
-          pump(); return;
-        }
-        const entry = { scene: gltf.scene, bytes, geometryBytes:memory.geometryBytes,
-          textureBytes:memory.textureBytes, textureCount:memory.textureCount,
-          geometryCount:memory.geometryCount, refs:0, lastUsed:performance.now() };
-        cache.set(asset.url, entry);
-        residentBytes += bytes; residentTextureBytes += memory.textureBytes; residentGeometryBytes += memory.geometryBytes;
-        peakResidentBytes = Math.max(peakResidentBytes, residentBytes);
-        peakTextureBytes = Math.max(peakTextureBytes, residentTextureBytes);
-        loadedTextureCount += Math.max(0,memory.textureCount-memory.unresolvedTextureCount); unresolvedTextureCount += memory.unresolvedTextureCount;
-        asset.retryCount = 0; asset.retryAfter = 0; asset.retryExhausted = false;
-        attach(asset, entry);
-        pump();
-      }, undefined, error => {
-        active--;
-        failedCount++;
-        recordLoadDuration(performance.now() - requestStartedAt);
-        if (asset.generation === requestGeneration) failAsset(asset, error);
-        pump();
-      });
+      }
     }
     if (queueHead >= 64 && queueHead * 2 >= queue.length) {
       queue.splice(0, queueHead);
