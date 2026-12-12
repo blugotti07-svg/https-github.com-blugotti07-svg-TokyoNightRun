@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sweptCircleIntersectsAabb } from './swept-collision.js';
+import { segmentRibbonIntervals } from './ribbon-segmentation.js';
 
 /**
  * Bounded, data-driven 15x15 Tokyo street grid for free-roam driving.
@@ -171,20 +172,38 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   puddles.frustumCulled=false;
   root.add(puddles);
 
-  // Sidewalk and curb ribbons are instanced in two orientations, not 168 separate meshes.
-  const walkAcross=new T.InstancedMesh(new T.PlaneGeometry(1500,3.8),sidewalkMat,axes.length*2);
+  // Perpendicular sidewalk ribbons used to overlap at junctions. Split the
+  // east-west runs around each north-south crossing so coplanar surfaces meet
+  // edge-to-edge instead of fighting for the same depth-buffer samples.
+  const sidewalkCrossings=axes.flatMap(x=>[-1,1].map(side=>x+side*14.5));
+  const curbCrossings=axes.flatMap(x=>[-1,1].map(side=>x+side*12.9));
+  const walkAcrossSegments=[],curbAcrossSegments=[];
+  for(const z of axes)for(const side of [-1,1]){
+    const walkZ=z+side*14.5,curbZ=z+side*12.9;
+    for(const [start,end] of segmentRibbonIntervals(-750,750,sidewalkCrossings,1.9))walkAcrossSegments.push({start,end,z:walkZ});
+    for(const [start,end] of segmentRibbonIntervals(-750,750,curbCrossings,.14))curbAcrossSegments.push({start,end,z:curbZ});
+  }
+  const walkAcross=new T.InstancedMesh(new T.PlaneGeometry(1500,3.8),sidewalkMat,walkAcrossSegments.length);
   const walkAlong=new T.InstancedMesh(new T.PlaneGeometry(3.8,1500),sidewalkMat,axes.length*2);
-  const curbAcross=new T.InstancedMesh(new T.BoxGeometry(1500,.18,.28),curbMat,axes.length*2);
+  const curbAcross=new T.InstancedMesh(new T.BoxGeometry(1500,.18,.28),curbMat,curbAcrossSegments.length);
   const curbAlong=new T.InstancedMesh(new T.BoxGeometry(.28,.18,1500),curbMat,axes.length*2);
   let walkAcrossIndex=0,walkAlongIndex=0,curbAcrossIndex=0,curbAlongIndex=0;
   const walkDummy=new T.Object3D();
-  for(const z of axes)for(const side of [-1,1]){
-    walkDummy.position.set(0,.025,z+side*14.5);walkDummy.rotation.set(-Math.PI/2,0,0);walkDummy.updateMatrix();walkAcross.setMatrixAt(walkAcrossIndex++,walkDummy.matrix);
-    walkDummy.position.set(0,.11,z+side*12.9);walkDummy.rotation.set(0,0,0);walkDummy.updateMatrix();curbAcross.setMatrixAt(curbAcrossIndex++,walkDummy.matrix);
+  for(const segment of walkAcrossSegments){
+    walkDummy.position.set((segment.start+segment.end)*.5,.025,segment.z);
+    walkDummy.rotation.set(-Math.PI/2,0,0);walkDummy.scale.set((segment.end-segment.start)/1500,1,1);
+    walkDummy.updateMatrix();walkAcross.setMatrixAt(walkAcrossIndex++,walkDummy.matrix);
+  }
+  for(const segment of curbAcrossSegments){
+    walkDummy.position.set((segment.start+segment.end)*.5,.11,segment.z);
+    walkDummy.rotation.set(0,0,0);walkDummy.scale.set((segment.end-segment.start)/1500,1,1);
+    walkDummy.updateMatrix();curbAcross.setMatrixAt(curbAcrossIndex++,walkDummy.matrix);
   }
   for(const x of axes)for(const side of [-1,1]){
-    walkDummy.position.set(x+side*14.5,.027,0);walkDummy.rotation.set(-Math.PI/2,0,0);walkDummy.updateMatrix();walkAlong.setMatrixAt(walkAlongIndex++,walkDummy.matrix);
-    walkDummy.position.set(x+side*12.9,.11,0);walkDummy.rotation.set(0,0,0);walkDummy.updateMatrix();curbAlong.setMatrixAt(curbAlongIndex++,walkDummy.matrix);
+    walkDummy.position.set(x+side*14.5,.027,0);walkDummy.rotation.set(-Math.PI/2,0,0);walkDummy.scale.set(1,1,1);
+    walkDummy.updateMatrix();walkAlong.setMatrixAt(walkAlongIndex++,walkDummy.matrix);
+    walkDummy.position.set(x+side*12.9,.11,0);walkDummy.rotation.set(0,0,0);
+    walkDummy.updateMatrix();curbAlong.setMatrixAt(curbAlongIndex++,walkDummy.matrix);
   }
   for(const mesh of [walkAcross,walkAlong,curbAcross,curbAlong]){mesh.instanceMatrix.setUsage(T.StaticDrawUsage);mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;root.add(mesh)}
 
