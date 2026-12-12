@@ -17,7 +17,10 @@ assert.ok(desktop.includes("mainWindow.loadFile(entry)"), 'desktop shell must lo
 assert.ok(desktop.includes("return { action: 'deny' }"), 'unexpected window creation must be blocked');
 assert.ok(workflow.includes('runs-on: windows-2025') && workflow.includes('electron-builder --win portable --x64'), 'Windows CI must build on a Windows runner');
 assert.ok(workflow.includes('tokyo-night-run-windows-x64-portable') && workflow.includes('release/*.exe'), 'Windows CI must upload the portable executable');
-assert.ok(workflow.includes('Launch packaged desktop app') && workflow.includes('Start-Process -FilePath $package.FullName'), 'Windows CI must launch the packaged desktop app after packaging');
-assert.ok(workflow.includes('Get-Process | Where-Object') && workflow.includes('Stop-Process -Force'), 'Windows CI must verify a running app process and clean it up');
+assert.ok(workflow.includes('Launch packaged desktop app and verify playable startup') && workflow.includes('node tests/desktop-package-smoke.mjs'), 'Windows CI must run the packaged-game playable-startup smoke test');
+const packageSmoke = await readFile(new URL('./desktop-package-smoke.mjs', import.meta.url), 'utf8');
+assert.ok(packageSmoke.includes('chromium.connectOverCDP') && packageSmoke.includes('window.__tnrGameReady === true'), 'packaged-app smoke must attach to the actual Electron renderer and wait for playable readiness');
+assert.ok(packageSmoke.includes('pageErrors') && packageSmoke.includes('visible WebGL canvas'), 'packaged-app smoke must reject renderer exceptions and missing visible WebGL canvas');
+assert.ok(packageSmoke.includes('taskkill') && packageSmoke.includes('child.kill'), 'packaged-app smoke must clean up the launched app process');
 assert.ok(workflow.includes('Set-Content -Path "$($package.FullName).sha256"'), 'Windows CI must emit a SHA-256 checksum beside the executable');
 console.log('Windows desktop shell contract passed');
