@@ -72,7 +72,7 @@ export function createDistrictAssetStreamer(T, scene, {
   let disposed = false;
 
   function distanceTo(asset) {
-    const dx = (asset.position?.x || 0) - player.x, dz = (asset.position?.z || 0) - player.z;
+    const dx = (asset.position?.x || 0) - player.x, dz = (asset.position?.z || 0) + (districtOffsets.get(asset.districtId) || 0) - player.z;
     return Math.hypot(dx, dz);
   }
   function enqueueAsset(asset) {
