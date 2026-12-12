@@ -182,21 +182,48 @@ renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x101a2b,1);
 document.body.appendChild(renderer.domElement);
 
-const textureWarmupQueue=createTextureWarmupQueue(),textureWarmupSet=new WeakSet(),textureWarmupVisibilityRoots=new Set();
+const textureWarmupQueue=createTextureWarmupQueue(),textureWarmupSet=new WeakSet(),textureWarmupPreparedSet=new WeakSet(),textureWarmupOwners=new WeakMap(),textureWarmupVisibilityRoots=new Set();
 let textureWarmupPrepared=0,textureWarmupFailures=0;
 function queueTextureWarmup(rootOrTexture,visibilityRoot=null){
- let added=false;
- const add=texture=>{if(!texture?.isTexture||textureWarmupSet.has(texture))return;textureWarmupSet.add(texture);textureWarmupQueue.enqueue(texture);added=true};
+ const add=texture=>{
+  if(!texture?.isTexture||textureWarmupPreparedSet.has(texture))return;
+  if(!textureWarmupSet.has(texture)){textureWarmupSet.add(texture);textureWarmupQueue.enqueue(texture)}
+  if(visibilityRoot){
+   let owners=textureWarmupOwners.get(texture);
+   if(!owners){owners=new Set();textureWarmupOwners.set(texture,owners)}
+   if(!owners.has(visibilityRoot)){
+    owners.add(visibilityRoot);
+    visibilityRoot.userData.tnrTextureWarmupPendingCount=(visibilityRoot.userData.tnrTextureWarmupPendingCount||0)+1;
+    visibilityRoot.userData.tnrTextureWarmupPending=true;
+    visibilityRoot.userData.tnrStreamVisible=visibilityRoot.userData.tnrStreamVisible??visibilityRoot.visible;
+    textureWarmupVisibilityRoots.add(visibilityRoot);
+   }
+  }
+ };
  if(rootOrTexture?.isTexture)add(rootOrTexture);
  else rootOrTexture?.traverse?.(object=>{const materials=Array.isArray(object.material)?object.material:(object.material?[object.material]:[]);for(const material of materials)if(material)for(const value of Object.values(material))if(value?.isTexture)add(value)});
- if(added&&visibilityRoot){visibilityRoot.userData.tnrTextureWarmupPending=true;visibilityRoot.userData.tnrStreamVisible=visibilityRoot.userData.tnrStreamVisible??visibilityRoot.visible;textureWarmupVisibilityRoots.add(visibilityRoot)}
 }
 queueTextureWarmup(skyEnvironment);
 function processTextureWarmup(){
- const profile=devicePerformance.getProfile(),cores=Number(profile.activeProcessorCount||profile.processorCount||navigator.hardwareConcurrency||2);
- const batch=profile.platform==='ios'?Math.min(4,Math.max(2,Math.floor(cores/2))):profile.platform==='android'?Math.min(2,Math.max(1,Math.floor(cores/4))):3;
- for(let i=0;i<batch&&textureWarmupQueue.size;i++){const texture=textureWarmupQueue.dequeue();try{renderer.initTexture(texture);textureWarmupPrepared++}catch(error){textureWarmupFailures++;console.warn('TNR texture prewarm failed',texture.name||texture.uuid,error)}}
- if(textureWarmupQueue.size===0&&textureWarmupVisibilityRoots.size){for(const root of textureWarmupVisibilityRoots){root.userData.tnrTextureWarmupPending=false;root.visible=!!root.userData.tnrStreamVisible}textureWarmupVisibilityRoots.clear()}
+ // Upload at most one new texture per frame. A large initTexture batch can
+ // monopolize the main thread and make the city appear frozen on first entry.
+ if(textureWarmupQueue.size){
+  const texture=textureWarmupQueue.dequeue();
+  try{renderer.initTexture(texture);textureWarmupPrepared++}
+  catch(error){textureWarmupFailures++;console.warn('TNR texture prewarm failed',texture.name||texture.uuid,error)}
+  finally{
+   textureWarmupPreparedSet.add(texture);
+   const owners=textureWarmupOwners.get(texture);
+   if(owners){for(const root of owners){
+    root.userData.tnrTextureWarmupPendingCount=Math.max(0,(root.userData.tnrTextureWarmupPendingCount||1)-1);
+    if(root.userData.tnrTextureWarmupPendingCount===0){
+     root.userData.tnrTextureWarmupPending=false;
+     root.visible=!!root.userData.tnrStreamVisible;
+     textureWarmupVisibilityRoots.delete(root);
+    }
+   }owners.clear();textureWarmupOwners.delete(texture)}
+  }
+ }
 }
 
 let webglContextLost=false;
@@ -2289,16 +2316,17 @@ function animate(){
  gpuTimer.poll();
  gpuTimer.begin();
  try{
-  if(texturesReady){
-   if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
-    try{postProcessingComposer.render(dt)}
-    catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
-   }else renderer.render(scene,camera);
-  }else{renderer.setRenderTarget(null);renderer.clear(true,true,true)}
+  // Keep the already-ready world rendering while newly streamed textures upload.
+  // Individual district roots remain hidden only until their own textures are ready.
+  if(postProcessingActive&&postProcessingComposer&&smoothedFrameMs<20.5){
+   try{postProcessingComposer.render(dt)}
+   catch(error){postProcessingActive=false;console.warn('TNR post-processing frame failed; falling back to direct rendering.',error);renderer.setRenderTarget(null);renderer.render(scene,camera)}
+  }else renderer.render(scene,camera);
  }finally{gpuTimer.end()}
  runtimeProfiler.recordPhase('render',performance.now()-renderProfileStart);
  updatePerformanceOverlay();
- if(texturesReady){window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}}
+ window.__tnrFrameCount=(window.__tnrFrameCount||0)+1;
+ if(!window.__tnrGameReady){window.__tnrGameReady=true;window.dispatchEvent(new Event('tnr-game-ready'));}
  }catch(error){
   const box=document.getElementById('gameError');
   if(!box||!box.dataset.frameErrorReported){
