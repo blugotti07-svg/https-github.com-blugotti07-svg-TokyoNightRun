@@ -8,7 +8,7 @@ const world = readFileSync(new URL('../src/open-world.js', import.meta.url), 'ut
 // must begin at that edge, not overlap the asphalt ribbon.
 assert.match(main, /new THREE\.PlaneGeometry\(22,900\)/);
 assert.match(main, /for\(const sx of \[-11\.55,11\.55\]\)/);
-const shoulder = main.match(/new THREE\.BoxGeometry\(1\.1,\.12,900\);shoulder\.position\.set\(sx,(-?[\d.]+),-390\)/);
+const shoulder = main.match(/new THREE\.Mesh\(new THREE\.BoxGeometry\(1\.1,\.12,900\),roadShoulderMat\);shoulder\.position\.set\(sx,(-?[\d.]+),-390\)/);
 assert.ok(shoulder, 'expressway shoulder dimensions and height must remain explicit');
 const shoulderCenterY = Number(shoulder[1]);
 assert.ok(shoulderCenterY + .12 / 2 > 0, 'shoulder top should meet the road elevation');
