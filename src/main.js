@@ -64,15 +64,15 @@ function makeSkyEnvironment(){
  for(let i=0;i<76;i++){
   const x=(i*173)%1120-48,y=72+(i*97)%218,rx=42+(i*29)%118,ry=2.2+(i*7)%7;
   const cloud=ctx.createLinearGradient(x-rx,y,x+rx,y);
-  cloud.addColorStop(0,'rgba(174,204,232,0)');cloud.addColorStop(.28,'rgba(174,204,232,.045)');
-  cloud.addColorStop(.52,'rgba(205,222,239,.105)');cloud.addColorStop(.78,'rgba(174,204,232,.045)');
+  cloud.addColorStop(0,'rgba(174,204,232,0)');cloud.addColorStop(.28,'rgba(174,204,232,.025)');
+  cloud.addColorStop(.52,'rgba(205,222,239,.065)');cloud.addColorStop(.78,'rgba(174,204,232,.025)');
   cloud.addColorStop(1,'rgba(174,204,232,0)');
   ctx.strokeStyle=cloud;ctx.lineWidth=ry;ctx.beginPath();ctx.ellipse(x,y,rx,ry,Math.sin(i*1.7)*.035,0,Math.PI*2);ctx.stroke();
  }
  // The sun/moon are drawn at their current simulated positions by updateSkyEnvironment().
  // Neon skyline silhouettes and window bands give metallic paint a Tokyo night reflection, not just a flat sky tint.
  for(let i=0;i<58;i++){const x=(i*83)%1080-25,w=9+(i*19)%25,h=18+(i*31)%105,y=438-h;ctx.fillStyle=i%4===0?'rgba(11,17,31,.98)':'rgba(13,23,39,.96)';ctx.fillRect(x,y,w,h);for(let wy=y+7;wy<435;wy+=11){if((i+Math.floor(wy/11))%3!==0){ctx.fillStyle=i%3===0?'rgba(255,58,130,.72)':i%3===1?'rgba(47,207,255,.66)':'rgba(255,188,102,.62)';ctx.fillRect(x+2,wy,Math.max(2,w-4),2)}}}
- const horizonGlow=ctx.createLinearGradient(0,390,0,470);horizonGlow.addColorStop(0,'rgba(35,113,166,0)');horizonGlow.addColorStop(.55,'rgba(36,111,166,.16)');horizonGlow.addColorStop(1,'rgba(255,57,125,.22)');ctx.fillStyle=horizonGlow;ctx.fillRect(0,390,1024,80);
+ const horizonGlow=ctx.createLinearGradient(0,390,0,470);horizonGlow.addColorStop(0,'rgba(35,113,166,0)');horizonGlow.addColorStop(.55,'rgba(36,111,166,.10)');horizonGlow.addColorStop(1,'rgba(255,57,125,.14)');ctx.fillStyle=horizonGlow;ctx.fillRect(0,390,1024,80);
  skyEnvironmentCanvas=c;skyEnvironmentContext=ctx;
  skyEnvironmentBase=document.createElement('canvas');skyEnvironmentBase.width=c.width;skyEnvironmentBase.height=c.height;skyEnvironmentBase.getContext('2d').drawImage(c,0,0);
  const tex=new THREE.CanvasTexture(c);tex.mapping=THREE.EquirectangularReflectionMapping;tex.colorSpace=THREE.SRGBColorSpace;tex.needsUpdate=true;return tex;
@@ -160,7 +160,7 @@ const asphaltBump=makeSurfaceTexture('asphalt','#808080',71);asphaltBump.repeat.
 const facadeBump=makeSurfaceTexture('concrete','#808080',83);facadeBump.repeat.set(1,1);facadeBump.colorSpace=THREE.NoColorSpace;
 const surfaceTextures=createSurfaceTextureLibrary(THREE,{anisotropy:isMobileDevice?2:8,mobile:isMobileDevice});
 
-scene.fog=new THREE.FogExp2(0x07162a,0.00042);
+scene.fog=new THREE.FogExp2(0x07162a,0.00032);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1200);
 const cameraOrbit={yaw:0,pitch:.18,distance:10.5,dragging:false,lastX:0,lastY:0};let cameraOrbitTargetYaw=0,cameraOrbitTargetPitch=.18,cameraFollowYaw=0,cameraFrontView=false,cameraLastFollowPosition=null,cameraFrontToggleCount=0,cameraLookInitialized=false,cameraOrbitPinned=false;
 function resetCameraOrbit(){cameraFrontView=false;cameraOrbitPinned=false;cameraOrbit.yaw=0;cameraOrbitTargetYaw=0;cameraOrbit.pitch=.18;cameraOrbitTargetPitch=.18;cameraOrbit.distance=10.5;cameraFollowYaw=car?.rotation?.y||0;cameraLastFollowPosition=null;cameraLookInitialized=false;}
@@ -331,11 +331,11 @@ function updateDayNight(dt){
 }
 
 const qualityPresets={
- LOW:{pixel:.82,shadow:512,fog:.00048,renderDistance:850,rain:false,lights:.72,anisotropy:1,particles:.45,worldScale:.62,reflections:.72,detail:.62},
- MEDIUM:{pixel:1,shadow:1024,fog:.00040,renderDistance:1050,rain:true,lights:.88,anisotropy:2,particles:.65,worldScale:.82,reflections:1,detail:.82},
- HIGH:{pixel:1.2,shadow:1536,fog:.00034,renderDistance:1350,rain:true,lights:1.04,anisotropy:4,particles:.85,worldScale:1,reflections:1.55,detail:1},
- 'VERY HIGH':{pixel:1.45,shadow:2048,fog:.00029,renderDistance:1650,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.05,detail:1.18},
- ULTIMATE:{pixel:2.1,shadow:3072,fog:.00025,renderDistance:1900,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.65,detail:1.38}
+ LOW:{pixel:.82,shadow:512,fog:.00036,renderDistance:850,rain:false,lights:.72,anisotropy:1,particles:.45,worldScale:.62,reflections:.72,detail:.62},
+ MEDIUM:{pixel:1,shadow:1024,fog:.00030,renderDistance:1050,rain:true,lights:.88,anisotropy:2,particles:.65,worldScale:.82,reflections:1,detail:.82},
+ HIGH:{pixel:1.2,shadow:1536,fog:.000255,renderDistance:1350,rain:true,lights:1.04,anisotropy:4,particles:.85,worldScale:1,reflections:1.55,detail:1},
+ 'VERY HIGH':{pixel:1.45,shadow:2048,fog:.000218,renderDistance:1650,rain:true,lights:1.16,anisotropy:8,particles:1.12,worldScale:1.12,reflections:2.05,detail:1.18},
+ ULTIMATE:{pixel:2.1,shadow:3072,fog:.000188,renderDistance:1900,rain:true,lights:1.28,anisotropy:16,particles:1.35,worldScale:1.22,reflections:2.65,detail:1.38}
 };
 let qualityLevel=(new URLSearchParams(location.search).get('quality')||savedGraphicsSettings?.quality||savedHardwareScan?.recommendedPreset||(isMobileDevice?'LOW':'MEDIUM')).toUpperCase();
 let graphicsPreference=['balanced','smooth','visual'].includes(savedGraphicsSettings?.preference)?savedGraphicsSettings.preference:'balanced';
