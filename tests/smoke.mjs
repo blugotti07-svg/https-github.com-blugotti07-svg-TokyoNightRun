@@ -110,16 +110,31 @@ try {
     contextLost: window.__tnrDiagnostics?.().performanceSystems?.webglContextLost ?? false
   }));
   await page.keyboard.press('F9');
-  await page.waitForFunction(previous =>
-    window.__tnrGameReady === true && (window.__tnrFrameCount || 0) > previous.frameCount,
-    beforeF9, { timeout: 5000, polling: 100 });
-  const afterF9 = await page.evaluate(() => ({
-    ready: window.__tnrGameReady === true,
-    frameCount: window.__tnrFrameCount || 0,
-    contextLost: window.__tnrDiagnostics?.().performanceSystems?.webglContextLost ?? false
-  }));
+  let f9WaitError = null;
+  try {
+    await page.waitForFunction(previous =>
+      window.__tnrGameReady === true && (window.__tnrFrameCount || 0) > previous.frameCount,
+      beforeF9, { timeout: 5000, polling: 100 });
+  } catch (error) {
+    f9WaitError = error.message;
+  }
+  const afterF9 = await page.evaluate(() => {
+    const d = window.__tnrDiagnostics?.();
+    return {
+      ready: window.__tnrGameReady === true,
+      frameCount: window.__tnrFrameCount || 0,
+      contextLost: d?.performanceSystems?.webglContextLost ?? false,
+      animationFrameScheduled: d?.animationFrameScheduled ?? null,
+      pageActive: d?.pageActive ?? null,
+      documentHidden: d?.documentHidden ?? document.hidden,
+      texturesReady: d?.texturesReady ?? null,
+      textureWarmupQueue: d?.textureWarmupQueue ?? null,
+      frameTimeMs: d?.performanceSystems?.frameTimeMs ?? null,
+      gameError: document.querySelector('#gameError')?.textContent?.slice(0, 600) || null
+    };
+  });
   if (!afterF9.ready || afterF9.contextLost || afterF9.frameCount <= beforeF9.frameCount) {
-    throw new Error('F9 interrupted gameplay or WebGL rendering: ' + JSON.stringify({ beforeF9, afterF9 }));
+    throw new Error('F9 interrupted gameplay or WebGL rendering: ' + JSON.stringify({ beforeF9, afterF9, f9WaitError }));
   }
   console.log('F9 browser-reserved key leaves gameplay and WebGL render loop active');
   await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
