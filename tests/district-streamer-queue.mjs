@@ -166,7 +166,7 @@ const offsetStreamer = createDistrictAssetStreamer(
 );
 offsetStreamer.registerDistrict('recycled', [
   { id: 'loaded', url: 'loaded.glb', position: { x: 3, y: 0, z: -200 }, estimatedBytes: 1 },
-  { id: 'late', url: 'late.glb', position: { x: -2, y: 0, z: -200 }, estimatedBytes: 1 }
+  { id: 'late', url: 'late.glb', position: { x: -5, y: 0, z: -200 }, estimatedBytes: 1 }
 ]);
 offsetStreamer.update({ x: 0, z: -200 }, ['recycled']);
 assert.equal(offsetPending[0].url, 'loaded.glb');
