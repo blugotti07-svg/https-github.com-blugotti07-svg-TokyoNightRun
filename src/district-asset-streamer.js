@@ -106,6 +106,8 @@ export function createDistrictAssetStreamer(T, scene, {
         materials.add(material);
         for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
       }
+      // Skeleton bone textures are GPU resources too, but are not material maps.
+      if (object.skeleton?.boneTexture?.isTexture) textures.add(object.skeleton.boneTexture);
     });
     for (const texture of textures) texture.dispose();
     for (const material of materials) material.dispose?.();
