@@ -1,4 +1,5 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
 /**
  * Distance-prioritized GLB district loader with bounded concurrency and an
@@ -95,6 +96,17 @@ export function createDistrictAssetStreamer(T, scene, {
     try { onError(error, asset); }
     catch (callbackError) { console.warn('District asset error callback failed:', asset.id, callbackError); }
   }
+  function disposeInstanceSkeletons(root) {
+    // SkeletonUtils.clone gives each streamed character independent bones and
+    // GPU bone textures. Those per-instance textures are not owned by the
+    // shared GLTF cache entry, so release them when the instance unloads.
+    const skeletons = new Set();
+    root?.traverse?.(object => {
+      if (object.isSkinnedMesh && object.skeleton) skeletons.add(object.skeleton);
+    });
+    for (const skeleton of skeletons) skeleton.dispose?.();
+  }
+
   function disposeObject(root) {
     const geometries = new Set(), materials = new Set(), textures = new Set();
     root?.traverse?.(object => {
@@ -128,7 +140,7 @@ export function createDistrictAssetStreamer(T, scene, {
   function attach(asset, entry) {
     if (asset.cancelled || disposed) return;
     if (!asset.root) { asset.root = new T.Group(); asset.root.name = 'DistrictAsset:' + asset.id; asset.root.position.set(asset.position?.x||0,asset.position?.y||0,asset.position?.z||0); scene.add(asset.root); }
-    const instance=entry.scene.clone(true);
+    const instance=cloneSkeleton(entry.scene);
     asset.root.userData.tnrStreamVisible=!!asset.visibleWanted;
     asset.root.add(instance);
     try{onAssetLoaded?.(instance,asset,asset.root)}catch(error){console.warn('District asset texture preparation callback failed:',asset.id,error)}
@@ -265,7 +277,12 @@ export function createDistrictAssetStreamer(T, scene, {
     asset.cancelled = true;
     asset.generation++;
     if (asset.queued) { asset.queued = false; asset.queueVersion++; }
-    if (asset.root) { scene.remove(asset.root); asset.root.clear(); asset.root = null; }
+    if (asset.root) {
+      scene.remove(asset.root);
+      disposeInstanceSkeletons(asset.root);
+      asset.root.clear();
+      asset.root = null;
+    }
     for(const id of asset.collisionIds||[])terrainCollision?.removeTriangleMesh?.(id);
     asset.collisionIds=[];
     if (asset.cacheUrl) {
