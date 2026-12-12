@@ -347,29 +347,52 @@ assert.equal(memoryStreamer.diagnostics().residentGeometryBytes, 24 + 2 * 16 * 4
   'memory estimate must count interleaved vertex data once plus per-instance matrices');
 memoryStreamer.dispose();
 
-// Skeleton bone textures must be released with their streamed asset, even
-// though they are not reachable through material map properties.
-const boneTexture = new THREE.DataTexture(new Uint8Array(16), 2, 2, THREE.RGBAFormat);
-let boneTextureDisposed = false;
-boneTexture.addEventListener('dispose', () => { boneTextureDisposed = true; });
-const skinnedAssetScene = new THREE.Group();
-const skinnedMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
-skinnedMesh.skeleton = { boneTexture };
-skinnedAssetScene.add(skinnedMesh);
+// Skinned GLTF instances need independent skeletons and must release their
+// per-instance bone textures when a district streams out.
+const sourceCharacter = new THREE.Group();
+const sourceBone = new THREE.Bone();
+sourceCharacter.add(sourceBone);
+const sourceSkinnedMesh = new THREE.SkinnedMesh(
+  new THREE.BufferGeometry(),
+  new THREE.MeshBasicMaterial()
+);
+sourceCharacter.add(sourceSkinnedMesh);
+sourceSkinnedMesh.bind(new THREE.Skeleton([sourceBone]));
+const instanceSkeletons = [];
+const instanceBoneTextures = [];
+let disposedInstanceBoneTextures = 0;
 const skeletonStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
-  loader: { load(url, onLoad) { onLoad({ scene: skinnedAssetScene }); } },
+  loader: { load(url, onLoad) { onLoad({ scene: sourceCharacter }); } },
+  onAssetLoaded(instance) {
+    instance.traverse(object => {
+      if (!object.isSkinnedMesh) return;
+      instanceSkeletons.push(object.skeleton);
+      const texture = object.skeleton.computeBoneTexture().boneTexture;
+      instanceBoneTextures.push(texture);
+      texture.addEventListener('dispose', () => { disposedInstanceBoneTextures++; });
+    });
+  },
   maxConcurrent: 1,
   maxResidentBytes: 1024 * 1024
 });
 skeletonStreamer.registerDistrict('skeleton-check', { assets: [
-  { id: 'character', url: '/districts/skeleton-check/character.glb' }
+  { id: 'character-a', url: '/districts/skeleton-check/character.glb' },
+  { id: 'character-b', url: '/districts/skeleton-check/character.glb' }
 ] });
 skeletonStreamer.update({ x: 0, z: 0 }, ['skeleton-check']);
+assert.equal(instanceSkeletons.length, 2, 'both streamed character instances should attach');
+assert.notEqual(instanceSkeletons[0], instanceSkeletons[1],
+  'each streamed character must own an independent skeleton');
+assert.notEqual(instanceSkeletons[0].bones[0], instanceSkeletons[1].bones[0],
+  'character bone hierarchies must not be shared between streamed instances');
+assert.notEqual(instanceBoneTextures[0], instanceBoneTextures[1],
+  'each character must own a separate GPU bone texture');
 assert.ok(skeletonStreamer.diagnostics().residentTextureBytes > 0,
-  'skeleton bone texture must be included in resident GPU texture accounting');
+  'source skeleton bone textures must be included in resident GPU texture accounting');
+skeletonStreamer.unloadDistrict('skeleton-check');
+assert.equal(disposedInstanceBoneTextures, 2,
+  'unloading streamed characters must release each per-instance bone texture');
 skeletonStreamer.dispose();
-assert.equal(boneTextureDisposed, true,
-  'disposing streamed assets must release skeleton bone textures');
 
 // GLTF point-cloud and line renderables also own disposable geometry/material
 // resources; they must not leak simply because they are not THREE.Mesh.
