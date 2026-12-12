@@ -371,6 +371,29 @@ skeletonStreamer.dispose();
 assert.equal(boneTextureDisposed, true,
   'disposing streamed assets must release skeleton bone textures');
 
+// GLTF point-cloud and line renderables also own disposable geometry/material
+// resources; they must not leak simply because they are not THREE.Mesh.
+const pointTexture = new THREE.DataTexture(new Uint8Array(16), 2, 2, THREE.RGBAFormat);
+let pointTextureDisposed = false;
+pointTexture.addEventListener('dispose', () => { pointTextureDisposed = true; });
+const pointScene = new THREE.Group();
+pointScene.add(new THREE.Points(
+  new THREE.BufferGeometry(),
+  new THREE.PointsMaterial({ map: pointTexture })
+));
+const pointStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: { load(url, onLoad) { onLoad({ scene: pointScene }); } },
+  maxConcurrent: 1,
+  maxResidentBytes: 1024 * 1024
+});
+pointStreamer.registerDistrict('point-check', { assets: [
+  { id: 'point-cloud', url: '/districts/point-check/point-cloud.glb' }
+] });
+pointStreamer.update({ x: 0, z: 0 }, ['point-check']);
+pointStreamer.dispose();
+assert.equal(pointTextureDisposed, true,
+  'disposing streamed Points must release its material textures');
+
 console.log('Terrain heightfield/mesh, tire friction-circle and bounded district-streaming tests passed.');
 
 
