@@ -298,6 +298,28 @@ assert.equal(throwingDiagnostics.queuedAssets, 0,
   'failed request must not remain stuck in the pending queue');
 throwingStreamer.dispose();
 
+// A nonconforming loader may invoke its success callback and then throw.
+// The request must still settle exactly once and remain a successful load.
+const callbackThenThrowStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: { load(url, onLoad) { onLoad({ scene: new THREE.Group() }); throw new Error('post-callback loader failure'); } },
+  maxConcurrent: 1, maxResidentBytes: 1024 * 1024,
+  onError() {}
+});
+callbackThenThrowStreamer.registerDistrict('shibuya', { assets: [
+  { id: 'crossing', url: '/districts/shibuya/crossing.glb', estimatedBytes: 64 * 1024 }
+] });
+callbackThenThrowStreamer.update({ x: 0, z: 0 }, ['shibuya']);
+const callbackThenThrowDiagnostics = callbackThenThrowStreamer.diagnostics();
+assert.equal(callbackThenThrowDiagnostics.activeLoads, 0,
+  'success callback followed by throw must not decrement the active slot twice');
+assert.equal(callbackThenThrowDiagnostics.loadedAssets, 1,
+  'success callback followed by throw must preserve the completed asset');
+assert.equal(callbackThenThrowDiagnostics.failedCount, 0,
+  'post-callback throw must not convert a completed load into a failure');
+assert.equal(callbackThenThrowDiagnostics.cacheEntries, 1,
+  'post-callback throw must not discard the successful cache entry');
+callbackThenThrowStreamer.dispose();
+
 console.log('Terrain heightfield/mesh, tire friction-circle and bounded district-streaming tests passed.');
 
 
