@@ -4,7 +4,7 @@ import { createDistrictAssetStreamer } from '../src/district-asset-streamer.js';
 class FakeGroup {
   constructor() {
     this.userData = {};
-    this.position = { set() {} };
+    this.position = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } };
     this.children = [];
     this.visible = true;
   }
@@ -130,4 +130,34 @@ assert.equal(materialDisposed,1,'late material must be released');
 assert.equal(disposeStreamer.diagnostics().activeLoads,0,'late completion must release its concurrency slot');
 assert.equal(disposeStreamer.diagnostics().cacheEntries,0,'late response must not repopulate a disposed cache');
 
-console.log('DISTRICT STREAMER PRIORITY, CANCELLATION, RETRY BACKOFF, DISPOSAL AND COMPACTION TESTS PASSED');
+
+// Streamed GLB roots live outside the procedural chunk hierarchy. Their
+// district offset must move already-loaded roots and also apply to late loads.
+const offsetPending = [];
+const offsetScene = { roots: [], add(root) { this.roots.push(root); }, remove(root) { this.roots = this.roots.filter(item => item !== root); } };
+const offsetStreamer = createDistrictAssetStreamer(
+  { Group: FakeGroup, Vector3: FakeVector3 },
+  offsetScene,
+  { maxConcurrent: 1, maxResidentBytes: 1024 * 1024, loader: { load(url, onLoad) { offsetPending.push({ url, onLoad }); } } }
+);
+offsetStreamer.registerDistrict('recycled', [
+  { id: 'loaded', url: 'loaded.glb', position: { x: 3, y: 0, z: -200 }, estimatedBytes: 1 },
+  { id: 'late', url: 'late.glb', position: { x: -2, y: 0, z: -200 }, estimatedBytes: 1 }
+]);
+offsetStreamer.update({ x: 0, z: -200 }, ['recycled']);
+assert.equal(offsetPending[0].url, 'loaded.glb');
+offsetPending[0].onLoad({ scene: new FakeGroup() });
+const loadedRoot = offsetScene.roots[0];
+assert.equal(loadedRoot.position.z, -200);
+offsetStreamer.setDistrictOffset('recycled', -3200);
+assert.equal(loadedRoot.position.z, -3400, 'loaded GLB roots must follow a district chunk after it wraps');
+assert.equal(loadedRoot.position.x, 3, 'district translation must preserve asset X');
+offsetStreamer.update({ x: 0, z: -3400 }, ['recycled']);
+assert.equal(offsetPending[1].url, 'late.glb');
+offsetPending[1].onLoad({ scene: new FakeGroup() });
+const lateRoot = offsetScene.roots.find(root => root.name === 'DistrictAsset:recycled:late');
+assert.equal(lateRoot.position.z, -3400, 'late GLB responses must attach at the current recycled district offset');
+assert.equal(offsetStreamer.diagnostics().districtOffsets.recycled, -3200);
+offsetStreamer.dispose();
+
+console.log('DISTRICT STREAMER PRIORITY, CANCELLATION, RETRY BACKOFF, DISPOSAL, DISTRICT RECYCLE OFFSETS AND COMPACTION TESTS PASSED');
