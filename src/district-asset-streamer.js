@@ -331,7 +331,7 @@ export function createDistrictAssetStreamer(T, scene, {
     queue.length = 0; queueHead = 0;
     for (const asset of assets.values()) unloadAsset(asset);
     for (const entry of cache.values()) disposeObject(entry.scene);
-    cache.clear(); assets.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
+    cache.clear(); assets.clear(); districtAssets.clear(); districtOffsets.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
   }
   return {
     registerDistrict, update, loadDistrict, unloadDistrict, dispose, setConcurrency, setDistrictOffset,
