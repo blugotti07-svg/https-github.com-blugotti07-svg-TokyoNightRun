@@ -869,8 +869,16 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   function update(travel, playerZ = streamingPlayerZ) {
     const delta = Number.isFinite(travel) ? travel : 0;
     distanceTravelled += Math.max(0, delta);
-    streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
-    if (Math.abs(delta) < 1e-6) return;
+    const nextPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
+    const playerPositionChanged = Math.abs(nextPlayerZ - streamingPlayerZ) >= 1e-6;
+    streamingPlayerZ = nextPlayerZ;
+    // A teleport, respawn, or mode hand-off can change player Z without world
+    // travel. Refresh visibility and asset priorities instead of leaving the
+    // previous district set active until the next movement tick.
+    if (Math.abs(delta) < 1e-6) {
+      if (playerPositionChanged) updateChunkVisibility();
+      return;
+    }
     let recycled = false;
     for (let index = 0; index < chunks.length; index++) {
       const chunk = chunks[index];
