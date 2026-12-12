@@ -137,6 +137,9 @@ assert.equal(disposeStreamer.diagnostics().cacheEntries,0,'late response must no
 // whose procedural geometry has not finished building yet.
 const openWorldSource = await readFile(new URL('../src/open-world.js', import.meta.url), 'utf8');
 const streamerSource = await readFile(new URL('../src/district-asset-streamer.js', import.meta.url), 'utf8');
+const zeroTravelRefresh = openWorldSource.slice(openWorldSource.indexOf('function update(travel'), openWorldSource.indexOf('scheduleDistrictLoad();'));
+assert.match(zeroTravelRefresh, /playerPositionChanged[\\s\\S]*if \\(playerPositionChanged\\) updateChunkVisibility\\(\\)/,
+  'a player Z reposition without world travel must refresh district visibility and asset priorities');
 const offsetImplementation = streamerSource.slice(streamerSource.indexOf('function setDistrictOffset'), streamerSource.indexOf('function loadDistrict'));
 assert.match(offsetImplementation, /districtAssets\.get\(id\)/,
   'district offset updates must iterate district-local asset membership');
