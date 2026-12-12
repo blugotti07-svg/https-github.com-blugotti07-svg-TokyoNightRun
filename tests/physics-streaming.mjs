@@ -278,6 +278,26 @@ const disposedRoot = new THREE.Group();
 disposeLoads[0]({ scene: disposedRoot });
 assert.equal(disposeStreamer.diagnostics().residentBytes, 0, 'completion after dispose must not repopulate cache');
 
+// A loader that throws before invoking either callback must release its slot
+// and leave the asset eligible for a controlled retry instead of wedging the queue.
+const throwingStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: { load() { throw new Error('synchronous loader failure'); } },
+  maxConcurrent: 1, maxResidentBytes: 1024 * 1024,
+  onError() {}
+});
+throwingStreamer.registerDistrict('ueno', { assets: [
+  { id: 'station', url: '/districts/ueno/station.glb', estimatedBytes: 64 * 1024 }
+] });
+throwingStreamer.update({ x: 0, z: 0 }, ['ueno']);
+const throwingDiagnostics = throwingStreamer.diagnostics();
+assert.equal(throwingDiagnostics.activeLoads, 0,
+  'synchronous loader failure must release the active concurrency slot');
+assert.equal(throwingDiagnostics.failedCount, 1,
+  'synchronous loader failure must be counted once');
+assert.equal(throwingDiagnostics.queuedAssets, 0,
+  'failed request must not remain stuck in the pending queue');
+throwingStreamer.dispose();
+
 console.log('Terrain heightfield/mesh, tire friction-circle and bounded district-streaming tests passed.');
 
 
