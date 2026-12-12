@@ -30,11 +30,11 @@ const profilingDocs=await readFile(new URL('../docs/RUNTIME_PROFILING.md',import
 // Sky clarity: reject the former dense white cloud veil and keep distance fog subtle.
 assert.ok(main.includes("sky.addColorStop(0,'#06162f')")&&main.includes("sky.addColorStop(.56,'#285b80')"),
   'procedural sky must use a saturated blue gradient with a defined horizon');
-assert.ok(main.includes("rgba(205,222,239,.105)")&&main.includes('for(let i=0;i<76;i++)'),
+assert.ok(main.includes("rgba(205,222,239,.065)")&&main.includes('for(let i=0;i<76;i++)'),
   'cloud detail must use sparse, low-opacity cirrus rather than a broad white haze');
 assert.ok(!main.includes('for(let i=0;i<190;i++)')&&!main.includes("rgba(238,241,250,.30)"),
   'legacy dense pale radial cloud haze must stay removed');
-assert.ok(main.includes('scene.fog=new THREE.FogExp2(0x07162a,0.00042)'),
+assert.ok(main.includes('scene.fog=new THREE.FogExp2(0x07162a,0.00032)'),
   'startup fog must not begin with the former heavy haze density');
 assert.ok(main.includes('scene.fog.density=Math.min(.0007,qualityPresets[qualityLevel].fog*(.88+wetness*.12)*(1-daylight*.08))'),
   'runtime fog must remain bounded and must not bloom into a white veil');
@@ -44,7 +44,7 @@ assert.ok(main.includes('scene.fog.density=Math.min(.0007,q.fog*(.88+wetness*.12
   'graphics-preset changes must preserve the reduced runtime fog ceiling');
 assert.ok(main.includes('scene.fog.density=Math.min(.0007,qualityPresets[qualityLevel].fog*(.88+wetness*.12)*(1-daylightFactor*.08))'),
   'per-frame weather updates must preserve the reduced runtime fog ceiling');
-assert.ok(main.includes('ULTIMATE:{pixel:2.1,shadow:3072,fog:.00025,'),
+assert.ok(main.includes('ULTIMATE:{pixel:2.1,shadow:3072,fog:.000188,'),
   'higher graphics presets must retain a clean long-distance horizon');
 
 // Prevent high graphics presets from overexposing the sky and flattening cloud contrast.
