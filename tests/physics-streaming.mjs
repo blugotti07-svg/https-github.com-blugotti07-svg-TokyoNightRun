@@ -347,6 +347,30 @@ assert.equal(memoryStreamer.diagnostics().residentGeometryBytes, 24 + 2 * 16 * 4
   'memory estimate must count interleaved vertex data once plus per-instance matrices');
 memoryStreamer.dispose();
 
+// Skeleton bone textures must be released with their streamed asset, even
+// though they are not reachable through material map properties.
+const boneTexture = new THREE.DataTexture(new Uint8Array(16), 2, 2, THREE.RGBAFormat);
+let boneTextureDisposed = false;
+boneTexture.addEventListener('dispose', () => { boneTextureDisposed = true; });
+const skinnedAssetScene = new THREE.Group();
+const skinnedMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
+skinnedMesh.skeleton = { boneTexture };
+skinnedAssetScene.add(skinnedMesh);
+const skeletonStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: { load(url, onLoad) { onLoad({ scene: skinnedAssetScene }); } },
+  maxConcurrent: 1,
+  maxResidentBytes: 1024 * 1024
+});
+skeletonStreamer.registerDistrict('skeleton-check', { assets: [
+  { id: 'character', url: '/districts/skeleton-check/character.glb' }
+] });
+skeletonStreamer.update({ x: 0, z: 0 }, ['skeleton-check']);
+assert.ok(skeletonStreamer.diagnostics().residentTextureBytes > 0,
+  'skeleton bone texture must be included in resident GPU texture accounting');
+skeletonStreamer.dispose();
+assert.equal(boneTextureDisposed, true,
+  'disposing streamed assets must release skeleton bone textures');
+
 console.log('Terrain heightfield/mesh, tire friction-circle and bounded district-streaming tests passed.');
 
 
