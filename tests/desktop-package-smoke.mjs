@@ -19,13 +19,15 @@ const child = spawn(executable, [
 ], { stdio: 'ignore', windowsHide: true });
 
 let browser;
+let spawnError = null;
 let passed = false;
 const deadline = Date.now() + 120000;
 try {
-  child.once('error', error => { throw error; });
+  child.once('error', error => { spawnError = error; });
   const endpoint = 'http://127.0.0.1:' + port;
   let available = false;
   while (Date.now() < deadline) {
+    if (spawnError) throw spawnError;
     if (child.exitCode !== null) throw new Error('Packaged desktop app exited before opening its debugging endpoint (exit ' + child.exitCode + ').');
     try {
       const response = await fetch(endpoint + '/json/version');
@@ -47,7 +49,7 @@ try {
 
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.stack || error.message));
-  await page.waitForFunction(() => window.__tnrGameReady === true, { timeout: Math.max(1000, deadline - Date.now()) });
+  await page.waitForFunction(() => window.__tnrGameReady === true, undefined, { timeout: Math.max(1000, deadline - Date.now()) });
   const runtime = await page.evaluate(() => ({
     ready: window.__tnrGameReady === true,
     frameCount: window.__tnrFrameCount || window.__tnrDiagnostics?.().frameCount || 0,
