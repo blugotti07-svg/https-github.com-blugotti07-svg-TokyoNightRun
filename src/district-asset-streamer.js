@@ -16,6 +16,7 @@ export function createDistrictAssetStreamer(T, scene, {
 } = {}) {
   let concurrency = Math.max(1,Math.floor(maxConcurrent));
   const assets = new Map();
+  const districtAssets = new Map();
   const queue = [];
   let queueHead = 0, queueNeedsSort = false;
   let priorityAnchor = { x: 0, z: 0 };
@@ -250,7 +251,11 @@ export function createDistrictAssetStreamer(T, scene, {
       const key = id + ':' + record.id;
       if (assets.has(key)) continue;
       const asset = { ...record, id: key, districtId: id, position: record.position || { x: 0, z: 0 }, priority: Infinity, loaded: false, loading: false, cancelled: false, queued:false, queueVersion:0, generation:0, retryCount:0, retryAfter:0, retryExhausted:false, root: null, cacheUrl: null };
-      assets.set(key, asset); registered.push(key);
+      assets.set(key, asset);
+      let districtKeys = districtAssets.get(id);
+      if (!districtKeys) districtAssets.set(id, districtKeys = new Set());
+      districtKeys.add(key);
+      registered.push(key);
     }
     return registered;
   }
@@ -299,11 +304,16 @@ export function createDistrictAssetStreamer(T, scene, {
   }
   function setDistrictOffset(id, offsetZ) {
     if (!id || !Number.isFinite(offsetZ)) throw new TypeError('District offset requires an id and finite Z offset.');
+    if (districtOffsets.get(id) === offsetZ) return offsetZ;
     districtOffsets.set(id, offsetZ);
-    for (const asset of assets.values()) {
-      if (asset.districtId !== id || !asset.root) continue;
+    // Only touch this district's assets. open-world updates offsets while
+    // chunks scroll, so scanning every registered district here multiplies
+    // per-frame work by the number of chunks. Three.js updates world matrices
+    // during the normal scene traversal; forcing them here is redundant.
+    for (const key of districtAssets.get(id) || []) {
+      const asset = assets.get(key);
+      if (!asset?.root) continue;
       asset.root.position.z = (asset.position?.z || 0) + offsetZ;
-      asset.root.updateMatrixWorld(true);
     }
     return offsetZ;
   }
