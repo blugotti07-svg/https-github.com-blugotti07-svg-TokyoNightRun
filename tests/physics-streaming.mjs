@@ -358,6 +358,11 @@ const sourceSkinnedMesh = new THREE.SkinnedMesh(
 );
 sourceCharacter.add(sourceSkinnedMesh);
 sourceSkinnedMesh.bind(new THREE.Skeleton([sourceBone]));
+// The source GLTF skeleton can already own a texture before it is cached;
+// verify that shared cache accounting/disposal covers it separately.
+const sourceBoneTexture = sourceSkinnedMesh.skeleton.computeBoneTexture().boneTexture;
+let sourceBoneTextureDisposed = false;
+sourceBoneTexture.addEventListener('dispose', () => { sourceBoneTextureDisposed = true; });
 const instanceSkeletons = [];
 const instanceBoneTextures = [];
 let disposedInstanceBoneTextures = 0;
@@ -393,6 +398,8 @@ skeletonStreamer.unloadDistrict('skeleton-check');
 assert.equal(disposedInstanceBoneTextures, 2,
   'unloading streamed characters must release each per-instance bone texture');
 skeletonStreamer.dispose();
+assert.equal(sourceBoneTextureDisposed, true,
+  'disposing the shared cached GLTF must release its source skeleton bone texture');
 
 // GLTF point-cloud and line renderables also own disposable geometry/material
 // resources; they must not leak simply because they are not THREE.Mesh.
