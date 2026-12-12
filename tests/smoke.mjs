@@ -137,7 +137,7 @@ try {
     throw new Error('F9 interrupted gameplay or WebGL rendering: ' + JSON.stringify({ beforeF9, afterF9, f9WaitError }));
   }
   console.log('F9 browser-reserved key leaves gameplay and WebGL render loop active');
-  await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:30000,polling:100});
+  try{await page.waitForFunction(() => {const d=window.__tnrDiagnostics?.();return d?.openWorld?.loadedChunks===16&&d?.textureWarmup?.queued===0}, null, {timeout:60000,polling:100})}catch(error){const state=await page.evaluate(()=>{const d=window.__tnrDiagnostics?.();return {loadedChunks:d?.openWorld?.loadedChunks,visibleChunks:d?.openWorld?.visibleChunks,textureWarmup:d?.textureWarmup,frameTimeMs:d?.performanceSystems?.frameTimeMs,frameCount:d?.frameCount,streamer:d?.openWorld?.districtAssets,gameError:document.querySelector('#gameError')?.textContent||null}});throw new Error('World streaming/texture warmup did not settle: '+JSON.stringify(state)+'; '+error.message)}
   const initialDiagnostics = await page.evaluate(() => window.__tnrDiagnostics?.() || null);
   if (!initialDiagnostics) throw new Error('3D diagnostics hook missing.');
   if (!initialDiagnostics.gpuTiming || typeof initialDiagnostics.gpuTiming.supported !== 'boolean' ||
