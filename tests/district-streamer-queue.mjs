@@ -11,7 +11,7 @@ class FakeGroup {
   }
   add(child) { this.children.push(child); }
   clear() { this.children.length = 0; }
-  updateMatrixWorld() {}
+  updateMatrixWorld() { this.matrixWorldUpdates = (this.matrixWorldUpdates || 0) + 1; }
   traverse(callback) { callback(this); for (const child of this.children) child.traverse?.(callback); }
   clone() { return new FakeGroup(); }
 }
@@ -136,6 +136,12 @@ assert.equal(disposeStreamer.diagnostics().cacheEntries,0,'late response must no
 // per-frame chunk travel and on visibility refreshes, without offsetting chunks
 // whose procedural geometry has not finished building yet.
 const openWorldSource = await readFile(new URL('../src/open-world.js', import.meta.url), 'utf8');
+const streamerSource = await readFile(new URL('../src/district-asset-streamer.js', import.meta.url), 'utf8');
+const offsetImplementation = streamerSource.slice(streamerSource.indexOf('function setDistrictOffset'), streamerSource.indexOf('function loadDistrict'));
+assert.match(offsetImplementation, /districtAssets\\.get\\(id\\)/,
+  'district offset updates must iterate district-local asset membership');
+assert.doesNotMatch(offsetImplementation, /assets\\.values\\(\\)|updateMatrixWorld/,
+  'district offset updates must not scan all assets or force redundant matrix propagation');
 assert.equal((openWorldSource.match(/setDistrictOffset\(chunk\.district\.id, chunk\.loaded \? chunk\.root\.position\.z \+ index \* CHUNK_LENGTH : 0\)/g) || []).length, 2,
   'both streaming refresh and per-frame chunk travel must synchronize loaded district GLB roots');
 
@@ -173,8 +179,11 @@ assert.equal(offsetPending[0].url, 'loaded.glb');
 offsetPending[0].onLoad({ scene: new FakeGroup() });
 const loadedRoot = offsetScene.roots[0];
 assert.equal(loadedRoot.position.z, -200);
+const matrixUpdatesBeforeOffset = loadedRoot.matrixWorldUpdates;
 offsetStreamer.setDistrictOffset('recycled', -3200);
 assert.equal(loadedRoot.position.z, -3400, 'loaded GLB roots must follow a district chunk after it wraps');
+assert.equal(loadedRoot.matrixWorldUpdates, matrixUpdatesBeforeOffset,
+  'district offset updates must defer matrix propagation to the normal Three.js scene traversal');
 assert.equal(loadedRoot.position.x, 3, 'district translation must preserve asset X');
 offsetStreamer.update({ x: 0, z: -3400 }, ['recycled']);
 assert.equal(offsetPending[1].url, 'late.glb');
