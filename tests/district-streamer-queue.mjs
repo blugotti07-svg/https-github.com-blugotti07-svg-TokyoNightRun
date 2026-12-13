@@ -157,6 +157,11 @@ assert.doesNotMatch(updateImplementation, /candidates\.add\(/,
   'the frame update must not reference an undeclared candidate set');
 assert.doesNotMatch(updateImplementation, /assets\.values\(\)/,
   'frame updates must not scan every registered manifest asset');
+const loadDistrictImplementation = streamerSource.slice(streamerSource.indexOf('function loadDistrict'), streamerSource.indexOf('function setConcurrency'));
+assert.match(loadDistrictImplementation, /districtAssets\.get\(id\)/,
+  'manual district reloads must use the district membership index');
+assert.doesNotMatch(loadDistrictImplementation, /assets\.values\(\)/,
+  'manual district reloads must not scan every registered asset');
 assert.match(updateImplementation, /for \(const id of visibleDistrictSet\)[\s\S]*for \(const id of preloadDistrictSet\)/,
   'only visible and preload district membership should be added to the frame candidate set');
 assert.match(streamerSource, /activeAssetKeys\.delete\(asset\.id\)/,
