@@ -1698,7 +1698,7 @@ const seasonalWildlife=createSeasonalWildlife(THREE,scene,{mobile:isMobileDevice
 function down(k){if(k==='ShiftLeft'||k==='ShiftRight')return actionDown('nitro');return !!keys[k]}
 if(taxi){taxi.addEventListener('click',startTaxi)}else{throw new Error('TOKYO NIGHT RUN: missing TAXI SIDE JOB button (#taxi)')}
 document.querySelector('#race').addEventListener('click',startRace);document.querySelector('#interact').addEventListener('click',doWheelTheft);
-window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')window.startTaxi();if(e.code==='KeyG')startRace()});
+window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyT')window.startTaxi()});
 document.querySelector('#qualitySelect').addEventListener('change',e=>{applyQuality(e.target.value);savedGraphicsSettings={quality:qualityLevel,preference:graphicsPreference};try{localStorage.setItem('tnr-graphics-settings-v1',JSON.stringify(savedGraphicsSettings))}catch{}});
 document.querySelector('#graphicsPreferenceSelect').addEventListener('change',e=>{graphicsPreference=e.target.value;applyQuality(qualityLevel);savedGraphicsSettings={quality:qualityLevel,preference:graphicsPreference};try{localStorage.setItem('tnr-graphics-settings-v1',JSON.stringify(savedGraphicsSettings))}catch{}window.__tnrGraphicsPreference=graphicsPreference});
 document.querySelector('#bank').textContent=wallet.toLocaleString();
