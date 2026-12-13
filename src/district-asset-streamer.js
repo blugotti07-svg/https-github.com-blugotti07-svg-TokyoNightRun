@@ -17,6 +17,8 @@ export function createDistrictAssetStreamer(T, scene, {
   let concurrency = Math.max(1,Math.floor(maxConcurrent));
   const assets = new Map();
   const districtAssets = new Map();
+  // Keep full manifests out of the per-frame hot path; visit only wanted or active assets.
+  const activeAssetKeys = new Set();
   const queue = [];
   let queueHead = 0, queueNeedsSort = false;
   let priorityAnchor = { x: 0, z: 0 };
@@ -77,6 +79,7 @@ export function createDistrictAssetStreamer(T, scene, {
     return Math.hypot(dx, dz);
   }
   function enqueueAsset(asset) {
+    activeAssetKeys.add(asset.id);
     asset.queued = true;
     asset.queueVersion++;
     asset.priority = distanceTo(asset);
@@ -264,19 +267,40 @@ export function createDistrictAssetStreamer(T, scene, {
     const moved = Math.hypot(player.x - priorityAnchor.x, player.z - priorityAnchor.z) >= 24;
     if (moved) {
       queueNeedsSort = true;
-      for (const asset of assets.values()) if (asset.queued) asset.priority = distanceTo(asset);
+      for (const key of activeAssetKeys) {
+        const asset = assets.get(key);
+        if (asset?.queued) asset.priority = distanceTo(asset);
+      }
     }
     const hasVisibleFilter = refillSet(visibleDistrictSet, visibleDistricts);
     refillSet(preloadDistrictSet, preloadDistricts);
-    for (const asset of assets.values()) {
+    const candidates = new Set(activeAssetKeys);
+    const addDistrictAssets = districtId => {
+      for (const key of districtAssets.get(districtId) || []) candidates.add(key);
+    };
+    if (hasVisibleFilter) {
+      for (const id of visibleDistrictSet) addDistrictAssets(id);
+    } else {
+      for (const id of districtAssets.keys()) addDistrictAssets(id);
+    }
+    for (const id of preloadDistrictSet) addDistrictAssets(id);
+    for (const key of candidates) {
+      const asset = assets.get(key);
+      if (!asset) { activeAssetKeys.delete(key); continue; }
       const visibleWanted = !hasVisibleFilter || visibleDistrictSet.has(asset.districtId);
       const wanted = visibleWanted || preloadDistrictSet.has(asset.districtId);
-      asset.visibleWanted=visibleWanted;
-      if(asset.root){asset.root.userData.tnrStreamVisible=visibleWanted;asset.root.visible=visibleWanted&&!asset.root.userData.tnrTextureWarmupPending;}
-      if(wanted&&asset.cancelled&&!asset.loading)asset.cancelled=false;
+      asset.visibleWanted = visibleWanted;
+      if (asset.root) {
+        asset.root.userData.tnrStreamVisible = visibleWanted;
+        asset.root.visible = visibleWanted && !asset.root.userData.tnrTextureWarmupPending;
+      }
+      if (wanted && asset.cancelled && !asset.loading) asset.cancelled = false;
       if (wanted && !asset.loaded && !asset.loading && !asset.cancelled && !asset.queued &&
           !asset.retryExhausted && (!asset.retryAfter || performance.now() >= asset.retryAfter)) enqueueAsset(asset);
-      if (!wanted && (asset.loaded || asset.loading || asset.queued)) unloadAsset(asset);
+      if (!wanted) {
+        if (asset.loaded || asset.loading || asset.queued) unloadAsset(asset);
+        else activeAssetKeys.delete(key);
+      }
     }
     pump();
   }
@@ -297,9 +321,13 @@ export function createDistrictAssetStreamer(T, scene, {
       if (entry) { entry.refs = Math.max(0, entry.refs - 1); entry.lastUsed = performance.now(); }
     }
     asset.loaded = false; asset.loading = false; asset.cacheUrl = null;
+    activeAssetKeys.delete(asset.id);
   }
   function unloadDistrict(id) {
-    for (const asset of assets.values()) if (asset.districtId === id) unloadAsset(asset);
+    for (const key of districtAssets.get(id) || []) {
+      const asset = assets.get(key);
+      if (asset) unloadAsset(asset);
+    }
     for (let i = queue.length - 1; i >= queueHead; i--) if (queue[i].asset.districtId === id) { queue.splice(i, 1); queueNeedsSort = true; }
   }
   function setDistrictOffset(id, offsetZ) {
@@ -331,7 +359,7 @@ export function createDistrictAssetStreamer(T, scene, {
     queue.length = 0; queueHead = 0;
     for (const asset of assets.values()) unloadAsset(asset);
     for (const entry of cache.values()) disposeObject(entry.scene);
-    cache.clear(); assets.clear(); districtAssets.clear(); districtOffsets.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
+    cache.clear(); assets.clear(); districtAssets.clear(); districtOffsets.clear(); activeAssetKeys.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
   }
   return {
     registerDistrict, update, loadDistrict, unloadDistrict, dispose, setConcurrency, setDistrictOffset,
