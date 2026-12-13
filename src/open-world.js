@@ -360,6 +360,17 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       }
     }
   }
+  // Shared extruded kasagi profile: a swept polygon with raised, clipped
+  // ends gives each torii its characteristic lifted roof beam without a
+  // stack of overlapping cubes or per-gate geometry allocations.
+  const toriiKasagiShape=new T.Shape();
+  const toriiKasagiPoints=[[-.5,-.5],[.5,-.5],[.5,-.12],[.46,-.04],[.4,.28],[.18,.18],[0,.12],[-.18,.18],[-.4,.28],[-.46,-.04],[-.5,-.12]];
+  toriiKasagiShape.moveTo(toriiKasagiPoints[0][0],toriiKasagiPoints[0][1]);
+  for(let i=1;i<toriiKasagiPoints.length;i++)toriiKasagiShape.lineTo(toriiKasagiPoints[i][0],toriiKasagiPoints[i][1]);
+  toriiKasagiShape.closePath();
+  const toriiKasagiGeometry=new T.ExtrudeGeometry(toriiKasagiShape,{depth:.12,steps:1,bevelEnabled:false,curveSegments:1});
+  toriiKasagiGeometry.translate(0,0,-.06);
+  toriiKasagiGeometry.computeVertexNormals();
   function makeTorii(parent, x, z, scale = 1) {
     const red = new T.MeshStandardMaterial({ color: 0xb92735, roughness: .55, metalness: .12 });
     const stone = new T.MeshStandardMaterial({ color: 0x77716c, roughness: .95 });
@@ -369,7 +380,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       box(parent, 1.15 * scale, .5 * scale, 1.15 * scale, stone, x + sx * 3.2 * scale, .25 * scale, z);
     }
     box(parent, 9.2 * scale, .72 * scale, 1.15 * scale, red, x, 8.1 * scale, z);
-    box(parent, 10.4 * scale, .42 * scale, 1.5 * scale, red, x, 8.65 * scale, z);
+    const kasagi=new T.Mesh(toriiKasagiGeometry,red);
+    kasagi.scale.set(10.4*scale,1.15*scale,12.5*scale);
+    kasagi.position.set(x,8.65*scale,z);
+    kasagi.castShadow=true;kasagi.receiveShadow=true;
+    parent.add(kasagi);
   }
   function makeRail(parent) {
     const track = box(parent, 12, .8, CHUNK_LENGTH, steel, 0, 10.2, -100);
