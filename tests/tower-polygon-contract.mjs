@@ -60,4 +60,16 @@ assert.match(toriiBuilder,/new T\.Mesh\(toriiKasagiGeometry,red\)/,'torii instan
 assert.match(toriiBuilder,/kasagi\.scale\.set\(10\.4\*scale,1\.15\*scale,12\.5\*scale\)/,'torii roof geometry must scale consistently with gate size');
 assert.doesNotMatch(toriiBuilder,/new T\.(ExtrudeGeometry|ShapeGeometry|BoxGeometry)/,'torii builder must not allocate unique geometry per gate');
 
+const toriiPointsMatch=world.match(/const toriiKasagiPoints=(\[[^\n]+\]);/);
+assert.ok(toriiPointsMatch,'torii kasagi polygon coordinates must be explicit');
+const toriiPoints=JSON.parse(toriiPointsMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+assert.equal(toriiPoints.length,11,'torii kasagi must retain its eleven-point roof silhouette');
+const toriiArea=toriiPoints.reduce((sum,p,i)=>{const q=toriiPoints[(i+1)%toriiPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(toriiArea>0,'torii kasagi polygon must have counter-clockwise winding');
+for(let i=0;i<toriiPoints.length;i++)for(let j=i+1;j<toriiPoints.length;j++){
+  if(j===i+1||(i===0&&j===toriiPoints.length-1))continue;
+  const a=toriiPoints[i],b=toriiPoints[(i+1)%toriiPoints.length],c=toriiPoints[j],d=toriiPoints[(j+1)%toriiPoints.length];
+  const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
+  assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`torii polygon edges ${i} and ${j} must not self-intersect`);
+}
 console.log('Polygon contract passed: four shared tower footprints and a simple, four-notch 24-point pagoda eave polygon retain LODs and shared geometry.');
