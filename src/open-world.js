@@ -780,6 +780,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   let districtLoadCursor = 0;
   let districtLoadsCompleted = 0;
   let districtLoadScheduled = false;
+  let districtLoadRetryTimer = null;
+  let districtLoadRetryCount = 0;
+  let districtLoadLastError = null;
   function scheduleDistrictLoad() {
     if (districtLoadScheduled || districtLoadCursor >= districts.length) return;
     districtLoadScheduled = true;
@@ -789,13 +792,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       try {
         buildDistrict(districts[index], index);
         districtLoadsCompleted++;
+        districtLoadRetryCount = 0;
+        districtLoadLastError = null;
         updateChunkVisibility();
       } catch (error) {
         console.error('Tokyo district asset load failed:', districts[index]?.id, error);
         districtLoadCursor--;
-        // Retry on a later idle slice rather than leaving the district permanently absent.
-        if (typeof requestIdleCallback === 'function') requestIdleCallback(scheduleDistrictLoad,{timeout:500});
-        else setTimeout(scheduleDistrictLoad,80);
+        districtLoadRetryCount++;
+        districtLoadLastError = String(error?.message || error).slice(0, 240);
+        // Keep the district retryable, but do not spin on deterministic failures.
+        // The delay doubles to a 30-second ceiling and resets after a successful build.
+        const retryDelay = Math.min(30000, 500 * (2 ** Math.min(districtLoadRetryCount - 1, 6)));
+        if (districtLoadRetryTimer === null) {
+          districtLoadRetryTimer = setTimeout(() => {
+            districtLoadRetryTimer = null;
+            scheduleDistrictLoad();
+          }, retryDelay);
+        }
         return;
       }
       scheduleDistrictLoad();
@@ -912,6 +925,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,
-    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), weatherSurfaceSystem:true, districtPuddleInstances:chunks.reduce((sum,chunk)=>sum+(chunk.root.userData.districtPuddleCount||0),0), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, districtLoadRetryCount, districtLoadRetryPending:districtLoadRetryTimer!==null, districtLoadLastError, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), weatherSurfaceSystem:true, districtPuddleInstances:chunks.reduce((sum,chunk)=>sum+(chunk.root.userData.districtPuddleCount||0),0), softwareLod:!!options.softwareRenderer })
   };
 }
