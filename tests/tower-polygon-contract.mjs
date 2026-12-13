@@ -56,9 +56,12 @@ const toriiBuilder=world.slice(world.indexOf('function makeTorii'),world.indexOf
 assert.match(toriiProfile,/const toriiKasagiPoints=\[\[-\.5,-\.5\],\[\.5,-\.5\]/,'torii roof beam must use a polygon profile');
 assert.match(toriiProfile,/\[-\.4,\.28\].*\[-\.46,-\.04\]/,'torii roof profile must retain raised clipped eaves');
 assert.match(toriiProfile,/new T\.ExtrudeGeometry\(toriiKasagiShape/,'torii roof profile must be a real extruded polygon');
+assert.match(toriiProfile,/const toriiRedMaterial=new T\.MeshStandardMaterial/,'torii red finish must be shared across gates');
+assert.match(toriiProfile,/const toriiStoneMaterial=new T\.MeshStandardMaterial/,'torii stone bases must share their material');
 assert.match(toriiBuilder,/new T\.Mesh\(toriiKasagiGeometry,red\)/,'torii instances must reuse shared kasagi geometry');
 assert.match(toriiBuilder,/kasagi\.scale\.set\(10\.4\*scale,1\.15\*scale,12\.5\*scale\)/,'torii roof geometry must scale consistently with gate size');
 assert.doesNotMatch(toriiBuilder,/new T\.(ExtrudeGeometry|ShapeGeometry|BoxGeometry)/,'torii builder must not allocate unique geometry per gate');
+assert.doesNotMatch(toriiBuilder,/new T\.MeshStandardMaterial/,'torii builder must not allocate unique materials per gate');
 
 const toriiPointsMatch=world.match(/const toriiKasagiPoints=(\[[^\n]+\]);/);
 assert.ok(toriiPointsMatch,'torii kasagi polygon coordinates must be explicit');
