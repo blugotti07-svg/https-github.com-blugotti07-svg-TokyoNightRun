@@ -239,6 +239,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     ridge.castShadow=true;ridge.receiveShadow=true;
     parent.add(ridge);
   }
+  // Shared clipped-octagon rooftop water tank. The vertical shell and
+  // raised service cap are polygon extrusions, not dozens of per-building
+  // cylinders; the eight clipped corners catch light as distinct metal edges.
+  const roofTankShape=new T.Shape();
+  const roofTankPoints=[[-.34,-.5],[.34,-.5],[.5,-.34],[.5,.34],[.34,.5],[-.34,.5],[-.5,.34],[-.5,-.34]];
+  roofTankShape.moveTo(roofTankPoints[0][0],roofTankPoints[0][1]);
+  for(let i=1;i<roofTankPoints.length;i++)roofTankShape.lineTo(roofTankPoints[i][0],roofTankPoints[i][1]);
+  roofTankShape.closePath();
+  const roofTankGeometry=new T.ExtrudeGeometry(roofTankShape,{depth:1.35,steps:1,bevelEnabled:false,curveSegments:1});
+  roofTankGeometry.translate(0,0,-.675);
+  roofTankGeometry.rotateX(-Math.PI/2);
+  roofTankGeometry.computeVertexNormals();
+  const roofTankCapGeometry=new T.ExtrudeGeometry(roofTankShape,{depth:.06,steps:1,bevelEnabled:false,curveSegments:1});
+  roofTankCapGeometry.translate(0,0,-.03);
+  roofTankCapGeometry.rotateX(-Math.PI/2);
+  roofTankCapGeometry.computeVertexNormals();
+  const roofTankCapMaterial=new T.MeshStandardMaterial({color:0x56616a,metalness:.72,roughness:.34});
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
@@ -348,8 +365,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
           blade.rotation.y=fin*Math.PI/2;
         }
       }
-      const tank=new T.Mesh(new T.CylinderGeometry(.62,.62,1.35,12),shopConcrete);
-      tank.position.set(x+w*.24,h+.68,z-d*.2);parent.add(tank);
+      const tank=new T.Mesh(roofTankGeometry,shopConcrete);
+      tank.scale.set(1.24,1,1.24);
+      tank.position.set(x+w*.24,h+.68,z-d*.2);tank.castShadow=true;tank.receiveShadow=true;parent.add(tank);
+      const tankCap=new T.Mesh(roofTankCapGeometry,roofTankCapMaterial);
+      tankCap.scale.set(1.32,1,1.32);
+      tankCap.position.set(x+w*.24,h+1.37,z-d*.2);tank.castShadow=true;parent.add(tankCap);
       box(parent,.12,.18,d*.34,steel,x-w*.34,h+.12,z+d*.16,false);
       if(random()>.5){
         for(let panel=0;panel<2;panel++){
