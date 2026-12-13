@@ -84,6 +84,22 @@ assert.match(corbelGeometry,/new T\.ExtrudeGeometry\(balconyCorbelShape/,'balcon
 assert.match(makeTowerBlock,/new T\.Mesh\(balconyCorbelGeometry,concrete\)/,'balconies must reuse the shared corbel geometry');
 assert.match(makeTowerBlock,/corbel\.scale\.set\(1\.25,\.78,1\)/,'balcony corbels must preserve their shared profile proportions');
 assert.doesNotMatch(makeTowerBlock,/new T\.(ExtrudeGeometry|ShapeGeometry)/,'tower creation must not allocate per-building polygon geometry');
+// Rooftop condenser fans use a shared eight-sided ring with a true center aperture.
+const fanGuardGeometry=world.slice(world.indexOf('const roofFanGuardPoints='),world.indexOf('const facadeTextures'));
+assert.match(fanGuardGeometry,/const roofFanGuardPoints=\[\[1,0\],\[\.707,\.707\]/,'roof fan guard must use an explicit octagonal footprint');
+assert.match(fanGuardGeometry,/roofFanGuardShape\.holes\.push\(roofFanGuardInner\)/,'roof fan guard must retain its central opening');
+assert.match(fanGuardGeometry,/new T\.ExtrudeGeometry\(roofFanGuardShape/,'roof fan guard must be an extruded polygon ring');
+assert.match(makeTowerBlock,/new T\.Mesh\(roofFanGuardGeometry,steel\)/,'rooftop fans must reuse the shared octagonal guard');
+assert.doesNotMatch(makeTowerBlock,/new T\.CylinderGeometry\(\.24/,'rooftop fan guards must not allocate per-building cylinders');
+const fanOuterMatch=world.match(/const roofFanGuardPoints=(\[[^\n]+\]);/);
+const fanInnerMatch=world.match(/const roofFanGuardInnerPoints=(\[[^\n]+\]);/);
+assert.ok(fanOuterMatch&&fanInnerMatch,'fan guard contours must be explicit');
+const parsePolygon=raw=>JSON.parse(raw.replaceAll('-.','-0.').replaceAll('[.','[0.').replaceAll(',.',',0.'));
+const fanOuter=parsePolygon(fanOuterMatch[1]),fanInner=parsePolygon(fanInnerMatch[1]);
+assert.equal(fanOuter.length,8,'fan guard outer contour must have eight sides');
+assert.equal(fanInner.length,8,'fan guard aperture must have eight sides');
+const fanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(fanArea(fanOuter)>0&&fanArea(fanInner)<0,'fan guard aperture must wind opposite its outer contour');
 const corbelPointsMatch=world.match(/const balconyCorbelPoints=(\[[^\n]+\]);/);
 assert.ok(corbelPointsMatch,'balcony corbel coordinates must be explicit');
 const corbelPoints=JSON.parse(corbelPointsMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
