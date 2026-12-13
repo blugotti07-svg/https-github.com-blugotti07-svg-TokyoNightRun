@@ -25,7 +25,7 @@ const districtLandmarks=world.slice(world.indexOf("if (district.id === 'asakusa'
 const kyotoLandmark=world.slice(world.indexOf("if (district.id === 'kyoto')"),world.indexOf("if (district.id === 'osaka')"));
 assert.equal((pagodaGeometry.match(/\],\[/g)||[]).length,23,'pagoda roof outline must retain its 24-point notched-eave polygon');
 assert.match(pagodaGeometry,/\[0,-\.4\].*\[\.4,0\].*\[0,\.4\].*\[-\.4,0\]/,'pagoda eaves must include four recessed cardinal notches');
-const pagodaPointsMatch=world.match(/const pagodaRoofPoints=(\\[[^\\n]+\\]);/);
+const pagodaPointsMatch=world.match(/const pagodaRoofPoints=(\[[^\n]+\]);/);
 assert.ok(pagodaPointsMatch,'pagoda roof polygon coordinates must be explicit and testable');
 const pagodaPoints=JSON.parse(pagodaPointsMatch[1]);
 assert.equal(pagodaPoints.length,24,'pagoda eaves must have 24 vertices');
