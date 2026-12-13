@@ -270,6 +270,16 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   roofTankRimGeometry.rotateX(-Math.PI/2);
   roofTankRimGeometry.computeVertexNormals();
   const roofTankCapMaterial=new T.MeshStandardMaterial({color:0x56616a,metalness:.72,roughness:.34});
+  // Shared seven-sided balcony corbel profile. The angled web and clipped
+  // toe create a readable load-bearing support without per-building geometry.
+  const balconyCorbelPoints=[[-.5,-.5],[.5,-.5],[.5,-.18],[.16,-.18],[.16,.05],[-.22,.5],[-.5,.5]];
+  const balconyCorbelShape=new T.Shape();
+  balconyCorbelShape.moveTo(balconyCorbelPoints[0][0],balconyCorbelPoints[0][1]);
+  for(let i=1;i<balconyCorbelPoints.length;i++)balconyCorbelShape.lineTo(balconyCorbelPoints[i][0],balconyCorbelPoints[i][1]);
+  balconyCorbelShape.closePath();
+  const balconyCorbelGeometry=new T.ExtrudeGeometry(balconyCorbelShape,{depth:.12,steps:1,bevelEnabled:false,curveSegments:1});
+  balconyCorbelGeometry.translate(0,0,-.06);
+  balconyCorbelGeometry.computeVertexNormals();
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
@@ -346,6 +356,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       for(const level of [0,1,2]){
         const balconyY=h*(.28+level*.2);
         box(parent,w*.9,.18,.72,concrete,x,balconyY,z+d*.53,false);
+        for(const supportX of [-.31,.31]){
+          const corbel=new T.Mesh(balconyCorbelGeometry,concrete);
+          corbel.scale.set(1.25,.78,1);
+          corbel.position.set(x+supportX*w,balconyY-.42,z+d*.53);
+          corbel.castShadow=true;corbel.receiveShadow=true;parent.add(corbel);
+        }
         for(const railX of [-.38,.38])box(parent,.055,.72,.055,steel,x+railX*w,balconyY+.42,z+d*.8,false);
         box(parent,w*.76,.055,.055,steel,x,balconyY+.78,z+d*.8,false);
       }
