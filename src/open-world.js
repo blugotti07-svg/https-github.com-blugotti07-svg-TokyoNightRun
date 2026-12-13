@@ -255,6 +255,20 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   roofTankCapGeometry.translate(0,0,-.03);
   roofTankCapGeometry.rotateX(-Math.PI/2);
   roofTankCapGeometry.computeVertexNormals();
+  const roofTankRimShape=new T.Shape();
+  roofTankRimShape.moveTo(roofTankPoints[0][0],roofTankPoints[0][1]);
+  for(let i=1;i<roofTankPoints.length;i++)roofTankRimShape.lineTo(roofTankPoints[i][0],roofTankPoints[i][1]);
+  roofTankRimShape.closePath();
+  const roofTankRimInner=new T.Path();
+  const roofTankRimInnerPoints=[[-.25,-.34],[-.34,-.25],[-.34,.25],[-.25,.34],[.25,.34],[.34,.25],[.34,-.25],[.25,-.34]];
+  roofTankRimInner.moveTo(roofTankRimInnerPoints[0][0],roofTankRimInnerPoints[0][1]);
+  for(let i=1;i<roofTankRimInnerPoints.length;i++)roofTankRimInner.lineTo(roofTankRimInnerPoints[i][0],roofTankRimInnerPoints[i][1]);
+  roofTankRimInner.closePath();
+  roofTankRimShape.holes.push(roofTankRimInner);
+  const roofTankRimGeometry=new T.ExtrudeGeometry(roofTankRimShape,{depth:.045,steps:1,bevelEnabled:false,curveSegments:1});
+  roofTankRimGeometry.translate(0,0,-.0225);
+  roofTankRimGeometry.rotateX(-Math.PI/2);
+  roofTankRimGeometry.computeVertexNormals();
   const roofTankCapMaterial=new T.MeshStandardMaterial({color:0x56616a,metalness:.72,roughness:.34});
   const facadeTextures = new Map();
   const buildingLods = [];
@@ -370,7 +384,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       tank.position.set(x+w*.24,h+.68,z-d*.2);tank.castShadow=true;tank.receiveShadow=true;parent.add(tank);
       const tankCap=new T.Mesh(roofTankCapGeometry,roofTankCapMaterial);
       tankCap.scale.set(1.32,1,1.32);
-      tankCap.position.set(x+w*.24,h+1.37,z-d*.2);tank.castShadow=true;parent.add(tankCap);
+      tankCap.position.set(x+w*.24,h+1.37,z-d*.2);tankCap.castShadow=true;parent.add(tankCap);
+      const tankRim=new T.Mesh(roofTankRimGeometry,roofTankCapMaterial);
+      tankRim.scale.set(1.32,1,1.32);
+      tankRim.position.set(x+w*.24,h+1.42,z-d*.2);tankRim.castShadow=true;parent.add(tankRim);
       box(parent,.12,.18,d*.34,steel,x-w*.34,h+.12,z+d*.16,false);
       if(random()>.5){
         for(let panel=0;panel<2;panel++){
