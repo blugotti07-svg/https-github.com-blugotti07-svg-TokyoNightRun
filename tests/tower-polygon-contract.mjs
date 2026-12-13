@@ -48,4 +48,16 @@ assert.match(kyotoLandmark,/addPagodaRoof\(pagoda,width\*\.96,3\.7\+floor\*3\)/,
 assert.doesNotMatch(districtLandmarks,/new T\.ConeGeometry/,'Asakusa pagoda roof must not regress to a cone');
 assert.doesNotMatch(kyotoLandmark,/new T\.ConeGeometry/,'Kyoto pagoda roof must not regress to a cone');
 
+// Torii kasagi uses one shared, extruded polygon silhouette with raised
+// clipped ends; placement scales the shared buffer rather than allocating mesh
+// geometry for each landmark.
+const toriiProfile=world.slice(world.indexOf('const toriiKasagiShape='),world.indexOf('function makeTorii'));
+const toriiBuilder=world.slice(world.indexOf('function makeTorii'),world.indexOf('function makeRail'));
+assert.match(toriiProfile,/const toriiKasagiPoints=\[\[-\.5,-\.5\],\[\.5,-\.5\]/,'torii roof beam must use a polygon profile');
+assert.match(toriiProfile,/\[-\.4,\.28\].*\[-\.46,-\.04\]/,'torii roof profile must retain raised clipped eaves');
+assert.match(toriiProfile,/new T\.ExtrudeGeometry\(toriiKasagiShape/,'torii roof profile must be a real extruded polygon');
+assert.match(toriiBuilder,/new T\.Mesh\(toriiKasagiGeometry,red\)/,'torii instances must reuse shared kasagi geometry');
+assert.match(toriiBuilder,/kasagi\.scale\.set\(10\.4\*scale,1\.15\*scale,12\.5\*scale\)/,'torii roof geometry must scale consistently with gate size');
+assert.doesNotMatch(toriiBuilder,/new T\.(ExtrudeGeometry|ShapeGeometry|BoxGeometry)/,'torii builder must not allocate unique geometry per gate');
+
 console.log('Polygon contract passed: four shared tower footprints and a simple, four-notch 24-point pagoda eave polygon retain LODs and shared geometry.');
