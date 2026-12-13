@@ -142,6 +142,17 @@ const zeroTravelUpdateEnd = openWorldSource.indexOf('function getDistrictName', 
 const zeroTravelRefresh = openWorldSource.slice(zeroTravelUpdateStart, zeroTravelUpdateEnd);
 assert.match(zeroTravelRefresh, /playerPositionChanged[\s\S]*if \(playerPositionChanged\) updateChunkVisibility\(\)/,
   'a player Z reposition without world travel must refresh district visibility and asset priorities');
+const updateImplementation = streamerSource.slice(streamerSource.indexOf('function update(position'), streamerSource.indexOf('function unloadAsset'));
+assert.match(streamerSource, /const activeAssetKeys = new Set\(\)/,
+  'the streamer must track only queued, loading, resident, or retryable assets in its hot set');
+assert.match(updateImplementation, /const candidates = new Set\(activeAssetKeys\)/,
+  'frame updates must visit active assets plus the currently wanted districts');
+assert.doesNotMatch(updateImplementation, /assets\.values\(\)/,
+  'frame updates must not scan every registered manifest asset');
+assert.match(updateImplementation, /for \(const id of visibleDistrictSet\)[\s\S]*for \(const id of preloadDistrictSet\)/,
+  'only visible and preload district membership should be added to the frame candidate set');
+assert.match(streamerSource, /activeAssetKeys\.delete\(asset\.id\)/,
+  'unloaded assets must leave the active hot set');
 const offsetImplementation = streamerSource.slice(streamerSource.indexOf('function setDistrictOffset'), streamerSource.indexOf('function loadDistrict'));
 assert.match(offsetImplementation, /districtAssets\.get\(id\)/,
   'district offset updates must iterate district-local asset membership');
