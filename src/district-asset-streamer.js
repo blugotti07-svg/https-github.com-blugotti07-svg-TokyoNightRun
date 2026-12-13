@@ -19,6 +19,7 @@ export function createDistrictAssetStreamer(T, scene, {
   const districtAssets = new Map();
   // Keep full manifests out of the per-frame hot path; visit only wanted or active assets.
   const activeAssetKeys = new Set();
+  const candidateAssetKeys = new Set();
   const queue = [];
   let queueHead = 0, queueNeedsSort = false;
   let priorityAnchor = { x: 0, z: 0 };
@@ -274,7 +275,8 @@ export function createDistrictAssetStreamer(T, scene, {
     }
     const hasVisibleFilter = refillSet(visibleDistrictSet, visibleDistricts);
     refillSet(preloadDistrictSet, preloadDistricts);
-    const candidates = new Set(activeAssetKeys);
+    candidateAssetKeys.clear();
+    for (const key of activeAssetKeys) candidateAssetKeys.add(key);
     const addDistrictAssets = districtId => {
       for (const key of districtAssets.get(districtId) || []) candidates.add(key);
     };
@@ -284,7 +286,7 @@ export function createDistrictAssetStreamer(T, scene, {
       for (const id of districtAssets.keys()) addDistrictAssets(id);
     }
     for (const id of preloadDistrictSet) addDistrictAssets(id);
-    for (const key of candidates) {
+    for (const key of candidateAssetKeys) {
       const asset = assets.get(key);
       if (!asset) { activeAssetKeys.delete(key); continue; }
       const visibleWanted = !hasVisibleFilter || visibleDistrictSet.has(asset.districtId);
@@ -302,6 +304,7 @@ export function createDistrictAssetStreamer(T, scene, {
         else activeAssetKeys.delete(key);
       }
     }
+    candidateAssetKeys.clear();
     pump();
   }
   function unloadAsset(asset) {
@@ -359,7 +362,7 @@ export function createDistrictAssetStreamer(T, scene, {
     queue.length = 0; queueHead = 0;
     for (const asset of assets.values()) unloadAsset(asset);
     for (const entry of cache.values()) disposeObject(entry.scene);
-    cache.clear(); assets.clear(); districtAssets.clear(); districtOffsets.clear(); activeAssetKeys.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
+    cache.clear(); assets.clear(); districtAssets.clear(); districtOffsets.clear(); activeAssetKeys.clear(); candidateAssetKeys.clear(); residentBytes = 0; residentTextureBytes = 0; residentGeometryBytes = 0;
   }
   return {
     registerDistrict, update, loadDistrict, unloadDistrict, dispose, setConcurrency, setDistrictOffset,
