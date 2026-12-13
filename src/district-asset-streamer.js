@@ -278,7 +278,7 @@ export function createDistrictAssetStreamer(T, scene, {
     candidateAssetKeys.clear();
     for (const key of activeAssetKeys) candidateAssetKeys.add(key);
     const addDistrictAssets = districtId => {
-      for (const key of districtAssets.get(districtId) || []) candidates.add(key);
+      for (const key of districtAssets.get(districtId) || []) candidateAssetKeys.add(key);
     };
     if (hasVisibleFilter) {
       for (const id of visibleDistrictSet) addDistrictAssets(id);
