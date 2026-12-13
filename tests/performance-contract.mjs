@@ -143,7 +143,12 @@ assert.ok(textureQueue.includes('entries.splice(0, head)')&&textureQueue.include
 assert.ok(districtStreamer.includes('let queueHead = 0, queueNeedsSort = false'));
 assert.ok(districtStreamer.includes('Math.hypot(player.x - priorityAnchor.x, player.z - priorityAnchor.z) >= 24'));
 assert.ok(districtStreamer.includes('if (queueNeedsSort)'));
-assert.ok(districtStreamer.includes('const pending = queue.slice(queueHead).sort((a, b) => a.asset.priority - b.asset.priority)'));
+assert.ok(districtStreamer.includes('if (queueHead > 0)'));
+assert.ok(districtStreamer.includes('queue.splice(0, queueHead)'));
+assert.ok(districtStreamer.includes('queue.sort((a, b) => a.asset.priority - b.asset.priority)'));
+assert.ok(!districtStreamer.includes('queue.slice(queueHead)'), 'priority refresh must sort in place without allocating a pending-queue copy');
+assert.ok(districtStreamer.includes('priorityAnchor.x = player.x') && districtStreamer.includes('priorityAnchor.z = player.z'),
+  'priority refresh must reuse the existing position anchor');
 assert.ok(districtStreamer.includes('const queuedEntry = queue[queueHead++]'));
 assert.ok(districtStreamer.includes('queuedEntry.version !== asset.queueVersion'));
 assert.ok(districtStreamer.includes('function failAsset(asset, error)'));
