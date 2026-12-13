@@ -25,6 +25,20 @@ const districtLandmarks=world.slice(world.indexOf("if (district.id === 'asakusa'
 const kyotoLandmark=world.slice(world.indexOf("if (district.id === 'kyoto')"),world.indexOf("if (district.id === 'osaka')"));
 assert.equal((pagodaGeometry.match(/\],\[/g)||[]).length,23,'pagoda roof outline must retain its 24-point notched-eave polygon');
 assert.match(pagodaGeometry,/\[0,-\.4\].*\[\.4,0\].*\[0,\.4\].*\[-\.4,0\]/,'pagoda eaves must include four recessed cardinal notches');
+const pagodaPointsMatch=world.match(/const pagodaRoofPoints=(\\[[^\\n]+\\]);/);
+assert.ok(pagodaPointsMatch,'pagoda roof polygon coordinates must be explicit and testable');
+const pagodaPoints=JSON.parse(pagodaPointsMatch[1]);
+assert.equal(pagodaPoints.length,24,'pagoda eaves must have 24 vertices');
+const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+const signedArea=pagodaPoints.reduce((sum,p,i)=>{const q=pagodaPoints[(i+1)%pagodaPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(signedArea>0,'pagoda polygon must have consistent counter-clockwise winding');
+assert.equal(pagodaPoints.filter((p,i)=>turn(pagodaPoints[(i+pagodaPoints.length-1)%pagodaPoints.length],p,pagodaPoints[(i+1)%pagodaPoints.length])< -1e-8).length,4,'pagoda outline must contain exactly four concave notches');
+for(let i=0;i<pagodaPoints.length;i++)for(let j=i+1;j<pagodaPoints.length;j++){
+  if(j===i||j===(i+1)%pagodaPoints.length||i===(j+1)%pagodaPoints.length)continue;
+  const a=pagodaPoints[i],b=pagodaPoints[(i+1)%pagodaPoints.length],c=pagodaPoints[j],d=pagodaPoints[(j+1)%pagodaPoints.length];
+  const abC=turn(a,b,c),abD=turn(a,b,d),cdA=turn(c,d,a),cdB=turn(c,d,b);
+  assert.ok(!(abC*abD<0&&cdA*cdB<0),`pagoda polygon edges ${i} and ${j} must not self-intersect`);
+}
 assert.match(pagodaGeometry,/new T\.ExtrudeGeometry\(pagodaRoofShape/,'pagoda roofs must use a real extruded polygon');
 assert.match(pagodaGeometry,/const pagodaRoofGeometry=/,'pagoda roof buffer geometry must be created once and shared');
 assert.match(pagodaBuilder,/new T\.Mesh\(pagodaRoofGeometry,pagodaRoofMaterial\)/,'layered roof meshes must share geometry and material');
@@ -34,4 +48,4 @@ assert.match(kyotoLandmark,/addPagodaRoof\(pagoda,width\*\.96,3\.7\+floor\*3\)/,
 assert.doesNotMatch(districtLandmarks,/new T\.ConeGeometry/,'Asakusa pagoda roof must not regress to a cone');
 assert.doesNotMatch(kyotoLandmark,/new T\.ConeGeometry/,'Kyoto pagoda roof must not regress to a cone');
 
-console.log('Polygon contract passed: four shared tower footprints and layered 16-point pagoda eaves retain LODs and shared geometry.');
+console.log('Polygon contract passed: four shared tower footprints and a simple, four-notch 24-point pagoda eave polygon retain LODs and shared geometry.');
