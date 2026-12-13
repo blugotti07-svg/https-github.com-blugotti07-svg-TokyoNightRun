@@ -40,4 +40,16 @@ for (let x = -95; x < 100; x += 13) {
   assert.ok(segments.every((segment, index) => index === 0 || segments[index - 1][0] + segments[index - 1][1] <= segment[0] + 1e-9), 'stripe segments must not overlap');
 }
 
-console.log('Road-surface contract passed: shoulders meet the expressway edge and crosswalk paint follows both road elevations.');
+// Polygonal storm-drain frames use one shared extruded outline with a real
+// aperture; the separate cross-bars must not require per-drain geometry.
+const drainGeometry = world.slice(world.indexOf('const drainFrameShape='), world.indexOf('const steel ='));
+const drainPlacement = world.slice(world.indexOf('// Storm-water grates sit beside the curb'), world.indexOf('// Restrained broken center markings'));
+assert.match(drainGeometry,/const drainFrameOuter=\[\[-\.5,-\.5\],\[\.38,-\.5\],\[\.5,-\.38\]/,'drain frame must use clipped polygon corners');
+assert.match(drainGeometry,/const drainAperturePoints=/,'drain frame must define a polygonal open aperture');
+assert.match(drainGeometry,/drainFrameShape\.holes\.push\(drainFrameAperture\)/,'drain frame aperture must be a true shape hole, not a painted decal');
+assert.match(drainGeometry,/new T\.ExtrudeGeometry\(drainFrameShape/,'drain frame must be an extruded polygon');
+assert.match(drainGeometry,/drainFrameGeometry\.rotateX\(Math\.PI\/2\)/,'drain frame must be oriented flat on the road');
+assert.match(drainPlacement,/new T\.Mesh\(drainFrameMeshGeometry,drainMat\)/,'all grates must reuse the shared polygon frame');
+assert.doesNotMatch(drainPlacement,/new T\.(BoxGeometry|ExtrudeGeometry)/,'drain placement must not allocate unique geometry per grate');
+
+console.log('Road-surface contract passed: shoulders meet the expressway edge, crosswalk paint follows both road elevations, and polygonal drain frames reuse a true aperture geometry.');
