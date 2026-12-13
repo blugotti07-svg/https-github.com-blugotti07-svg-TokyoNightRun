@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const world=readFileSync(new URL('../src/open-world.js',import.meta.url),'utf8');
 const footprintBlock=world.slice(world.indexOf('const towerFootprints = ['),world.indexOf('function makeTowerFootprint'));
 const geometryBlock=world.slice(world.indexOf('function makeTowerGeometry'),world.indexOf('const facadeTextures'));
-const makeTowerBlock=world.slice(world.indexOf('function makeTower('),world.indexOf('function makeTorii'));
+const makeTowerBlock=world.slice(world.indexOf('function makeTower('),world.indexOf('// Shared extruded kasagi profile'));
 
 for(const name of ['chamfered','faceted','courtyard','skewed-hex']){
   assert.ok(footprintBlock.includes(`name:'${name}'`),`missing shared ${name} tower footprint`);
