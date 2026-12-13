@@ -27,7 +27,7 @@ assert.equal((pagodaGeometry.match(/\],\[/g)||[]).length,23,'pagoda roof outline
 assert.match(pagodaGeometry,/\[0,-\.4\].*\[\.4,0\].*\[0,\.4\].*\[-\.4,0\]/,'pagoda eaves must include four recessed cardinal notches');
 const pagodaPointsMatch=world.match(/const pagodaRoofPoints=(\[[^\n]+\]);/);
 assert.ok(pagodaPointsMatch,'pagoda roof polygon coordinates must be explicit and testable');
-const pagodaPoints=JSON.parse(pagodaPointsMatch[1]);
+const pagodaPoints=JSON.parse(pagodaPointsMatch[1].replace(/(^|[,\\[])\\s*(-?)\\.(\\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
 assert.equal(pagodaPoints.length,24,'pagoda eaves must have 24 vertices');
 const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
 const signedArea=pagodaPoints.reduce((sum,p,i)=>{const q=pagodaPoints[(i+1)%pagodaPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
