@@ -23,7 +23,8 @@ const pagodaGeometry=world.slice(world.indexOf('const pagodaRoofShape='),world.i
 const pagodaBuilder=world.slice(world.indexOf('function addPagodaRoof'),world.indexOf('const facadeTextures'));
 const districtLandmarks=world.slice(world.indexOf("if (district.id === 'asakusa')"),world.indexOf("if (district.id === 'rail')"));
 const kyotoLandmark=world.slice(world.indexOf("if (district.id === 'kyoto')"),world.indexOf("if (district.id === 'osaka')"));
-assert.equal((pagodaGeometry.match(/\],\[/g)||[]).length,15,'pagoda roof outline must retain its 16-point clipped-eave polygon');
+assert.equal((pagodaGeometry.match(/\],\[/g)||[]).length,23,'pagoda roof outline must retain its 24-point notched-eave polygon');
+assert.match(pagodaGeometry,/\[0,-\.4\].*\[\.4,0\].*\[0,\.4\].*\[-\.4,0\]/,'pagoda eaves must include four recessed cardinal notches');
 assert.match(pagodaGeometry,/new T\.ExtrudeGeometry\(pagodaRoofShape/,'pagoda roofs must use a real extruded polygon');
 assert.match(pagodaGeometry,/const pagodaRoofGeometry=/,'pagoda roof buffer geometry must be created once and shared');
 assert.match(pagodaBuilder,/new T\.Mesh\(pagodaRoofGeometry,pagodaRoofMaterial\)/,'layered roof meshes must share geometry and material');
