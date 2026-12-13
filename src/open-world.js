@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createDistrictAssetStreamer } from './district-asset-streamer.js';
+import { districtRetryDelay } from './district-load-retry.js';
 
 /**
  * Builds a modular, data-driven Tokyo-inspired city belt for the current
@@ -802,7 +803,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         districtLoadLastError = String(error?.message || error).slice(0, 240);
         // Keep the district retryable, but do not spin on deterministic failures.
         // The delay doubles to a 30-second ceiling and resets after a successful build.
-        const retryDelay = Math.min(30000, 500 * (2 ** Math.min(districtLoadRetryCount - 1, 6)));
+        const retryDelay = districtRetryDelay(districtLoadRetryCount);
         if (districtLoadRetryTimer === null) {
           districtLoadRetryTimer = setTimeout(() => {
             districtLoadRetryTimer = null;
