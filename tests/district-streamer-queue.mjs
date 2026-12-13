@@ -151,6 +151,10 @@ assert.match(updateImplementation, /candidateAssetKeys\.clear\(\)[\s\S]*for \(co
   'frame updates must rebuild candidates in a reusable set');
 assert.doesNotMatch(updateImplementation, /new Set\(/,
   'frame updates must not allocate candidate sets each frame');
+assert.match(updateImplementation, /candidateAssetKeys\.add\(key\)/,
+  'visible and preload district members must be inserted into the reusable candidate set');
+assert.doesNotMatch(updateImplementation, /candidates\.add\(/,
+  'the frame update must not reference an undeclared candidate set');
 assert.doesNotMatch(updateImplementation, /assets\.values\(\)/,
   'frame updates must not scan every registered manifest asset');
 assert.match(updateImplementation, /for \(const id of visibleDistrictSet\)[\s\S]*for \(const id of preloadDistrictSet\)/,
