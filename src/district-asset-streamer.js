@@ -174,10 +174,17 @@ export function createDistrictAssetStreamer(T, scene, {
     // Re-rank only after meaningful travel or queue membership changes.
     // This avoids sorting the entire waiting queue on every render frame.
     if (queueNeedsSort) {
-      const pending = queue.slice(queueHead).sort((a, b) => a.asset.priority - b.asset.priority);
-      for (let i = 0; i < pending.length; i++) queue[queueHead + i] = pending[i];
+      // Compact consumed entries before sorting the pending queue in place.
+      // Avoid a full queue.slice() allocation whenever the player travels far
+      // enough to refresh load priorities.
+      if (queueHead > 0) {
+        queue.splice(0, queueHead);
+        queueHead = 0;
+      }
+      queue.sort((a, b) => a.asset.priority - b.asset.priority);
       queueNeedsSort = false;
-      priorityAnchor = { x: player.x, z: player.z };
+      priorityAnchor.x = player.x;
+      priorityAnchor.z = player.z;
     }
     while (active < concurrency && queueHead < queue.length) {
       const queuedEntry = queue[queueHead++];
