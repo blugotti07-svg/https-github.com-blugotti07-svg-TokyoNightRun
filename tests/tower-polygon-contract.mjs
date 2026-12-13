@@ -80,13 +80,13 @@ for(let i=0;i<toriiPoints.length;i++)for(let j=i+1;j<toriiPoints.length;j++){
 // at the repeated upper-floor balconies instead of allocating box geometry.
 const corbelGeometry=world.slice(world.indexOf('const balconyCorbelPoints='),world.indexOf('const facadeTextures'));
 assert.match(corbelGeometry,/const balconyCorbelPoints=\[\[-\.5,-\.5\],\[\.5,-\.5\]/,'balcony support must use an explicit polygon profile');
-assert.match(corbelGeometry,/new T\\.ExtrudeGeometry\\(balconyCorbelShape/,'balcony support must be an extruded polygon');
-assert.match(makeTowerBlock,/new T\\.Mesh\\(balconyCorbelGeometry,concrete\\)/,'balconies must reuse the shared corbel geometry');
-assert.match(makeTowerBlock,/corbel\\.scale\\.set\\(1\\.25,\\.78,1\\)/,'balcony corbels must preserve their shared profile proportions');
-assert.doesNotMatch(makeTowerBlock,/new T\\.(ExtrudeGeometry|ShapeGeometry)/,'tower creation must not allocate per-building polygon geometry');
-const corbelPointsMatch=world.match(/const balconyCorbelPoints=(\\[[^\\n]+\\]);/);
+assert.match(corbelGeometry,/new T\.ExtrudeGeometry\(balconyCorbelShape/,'balcony support must be an extruded polygon');
+assert.match(makeTowerBlock,/new T\.Mesh\(balconyCorbelGeometry,concrete\)/,'balconies must reuse the shared corbel geometry');
+assert.match(makeTowerBlock,/corbel\.scale\.set\(1\.25,\.78,1\)/,'balcony corbels must preserve their shared profile proportions');
+assert.doesNotMatch(makeTowerBlock,/new T\.(ExtrudeGeometry|ShapeGeometry)/,'tower creation must not allocate per-building polygon geometry');
+const corbelPointsMatch=world.match(/const balconyCorbelPoints=(\[[^\n]+\]);/);
 assert.ok(corbelPointsMatch,'balcony corbel coordinates must be explicit');
-const corbelPoints=JSON.parse(corbelPointsMatch[1].replace(/(^|[,\\[])\\s*(-?)\\.(\\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+const corbelPoints=JSON.parse(corbelPointsMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
 assert.equal(corbelPoints.length,7,'balcony corbel must retain its seven-sided chamfered profile');
 const corbelArea=corbelPoints.reduce((sum,p,i)=>{const q=corbelPoints[(i+1)%corbelPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(corbelArea>0,'balcony corbel polygon must have counter-clockwise winding');
