@@ -19,8 +19,8 @@ assert.match(makeTowerBlock,/footprintGeometry\.high/,'new buildings must use th
 assert.match(makeTowerBlock,/high:footprintGeometry\.high,medium:footprintGeometry\.medium,low:footprintGeometry\.low/,'LOD swaps must preserve the selected footprint silhouette');
 assert.doesNotMatch(makeTowerBlock,/new T\.ExtrudeGeometry/,'tower creation must not allocate unique extruded geometry per building');
 
-const pagodaGeometry=world.slice(world.indexOf('const pagodaRoofShape='),world.indexOf('const facadeTextures'));
-const pagodaBuilder=world.slice(world.indexOf('function addPagodaRoof'),world.indexOf('const facadeTextures'));
+const pagodaGeometry=world.slice(world.indexOf('const pagodaRoofShape='),world.indexOf('const roofTankShape='));
+const pagodaBuilder=world.slice(world.indexOf('function addPagodaRoof'),world.indexOf('const roofTankShape='));
 const districtLandmarks=world.slice(world.indexOf("if (district.id === 'asakusa')"),world.indexOf("if (district.id === 'rail')"));
 const kyotoLandmark=world.slice(world.indexOf("if (district.id === 'kyoto')"),world.indexOf("if (district.id === 'osaka')"));
 assert.equal((pagodaGeometry.match(/\],\[/g)||[]).length,23,'pagoda roof outline must retain its 24-point notched-eave polygon');
@@ -75,6 +75,28 @@ for(let i=0;i<toriiPoints.length;i++)for(let j=i+1;j<toriiPoints.length;j++){
   const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
   assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`torii polygon edges ${i} and ${j} must not self-intersect`);
 }
+
+// Polygonal balcony corbels are one shared extruded support profile, reused
+// at the repeated upper-floor balconies instead of allocating box geometry.
+const corbelGeometry=world.slice(world.indexOf('const balconyCorbelPoints='),world.indexOf('const facadeTextures'));
+assert.match(corbelGeometry,/const balconyCorbelPoints=\[\[-\.5,-\.5\],\[\.5,-\.5\]/,'balcony support must use an explicit polygon profile');
+assert.match(corbelGeometry,/new T\\.ExtrudeGeometry\\(balconyCorbelShape/,'balcony support must be an extruded polygon');
+assert.match(makeTowerBlock,/new T\\.Mesh\\(balconyCorbelGeometry,concrete\\)/,'balconies must reuse the shared corbel geometry');
+assert.match(makeTowerBlock,/corbel\\.scale\\.set\\(1\\.25,\\.78,1\\)/,'balcony corbels must preserve their shared profile proportions');
+assert.doesNotMatch(makeTowerBlock,/new T\\.(ExtrudeGeometry|ShapeGeometry)/,'tower creation must not allocate per-building polygon geometry');
+const corbelPointsMatch=world.match(/const balconyCorbelPoints=(\\[[^\\n]+\\]);/);
+assert.ok(corbelPointsMatch,'balcony corbel coordinates must be explicit');
+const corbelPoints=JSON.parse(corbelPointsMatch[1].replace(/(^|[,\\[])\\s*(-?)\\.(\\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+assert.equal(corbelPoints.length,7,'balcony corbel must retain its seven-sided chamfered profile');
+const corbelArea=corbelPoints.reduce((sum,p,i)=>{const q=corbelPoints[(i+1)%corbelPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(corbelArea>0,'balcony corbel polygon must have counter-clockwise winding');
+for(let i=0;i<corbelPoints.length;i++)for(let j=i+1;j<corbelPoints.length;j++){
+  if(j===i+1||(i===0&&j===corbelPoints.length-1))continue;
+  const a=corbelPoints[i],b=corbelPoints[(i+1)%corbelPoints.length],c=corbelPoints[j],d=corbelPoints[(j+1)%corbelPoints.length];
+  const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
+  assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`balcony corbel edges ${i} and ${j} must not self-intersect`);
+}
+
 // Rooftop utility tanks use one shared clipped-octagon shell and cap.
 const tankGeometry=world.slice(world.indexOf('const roofTankShape='),world.indexOf('const facadeTextures'));
 assert.match(tankGeometry,/const roofTankPoints=\[\[-\.34,-\.5\],\[\.34,-\.5\],\[\.5,-\.34\]/,'roof tank must use a clipped eight-sided footprint');
