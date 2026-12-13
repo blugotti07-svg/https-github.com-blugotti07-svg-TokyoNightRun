@@ -369,11 +369,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   for(let i=1;i<toriiKasagiPoints.length;i++)toriiKasagiShape.lineTo(toriiKasagiPoints[i][0],toriiKasagiPoints[i][1]);
   toriiKasagiShape.closePath();
   const toriiKasagiGeometry=new T.ExtrudeGeometry(toriiKasagiShape,{depth:.12,steps:1,bevelEnabled:false,curveSegments:1});
+  const toriiRedMaterial=new T.MeshStandardMaterial({color:0xb92735,roughness:.55,metalness:.12});
+  const toriiStoneMaterial=new T.MeshStandardMaterial({color:0x77716c,roughness:.95});
   toriiKasagiGeometry.translate(0,0,-.06);
   toriiKasagiGeometry.computeVertexNormals();
   function makeTorii(parent, x, z, scale = 1) {
-    const red = new T.MeshStandardMaterial({ color: 0xb92735, roughness: .55, metalness: .12 });
-    const stone = new T.MeshStandardMaterial({ color: 0x77716c, roughness: .95 });
+    const red=toriiRedMaterial,stone=toriiStoneMaterial;
     for (const sx of [-1, 1]) {
       const post = box(parent, .72 * scale, 8 * scale, .72 * scale, red, x + sx * 3.2 * scale, 4 * scale, z);
       post.rotation.z = sx * -.025;
