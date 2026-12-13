@@ -75,4 +75,25 @@ for(let i=0;i<toriiPoints.length;i++)for(let j=i+1;j<toriiPoints.length;j++){
   const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
   assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`torii polygon edges ${i} and ${j} must not self-intersect`);
 }
+// Rooftop utility tanks use one shared clipped-octagon shell and cap.
+const tankGeometry=world.slice(world.indexOf('const roofTankShape='),world.indexOf('const facadeTextures'));
+assert.match(tankGeometry,/const roofTankPoints=\[\[-\.34,-\.5\],\[\.34,-\.5\],\[\.5,-\.34\]/,'roof tank must use a clipped eight-sided footprint');
+assert.match(tankGeometry,/new T\.ExtrudeGeometry\(roofTankShape/,'roof tank shell and cap must be polygon extrusions');
+assert.match(tankGeometry,/const roofTankCapGeometry=/,'roof tank must have a separately raised shared cap');
+assert.match(makeTowerBlock,/new T\.Mesh\(roofTankGeometry,shopConcrete\)/,'buildings must use the shared polygon tank shell');
+assert.match(makeTowerBlock,/new T\.Mesh\(roofTankCapGeometry,roofTankCapMaterial\)/,'buildings must use the shared polygon tank cap');
+assert.doesNotMatch(makeTowerBlock,/new T\.CylinderGeometry\(\.62,\.62,1\.35,12\)/,'rooftop tank must not regress to a per-building cylinder');
+const tankPointsMatch=world.match(/const roofTankPoints=(\[[^\n]+\]);/);
+assert.ok(tankPointsMatch,'roof tank polygon coordinates must be explicit');
+const tankPoints=JSON.parse(tankPointsMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+assert.equal(tankPoints.length,8,'roof tank footprint must retain eight clipped corners');
+const tankArea=tankPoints.reduce((sum,p,i)=>{const q=tankPoints[(i+1)%tankPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(tankArea>0,'roof tank polygon must have counter-clockwise winding');
+for(let i=0;i<tankPoints.length;i++)for(let j=i+1;j<tankPoints.length;j++){
+  if(j===i+1||(i===0&&j===tankPoints.length-1))continue;
+  const a=tankPoints[i],b=tankPoints[(i+1)%tankPoints.length],c=tankPoints[j],d=tankPoints[(j+1)%tankPoints.length];
+  const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
+  assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`roof tank polygon edges ${i} and ${j} must not self-intersect`);
+}
+
 console.log('Polygon contract passed: four shared tower footprints and a simple, four-notch 24-point pagoda eave polygon retain LODs and shared geometry.');
