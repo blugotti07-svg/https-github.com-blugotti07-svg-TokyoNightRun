@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { districtRetryDelay } from '../src/district-load-retry.js';
 
-const source = await readFile(new URL('../src/open-world.js', import.meta.url), 'utf8');
+const source = (await readFile(new URL('../src/open-world.js', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 const start = source.indexOf('  let districtLoadCursor = 0;');
 const end = source.indexOf('\n\n  let weatherRippleClock', start);
 assert.ok(start >= 0 && end > start, 'district loading scheduler must remain a distinct lifecycle block');
