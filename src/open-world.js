@@ -195,6 +195,31 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     low:makeTowerGeometry(footprint,'low')
   }));
   const towerGeometry=towerGeometryVariants[0].high;
+  // Shared 16-sided eave profile gives pagodas layered, clipped-corner roofs
+  // instead of low-sided cones. A smaller raised cap creates the roof ridge
+  // while both meshes reuse the same extruded polygon buffer geometry.
+  const pagodaRoofShape=new T.Shape();
+  const pagodaRoofPoints=[[-.5,-.25],[-.38,-.38],[-.25,-.5],[0,-.43],[.25,-.5],[.38,-.38],[.5,-.25],[.43,0],[.5,.25],[.38,.38],[.25,.5],[0,.43],[-.25,.5],[-.38,.38],[-.5,.25],[-.43,0]];
+  pagodaRoofShape.moveTo(pagodaRoofPoints[0][0],pagodaRoofPoints[0][1]);
+  for(let i=1;i<pagodaRoofPoints.length;i++)pagodaRoofShape.lineTo(pagodaRoofPoints[i][0],pagodaRoofPoints[i][1]);
+  pagodaRoofShape.closePath();
+  const pagodaRoofGeometry=new T.ExtrudeGeometry(pagodaRoofShape,{depth:.14,steps:1,bevelEnabled:false,curveSegments:1});
+  pagodaRoofGeometry.translate(0,0,-.07);
+  pagodaRoofGeometry.rotateX(Math.PI/2);
+  pagodaRoofGeometry.computeVertexNormals();
+  const pagodaRoofMaterial=new T.MeshStandardMaterial({color:0x292d36,metalness:.48,roughness:.5});
+  function addPagodaRoof(parent,width,y) {
+    const eaves=new T.Mesh(pagodaRoofGeometry,pagodaRoofMaterial);
+    eaves.scale.set(width,1,width);
+    eaves.position.y=y;
+    eaves.castShadow=true;eaves.receiveShadow=true;
+    parent.add(eaves);
+    const ridge=new T.Mesh(pagodaRoofGeometry,pagodaRoofMaterial);
+    ridge.scale.set(width*.68,1,width*.68);
+    ridge.position.y=y+.28;
+    ridge.castShadow=true;ridge.receiveShadow=true;
+    parent.add(ridge);
+  }
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
@@ -736,8 +761,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       for (let floor = 0; floor < 4; floor++) {
         const width = 13 - floor * 2.3;
         box(pagoda, width, 3.2, width, floor % 2 ? concrete : new T.MeshStandardMaterial({ color: 0x8d2733, roughness: .68 }), 0, 2 + floor * 3.3, 0);
-        const roof = new T.Mesh(new T.ConeGeometry(width * .78, 2.2, 4), new T.MeshStandardMaterial({ color: 0x272b36, metalness: .55, roughness: .42 }));
-        roof.rotation.y = Math.PI / 4; roof.position.y = 4 + floor * 3.3; pagoda.add(roof);
+        addPagodaRoof(pagoda,width*.96,4+floor*3.3);
       }
       root.add(pagoda);
     }
@@ -761,7 +785,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       const fuji=new T.Mesh(new T.ConeGeometry(57,78,12),new T.MeshStandardMaterial({color:0x52657a,roughness:1}));fuji.position.set(92,36,-126);root.add(fuji);const snowCap=new T.Mesh(new T.ConeGeometry(34,28,12),new T.MeshStandardMaterial({color:0xe4eff6,roughness:.94}));snowCap.position.set(92,61,-126);root.add(snowCap);const lake=new T.Mesh(new T.PlaneGeometry(92,160),new T.MeshPhysicalMaterial({color:0x12617b,metalness:.35,roughness:.16,clearcoat:1}));lake.rotation.x=-Math.PI/2;lake.position.set(-110,-.03,-100);root.add(lake);
     }
     if (district.id === 'kyoto') {
-      for(const z of [-32,-82,-132,-172])makeTorii(root,68,z,.95);const pagoda=new T.Group();pagoda.position.set(-76,0,-104);for(let floor=0;floor<5;floor++){const width=15-floor*2.2;box(pagoda,width,2.6,width,floor%2?concrete:new T.MeshStandardMaterial({color:0x9b3038,roughness:.68}),0,2+floor*3,0);const roof=new T.Mesh(new T.ConeGeometry(width*.78,2.2,4),new T.MeshStandardMaterial({color:0x292c35,metalness:.42,roughness:.46}));roof.rotation.y=Math.PI/4;roof.position.y=3.7+floor*3;pagoda.add(roof)}root.add(pagoda);
+      for(const z of [-32,-82,-132,-172])makeTorii(root,68,z,.95);const pagoda=new T.Group();pagoda.position.set(-76,0,-104);for(let floor=0;floor<5;floor++){const width=15-floor*2.2;box(pagoda,width,2.6,width,floor%2?concrete:new T.MeshStandardMaterial({color:0x9b3038,roughness:.68}),0,2+floor*3,0);addPagodaRoof(pagoda,width*.96,3.7+floor*3)}root.add(pagoda);
     }
     if (district.id === 'osaka') {
       const canal=new T.Mesh(new T.PlaneGeometry(62,CHUNK_LENGTH),new T.MeshPhysicalMaterial({color:0x0a4967,metalness:.42,roughness:.16,clearcoat:1}));canal.rotation.x=-Math.PI/2;canal.position.set(112,-.02,-100);root.add(canal);for(let i=0;i<7;i++){const sign=new T.Mesh(new T.BoxGeometry(1.2,5,.25),neonMaterials[i%neonMaterials.length]);sign.position.set((i-3)*15,9,-25-i*22);root.add(sign)}
