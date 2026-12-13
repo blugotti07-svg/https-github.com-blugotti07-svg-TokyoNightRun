@@ -145,8 +145,12 @@ assert.match(zeroTravelRefresh, /playerPositionChanged[\s\S]*if \(playerPosition
 const updateImplementation = streamerSource.slice(streamerSource.indexOf('function update(position'), streamerSource.indexOf('function unloadAsset'));
 assert.match(streamerSource, /const activeAssetKeys = new Set\(\)/,
   'the streamer must track only queued, loading, resident, or retryable assets in its hot set');
-assert.match(updateImplementation, /const candidates = new Set\(activeAssetKeys\)/,
-  'frame updates must visit active assets plus the currently wanted districts');
+assert.match(streamerSource, /const candidateAssetKeys = new Set\(\)/,
+  'the streamer must reuse its frame candidate set rather than allocate a new Set on every update');
+assert.match(updateImplementation, /candidateAssetKeys\.clear\(\)[\s\S]*for \(const key of candidateAssetKeys\)/,
+  'frame updates must rebuild candidates in a reusable set');
+assert.doesNotMatch(updateImplementation, /new Set\(/,
+  'frame updates must not allocate candidate sets each frame');
 assert.doesNotMatch(updateImplementation, /assets\.values\(\)/,
   'frame updates must not scan every registered manifest asset');
 assert.match(updateImplementation, /for \(const id of visibleDistrictSet\)[\s\S]*for \(const id of preloadDistrictSet\)/,
