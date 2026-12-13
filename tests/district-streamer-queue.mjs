@@ -140,7 +140,7 @@ const streamerSource = await readFile(new URL('../src/district-asset-streamer.js
 const zeroTravelUpdateStart = openWorldSource.indexOf('function update(travel');
 const zeroTravelUpdateEnd = openWorldSource.indexOf('function getDistrictName', zeroTravelUpdateStart);
 const zeroTravelRefresh = openWorldSource.slice(zeroTravelUpdateStart, zeroTravelUpdateEnd);
-assert.match(zeroTravelRefresh, /playerPositionChanged[\\s\\S]*if \\(playerPositionChanged\\) updateChunkVisibility\\(\\)/,
+assert.match(zeroTravelRefresh, /playerPositionChanged[\s\S]*if \(playerPositionChanged\) updateChunkVisibility\(\)/,
   'a player Z reposition without world travel must refresh district visibility and asset priorities');
 const offsetImplementation = streamerSource.slice(streamerSource.indexOf('function setDistrictOffset'), streamerSource.indexOf('function loadDistrict'));
 assert.match(offsetImplementation, /districtAssets\.get\(id\)/,
