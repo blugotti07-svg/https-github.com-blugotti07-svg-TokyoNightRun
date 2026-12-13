@@ -158,11 +158,11 @@ assert.doesNotMatch(updateImplementation, /candidates\.add\(/,
 assert.doesNotMatch(updateImplementation, /assets\.values\(\)/,
   'frame updates must not scan every registered manifest asset');
 const pumpImplementation = streamerSource.slice(streamerSource.indexOf('function pump()'), streamerSource.indexOf('function registerDistrict'));
-assert.match(pumpImplementation, /if \\(queueHead > 0\\)[\\s\\S]*queue\\.splice\\(0, queueHead\\)[\\s\\S]*queue\\.sort\\(/,
+assert.match(pumpImplementation, /if \(queueHead > 0\)[\s\S]*queue\.splice\(0, queueHead\)[\s\S]*queue\.sort\(/,
   'priority refreshes must compact consumed queue entries and sort the pending queue in place');
-assert.doesNotMatch(pumpImplementation, /queue\\.slice\\(queueHead\\)/,
+assert.doesNotMatch(pumpImplementation, /queue\.slice\(queueHead\)/,
   'priority refreshes must not allocate a second pending-queue array');
-assert.match(pumpImplementation, /priorityAnchor\\.x = player\\.x;[\\s\\S]*priorityAnchor\\.z = player\\.z;/,
+assert.match(pumpImplementation, /priorityAnchor\.x = player\.x;[\s\S]*priorityAnchor\.z = player\.z;/,
   'priority anchor updates must reuse the existing object');
 const loadDistrictImplementation = streamerSource.slice(streamerSource.indexOf('function loadDistrict'), streamerSource.indexOf('function setConcurrency'));
 assert.match(loadDistrictImplementation, /districtAssets\.get\(id\)/,
