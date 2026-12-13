@@ -19,4 +19,18 @@ assert.match(makeTowerBlock,/footprintGeometry\.high/,'new buildings must use th
 assert.match(makeTowerBlock,/high:footprintGeometry\.high,medium:footprintGeometry\.medium,low:footprintGeometry\.low/,'LOD swaps must preserve the selected footprint silhouette');
 assert.doesNotMatch(makeTowerBlock,/new T\.ExtrudeGeometry/,'tower creation must not allocate unique extruded geometry per building');
 
-console.log('Tower polygon contract passed: four shared architectural footprints retain three LOD tiers without per-building geometry allocation.');
+const pagodaGeometry=world.slice(world.indexOf('const pagodaRoofShape='),world.indexOf('const facadeTextures'));
+const pagodaBuilder=world.slice(world.indexOf('function addPagodaRoof'),world.indexOf('const facadeTextures'));
+const districtLandmarks=world.slice(world.indexOf("if (district.id === 'asakusa')"),world.indexOf("if (district.id === 'rail')"));
+const kyotoLandmark=world.slice(world.indexOf("if (district.id === 'kyoto')"),world.indexOf("if (district.id === 'osaka')"));
+assert.equal((pagodaGeometry.match(/\],\[/g)||[]).length,15,'pagoda roof outline must retain its 16-point clipped-eave polygon');
+assert.match(pagodaGeometry,/new T\.ExtrudeGeometry\(pagodaRoofShape/,'pagoda roofs must use a real extruded polygon');
+assert.match(pagodaGeometry,/const pagodaRoofGeometry=/,'pagoda roof buffer geometry must be created once and shared');
+assert.match(pagodaBuilder,/new T\.Mesh\(pagodaRoofGeometry,pagodaRoofMaterial\)/,'layered roof meshes must share geometry and material');
+assert.match(pagodaBuilder,/width\*\.68/,'roof must include a raised smaller ridge cap');
+assert.match(districtLandmarks,/addPagodaRoof\(pagoda,width\*\.96,4\+floor\*3\.3\)/,'Asakusa pagoda must use layered polygon eaves');
+assert.match(kyotoLandmark,/addPagodaRoof\(pagoda,width\*\.96,3\.7\+floor\*3\)/,'Kyoto pagoda must use layered polygon eaves');
+assert.doesNotMatch(districtLandmarks,/new T\.ConeGeometry/,'Asakusa pagoda roof must not regress to a cone');
+assert.doesNotMatch(kyotoLandmark,/new T\.ConeGeometry/,'Kyoto pagoda roof must not regress to a cone');
+
+console.log('Polygon contract passed: four shared tower footprints and layered 16-point pagoda eaves retain LODs and shared geometry.');
