@@ -349,7 +349,9 @@ export function createDistrictAssetStreamer(T, scene, {
     return offsetZ;
   }
   function loadDistrict(id) {
-    for (const asset of assets.values()) if (asset.districtId === id) {
+    for (const key of districtAssets.get(id) || []) {
+      const asset = assets.get(key);
+      if (!asset) continue;
       asset.cancelled = false;
       asset.retryCount = 0; asset.retryAfter = 0; asset.retryExhausted = false;
       if (!asset.loaded && !asset.loading && !asset.queued) enqueueAsset(asset);
