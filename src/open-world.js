@@ -75,6 +75,25 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   districtPuddleNormalMap.wrapS=districtPuddleNormalMap.wrapT=T.RepeatWrapping;districtPuddleNormalMap.repeat.set(2,2);
   const districtPuddleMaterial=new T.MeshPhysicalMaterial({color:0x71899a,metalness:.16,roughness:.075,clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.8,normalMap:districtPuddleNormalMap,normalScale:new T.Vector2(.18,.18),transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   const districtPuddleGeometry=new T.CircleGeometry(1,12);
+  // A single shared, clipped-octagon drain frame with a true polygonal aperture.
+  // The opening lets the dark road bed show through; the five cross-bars below
+  // remain separate shared box geometry so the grate reads as cast metal.
+  const drainFrameShape=new T.Shape();
+  const drainFrameOuter=[[-.5,-.5],[.38,-.5],[.5,-.38],[.5,.38],[.38,.5],[-.5,.5],[-.5,-.38]];
+  drainFrameShape.moveTo(drainFrameOuter[0][0],drainFrameOuter[0][1]);
+  for(let i=1;i<drainFrameOuter.length;i++)drainFrameShape.lineTo(drainFrameOuter[i][0],drainFrameOuter[i][1]);
+  drainFrameShape.closePath();
+  const drainFrameAperture=new T.Path();
+  const drainAperturePoints=[[-.34,-.34],[-.34,.34],[.34,.34],[.34,-.34]];
+  drainFrameAperture.moveTo(drainAperturePoints[0][0],drainAperturePoints[0][1]);
+  for(let i=1;i<drainAperturePoints.length;i++)drainFrameAperture.lineTo(drainAperturePoints[i][0],drainAperturePoints[i][1]);
+  drainFrameAperture.closePath();
+  drainFrameShape.holes.push(drainFrameAperture);
+  const drainFrameGeometry=new T.ExtrudeGeometry(drainFrameShape,{depth:.025,steps:1,bevelEnabled:false,curveSegments:1});
+  drainFrameGeometry.translate(0,0,-.0125);
+  drainFrameGeometry.rotateX(Math.PI/2);
+  drainFrameGeometry.computeVertexNormals();
+  const drainFrameMeshGeometry=drainFrameGeometry;
   const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, metalness: .82, roughness: .3 });
   const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .58, roughness: .18, clearcoat: .8 });
   const neonMaterials = [0xff397d, 0x24c9ff, 0xa46cff, 0xffb84d, 0x70e0c1].map(color =>
@@ -669,7 +688,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         for(let seam=-92;seam<=92;seam+=8)box(root,3.7,.012,.035,concrete,x+edge,-.002,seam,false);
         // Storm-water grates sit beside the curb at regular maintenance intervals.
         for(const drainZ of [-24,-72,-120,-168]){
-          box(root,.72,.025,1.35,drainMat,x+edge*1.38,.105,drainZ,false);
+          const drainFrame=new T.Mesh(drainFrameMeshGeometry,drainMat);drainFrame.scale.set(.72,1,1.35);drainFrame.position.set(x+edge*1.38,.105,drainZ);root.add(drainFrame);
           for(let slot=0;slot<5;slot++)box(root,.035,.012,1.08,steel,x+edge*1.38-.25+slot*.125,.122,drainZ,false);
         }
       }
