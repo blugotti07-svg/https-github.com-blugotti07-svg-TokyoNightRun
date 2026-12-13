@@ -80,6 +80,17 @@ const tankGeometry=world.slice(world.indexOf('const roofTankShape='),world.index
 assert.match(tankGeometry,/const roofTankPoints=\[\[-\.34,-\.5\],\[\.34,-\.5\],\[\.5,-\.34\]/,'roof tank must use a clipped eight-sided footprint');
 assert.match(tankGeometry,/new T\.ExtrudeGeometry\(roofTankShape/,'roof tank shell and cap must be polygon extrusions');
 assert.match(tankGeometry,/const roofTankCapGeometry=/,'roof tank must have a separately raised shared cap');
+assert.match(tankGeometry,/const roofTankRimShape=new T\.Shape\(\)/,'roof tank must have a polygon service rim');
+assert.match(tankGeometry,/roofTankRimShape\.holes\.push\(roofTankRimInner\)/,'service rim must have a true central opening');
+assert.match(tankGeometry,/new T\.ExtrudeGeometry\(roofTankRimShape/,'service rim must be an extruded polygon ring');
+assert.match(makeTowerBlock,/new T\.Mesh\(roofTankRimGeometry,roofTankCapMaterial\)/,'buildings must reuse the shared hollow service rim');
+const rimPointsMatch=world.match(/const roofTankRimInnerPoints=(\[[^\n]+\]);/);
+assert.ok(rimPointsMatch,'roof tank rim inner contour must be explicit');
+const rimPoints=JSON.parse(rimPointsMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+assert.equal(rimPoints.length,8,'roof tank service rim must retain eight inner vertices');
+const rimArea=rimPoints.reduce((sum,p,i)=>{const q=rimPoints[(i+1)%rimPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(rimArea<0,'service rim hole must wind opposite to the outer contour');
+
 assert.match(makeTowerBlock,/new T\.Mesh\(roofTankGeometry,shopConcrete\)/,'buildings must use the shared polygon tank shell');
 assert.match(makeTowerBlock,/new T\.Mesh\(roofTankCapGeometry,roofTankCapMaterial\)/,'buildings must use the shared polygon tank cap');
 assert.doesNotMatch(makeTowerBlock,/new T\.CylinderGeometry\(\.62,\.62,1\.35,12\)/,'rooftop tank must not regress to a per-building cylinder');
