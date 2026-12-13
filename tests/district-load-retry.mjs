@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { districtRetryDelay } from '../src/district-load-retry.js';
 
 const source = await readFile(new URL('../src/open-world.js', import.meta.url), 'utf8');
 const start = source.indexOf('  let districtLoadCursor = 0;');
@@ -11,8 +12,13 @@ assert.ok(scheduler.includes('let districtLoadRetryTimer = null;'), 'only one de
 assert.ok(scheduler.includes('let districtLoadRetryCount = 0;'), 'retry attempts must be counted');
 assert.ok(scheduler.includes('districtLoadCursor--;'), 'failed district must remain the next district to build');
 assert.ok(scheduler.includes('districtLoadRetryCount++;'), 'failed attempts must advance the backoff');
-assert.ok(scheduler.includes('Math.min(30000, 500 * (2 ** Math.min(districtLoadRetryCount - 1, 6)))'),
-  'retry delay must use bounded exponential backoff');
+assert.ok(scheduler.includes('districtRetryDelay(districtLoadRetryCount)'),
+  'scheduler must use the tested bounded retry-delay policy');
+assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(districtRetryDelay),
+  [500, 1000, 2000, 4000, 8000, 16000, 30000, 30000],
+  'district retries must back off exponentially and cap at 30 seconds');
+assert.equal(districtRetryDelay(0), 500, 'invalid attempt counts must use the first retry delay');
+assert.equal(districtRetryDelay(Number.NaN), 500, 'non-finite attempt counts must be safe');
 assert.ok(scheduler.includes('if (districtLoadRetryTimer === null)'), 'duplicate retry timers must be prevented');
 assert.ok(scheduler.includes('districtLoadRetryTimer = null;\n            scheduleDistrictLoad();'),
   'retry timer must release its guard before rescheduling');
