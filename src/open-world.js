@@ -195,11 +195,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     low:makeTowerGeometry(footprint,'low')
   }));
   const towerGeometry=towerGeometryVariants[0].high;
-  // Shared 16-sided eave profile gives pagodas layered, clipped-corner roofs
+  // Shared 24-point eave profile gives pagodas layered roofs with four inset edge notches
   // instead of low-sided cones. A smaller raised cap creates the roof ridge
   // while both meshes reuse the same extruded polygon buffer geometry.
   const pagodaRoofShape=new T.Shape();
-  const pagodaRoofPoints=[[-.5,-.25],[-.38,-.38],[-.25,-.5],[0,-.43],[.25,-.5],[.38,-.38],[.5,-.25],[.43,0],[.5,.25],[.38,.38],[.25,.5],[0,.43],[-.25,.5],[-.38,.38],[-.5,.25],[-.43,0]];
+  const pagodaRoofPoints=[[-.5,-.25],[-.38,-.38],[-.25,-.5],[-.08,-.44],[0,-.4],[.08,-.44],[.25,-.5],[.38,-.38],[.5,-.25],[.44,-.08],[.4,0],[.44,.08],[.5,.25],[.38,.38],[.25,.5],[.08,.44],[0,.4],[-.08,.44],[-.25,.5],[-.38,.38],[-.5,.25],[-.44,.08],[-.4,0],[-.44,-.08]];
   pagodaRoofShape.moveTo(pagodaRoofPoints[0][0],pagodaRoofPoints[0][1]);
   for(let i=1;i<pagodaRoofPoints.length;i++)pagodaRoofShape.lineTo(pagodaRoofPoints[i][0],pagodaRoofPoints[i][1]);
   pagodaRoofShape.closePath();
