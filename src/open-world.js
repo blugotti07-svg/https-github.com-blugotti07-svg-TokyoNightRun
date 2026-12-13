@@ -280,6 +280,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const balconyCorbelGeometry=new T.ExtrudeGeometry(balconyCorbelShape,{depth:.12,steps:1,bevelEnabled:false,curveSegments:1});
   balconyCorbelGeometry.translate(0,0,-.06);
   balconyCorbelGeometry.computeVertexNormals();
+  // Shared octagonal fan guard with a real center aperture. Rooftop
+  // condenser fans reuse this ring instead of allocating 12-sided cylinders.
+  const roofFanGuardPoints=[[1,0],[.707,.707],[0,1],[-.707,.707],[-1,0],[-.707,-.707],[0,-1],[.707,-.707]];
+  const roofFanGuardShape=new T.Shape();
+  roofFanGuardShape.moveTo(roofFanGuardPoints[0][0],roofFanGuardPoints[0][1]);
+  for(let i=1;i<roofFanGuardPoints.length;i++)roofFanGuardShape.lineTo(roofFanGuardPoints[i][0],roofFanGuardPoints[i][1]);
+  roofFanGuardShape.closePath();
+  const roofFanGuardInnerPoints=[[.68,0],[.48,-.48],[0,-.68],[-.48,-.48],[-.68,0],[-.48,.48],[0,.68],[.48,.48]];
+  const roofFanGuardInner=new T.Path();
+  roofFanGuardInner.moveTo(roofFanGuardInnerPoints[0][0],roofFanGuardInnerPoints[0][1]);
+  for(let i=1;i<roofFanGuardInnerPoints.length;i++)roofFanGuardInner.lineTo(roofFanGuardInnerPoints[i][0],roofFanGuardInnerPoints[i][1]);
+  roofFanGuardInner.closePath();
+  roofFanGuardShape.holes.push(roofFanGuardInner);
+  const roofFanGuardGeometry=new T.ExtrudeGeometry(roofFanGuardShape,{depth:.04,steps:1,bevelEnabled:false,curveSegments:1});
+  roofFanGuardGeometry.translate(0,0,-.02);
+  roofFanGuardGeometry.rotateX(Math.PI/2);
+  roofFanGuardGeometry.computeVertexNormals();
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
@@ -388,8 +405,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         const ux=x+(unit?1:-1)*w*.28,uz=z-d*.18;
         box(parent,w*.18,.82,d*.16,shopConcrete,ux,h+.42,uz,false);
         box(parent,w*.12,.42,.045,steel,ux,h+.43,uz+d*.09,false);
-        const fan=new T.Mesh(new T.CylinderGeometry(.24,.24,.035,12),manholeMat);
-        fan.position.set(ux,h+.86,uz);parent.add(fan);
+        const fan=new T.Mesh(roofFanGuardGeometry,steel);
+        fan.scale.set(.24,1,.24);
+        fan.position.set(ux,h+.86,uz);fan.castShadow=true;parent.add(fan);
         for(let fin=0;fin<4;fin++){
           const blade=box(parent,.045,.018,.29,steel,ux,h+.89,uz,false);
           blade.rotation.y=fin*Math.PI/2;
