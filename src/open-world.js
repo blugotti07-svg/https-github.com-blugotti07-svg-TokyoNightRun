@@ -160,20 +160,41 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     options.onTextureCreated?.(texture,visibilityRoot);
     return texture;
   }
-  const towerFootprint = new T.Shape();
-  towerFootprint.moveTo(-.46,-.5); towerFootprint.lineTo(.46,-.5);
-  towerFootprint.quadraticCurveTo(.5,-.5,.5,-.44); towerFootprint.lineTo(.5,.44);
-  towerFootprint.quadraticCurveTo(.5,.5,.44,.5); towerFootprint.lineTo(-.44,.5);
-  towerFootprint.quadraticCurveTo(-.5,.5,-.5,.44); towerFootprint.lineTo(-.5,-.44);
-  towerFootprint.quadraticCurveTo(-.5,-.5,-.46,-.5);
-  const towerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:6,bevelSize:.035,bevelThickness:.03,curveSegments:12});
-  towerGeometry.translate(0,0,-.5); towerGeometry.computeVertexNormals();
-  // Shared medium and low geometry tiers retain the rounded Tokyo tower footprint
-  // while cutting bevel segments and silhouette vertices at distance.
-  const midTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:.02,bevelThickness:.018,curveSegments:5});
-  midTowerGeometry.translate(0,0,-.5); midTowerGeometry.computeVertexNormals();
-  const lowTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:false,curveSegments:2});
-  lowTowerGeometry.translate(0,0,-.5); lowTowerGeometry.computeVertexNormals();
+  // Four shared polygonal footprints create distinct Tokyo tower massing:
+  // clipped corners, faceted bays, a concave L-plan, and a skewed hexagon.
+  // Geometry is shared by every building and its three LOD tiers, avoiding
+  // per-building GPU allocations while giving the skyline richer silhouettes.
+  const towerFootprints = [
+    { name:'chamfered', points:[[-.38,-.5],[.38,-.5],[.5,-.38],[.5,.38],[.38,.5],[-.38,.5],[-.5,.38],[-.5,-.38]] },
+    { name:'faceted', points:[[-.5,-.28],[-.32,-.5],[.22,-.5],[.5,-.22],[.5,.3],[.3,.5],[-.24,.5],[-.5,.24]] },
+    { name:'courtyard', concave:true, points:[[-.5,-.5],[.5,-.5],[.5,-.16],[.12,-.16],[.12,.5],[-.5,.5],[-.5,.16],[-.16,.16],[-.16,-.16],[-.5,-.16]] },
+    { name:'skewed-hex', points:[[-.34,-.5],[.3,-.44],[.5,-.08],[.42,.38],[.02,.5],[-.42,.3],[-.5,-.12]] }
+  ];
+  function makeTowerFootprint(points) {
+    const shape=new T.Shape();
+    shape.moveTo(points[0][0],points[0][1]);
+    for(let i=1;i<points.length;i++)shape.lineTo(points[i][0],points[i][1]);
+    shape.closePath();
+    return shape;
+  }
+  function makeTowerGeometry(footprint,tier) {
+    const high=tier==='high',medium=tier==='medium';
+    const geometry=new T.ExtrudeGeometry(makeTowerFootprint(footprint.points),{
+      depth:1,steps:1,bevelEnabled:!footprint.concave&&high,
+      bevelSegments:high?4:2,bevelSize:high?.024:.014,
+      bevelThickness:high?.022:.012,curveSegments:high?8:3
+    });
+    geometry.translate(0,0,-.5);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+  const towerGeometryVariants=towerFootprints.map(footprint=>({
+    name:footprint.name,
+    high:makeTowerGeometry(footprint,'high'),
+    medium:makeTowerGeometry(footprint,'medium'),
+    low:makeTowerGeometry(footprint,'low')
+  }));
+  const towerGeometry=towerGeometryVariants[0].high;
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
@@ -197,12 +218,15 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       });
       towerMaterials.set(materialKey, mat);
     }
-    const tower = new T.Mesh(towerGeometry, mat);
+    const footprintIndex=Math.floor(random()*towerGeometryVariants.length);
+    const footprintGeometry=towerGeometryVariants[footprintIndex];
+    const tower = new T.Mesh(footprintGeometry.high, mat);
     tower.scale.set(w,h,d); tower.position.set(x,h/2,z);
     tower.castShadow = true; tower.receiveShadow = true;
-    parent.add(tower);
     tower.userData.worldAsset = 'procedural-building';
-    buildingLods.push({mesh:tower,districtIndex:districts.indexOf(district),high:towerGeometry,medium:midTowerGeometry,low:lowTowerGeometry,tier:'high'});
+    tower.userData.footprint = towerFootprints[footprintIndex].name;
+    parent.add(tower);
+    buildingLods.push({mesh:tower,districtIndex:districts.indexOf(district),high:footprintGeometry.high,medium:footprintGeometry.medium,low:footprintGeometry.low,tier:'high'});
     // Varied roof plant, parapets and facade fins break up the repeated tower silhouette.
     const roofMat = steel;
     if (h > 24 && random() > .28) {
