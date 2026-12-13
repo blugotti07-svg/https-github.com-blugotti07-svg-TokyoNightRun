@@ -44,7 +44,7 @@ for (let x = -95; x < 100; x += 13) {
 // aperture; the separate cross-bars must not require per-drain geometry.
 const drainGeometry = world.slice(world.indexOf('const drainFrameShape='), world.indexOf('const steel ='));
 const drainPlacement = world.slice(world.indexOf('// Storm-water grates sit beside the curb'), world.indexOf('// Restrained broken center markings'));
-assert.match(drainGeometry,/const drainFrameOuter=\[\[-\.5,-\.5\],\[\.38,-\.5\],\[\.5,-\.38\]/,'drain frame must use clipped polygon corners');
+assert.match(drainGeometry,/const drainFrameOuter=\[\[-\.38,-\.5\],\[\.38,-\.5\],\[\.5,-\.38\],\[\.5,\.38\],\[\.38,\.5\],\[-\.38,\.5\],\[-\.5,\.38\],\[-\.5,-\.38\]\]/,'drain frame must use a symmetric eight-vertex clipped polygon');
 assert.match(drainGeometry,/const drainAperturePoints=/,'drain frame must define a polygonal open aperture');
 assert.match(drainGeometry,/drainFrameShape\.holes\.push\(drainFrameAperture\)/,'drain frame aperture must be a true shape hole, not a painted decal');
 assert.match(drainGeometry,/new T\.ExtrudeGeometry\(drainFrameShape/,'drain frame must be an extruded polygon');
