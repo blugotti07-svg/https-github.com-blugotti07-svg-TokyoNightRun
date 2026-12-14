@@ -578,6 +578,19 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
   const norenMat = new T.MeshStandardMaterial({color:0x172a3c,roughness:.96,side:T.DoubleSide});
   const awningMat = new T.MeshStandardMaterial({color:0x9c273e,roughness:.78,side:T.DoubleSide});
+  // Shared 18-vertex scalloped canopy extrusion replaces the box roof and
+  // nine spherical valance lobes. Concave cloth edging adds silhouette detail
+  // without allocating unique canopy geometry for each storefront.
+  const storefrontAwningPoints=[[-.5,-.5],[.5,-.5],[.5,.3],[.44,.38],[.37,.3],[.3,.38],[.23,.3],[.16,.38],[.09,.3],[.02,.38],[-.05,.3],[-.12,.38],[-.19,.3],[-.26,.38],[-.33,.3],[-.4,.38],[-.47,.3],[-.5,.3]];
+  const storefrontAwningShape=new T.Shape();
+  storefrontAwningShape.moveTo(storefrontAwningPoints[0][0],storefrontAwningPoints[0][1]);
+  for(let i=1;i<storefrontAwningPoints.length;i++)storefrontAwningShape.lineTo(storefrontAwningPoints[i][0],storefrontAwningPoints[i][1]);
+  storefrontAwningShape.closePath();
+  const storefrontAwningGeometry=new T.ExtrudeGeometry(storefrontAwningShape,{depth:.14,steps:1,bevelEnabled:false,curveSegments:1});
+  storefrontAwningGeometry.translate(0,0,-.07);
+  storefrontAwningGeometry.rotateX(-Math.PI/2);
+  storefrontAwningGeometry.computeVertexNormals();
+
   const lanternMat = new T.MeshPhysicalMaterial({color:0xffb56c,emissive:0xff5a2b,emissiveIntensity:1.8,roughness:.32,clearcoat:.5});
   const vendingBody = new T.MeshStandardMaterial({ color:0xd9e0e5, metalness:.28, roughness:.42 });
   const vendingGlow = new T.MeshStandardMaterial({ color:0x77dfff, emissive:0x36bce9, emissiveIntensity:1.25, roughness:.25 });
@@ -727,10 +740,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     }
     // Small-scale Japanese streetscape: retractable awning, split noren curtain,
     // wall lantern, outdoor compressor, drainpipe and a handwritten menu board.
-    const awning=new T.Mesh(new T.BoxGeometry(width*.94,.14,.82),slot%2?awningMat:shopTrim);
-    awning.position.set(0,height*.58,depth/2+.46);awning.rotation.x=-.12;awning.castShadow=true;group.add(awning);
+    const awning=new T.Mesh(storefrontAwningGeometry,slot%2?awningMat:shopTrim);
+    awning.scale.set(width*.94,.82,1);
+    awning.position.set(0,height*.58,depth/2+.46);awning.rotation.x=-.12;awning.castShadow=true;awning.receiveShadow=true;group.add(awning);
     for(let stripe=0;stripe<9;stripe++){const panel=new T.Mesh(new T.BoxGeometry(width*.105,.145,.8),stripe%2?shopTrim:awningMat);panel.position.set((stripe-4)*width*.105,height*.58+.075,depth/2+.46);panel.rotation.x=-.12;group.add(panel)}
-    for(let scallop=0;scallop<9;scallop++){const valance=new T.Mesh(new T.SphereGeometry(.19,8,6),scallop%2?shopTrim:awningMat);valance.scale.set(1,.45,.35);valance.position.set((scallop-4)*width*.105,height*.58-.08,depth/2+.84);group.add(valance)}
     for(let panel=0;panel<3;panel++){
       const noren=new T.Mesh(new T.PlaneGeometry(width*.22,.62),norenMat);
       noren.position.set((panel-1)*width*.235,height*.72,depth/2+.235);group.add(noren);
