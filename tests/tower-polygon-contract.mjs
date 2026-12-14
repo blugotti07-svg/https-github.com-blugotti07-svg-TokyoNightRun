@@ -131,6 +131,17 @@ assert.match(corbelGeometry,/new T\.ExtrudeGeometry\(balconyCorbelShape/,'balcon
 assert.match(makeTowerBlock,/new T\.Mesh\(balconyCorbelGeometry,concrete\)/,'balconies must reuse the shared corbel geometry');
 assert.match(makeTowerBlock,/corbel\.scale\.set\(1\.25,\.78,1\)/,'balcony corbels must preserve their shared profile proportions');
 assert.doesNotMatch(makeTowerBlock,/new T\.(ExtrudeGeometry|ShapeGeometry)/,'tower creation must not allocate per-building polygon geometry');
+const balconyDeckGeometry=world.slice(world.indexOf('const balconyDeckPoints='),world.indexOf('const roofFanGuardPoints='));
+assert.match(balconyDeckGeometry,/new T\.ExtrudeGeometry\(balconyDeckShape/,'balcony deck must be a shared extruded polygon');
+assert.match(balconyDeckGeometry,/balconyDeckGeometry\.rotateX\(-Math\.PI\/2\)/,'balcony deck thickness must align vertically');
+assert.match(makeTowerBlock,/new T\.Mesh\(balconyDeckGeometry,concrete\)/,'balconies must reuse the shared chamfered deck');
+assert.doesNotMatch(makeTowerBlock,/box\(parent,w\*\.9,\.18,\.72,concrete/,'balcony deck must not regress to a rectangular box');
+const balconyDeckMatch=world.match(/const balconyDeckPoints=(\[[^\n]+\]);/);
+assert.ok(balconyDeckMatch,'balcony deck polygon coordinates must be explicit');
+const balconyDeckPoints=JSON.parse(balconyDeckMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+assert.equal(balconyDeckPoints.length,8,'balcony deck must retain eight clipped corners');
+const balconyDeckArea=balconyDeckPoints.reduce((sum,p,i)=>{const q=balconyDeckPoints[(i+1)%balconyDeckPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(balconyDeckArea>0,'balcony deck polygon must have counter-clockwise winding');
 // Rooftop condenser fans use a shared eight-sided ring with a true center aperture.
 const fanGuardGeometry=world.slice(world.indexOf('const roofFanGuardPoints='),world.indexOf('const facadeTextures'));
 assert.match(fanGuardGeometry,/const roofFanGuardPoints=\[\[1,0\],\[\.707,\.707\]/,'roof fan guard must use an explicit octagonal footprint');
