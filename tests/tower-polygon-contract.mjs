@@ -223,6 +223,15 @@ for(let i=0;i<tankPoints.length;i++)for(let j=i+1;j<tankPoints.length;j++){
 }
 
 
+// Storm-drain grate bars are batched per district chunk rather than emitted as 80 meshes.
+const drainBatchBlock=world.slice(world.indexOf('const drainSlotCount='),world.indexOf('// Recessed manhole covers'));
+assert.match(drainBatchBlock,/const drainSlotCount=80/,'each chunk must reserve exactly eighty drain bars');
+assert.match(drainBatchBlock,/new T\.InstancedMesh\(unitBoxGeometry,steel,drainSlotCount\)/,'storm-drain bars must share one instanced draw');
+assert.match(drainBatchBlock,/drainSlotInstances\.setMatrixAt\(drainSlotIndex\+\+,drainSlotTransform\.matrix\)/,'each storm-drain bar must receive an explicit transform');
+assert.match(drainBatchBlock,/drainSlotInstances\.instanceMatrix\.needsUpdate=true/,'storm-drain instance matrices must be uploaded');
+assert.match(drainBatchBlock,/drainSlotInstances\.userData\.worldAsset='instanced-storm-drain-bars'/,'storm-drain batch must be tagged for lifecycle diagnostics');
+assert.doesNotMatch(drainBatchBlock,/box\(root,\.035,\.012,1\.08,steel/,'storm-drain bars must not regress to separate meshes');
+
 // Street manholes use a shared fluted sixteen-sided polygon instead of a cylinder.
 const manholeStart=world.indexOf('const manholeCoverPoints=');
 const manholeEnd=world.indexOf('const manholeRingGeometry',manholeStart);
