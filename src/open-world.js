@@ -602,6 +602,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   storefrontCanopyGeometry.translate(0,0,-.06);
   storefrontCanopyGeometry.rotateX(-Math.PI/2);
   storefrontCanopyGeometry.computeVertexNormals();
+
+  // Shared polygonal bay-window surround: a clipped sill, stepped shoulders
+  // and shallow crown add a distinct facade profile without per-shop geometry.
+  const storefrontBayFramePoints=[[-.5,-.5],[.5,-.5],[.5,.1],[.46,.25],[.34,.4],[.15,.4],[0,.5],[-.15,.4],[-.34,.4],[-.46,.25],[-.5,.1],[-.5,-.2]];
+  const storefrontBayFrameShape=new T.Shape();
+  storefrontBayFrameShape.moveTo(storefrontBayFramePoints[0][0],storefrontBayFramePoints[0][1]);
+  for(let i=1;i<storefrontBayFramePoints.length;i++)storefrontBayFrameShape.lineTo(storefrontBayFramePoints[i][0],storefrontBayFramePoints[i][1]);
+  storefrontBayFrameShape.closePath();
+  const storefrontBayFrameHolePoints=[[-.46,-.46],[-.46,-.18],[-.46,.08],[-.423,.23],[-.313,.368],[-.138,.368],[0,.46],[.138,.368],[.313,.368],[.423,.23],[.46,.08],[.46,-.46]];
+  const storefrontBayFrameHole=new T.Path();
+  storefrontBayFrameHole.moveTo(storefrontBayFrameHolePoints[0][0],storefrontBayFrameHolePoints[0][1]);
+  for(let i=1;i<storefrontBayFrameHolePoints.length;i++)storefrontBayFrameHole.lineTo(storefrontBayFrameHolePoints[i][0],storefrontBayFrameHolePoints[i][1]);
+  storefrontBayFrameHole.closePath();
+  storefrontBayFrameShape.holes.push(storefrontBayFrameHole);
+  const storefrontBayFrameGeometry=new T.ExtrudeGeometry(storefrontBayFrameShape,{depth:.055,steps:1,bevelEnabled:false,curveSegments:1});
+  storefrontBayFrameGeometry.translate(0,0,-.0275);
+  storefrontBayFrameGeometry.computeVertexNormals();
   // Stripe panels share a unit box and are submitted as two instanced batches
   // instead of nine independently allocated geometries/draw calls per shop.
   const awningStripeGeometry=new T.BoxGeometry(1,1,1);
@@ -720,6 +737,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     box(group,width*.88,.22,.18,shopTrim,0,height*.73,depth/2+.1,false);
     const display = new T.Mesh(new T.BoxGeometry(width*.72,height*.42,.12),shopGlass);
     display.position.set(0,height*.39,depth/2+.12);group.add(display);
+    const bayFrame=new T.Mesh(storefrontBayFrameGeometry,shopTrim);
+    bayFrame.scale.set(width*.78,height*.48,1);bayFrame.position.set(0,height*.39,depth/2+.205);group.add(bayFrame);
     const interior=new T.Mesh(new T.PlaneGeometry(width*.69,height*.39),getStorefrontWindowMaterial(slot));
     interior.position.set(0,height*.39,depth/2+.19);group.add(interior);
     box(group,width*.16,height*.43,.08,shopTrim,width*.29,height*.39,depth/2+.205,false);
