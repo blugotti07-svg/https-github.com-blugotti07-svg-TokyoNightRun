@@ -79,12 +79,12 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // The opening lets the dark road bed show through; the five cross-bars below
   // remain separate shared box geometry so the grate reads as cast metal.
   const drainFrameShape=new T.Shape();
-  const drainFrameOuter=[[-.38,-.5],[.38,-.5],[.5,-.38],[.5,.38],[.38,.5],[-.38,.5],[-.5,.38],[-.5,-.38]];
+  const drainFrameOuter=[[-.32,-.5],[.32,-.5],[.42,-.42],[.5,-.25],[.5,.25],[.42,.42],[.32,.5],[-.32,.5],[-.42,.42],[-.5,.25],[-.5,-.25],[-.42,-.42]];
   drainFrameShape.moveTo(drainFrameOuter[0][0],drainFrameOuter[0][1]);
   for(let i=1;i<drainFrameOuter.length;i++)drainFrameShape.lineTo(drainFrameOuter[i][0],drainFrameOuter[i][1]);
   drainFrameShape.closePath();
   const drainFrameAperture=new T.Path();
-  const drainAperturePoints=[[-.34,-.34],[-.34,.34],[.34,.34],[.34,-.34]];
+  const drainAperturePoints=[[-.28,-.28],[-.28,.28],[-.18,.34],[.18,.34],[.28,.28],[.28,-.28],[.18,-.34],[-.18,-.34]];
   drainFrameAperture.moveTo(drainAperturePoints[0][0],drainAperturePoints[0][1]);
   for(let i=1;i<drainAperturePoints.length;i++)drainFrameAperture.lineTo(drainAperturePoints[i][0],drainAperturePoints[i][1]);
   drainFrameAperture.closePath();
