@@ -1,6 +1,6 @@
 # Tokyo Night Run
 
-A browser-playable 3D night-driving prototype, with a Windows/PC development path and Capacitor configuration for Android and iOS. The current project is an early vertical slice, not a finished commercial game.
+A desktop-first 3D night-driving project with a portable Windows release path and Capacitor packaging for Android/iOS. Browser-hosted game distribution is retired. The Windows package currently runs the Three.js/WebGL game inside its bundled Electron desktop shell; the Unreal Engine 5.7 native runtime is the long-term performance and rendering target. The current project is an early vertical slice, not a finished commercial game.
 
 ## Repository
 
@@ -9,7 +9,7 @@ The active development line is committed directly to `main`. The connected GitHu
 ## First boot: driver creation
 
 - The first screen asks the player for a username and age, then lets them choose skin tone, hairstyle, hair color and outfit color.
-- The prototype stores this profile in browser/device local storage only. It does not create an online account or transmit age/profile data. After the first setup, the saved driver is loaded automatically on later boots.
+- The prototype stores this profile in local device storage only. It does not create an online account or transmit age/profile data. After the first setup, the saved driver is loaded automatically on later boots.
 - The customized avatar appears beside a parked vehicle only during a wheel-removal action. The player cannot freely exit the car or walk around the world.
 
 ## Loading screen
@@ -18,7 +18,7 @@ The active development line is committed directly to `main`. The connected GitHu
 
 ## Graphics settings
 
-Five selectable presets are available: LOW, MEDIUM, HIGH, VERY HIGH and ULTIMATE. The first launch performs a local GPU shader and CPU throughput scan, then recommends a preset using benchmark results and browser-exposed memory/display hints. Players can prioritize smoother driving, balanced performance or visual quality. The presets make substantial changes to render scale, shadow-map size, anisotropic filtering, environment reflections, lighting, weather, detail distance and world density. ULTIMATE targets native 4K where the display and hardware support it; it is not a 4K guarantee on phones. No preset guarantees 60 FPS. See HARDWARE_SCAN.md.
+Five selectable presets are available: LOW, MEDIUM, HIGH, VERY HIGH and ULTIMATE. The first launch performs a local GPU shader and CPU throughput scan, then recommends a preset using benchmark results and available device memory/display hints. Players can prioritize smoother driving, balanced performance or visual quality. The presets make substantial changes to render scale, shadow-map size, anisotropic filtering, environment reflections, lighting, weather, detail distance and world density. ULTIMATE targets native 4K where the display and hardware support it; it is not a 4K guarantee on phones. No preset guarantees 60 FPS. See HARDWARE_SCAN.md.
 
 The HUD now shows MPH in a glossy white speed readout that gradually shifts red above 100 MPH. Hold Shift (or the mobile NITRO button) while accelerating to use the boost meter. Nitro drains under boost and regenerates when released.
 
@@ -53,14 +53,22 @@ The in-game Texture Pack panel includes the requested 5.2 GB storage confirmatio
 
 ## Run on Windows / PC
 
-Install Node.js 24.x (the supported range is `>=24 <25` in `package.json`), then run:
+The supported player-facing PC build is the portable Windows x64 desktop executable. Browser-hosted deployment and browser launch scripts have been removed.
+
+For a local desktop development launch, install Node.js 24.x (the supported range is `>=24 <25` in `package.json`), then run:
 
 ```bash
 npm install
-npm run dev
+npm run start:desktop
 ```
 
-Open the local URL printed by Vite. Do not open `index.html` directly because ES modules need an HTTP server.
+To create the portable Windows package:
+
+```bash
+npm run package:windows
+```
+
+The desktop package bundles the game locally; it does not require a hosted website. Note that the current desktop shell embeds Chromium through Electron to run the existing Three.js/WebGL renderer. HTML is currently the shell/UI entry point, not a separate browser release. Removing it before the Unreal runtime is ready would break the current game rather than improve its graphics ceiling.
 
 Controls: W/Up accelerate, S/Down brake, A/D or arrows steer, Space handbrake, Shift nitro, E hold to remove a wheel, T start a taxi fare, G start a street race, R toggle rain, F fullscreen.
 
