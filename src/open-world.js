@@ -667,6 +667,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   manholeGeometry.rotateX(Math.PI/2);
   manholeGeometry.computeVertexNormals();
   const manholeRingGeometry = new T.TorusGeometry(.62,.045,5,24);
+  const manholeMarkGeometry=new T.BoxGeometry(.055,.012,.42);
   const tactileTileGeometry = new T.BoxGeometry(.52,.035,.52);
 
   const storefrontSignMaterials=new Map(),storefrontFacadeMaterials=new Map(),storefrontWindowMaterials=new Map();
@@ -970,15 +971,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     }
     // Recessed manhole covers and concentric cast rings add recognizable
     // Japanese road hardware; positions stay deterministic per district chunk.
+    const manholeMarks=new T.InstancedMesh(manholeMarkGeometry,steel,32);
+    const manholeMarkTransform=new T.Object3D();
+    let manholeMarkIndex=0;
     for(const side of [-1,1])for(const z of [-56,-136]){
       const cover=new T.Mesh(manholeGeometry,manholeMat);cover.position.set(side*48.2,.012,z);root.add(cover);
       const ring=new T.Mesh(manholeRingGeometry,steel);ring.rotation.x=Math.PI/2;ring.position.set(side*48.2,.044,z);root.add(ring);
       for(let spoke=0;spoke<8;spoke++){
         const angle=spoke*Math.PI/4;
-        const mark=box(root,.055,.012,.42,steel,side*48.2+Math.cos(angle)*.25,.047,z+Math.sin(angle)*.25,false);
-        mark.rotation.y=-angle;
+        manholeMarkTransform.position.set(side*48.2+Math.cos(angle)*.25,.047,z+Math.sin(angle)*.25);
+        manholeMarkTransform.rotation.set(0,-angle,0);
+        manholeMarkTransform.updateMatrix();
+        manholeMarks.setMatrixAt(manholeMarkIndex++,manholeMarkTransform.matrix);
       }
     }
+    manholeMarks.instanceMatrix.needsUpdate=true;
+    manholeMarks.userData.worldAsset='instanced-manhole-cast-marks';
+    root.add(manholeMarks);
     for (const z of [-38, -98, -158]) {
       const cross = new T.Mesh(new T.PlaneGeometry(210, 9), asphalt);
       cross.rotation.x = -Math.PI / 2; cross.position.set(0, -.025, z); root.add(cross);
