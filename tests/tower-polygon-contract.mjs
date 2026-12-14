@@ -222,6 +222,16 @@ for(let i=0;i<tankPoints.length;i++)for(let j=i+1;j<tankPoints.length;j++){
   assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`roof tank polygon edges ${i} and ${j} must not self-intersect`);
 }
 
+
+// Street manholes use a shared fluted sixteen-sided polygon instead of a cylinder.
+const manholeBlock=world.slice(world.indexOf('const manholeCoverPoints='),world.indexOf('const manholeRingGeometry='));
+const manholeMatch=manholeBlock.match(/const manholeCoverPoints=Array\.from\(\{length:16\}/);
+assert.ok(manholeMatch,'street manhole must expose a sixteen-point polygon profile');
+assert.match(manholeBlock,/new T\.ExtrudeGeometry\(manholeCoverShape/,'manhole cover must be an extruded polygon, not a cylinder');
+assert.match(manholeBlock,/manholeGeometry\.rotateX\(Math\.PI\/2\)/,'manhole extrusion must be oriented horizontally');
+assert.match(world,/new T\.Mesh\(manholeGeometry,manholeMat\)/,'street manholes must reuse the shared polygon cover geometry');
+assert.doesNotMatch(manholeBlock,/new T\.CylinderGeometry/,'manhole cover must not regress to a cylinder');
+
 const storefrontAwningBlock=world.slice(world.indexOf('const storefrontAwningPoints='),world.indexOf('function makeStorefront('));
 const storefrontAwningMatch=storefrontAwningBlock.match(/const storefrontAwningPoints=(\[[^\n]+\]);/);
 assert.ok(storefrontAwningMatch,'storefront awning must expose its scalloped polygon coordinates');
@@ -271,8 +281,8 @@ const parseFanPoints=match=>JSON.parse(match[1].replace(/(-?)\.(\d+)/g,(_m,sign,
 const acFanOuter=parseFanPoints(acFanOuterMatch),acFanInner=parseFanPoints(acFanInnerMatch);
 assert.equal(acFanOuter.length,12,'compressor fan guard must use a twelve-sided outer ring');
 assert.equal(acFanInner.length,12,'compressor fan guard must use a twelve-sided inner aperture');
-const fanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
-assert.ok(fanArea(acFanOuter)>0&&fanArea(acFanInner)<0,'fan guard aperture must reverse winding inside the outer contour');
+const acFanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(acFanArea(acFanOuter)>0&&acFanArea(acFanInner)<0,'fan guard aperture must reverse winding inside the outer contour');
 assert.match(fanGuardBlock,/acFanGuardShape\.holes\.push\(acFanGuardHole\)/,'fan guard must remain hollow around the rotating fan');
 assert.match(fanGuardBlock,/new T\.ExtrudeGeometry\(acFanGuardShape/,'fan guard must be a real polygon extrusion');
 const fanGuardBuilder=world.slice(world.indexOf('function makeStorefront('),world.indexOf('function makeVendingMachine('));
