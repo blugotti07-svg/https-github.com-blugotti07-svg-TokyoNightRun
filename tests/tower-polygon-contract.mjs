@@ -104,7 +104,7 @@ assert.doesNotMatch(makeTowerBlock,/new T\.(ExtrudeGeometry|ShapeGeometry)/,'tow
 const parapetOuterMatch=world.match(/const roofParapetOuterPoints=(\[[^\n]+\]);/);
 const parapetInnerMatch=world.match(/const roofParapetInnerPoints=(\[[^\n]+\]);/);
 assert.ok(parapetOuterMatch&&parapetInnerMatch,'roof parapet contours must be explicit');
-const parsePolygonCoordinates=source=>JSON.parse(source.replace(/(^|[\\[,])(-?)\\.(\\d+)/g,(_,prefix,sign,fraction)=>prefix+sign+'0.'+fraction));
+const parsePolygonCoordinates=source=>JSON.parse(source.replace(/(^|[,\[])(-?)\.(\d+)/g,(_,prefix,sign,fraction)=>prefix+sign+'0.'+fraction));
 const parapetOuter=parsePolygonCoordinates(parapetOuterMatch[1]),parapetInner=parsePolygonCoordinates(parapetInnerMatch[1]);
 assert.equal(parapetOuter.length,12,'roof parapet outer contour must have twelve vertices');
 assert.equal(parapetInner.length,12,'roof parapet inner contour must have twelve vertices');
