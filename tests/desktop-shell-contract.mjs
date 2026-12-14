@@ -7,6 +7,8 @@ const workflow = await readFile(new URL('../.github/workflows/windows-desktop.ym
 
 assert.equal(pkg.main, 'desktop/main.cjs', 'Electron must use the dedicated desktop entry point');
 assert.equal(pkg.devDependencies.electron, '45.7.0', 'desktop runtime must use the current stable Electron release pinned for reproducibility');
+assert.ok(!pkg.scripts.dev && !pkg.scripts.preview, 'player-facing browser dev and preview servers must not be exposed as game launch paths');
+assert.ok(pkg.scripts['start:desktop'] === 'npm run build && electron .', 'local game launch must use the desktop shell');
 assert.ok(pkg.scripts['package:windows'].includes('electron-builder --win portable --x64'), 'Windows package command must produce a portable x64 executable');
 assert.ok(pkg.build.files.includes('dist/**/*') && pkg.build.files.includes('desktop/main.cjs'), 'portable package must contain the built game and desktop shell');
 assert.ok(desktop.includes("app.commandLine.appendSwitch('enable-webgl')"), 'desktop shell must explicitly enable WebGL');
