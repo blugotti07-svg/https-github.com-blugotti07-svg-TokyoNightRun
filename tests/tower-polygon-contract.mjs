@@ -94,6 +94,22 @@ assert.equal(facadeFinPoints.length,8,'facade fin profile must retain eight cham
 const facadeFinArea=facadeFinPoints.reduce((sum,p,i)=>{const q=facadeFinPoints[(i+1)%facadeFinPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(facadeFinArea>0,'facade fin polygon must have counter-clockwise winding');
 
+// Rooftop parapets are hollow twelve-sided polygon rings with shared geometry.
+const roofParapetGeometry=world.slice(world.indexOf('const roofParapetOuterPoints='),world.indexOf('const facadeTextures'));
+assert.match(roofParapetGeometry,/roofParapetShape\.holes\.push\(roofParapetInner\)/,'roof parapet must retain a real central opening');
+assert.match(roofParapetGeometry,/new T\.ExtrudeGeometry\(roofParapetShape/,'roof parapet must be an extruded polygon ring');
+assert.match(makeTowerBlock,/new T\.Mesh\(roofParapetGeometry,steel\)/,'eligible towers must reuse the shared polygon parapet');
+assert.match(makeTowerBlock,/parapet\.rotation\.x=-Math\.PI\/2/,'roof parapet must be oriented horizontally');
+assert.doesNotMatch(makeTowerBlock,/new T\.(ExtrudeGeometry|ShapeGeometry)/,'tower creation must not allocate parapet geometry per building');
+const parapetOuterMatch=world.match(/const roofParapetOuterPoints=(\[[^\n]+\]);/);
+const parapetInnerMatch=world.match(/const roofParapetInnerPoints=(\[[^\n]+\]);/);
+assert.ok(parapetOuterMatch&&parapetInnerMatch,'roof parapet contours must be explicit');
+const parapetOuter=JSON.parse(parapetOuterMatch[1]),parapetInner=JSON.parse(parapetInnerMatch[1]);
+assert.equal(parapetOuter.length,12,'roof parapet outer contour must have twelve vertices');
+assert.equal(parapetInner.length,12,'roof parapet inner contour must have twelve vertices');
+const parapetArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(parapetArea(parapetOuter)>0&&parapetArea(parapetInner)<0,'roof parapet hole must wind opposite its outer contour');
+
 // Polygonal balcony corbels are one shared extruded support profile, reused
 // at the repeated upper-floor balconies instead of allocating box geometry.
 const corbelGeometry=world.slice(world.indexOf('const balconyCorbelPoints='),world.indexOf('const facadeTextures'));
