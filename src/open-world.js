@@ -187,7 +187,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     { name:'chamfered', points:[[-.38,-.5],[.38,-.5],[.5,-.38],[.5,.38],[.38,.5],[-.38,.5],[-.5,.38],[-.5,-.38]] },
     { name:'faceted', points:[[-.5,-.28],[-.32,-.5],[.22,-.5],[.5,-.22],[.5,.3],[.3,.5],[-.24,.5],[-.5,.24]] },
     { name:'courtyard', concave:true, points:[[-.5,-.5],[.5,-.5],[.5,-.16],[.12,-.16],[.12,.5],[-.5,.5],[-.5,.16],[-.16,.16],[-.16,-.16],[-.5,-.16]] },
-    { name:'skewed-hex', points:[[-.34,-.5],[.3,-.44],[.5,-.08],[.42,.38],[.02,.5],[-.42,.3],[-.5,-.12]] }
+    { name:'skewed-hex', points:[[-.34,-.5],[.3,-.44],[.5,-.08],[.42,.38],[.02,.5],[-.42,.3],[-.5,-.12]] },
+    // A concave 12-vertex cross-plan adds a stepped structural silhouette.
+    // It remains one shared extruded buffer across all buildings and LODs.
+    { name:'cross-plan', concave:true, points:[[-.28,-.5],[.28,-.5],[.28,-.28],[.5,-.28],[.5,.28],[.28,.28],[.28,.5],[-.28,.5],[-.28,.28],[-.5,.28],[-.5,-.28],[-.28,-.28]] }
   ];
   function makeTowerFootprint(points) {
     const shape=new T.Shape();
