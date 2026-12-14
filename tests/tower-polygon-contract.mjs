@@ -224,7 +224,10 @@ for(let i=0;i<tankPoints.length;i++)for(let j=i+1;j<tankPoints.length;j++){
 
 
 // Street manholes use a shared fluted sixteen-sided polygon instead of a cylinder.
-const manholeBlock=world.slice(world.indexOf('const manholeCoverPoints='),world.indexOf('const manholeRingGeometry='));
+const manholeStart=world.indexOf('const manholeCoverPoints=');
+const manholeEnd=world.indexOf('const manholeRingGeometry',manholeStart);
+assert.ok(manholeStart>=0&&manholeEnd>manholeStart,'manhole polygon source block must have explicit bounds');
+const manholeBlock=world.slice(manholeStart,manholeEnd);
 const manholeMatch=manholeBlock.match(/const manholeCoverPoints=Array\.from\(\{length:16\}/);
 assert.ok(manholeMatch,'street manhole must expose a sixteen-point polygon profile');
 const manholePoints=Array.from({length:16},(_,i)=>{const angle=i*Math.PI/8;const radius=i%2===0?.72:.685;return [Math.cos(angle)*radius,Math.sin(angle)*radius]});
