@@ -203,4 +203,4 @@ for(let i=0;i<tankPoints.length;i++)for(let j=i+1;j<tankPoints.length;j++){
   assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`roof tank polygon edges ${i} and ${j} must not self-intersect`);
 }
 
-console.log('Polygon contract passed: five shared tower footprints, twelve-sided hollow roof parapets, and the four-notch 24-point pagoda eaves retain winding, openings, LODs, and shared geometry.');
+console.log('Polygon contract passed: six shared tower footprints, octagonal balcony decks, twelve-sided hollow roof parapets, and 24-point pagoda eaves retain winding, openings, LODs, and shared geometry.');
