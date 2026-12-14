@@ -591,6 +591,22 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   storefrontAwningGeometry.rotateX(-Math.PI/2);
   storefrontAwningGeometry.computeVertexNormals();
 
+  // Faceted shop canopy: clipped corners and a raised center lip create a
+  // twelve-sided silhouette while one shared extrusion serves every shop.
+  const storefrontCanopyPoints=[[-.5,-.34],[-.38,-.5],[.34,-.5],[.5,-.34],[.5,.27],[.39,.43],[.24,.43],[.18,.5],[-.18,.5],[-.24,.43],[-.39,.43],[-.5,.27]];
+  const storefrontCanopyShape=new T.Shape();
+  storefrontCanopyShape.moveTo(storefrontCanopyPoints[0][0],storefrontCanopyPoints[0][1]);
+  for(let i=1;i<storefrontCanopyPoints.length;i++)storefrontCanopyShape.lineTo(storefrontCanopyPoints[i][0],storefrontCanopyPoints[i][1]);
+  storefrontCanopyShape.closePath();
+  const storefrontCanopyGeometry=new T.ExtrudeGeometry(storefrontCanopyShape,{depth:.12,steps:1,bevelEnabled:false,curveSegments:1});
+  storefrontCanopyGeometry.translate(0,0,-.06);
+  storefrontCanopyGeometry.rotateX(-Math.PI/2);
+  storefrontCanopyGeometry.computeVertexNormals();
+  // Stripe panels share a unit box and are submitted as two instanced batches
+  // instead of nine independently allocated geometries/draw calls per shop.
+  const awningStripeGeometry=new T.BoxGeometry(1,1,1);
+  const awningStripeTransform=new T.Object3D();
+
   const lanternMat = new T.MeshPhysicalMaterial({color:0xffb56c,emissive:0xff5a2b,emissiveIntensity:1.8,roughness:.32,clearcoat:.5});
   const vendingBody = new T.MeshStandardMaterial({ color:0xd9e0e5, metalness:.28, roughness:.42 });
   const vendingGlow = new T.MeshStandardMaterial({ color:0x77dfff, emissive:0x36bce9, emissiveIntensity:1.25, roughness:.25 });
@@ -735,7 +751,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       for(let fin=-2;fin<=2;fin++)box(group,.055,height*.3,.08,steel,fin*width*.17,height*.43,depth/2+.28,false);
     }else{
       // A shallow projecting canopy with a weathered metal fascia.
-      box(group,width*.96,.12,.94,slot%2?awningMat:shopTrim,0,height*.93,depth/2+.34,false);
+      const canopy=new T.Mesh(storefrontCanopyGeometry,slot%2?awningMat:shopTrim);
+      canopy.scale.set(width*.96,.94,1);canopy.position.set(0,height*.93,depth/2+.34);group.add(canopy);
       box(group,width*.9,.08,.12,steel,0,height*.86,depth/2+.78,false);
     }
     // Small-scale Japanese streetscape: retractable awning, split noren curtain,
@@ -743,7 +760,19 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const awning=new T.Mesh(storefrontAwningGeometry,slot%2?awningMat:shopTrim);
     awning.scale.set(width*.94,.82,1);
     awning.position.set(0,height*.58,depth/2+.46);awning.rotation.x=-.12;awning.castShadow=true;awning.receiveShadow=true;group.add(awning);
-    for(let stripe=0;stripe<9;stripe++){const panel=new T.Mesh(new T.BoxGeometry(width*.105,.145,.8),stripe%2?shopTrim:awningMat);panel.position.set((stripe-4)*width*.105,height*.58+.075,depth/2+.46);panel.rotation.x=-.12;group.add(panel)}
+    const stripeGroup=new T.Group();stripeGroup.position.set(0,height*.58,depth/2+.46);stripeGroup.rotation.x=-.12;group.add(stripeGroup);
+    for(const stripeMaterial of [awningMat,shopTrim]){
+      const stripeParity=stripeMaterial===awningMat?0:1,stripeCount=stripeParity===0?5:4;
+      const stripes=new T.InstancedMesh(awningStripeGeometry,stripeMaterial,stripeCount);
+      let instance=0;
+      for(let stripe=0;stripe<9;stripe++)if(stripe%2===stripeParity){
+        awningStripeTransform.position.set((stripe-4)*width*.105,.075,0);
+        awningStripeTransform.scale.set(width*.105,.145,.8);
+        awningStripeTransform.rotation.set(0,0,0);awningStripeTransform.updateMatrix();
+        stripes.setMatrixAt(instance++,awningStripeTransform.matrix);
+      }
+      stripes.instanceMatrix.needsUpdate=true;stripeGroup.add(stripes);
+    }
     for(let panel=0;panel<3;panel++){
       const noren=new T.Mesh(new T.PlaneGeometry(width*.22,.62),norenMat);
       noren.position.set((panel-1)*width*.235,height*.72,depth/2+.235);group.add(noren);
