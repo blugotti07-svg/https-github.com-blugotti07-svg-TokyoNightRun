@@ -227,6 +227,16 @@ for(let i=0;i<tankPoints.length;i++)for(let j=i+1;j<tankPoints.length;j++){
 const manholeBlock=world.slice(world.indexOf('const manholeCoverPoints='),world.indexOf('const manholeRingGeometry='));
 const manholeMatch=manholeBlock.match(/const manholeCoverPoints=Array\.from\(\{length:16\}/);
 assert.ok(manholeMatch,'street manhole must expose a sixteen-point polygon profile');
+const manholePoints=Array.from({length:16},(_,i)=>{const angle=i*Math.PI/8;const radius=i%2===0?.72:.685;return [Math.cos(angle)*radius,Math.sin(angle)*radius]});
+assert.equal(manholePoints.length,16,'manhole cover must retain sixteen perimeter vertices');
+const manholeArea=manholePoints.reduce((sum,p,i)=>{const q=manholePoints[(i+1)%manholePoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(manholeArea>0,'manhole cover polygon must have positive counter-clockwise winding');
+for(let i=0;i<manholePoints.length;i++)for(let j=i+1;j<manholePoints.length;j++){
+  if(j===i+1||(i===0&&j===manholePoints.length-1))continue;
+  const a=manholePoints[i],b=manholePoints[(i+1)%manholePoints.length],c=manholePoints[j],d=manholePoints[(j+1)%manholePoints.length];
+  const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-p[0]);
+  assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),'manhole cover edges '+i+' and '+j+' must not self-intersect');
+}
 assert.match(manholeBlock,/new T\.ExtrudeGeometry\(manholeCoverShape/,'manhole cover must be an extruded polygon, not a cylinder');
 assert.match(manholeBlock,/manholeGeometry\.rotateX\(Math\.PI\/2\)/,'manhole extrusion must be oriented horizontally');
 assert.match(world,/new T\.Mesh\(manholeGeometry,manholeMat\)/,'street manholes must reuse the shared polygon cover geometry');
