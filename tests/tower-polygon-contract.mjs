@@ -267,7 +267,8 @@ const fanGuardBlock=world.slice(world.indexOf('const acFanGuardOuterPoints='),wo
 const fanOuterMatch=fanGuardBlock.match(/const acFanGuardOuterPoints=(\\[[^\\n]+\\]);/);
 const fanInnerMatch=fanGuardBlock.match(/const acFanGuardInnerPoints=(\\[[^\\n]+\\]);/);
 assert.ok(fanOuterMatch&&fanInnerMatch,'compressor fan guard must define outer and aperture contours');
-const fanOuter=JSON.parse(fanOuterMatch[1]),fanInner=JSON.parse(fanInnerMatch[1]);
+const parseFanPoints=match=>JSON.parse(match[1].replace(/(-?)\.(\d+)/g,(_m,sign,digits)=>sign+'0.'+digits));
+const fanOuter=parseFanPoints(fanOuterMatch),fanInner=parseFanPoints(fanInnerMatch);
 assert.equal(fanOuter.length,12,'compressor fan guard must use a twelve-sided outer ring');
 assert.equal(fanInner.length,12,'compressor fan guard must use a twelve-sided inner aperture');
 const fanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
