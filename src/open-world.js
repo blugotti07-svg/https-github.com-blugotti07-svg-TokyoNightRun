@@ -286,6 +286,17 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const balconyCorbelGeometry=new T.ExtrudeGeometry(balconyCorbelShape,{depth:.12,steps:1,bevelEnabled:false,curveSegments:1});
   balconyCorbelGeometry.translate(0,0,-.06);
   balconyCorbelGeometry.computeVertexNormals();
+  // Shared clipped-octagon balcony slab: the chamfered perimeter replaces
+  // repeated rectangular deck boxes while retaining one compact buffer.
+  const balconyDeckPoints=[[-.42,-.5],[.42,-.5],[.5,-.34],[.5,.34],[.42,.5],[-.42,.5],[-.5,.34],[-.5,-.34]];
+  const balconyDeckShape=new T.Shape();
+  balconyDeckShape.moveTo(balconyDeckPoints[0][0],balconyDeckPoints[0][1]);
+  for(let i=1;i<balconyDeckPoints.length;i++)balconyDeckShape.lineTo(balconyDeckPoints[i][0],balconyDeckPoints[i][1]);
+  balconyDeckShape.closePath();
+  const balconyDeckGeometry=new T.ExtrudeGeometry(balconyDeckShape,{depth:1,steps:1,bevelEnabled:false,curveSegments:1});
+  balconyDeckGeometry.translate(0,0,-.5);
+  balconyDeckGeometry.rotateX(-Math.PI/2);
+  balconyDeckGeometry.computeVertexNormals();
   // Shared octagonal fan guard with a real center aperture. Rooftop
   // condenser fans reuse this ring instead of allocating 12-sided cylinders.
   const roofFanGuardPoints=[[1,0],[.707,.707],[0,1],[-.707,.707],[-1,0],[-.707,-.707],[0,-1],[.707,-.707]];
@@ -414,7 +425,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     }else if(style===2){
       for(const level of [0,1,2]){
         const balconyY=h*(.28+level*.2);
-        box(parent,w*.9,.18,.72,concrete,x,balconyY,z+d*.53,false);
+        const balconyDeck=new T.Mesh(balconyDeckGeometry,concrete);
+        balconyDeck.scale.set(w*.9,.18,.72);
+        balconyDeck.position.set(x,balconyY,z+d*.53);
+        balconyDeck.castShadow=false;balconyDeck.receiveShadow=true;parent.add(balconyDeck);
         for(const supportX of [-.31,.31]){
           const corbel=new T.Mesh(balconyCorbelGeometry,concrete);
           corbel.scale.set(1.25,.78,1);
