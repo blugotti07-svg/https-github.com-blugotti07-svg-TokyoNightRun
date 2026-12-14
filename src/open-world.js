@@ -655,7 +655,17 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const tactilePavingMat = new T.MeshStandardMaterial({color:0xc5a85c,roughness:.94});
   const manholeMat = new T.MeshStandardMaterial({color:0x343b43,metalness:.72,roughness:.58});
   const drainMat = new T.MeshStandardMaterial({color:0x252d35,metalness:.66,roughness:.62});
-  const manholeGeometry = new T.CylinderGeometry(.72,.72,.055,20);
+  // A sixteen-sided, subtly fluted manhole cover keeps the road hardware
+  // from reading as a generic cylinder while sharing one compact buffer.
+  const manholeCoverPoints=Array.from({length:16},(_,i)=>{const angle=i*Math.PI/8;const radius=i%2===0?.72:.685;return [Math.cos(angle)*radius,Math.sin(angle)*radius]});
+  const manholeCoverShape=new T.Shape();
+  manholeCoverShape.moveTo(manholeCoverPoints[0][0],manholeCoverPoints[0][1]);
+  for(let i=1;i<manholeCoverPoints.length;i++)manholeCoverShape.lineTo(manholeCoverPoints[i][0],manholeCoverPoints[i][1]);
+  manholeCoverShape.closePath();
+  const manholeGeometry=new T.ExtrudeGeometry(manholeCoverShape,{depth:.055,steps:1,bevelEnabled:false,curveSegments:1});
+  manholeGeometry.translate(0,0,-.0275);
+  manholeGeometry.rotateX(Math.PI/2);
+  manholeGeometry.computeVertexNormals();
   const manholeRingGeometry = new T.TorusGeometry(.62,.045,5,24);
   const tactileTileGeometry = new T.BoxGeometry(.52,.035,.52);
 
