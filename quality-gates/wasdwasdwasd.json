@@ -3,23 +3,25 @@
   "targetBranch": "main",
   "enforcement": "ci-quality-gates",
   "requiredChecks": [
+    "windows-portable-package",
+    "windows-playable-launch",
     "production-build",
     "physics-streaming",
     "district-glb-assets",
     "unreal-5.7-source-contract",
-    "chromium-playability",
     "android-debug-build",
     "ios-simulator-build",
-    "github-pages-deploy",
     "android-emulator-launch",
     "ios-simulator-launch"
   ],
   "policies": [
     "Do not deploy pull-request builds",
     "Do not cancel an in-progress deployment workflow",
-    "Require all applicable validation jobs before publishing",
-    "Keep browser CI performance separate from real-device FPS claims",
-    "Treat Unreal static checks as distinct from an Unreal Editor compile"
+    "Treat Unreal static checks as distinct from an Unreal Editor compile",
+    "Do not publish or deploy a browser-hosted game build",
+    "Use the portable Windows desktop executable as the primary PC release",
+    "Keep the Vite HTML entry private inside the packaged desktop shell until the Unreal Engine 5.7 native runtime replaces it",
+    "Do not claim native Unreal gameplay readiness from source-contract validation alone"
   ],
-  "note": "Project CI policy mirror. This file does not itself create a GitHub-hosted branch ruleset."
+  "note": "Native-first release policy. GitHub Pages/browser-hosted game distribution is retired; the Windows portable desktop build is the primary PC release. The current desktop shell still embeds the Three.js runtime until the Unreal Engine 5.7 gameplay migration is complete."
 }
