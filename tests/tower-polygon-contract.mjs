@@ -223,9 +223,9 @@ for(let i=0;i<tankPoints.length;i++)for(let j=i+1;j<tankPoints.length;j++){
 }
 
 const storefrontAwningBlock=world.slice(world.indexOf('const storefrontAwningPoints='),world.indexOf('function makeStorefront('));
-const storefrontAwningMatch=storefrontAwningBlock.match(/const storefrontAwningPoints=(\\[[^\\n]+\\]);/);
+const storefrontAwningMatch=storefrontAwningBlock.match(/const storefrontAwningPoints=(\[[^\n]+\]);/);
 assert.ok(storefrontAwningMatch,'storefront awning must expose its scalloped polygon coordinates');
-const storefrontAwningPoints=JSON.parse(storefrontAwningMatch[1].replace(/(^|[,\\[])\\s*(-?)\\.(\\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+const storefrontAwningPoints=JSON.parse(storefrontAwningMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
 assert.equal(storefrontAwningPoints.length,18,'storefront canopy must retain eighteen scalloped perimeter vertices');
 const awningArea=storefrontAwningPoints.reduce((sum,p,i)=>{const q=storefrontAwningPoints[(i+1)%storefrontAwningPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(awningArea>0,'storefront awning must have counter-clockwise winding and positive area');
@@ -235,10 +235,10 @@ for(let i=0;i<storefrontAwningPoints.length;i++)for(let j=i+1;j<storefrontAwning
   const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
   assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),'storefront awning edges '+i+' and '+j+' must not self-intersect');
 }
-assert.match(storefrontAwningBlock,/new T\\.ExtrudeGeometry\\(storefrontAwningShape/,'scalloped canopy must be an extruded polygon');
-assert.match(storefrontAwningBlock,/storefrontAwningGeometry\\.rotateX\\(-Math\\.PI\\/2\\)/,'canopy extrusion must be oriented horizontally');
+assert.match(storefrontAwningBlock,/new T\.ExtrudeGeometry\(storefrontAwningShape/,'scalloped canopy must be an extruded polygon');
+assert.match(storefrontAwningBlock,/storefrontAwningGeometry\.rotateX\(-Math\.PI\/2\)/,'canopy extrusion must be oriented horizontally');
 const storefrontBuilder=world.slice(world.indexOf('function makeStorefront('),world.indexOf('function makeVendingMachine('));
-assert.match(storefrontBuilder,/new T\\.Mesh\\(storefrontAwningGeometry/,'storefronts must reuse the shared scalloped canopy geometry');
-assert.doesNotMatch(storefrontBuilder,/new T\\.SphereGeometry\\(\\.19,8,6\\)/,'scalloped valance must not allocate nine redundant sphere meshes per storefront');
+assert.match(storefrontBuilder,/new T\.Mesh\(storefrontAwningGeometry/,'storefronts must reuse the shared scalloped canopy geometry');
+assert.doesNotMatch(storefrontBuilder,/new T\.SphereGeometry\(\.19,8,6\)/,'scalloped valance must not allocate nine redundant sphere meshes per storefront');
 
 console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, scalloped 18-point storefront awnings, octagonal balcony decks, twelve-sided hollow roof parapets, and 24-point pagoda eaves retain winding, openings, LODs, and shared geometry.');
