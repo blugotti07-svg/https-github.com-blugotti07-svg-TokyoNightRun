@@ -267,13 +267,15 @@ const bayFrameBlock=world.slice(world.indexOf('const storefrontBayFramePoints=')
 const bayOuterMatch=bayFrameBlock.match(/const storefrontBayFramePoints=(\[[^\n]+\]);/);
 const bayInnerMatch=bayFrameBlock.match(/const storefrontBayFrameHolePoints=(\[[^\n]+\]);/);
 assert.ok(bayOuterMatch&&bayInnerMatch,'polygonal storefront bay frame must define outer and inner perimeter paths');
-const parsePoints=match=>JSON.parse(match[1].replace(/(^|[,\\[])\s*(-?)\\.(\\d+)/g,(_m,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+const parsePoints=match=>JSON.parse(match[1].replace(/(-?)\.(\d+)/g,(_m,sign,digits)=>sign+'0.'+digits));
 const bayOuter=parsePoints(bayOuterMatch),bayInner=parsePoints(bayInnerMatch);
 assert.equal(bayOuter.length,12,'polygonal bay frame outer contour must have twelve vertices');
 assert.equal(bayInner.length,12,'polygonal bay frame aperture must have twelve vertices');
 const signedArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(signedArea(bayOuter)>0,'bay frame outer contour must have counter-clockwise winding');
 assert.ok(signedArea(bayInner)<0,'bay frame aperture must reverse winding to form a valid extrusion hole');
+const pointInside=(point,polygon)=>{let inside=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const a=polygon[i],b=polygon[j];if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside;};
+assert.ok(bayInner.every(point=>pointInside(point,bayOuter)),'bay frame aperture must remain completely inside its outer contour');
 const hasCrossing=points=>{
   const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
   for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
