@@ -223,6 +223,20 @@ for(let i=0;i<tankPoints.length;i++)for(let j=i+1;j<tankPoints.length;j++){
 }
 
 
+// Storm-drain frame uses a twelve-sided chamfered outline and a true eight-sided aperture.
+const drainFrameBlock=world.slice(world.indexOf('const drainFrameOuter='),world.indexOf('const steel ='));
+const drainOuterMatch=drainFrameBlock.match(/const drainFrameOuter=(\[[^\n]+\]);/);
+const drainHoleMatch=drainFrameBlock.match(/const drainAperturePoints=(\[[^\n]+\]);/);
+assert.ok(drainOuterMatch&&drainHoleMatch,'storm-drain frame must expose both polygon contours');
+const drainOuter=JSON.parse(drainOuterMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_m,p,s,d)=>p+s+'0.'+d));
+const drainHole=JSON.parse(drainHoleMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_m,p,s,d)=>p+s+'0.'+d));
+const polygonArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.equal(drainOuter.length,12,'storm-drain outer frame must retain twelve chamfer vertices');
+assert.equal(drainHole.length,8,'storm-drain aperture must retain eight bevel vertices');
+assert.ok(polygonArea(drainOuter)>0&&polygonArea(drainHole)<0,'storm-drain aperture must wind opposite its outer polygon');
+assert.match(drainFrameBlock,/drainFrameShape\.holes\.push\(drainFrameAperture\)/,'storm-drain frame must remain a true hollow polygon extrusion');
+assert.match(drainFrameBlock,/new T\.ExtrudeGeometry\(drainFrameShape/,'storm-drain frame must reuse one shared extruded polygon');
+
 // Storm-drain grate bars are batched per district chunk rather than emitted as 80 meshes.
 const drainBatchBlock=world.slice(world.indexOf('const drainSlotCount='),world.indexOf('// Recessed manhole covers'));
 assert.match(drainBatchBlock,/const drainSlotCount=80/,'each chunk must reserve exactly eighty drain bars');
