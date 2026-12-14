@@ -5,9 +5,7 @@
   "type": "module",
   "main": "desktop/main.cjs",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0",
     "package:windows": "npm run build && electron-builder --win portable --x64 --publish never",
     "test:desktop-shell": "node tests/desktop-shell-contract.mjs",
     "test:smoke": "node tests/district-load-retry.mjs && node tests/gpu-timer.mjs && node tests/texture-warmup-queue.mjs && node tests/runtime-profiler.mjs && node tests/road-surface-contract.mjs && node tests/tower-polygon-contract.mjs && node tests/sky-atmosphere-contract.mjs && node tests/input-bindings-contract.mjs && node tests/vehicle-contact-scratch.mjs && node tests/physics-streaming.mjs && node tests/wet-weather-physics.mjs && node tests/surface-grip-integration.mjs && node tests/vehicle-dynamics-route.mjs && node tests/district-streamer-queue.mjs && node tests/district-assets.mjs && node tests/unreal-source.mjs && node tests/unreal-platform-integration.mjs && node tests/platform-readiness.mjs && node tests/console-platforms.mjs && node tests/performance-contract.mjs && node tests/desktop-shell-contract.mjs && node tests/release-policy.mjs && node tests/underground-culture.mjs && node tests/smoke.mjs",
@@ -22,7 +20,8 @@
     "test:policy": "node tests/release-policy.mjs",
     "test:culture": "node tests/underground-culture.mjs",
     "test:console": "node tests/console-platforms.mjs",
-    "test:performance": "node tests/performance-contract.mjs"
+    "test:performance": "node tests/performance-contract.mjs",
+    "start:desktop": "npm run build && electron ."
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
