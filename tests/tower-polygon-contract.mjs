@@ -82,6 +82,18 @@ for(let i=0;i<toriiPoints.length;i++)for(let j=i+1;j<toriiPoints.length;j++){
   assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`torii polygon edges ${i} and ${j} must not self-intersect`);
 }
 
+// Chamfered facade fins use one shared eight-sided extruded profile.
+const facadeFinBlock=world.slice(world.indexOf('const facadeFinPoints='),world.indexOf('const facadeTextures'));
+assert.match(facadeFinBlock,/new T\\.ExtrudeGeometry\\(facadeFinShape/,'facade fins must use a real extruded polygon');
+assert.match(makeTowerBlock,/new T\\.Mesh\\(facadeFinGeometry,steel\\)/,'tower fins must reuse the shared chamfered geometry');
+assert.doesNotMatch(makeTowerBlock,/new T\\.(ExtrudeGeometry|ShapeGeometry)/,'tower creation must not allocate facade polygon geometry');
+const facadeFinMatch=world.match(/const facadeFinPoints=(\\[[^\\n]+\\]);/);
+assert.ok(facadeFinMatch,'facade fin polygon coordinates must be explicit');
+const facadeFinPoints=JSON.parse(facadeFinMatch[1].replaceAll('-.','-0.').replaceAll('[.','[0.').replaceAll(',.',',0.'));
+assert.equal(facadeFinPoints.length,8,'facade fin profile must retain eight chamfered vertices');
+const facadeFinArea=facadeFinPoints.reduce((sum,p,i)=>{const q=facadeFinPoints[(i+1)%facadeFinPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(facadeFinArea>0,'facade fin polygon must have counter-clockwise winding');
+
 // Polygonal balcony corbels are one shared extruded support profile, reused
 // at the repeated upper-floor balconies instead of allocating box geometry.
 const corbelGeometry=world.slice(world.indexOf('const balconyCorbelPoints='),world.indexOf('const facadeTextures'));
