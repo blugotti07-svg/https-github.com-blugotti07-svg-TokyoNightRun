@@ -310,6 +310,22 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const facadeFinGeometry=new T.ExtrudeGeometry(facadeFinShape,{depth:1,steps:1,bevelEnabled:false,curveSegments:1});
   facadeFinGeometry.translate(0,0,-.5);
   facadeFinGeometry.computeVertexNormals();
+  // A twelve-sided hollow roof parapet adds a layered, buildable crown while
+  // sharing one compact buffer geometry across every eligible tower.
+  const roofParapetOuterPoints=[[-.5,-.22],[-.42,-.42],[-.22,-.5],[.22,-.5],[.42,-.42],[.5,-.22],[.5,.22],[.42,.42],[.22,.5],[-.22,.5],[-.42,.42],[-.5,.22]];
+  const roofParapetInnerPoints=[[-.39,.1716],[-.3276,.3276],[-.1716,.39],[.1716,.39],[.3276,.3276],[.39,.1716],[.39,-.1716],[.3276,-.3276],[.1716,-.39],[-.1716,-.39],[-.3276,-.3276],[-.39,-.1716]];
+  const roofParapetShape=new T.Shape();
+  roofParapetShape.moveTo(roofParapetOuterPoints[0][0],roofParapetOuterPoints[0][1]);
+  for(let i=1;i<roofParapetOuterPoints.length;i++)roofParapetShape.lineTo(roofParapetOuterPoints[i][0],roofParapetOuterPoints[i][1]);
+  roofParapetShape.closePath();
+  const roofParapetInner=new T.Path();
+  roofParapetInner.moveTo(roofParapetInnerPoints[0][0],roofParapetInnerPoints[0][1]);
+  for(let i=1;i<roofParapetInnerPoints.length;i++)roofParapetInner.lineTo(roofParapetInnerPoints[i][0],roofParapetInnerPoints[i][1]);
+  roofParapetInner.closePath();
+  roofParapetShape.holes.push(roofParapetInner);
+  const roofParapetGeometry=new T.ExtrudeGeometry(roofParapetShape,{depth:.16,steps:1,bevelEnabled:false,curveSegments:1});
+  roofParapetGeometry.translate(0,0,-.08);
+  roofParapetGeometry.computeVertexNormals();
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
@@ -357,6 +373,13 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         fin.position.set(x+side*w*.43,h*.53,z+d*.505);
         fin.castShadow=false;fin.receiveShadow=true;parent.add(fin);
       }
+    }
+    if(h>18&&random()>.58){
+      const parapet=new T.Mesh(roofParapetGeometry,steel);
+      parapet.rotation.x=-Math.PI/2;
+      parapet.scale.set(w*.48,d*.48,1);
+      parapet.position.set(x,h+.22,z);
+      parapet.castShadow=false;parapet.receiveShadow=true;parent.add(parapet);
     }
     // Street-facing ground-floor glazing, mullions and a recessed entrance give
     // each block a believable human-scale base beneath the upper facade.
