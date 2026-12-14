@@ -263,6 +263,21 @@ assert.match(storefrontBuilder,/new T\.InstancedMesh\(awningStripeGeometry,strip
 assert.match(storefrontBuilder,/stripes\.setMatrixAt\(instance\+\+,awningStripeTransform\.matrix\)/,'awning stripe transforms must be written into the shared instanced batches');
 assert.doesNotMatch(storefrontBuilder,/new T\.Mesh\(new T\.BoxGeometry\(width\*\.105/,'awning stripes must not allocate nine independent meshes/geometries per storefront');
 
+const fanGuardBlock=world.slice(world.indexOf('const acFanGuardOuterPoints='),world.indexOf('const awningStripeGeometry='));
+const fanOuterMatch=fanGuardBlock.match(/const acFanGuardOuterPoints=(\\[[^\\n]+\\]);/);
+const fanInnerMatch=fanGuardBlock.match(/const acFanGuardInnerPoints=(\\[[^\\n]+\\]);/);
+assert.ok(fanOuterMatch&&fanInnerMatch,'compressor fan guard must define outer and aperture contours');
+const fanOuter=JSON.parse(fanOuterMatch[1]),fanInner=JSON.parse(fanInnerMatch[1]);
+assert.equal(fanOuter.length,12,'compressor fan guard must use a twelve-sided outer ring');
+assert.equal(fanInner.length,12,'compressor fan guard must use a twelve-sided inner aperture');
+const fanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(fanArea(fanOuter)>0&&fanArea(fanInner)<0,'fan guard aperture must reverse winding inside the outer contour');
+assert.match(fanGuardBlock,/acFanGuardShape\\.holes\\.push\\(acFanGuardHole\\)/,'fan guard must remain hollow around the rotating fan');
+assert.match(fanGuardBlock,/new T\\.ExtrudeGeometry\\(acFanGuardShape/,'fan guard must be a real polygon extrusion');
+const fanGuardBuilder=world.slice(world.indexOf('function makeStorefront('),world.indexOf('function makeVendingMachine('));
+assert.match(fanGuardBuilder,/new T\\.Mesh\\(acFanGuardGeometry,shopTrim\\)/,'storefront AC units must reuse the shared polygon guard');
+assert.match(fanGuardBuilder,/new T\\.InstancedMesh\\(acFanSpokeGeometry,shopTrim,3\\)/,'fan guard spokes must be instanced instead of separate meshes');
+
 const bayFrameBlock=world.slice(world.indexOf('const storefrontBayFramePoints='),world.indexOf('const lanternMat'));
 const bayOuterMatch=bayFrameBlock.match(/const storefrontBayFramePoints=(\[[^\n]+\]);/);
 const bayInnerMatch=bayFrameBlock.match(/const storefrontBayFrameHolePoints=(\[[^\n]+\]);/);
@@ -290,4 +305,4 @@ assert.match(bayFrameBlock,/storefrontBayFrameShape\.holes\.push\(storefrontBayF
 assert.match(bayFrameBlock,/new T\.ExtrudeGeometry\(storefrontBayFrameShape/,'bay frame must be a shared polygon extrusion');
 assert.match(storefrontBuilder,/new T\.Mesh\(storefrontBayFrameGeometry,shopTrim\)/,'storefronts must reuse the shared polygon bay frame');
 
-console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, 12-point open bay-window frames, scalloped 18-point awnings, faceted 12-point storefront roof canopies, instanced awning stripes, octagonal balcony decks, hollow roof parapets, and 24-point pagoda eaves retain winding, apertures, LODs, and shared geometry.');
+console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, 12-sided hollow AC fan guards, 12-point open bay-window frames, scalloped 18-point awnings, faceted 12-point storefront roof canopies, instanced awning stripes, octagonal balcony decks, hollow roof parapets, and 24-point pagoda eaves retain winding, apertures, LODs, and shared geometry.');
