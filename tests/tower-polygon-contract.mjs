@@ -6,10 +6,16 @@ const footprintBlock=world.slice(world.indexOf('const towerFootprints = ['),worl
 const geometryBlock=world.slice(world.indexOf('function makeTowerGeometry'),world.indexOf('const facadeTextures'));
 const makeTowerBlock=world.slice(world.indexOf('function makeTower('),world.indexOf('// Shared extruded kasagi profile'));
 
-for(const name of ['chamfered','faceted','courtyard','skewed-hex']){
+for(const name of ['chamfered','faceted','courtyard','skewed-hex','cross-plan']){
   assert.ok(footprintBlock.includes(`name:'${name}'`),`missing shared ${name} tower footprint`);
 }
-assert.equal((footprintBlock.match(/name:'/g)||[]).length,4,'tower footprint library must stay bounded to four shared variants');
+assert.equal((footprintBlock.match(/name:'/g)||[]).length,5,'tower footprint library must stay bounded to five shared variants');
+const crossPlanMatch=footprintBlock.match(/name:'cross-plan', concave:true, points:(\\[[^\\n]+\\])/);
+assert.ok(crossPlanMatch,'cross-plan tower footprint must expose explicit polygon coordinates');
+const crossPlanPoints=JSON.parse(crossPlanMatch[1].replace(/(^|[,\\[])(-?)\\.(\\d+)/g,(_m,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+assert.equal(crossPlanPoints.length,12,'cross-plan footprint must retain twelve vertices');
+const crossPlanArea=crossPlanPoints.reduce((sum,p,i)=>{const q=crossPlanPoints[(i+1)%crossPlanPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(crossPlanArea>0,'cross-plan footprint must have counter-clockwise winding and positive area');
 assert.match(footprintBlock,/concave:true/,'the library must include a concave architectural footprint');
 assert.match(geometryBlock,/bevelEnabled:!footprint\.concave&&high/,'concave footprints must avoid beveling that can distort inward corners');
 assert.match(geometryBlock,/new T\.ExtrudeGeometry\(makeTowerFootprint\(footprint\.points\)/,'tower footprints must be real extruded polygon meshes');
