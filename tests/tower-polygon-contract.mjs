@@ -267,9 +267,9 @@ assert.match(manholeBlock,/new T\.ExtrudeGeometry\(manholeCoverShape/,'manhole c
 assert.match(manholeBlock,/manholeGeometry\.rotateX\(Math\.PI\/2\)/,'manhole extrusion must be oriented horizontally');
 assert.match(world,/new T\.Mesh\(manholeGeometry,manholeMat\)/,'street manholes must reuse the shared polygon cover geometry');
 assert.doesNotMatch(manholeBlock,/new T\.CylinderGeometry/,'manhole cover must not regress to a cylinder');
-assert.match(world,/new T\\.InstancedMesh\\(manholeMarkGeometry,steel,32\\)/,'manhole cast marks must be batched into one instanced draw');
-assert.match(world,/manholeMarks\\.instanceMatrix\\.needsUpdate=true/,'manhole cast-mark instance transforms must be uploaded');
-assert.match(world,/manholeMarks\\.userData\\.worldAsset='instanced-manhole-cast-marks'/,'manhole cast-mark batch must be tagged for lifecycle diagnostics');
+assert.match(world,/new T\.InstancedMesh\(manholeMarkGeometry,steel,32\)/,'manhole cast marks must be batched into one instanced draw');
+assert.match(world,/manholeMarks\.instanceMatrix\.needsUpdate=true/,'manhole cast-mark instance transforms must be uploaded');
+assert.match(world,/manholeMarks\.userData\.worldAsset='instanced-manhole-cast-marks'/,'manhole cast-mark batch must be tagged for lifecycle diagnostics');
 
 const storefrontAwningBlock=world.slice(world.indexOf('const storefrontAwningPoints='),world.indexOf('function makeStorefront('));
 const storefrontAwningMatch=storefrontAwningBlock.match(/const storefrontAwningPoints=(\[[^\n]+\]);/);
