@@ -176,7 +176,7 @@ const fanOuter=parsePolygon(fanOuterMatch[1]),fanInner=parsePolygon(fanInnerMatc
 assert.equal(fanOuter.length,8,'fan guard outer contour must have eight sides');
 assert.equal(fanInner.length,8,'fan guard aperture must have eight sides');
 const fanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
-assert.ok(fanArea(acFanOuter)>0&&fanArea(acFanInner)<0,'fan guard aperture must wind opposite its outer contour');
+assert.ok(fanArea(fanOuter)>0&&fanArea(fanInner)<0,'rooftop fan guard aperture must wind opposite its outer contour');
 const corbelPointsMatch=world.match(/const balconyCorbelPoints=(\[[^\n]+\]);/);
 assert.ok(corbelPointsMatch,'balcony corbel coordinates must be explicit');
 const corbelPoints=JSON.parse(corbelPointsMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
