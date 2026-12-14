@@ -190,7 +190,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     { name:'skewed-hex', points:[[-.34,-.5],[.3,-.44],[.5,-.08],[.42,.38],[.02,.5],[-.42,.3],[-.5,-.12]] },
     // A concave 12-vertex cross-plan adds a stepped structural silhouette.
     // It remains one shared extruded buffer across all buildings and LODs.
-    { name:'cross-plan', concave:true, points:[[-.28,-.5],[.28,-.5],[.28,-.28],[.5,-.28],[.5,.28],[.28,.28],[.28,.5],[-.28,.5],[-.28,.28],[-.5,.28],[-.5,-.28],[-.28,-.28]] }
+    { name:'cross-plan', concave:true, points:[[-.28,-.5],[.28,-.5],[.28,-.28],[.5,-.28],[.5,.28],[.28,.28],[.28,.5],[-.28,.5],[-.28,.28],[-.5,.28],[-.5,-.28],[-.28,-.28]] },
+    // A concave H-plan creates two street-facing wings joined by a recessed
+    // middle link; beveling stays disabled so the inner corners remain crisp.
+    { name:'staggered-h', concave:true, points:[[-.5,-.5],[-.12,-.5],[-.12,-.18],[.12,-.18],[.12,-.5],[.5,-.5],[.5,.5],[.12,.5],[.12,.18],[-.12,.18],[-.12,.5],[-.5,.5]] }
   ];
   function makeTowerFootprint(points) {
     const shape=new T.Shape();
