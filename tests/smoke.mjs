@@ -4,9 +4,11 @@ import { readFile, readdir } from 'node:fs/promises';
 import { SourceMapConsumer } from 'source-map';
 
 const port = 4173;
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+// Launch Vite's preview binary directly for internal regression testing.
+// No public npm preview/dev script or browser-hosted release is reintroduced.
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
   stdio: ['ignore', 'pipe', 'pipe'],
-  shell: process.platform === 'win32'
+  windowsHide: true
 });
 let serverOutput = '';
 server.stdout.on('data', chunk => serverOutput += chunk.toString());
