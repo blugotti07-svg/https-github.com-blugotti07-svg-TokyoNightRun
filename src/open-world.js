@@ -621,6 +621,25 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   storefrontBayFrameGeometry.computeVertexNormals();
   // Stripe panels share a unit box and are submitted as two instanced batches
   // instead of nine independently allocated geometries/draw calls per shop.
+  // Shared 12-sided compressor-fan guard with a true open aperture. The
+  // polygon ring protects the fan silhouette without a solid disc or per-shop
+  // geometry allocation; three lightweight spokes are instanced per unit.
+  const acFanGuardOuterPoints=[[.235,0],[.2035,.1175],[.1175,.2035],[0,.235],[-.1175,.2035],[-.2035,.1175],[-.235,0],[-.2035,-.1175],[-.1175,-.2035],[0,-.235],[.1175,-.2035],[.2035,-.1175]];
+  const acFanGuardInnerPoints=[[.185,-.1068],[.1068,-.185],[0,-.2136],[-.1068,-.185],[-.185,-.1068],[-.2136,0],[-.185,.1068],[-.1068,.185],[0,.2136],[.1068,.185],[.185,.1068],[.2136,0]];
+  const acFanGuardShape=new T.Shape();
+  acFanGuardShape.moveTo(acFanGuardOuterPoints[0][0],acFanGuardOuterPoints[0][1]);
+  for(let i=1;i<acFanGuardOuterPoints.length;i++)acFanGuardShape.lineTo(acFanGuardOuterPoints[i][0],acFanGuardOuterPoints[i][1]);
+  acFanGuardShape.closePath();
+  const acFanGuardHole=new T.Path();
+  acFanGuardHole.moveTo(acFanGuardInnerPoints[0][0],acFanGuardInnerPoints[0][1]);
+  for(let i=1;i<acFanGuardInnerPoints.length;i++)acFanGuardHole.lineTo(acFanGuardInnerPoints[i][0],acFanGuardInnerPoints[i][1]);
+  acFanGuardHole.closePath();
+  acFanGuardShape.holes.push(acFanGuardHole);
+  const acFanGuardGeometry=new T.ExtrudeGeometry(acFanGuardShape,{depth:.035,steps:1,bevelEnabled:false,curveSegments:1});
+  acFanGuardGeometry.translate(0,0,-.0175);
+  acFanGuardGeometry.computeVertexNormals();
+  const acFanSpokeGeometry=new T.BoxGeometry(.018,.36,.018);
+  const acFanSpokeTransform=new T.Object3D();
   const awningStripeGeometry=new T.BoxGeometry(1,1,1);
   const awningStripeTransform=new T.Object3D();
 
@@ -802,6 +821,15 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     box(ac,.78,.58,.34,vendingBody,0,0,0);
     const acFan=new T.Mesh(new T.TorusGeometry(.17,.025,6,16),steel);acFan.position.set(0,0,.19);ac.add(acFan);
     const acHub=new T.Mesh(new T.SphereGeometry(.045,8,6),shopTrim);acHub.position.z=.2;ac.add(acHub);
+    const acFanGuard=new T.Mesh(acFanGuardGeometry,shopTrim);acFanGuard.position.z=.215;ac.add(acFanGuard);
+    const acFanSpokes=new T.InstancedMesh(acFanSpokeGeometry,shopTrim,3);
+    for(let spoke=0;spoke<3;spoke++){
+      acFanSpokeTransform.position.set(0,0,.235);
+      acFanSpokeTransform.rotation.set(0,0,spoke*Math.PI/3);
+      acFanSpokeTransform.scale.set(1,1,1);acFanSpokeTransform.updateMatrix();
+      acFanSpokes.setMatrixAt(spoke,acFanSpokeTransform.matrix);
+    }
+    acFanSpokes.instanceMatrix.needsUpdate=true;ac.add(acFanSpokes);
     box(group,.12,2.8,.12,steel,-width*.47,1.4,depth/2+.16,false);
     const lantern=new T.Mesh(new T.BoxGeometry(.3,.52,.3),lanternMat);lantern.position.set(-width*.38,height*.68,depth/2+.32);group.add(lantern);
     const menu=new T.Group();menu.position.set(-width*.43,.68,depth/2+.5);menu.rotation.y=-.12;group.add(menu);
