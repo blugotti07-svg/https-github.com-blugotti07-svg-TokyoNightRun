@@ -30,9 +30,9 @@ for(let i=0;i<staggeredHPoints.length;i++)for(let j=i+1;j<staggeredHPoints.lengt
 }
 // The rooftop plant is a shared concave polygon extrusion, not a box fallback.
 const roofPlantBlock=world.slice(world.indexOf('const roofPlantPoints='),world.indexOf('function makeTower('));
-const roofPlantMatch=roofPlantBlock.match(/const roofPlantPoints=(\\[[^\\n]+\\]);/);
+const roofPlantMatch=roofPlantBlock.match(/const roofPlantPoints=(\[[^\n]+\]);/);
 assert.ok(roofPlantMatch,'roof plant must expose its polygon footprint');
-const roofPlantPoints=JSON.parse(roofPlantMatch[1].replace(/(^|[,\\[])\\s*(-?)\\.(\\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+const roofPlantPoints=JSON.parse(roofPlantMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
 assert.equal(roofPlantPoints.length,11,'roof plant must retain its eleven clipped and recessed vertices');
 const roofPlantArea=roofPlantPoints.reduce((sum,p,i)=>{const q=roofPlantPoints[(i+1)%roofPlantPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(roofPlantArea>0,'roof plant footprint must have positive counter-clockwise winding');
@@ -40,12 +40,12 @@ for(let i=0;i<roofPlantPoints.length;i++)for(let j=i+1;j<roofPlantPoints.length;
   if(j===i+1||(i===0&&j===roofPlantPoints.length-1))continue;
   const a=roofPlantPoints[i],b=roofPlantPoints[(i+1)%roofPlantPoints.length],c=roofPlantPoints[j],d=roofPlantPoints[(j+1)%roofPlantPoints.length];
   const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
-  assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`roof plant edges ${i} and ${j} must not self-intersect`);
+  assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),'roof plant edges '+i+' and '+j+' must not self-intersect');
 }
-assert.match(roofPlantBlock,/new T\\.ExtrudeGeometry\\(roofPlantShape/,'roof plant must be an actual extruded polygon');
-assert.match(roofPlantBlock,/roofPlantGeometry\\.rotateX\\(-Math\\.PI\\/2\\)/,'roof plant extrusion must be oriented horizontally');
-assert.match(makeTowerBlock,/new T\\.Mesh\\(roofPlantGeometry,shopConcrete\\)/,'tower rooftop equipment must reuse the shared polygon housing');
-assert.doesNotMatch(makeTowerBlock,/box\\(parent,plantW,1\\.35,plantD/,'roof plant must not regress to a rectangular box');
+assert.match(roofPlantBlock,/new T\.ExtrudeGeometry\(roofPlantShape/,'roof plant must be an actual extruded polygon');
+assert.match(roofPlantBlock,/roofPlantGeometry\.rotateX\(-Math\.PI\/2\)/,'roof plant extrusion must be oriented horizontally');
+assert.match(makeTowerBlock,/new T\.Mesh\(roofPlantGeometry,shopConcrete\)/,'tower rooftop equipment must reuse the shared polygon housing');
+assert.doesNotMatch(makeTowerBlock,/box\(parent,plantW,1\.35,plantD/,'roof plant must not regress to a rectangular box');
 
 assert.match(footprintBlock,/concave:true/,'the library must include a concave architectural footprint');
 assert.match(geometryBlock,/bevelEnabled:!footprint\.concave&&high/,'concave footprints must avoid beveling that can distort inward corners');
