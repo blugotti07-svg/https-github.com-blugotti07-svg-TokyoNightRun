@@ -7,6 +7,15 @@ app.commandLine.appendSwitch('enable-gpu-rasterization');
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('high-dpi-support', '1');
 
+// The Windows CI smoke test uses a deterministic software WebGL device. This
+// validates packaged startup without pretending the hosted runner is a GPU benchmark.
+if (process.env.TNR_CI_SOFTWARE_RENDERER === '1') {
+  app.commandLine.appendSwitch('use-gl', 'angle');
+  app.commandLine.appendSwitch('use-angle', 'swiftshader');
+  app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+  app.commandLine.appendSwitch('disable-gpu-sandbox');
+}
+
 app.setAppUserModelId('com.tokyonightrun.desktop');
 
 let mainWindow;
