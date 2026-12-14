@@ -241,4 +241,26 @@ const storefrontBuilder=world.slice(world.indexOf('function makeStorefront('),wo
 assert.match(storefrontBuilder,/new T\.Mesh\(storefrontAwningGeometry/,'storefronts must reuse the shared scalloped canopy geometry');
 assert.doesNotMatch(storefrontBuilder,/new T\.SphereGeometry\(\.19,8,6\)/,'scalloped valance must not allocate nine redundant sphere meshes per storefront');
 
+const canopyBlock=world.slice(world.indexOf('const storefrontCanopyPoints='),world.indexOf('const lanternMat'));
+const canopyMatch=canopyBlock.match(/const storefrontCanopyPoints=(\[[^\n]+\]);/);
+assert.ok(canopyMatch,'storefront roof canopy must expose its faceted polygon coordinates');
+const canopyPoints=JSON.parse(canopyMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+assert.equal(canopyPoints.length,12,'faceted storefront roof canopy must retain twelve perimeter vertices');
+const canopyArea=canopyPoints.reduce((sum,p,i)=>{const q=canopyPoints[(i+1)%canopyPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(canopyArea>0,'faceted storefront roof canopy must have counter-clockwise winding');
+for(let i=0;i<canopyPoints.length;i++)for(let j=i+1;j<canopyPoints.length;j++){
+  if(j===i+1||(i===0&&j===canopyPoints.length-1))continue;
+  const a=canopyPoints[i],b=canopyPoints[(i+1)%canopyPoints.length],c=canopyPoints[j],d=canopyPoints[(j+1)%canopyPoints.length];
+  const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),'faceted storefront canopy edges '+i+' and '+j+' must not self-intersect');
+}
+assert.match(canopyBlock,/new T\.ExtrudeGeometry\(storefrontCanopyShape/,'faceted roof canopy must be a shared polygon extrusion');
+assert.match(canopyBlock,/storefrontCanopyGeometry\.rotateX\(-Math\.PI\/2\)/,'faceted roof canopy extrusion must be horizontal');
+assert.match(storefrontBuilder,/new T\.Mesh\(storefrontCanopyGeometry/,'generic storefronts must reuse the shared faceted roof canopy');
+assert.doesNotMatch(storefrontBuilder,/box\(group,width\*\.96,\.12,\.94/,'generic storefront canopy must not regress to a rectangular box');
+assert.match(canopyBlock,/const awningStripeGeometry=new T\.BoxGeometry\(1,1,1\)/,'awning stripe instances must reuse a unit box geometry');
+assert.match(storefrontBuilder,/new T\.InstancedMesh\(awningStripeGeometry,stripeMaterial,stripeCount\)/,'awning stripe colors must be batched into instanced draws');
+assert.match(storefrontBuilder,/stripes\.setMatrixAt\(instance\+\+,awningStripeTransform\.matrix\)/,'awning stripe transforms must be written into the shared instanced batches');
+assert.doesNotMatch(storefrontBuilder,/new T\.Mesh\(new T\.BoxGeometry\(width\*\.105/,'awning stripes must not allocate nine independent meshes/geometries per storefront');
+
 console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, scalloped 18-point storefront awnings, octagonal balcony decks, twelve-sided hollow roof parapets, and 24-point pagoda eaves retain winding, openings, LODs, and shared geometry.');
