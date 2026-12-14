@@ -263,4 +263,29 @@ assert.match(storefrontBuilder,/new T\.InstancedMesh\(awningStripeGeometry,strip
 assert.match(storefrontBuilder,/stripes\.setMatrixAt\(instance\+\+,awningStripeTransform\.matrix\)/,'awning stripe transforms must be written into the shared instanced batches');
 assert.doesNotMatch(storefrontBuilder,/new T\.Mesh\(new T\.BoxGeometry\(width\*\.105/,'awning stripes must not allocate nine independent meshes/geometries per storefront');
 
-console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, scalloped 18-point awnings, faceted 12-point storefront roof canopies, instanced awning stripes, octagonal balcony decks, hollow roof parapets, and 24-point pagoda eaves retain winding, openings, LODs, and shared geometry.');
+const bayFrameBlock=world.slice(world.indexOf('const storefrontBayFramePoints='),world.indexOf('const storefrontAwningPoints='));
+const bayOuterMatch=bayFrameBlock.match(/const storefrontBayFramePoints=(\[[^\n]+\]);/);
+const bayInnerMatch=bayFrameBlock.match(/const storefrontBayFrameHolePoints=(\[[^\n]+\]);/);
+assert.ok(bayOuterMatch&&bayInnerMatch,'polygonal storefront bay frame must define outer and inner perimeter paths');
+const parsePoints=match=>JSON.parse(match[1].replace(/(^|[,\\[])\s*(-?)\\.(\\d+)/g,(_m,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+const bayOuter=parsePoints(bayOuterMatch),bayInner=parsePoints(bayInnerMatch);
+assert.equal(bayOuter.length,12,'polygonal bay frame outer contour must have twelve vertices');
+assert.equal(bayInner.length,12,'polygonal bay frame aperture must have twelve vertices');
+const signedArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(signedArea(bayOuter)>0,'bay frame outer contour must have counter-clockwise winding');
+assert.ok(signedArea(bayInner)<0,'bay frame aperture must reverse winding to form a valid extrusion hole');
+const hasCrossing=points=>{
+  const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
+  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+    if(j===i+1||(i===0&&j===points.length-1))continue;
+    const a=points[i],b=points[(i+1)%points.length],c=points[j],d=points[(j+1)%points.length];
+    if(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0)return true;
+  }
+  return false;
+};
+assert.ok(!hasCrossing(bayOuter)&&!hasCrossing(bayInner),'bay frame outer and aperture contours must not self-intersect');
+assert.match(bayFrameBlock,/storefrontBayFrameShape\.holes\.push\(storefrontBayFrameHole\)/,'bay frame must preserve its open window aperture');
+assert.match(bayFrameBlock,/new T\.ExtrudeGeometry\(storefrontBayFrameShape/,'bay frame must be a shared polygon extrusion');
+assert.match(storefrontBuilder,/new T\.Mesh\(storefrontBayFrameGeometry,shopTrim\)/,'storefronts must reuse the shared polygon bay frame');
+
+console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, 12-point open bay-window frames, scalloped 18-point awnings, faceted 12-point storefront roof canopies, instanced awning stripes, octagonal balcony decks, hollow roof parapets, and 24-point pagoda eaves retain winding, apertures, LODs, and shared geometry.');
