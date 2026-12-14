@@ -16,9 +16,9 @@ const crossPlanPoints=JSON.parse(crossPlanMatch[1].replaceAll('-.','-0.').replac
 assert.equal(crossPlanPoints.length,12,'cross-plan footprint must retain twelve vertices');
 const crossPlanArea=crossPlanPoints.reduce((sum,p,i)=>{const q=crossPlanPoints[(i+1)%crossPlanPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(crossPlanArea>0,'cross-plan footprint must have counter-clockwise winding and positive area');
-const staggeredHMatch=footprintBlock.match(/name:'staggered-h', concave:true, points:(\\[[^\\n]+\\])/);
+const staggeredHMatch=footprintBlock.match(/name:'staggered-h', concave:true, points:(\[[^\n]+\])/);
 assert.ok(staggeredHMatch,'staggered H-plan must be an explicitly concave footprint');
-const staggeredHPoints=JSON.parse(staggeredHMatch[1].replace(/(^|[,,\\[])\\s*(-?)\\.(\\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
+const staggeredHPoints=JSON.parse(staggeredHMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
 assert.equal(staggeredHPoints.length,12,'staggered H-plan must retain twelve vertices');
 const staggeredHArea=staggeredHPoints.reduce((sum,p,i)=>{const q=staggeredHPoints[(i+1)%staggeredHPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(staggeredHArea>0,'staggered H-plan must have counter-clockwise winding and positive area');
