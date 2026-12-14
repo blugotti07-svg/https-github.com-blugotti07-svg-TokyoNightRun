@@ -263,7 +263,7 @@ assert.match(storefrontBuilder,/new T\.InstancedMesh\(awningStripeGeometry,strip
 assert.match(storefrontBuilder,/stripes\.setMatrixAt\(instance\+\+,awningStripeTransform\.matrix\)/,'awning stripe transforms must be written into the shared instanced batches');
 assert.doesNotMatch(storefrontBuilder,/new T\.Mesh\(new T\.BoxGeometry\(width\*\.105/,'awning stripes must not allocate nine independent meshes/geometries per storefront');
 
-const bayFrameBlock=world.slice(world.indexOf('const storefrontBayFramePoints='),world.indexOf('const storefrontAwningPoints='));
+const bayFrameBlock=world.slice(world.indexOf('const storefrontBayFramePoints='),world.indexOf('const lanternMat'));
 const bayOuterMatch=bayFrameBlock.match(/const storefrontBayFramePoints=(\[[^\n]+\]);/);
 const bayInnerMatch=bayFrameBlock.match(/const storefrontBayFrameHolePoints=(\[[^\n]+\]);/);
 assert.ok(bayOuterMatch&&bayInnerMatch,'polygonal storefront bay frame must define outer and inner perimeter paths');
