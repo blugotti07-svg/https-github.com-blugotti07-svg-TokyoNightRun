@@ -300,6 +300,16 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   roofFanGuardGeometry.translate(0,0,-.02);
   roofFanGuardGeometry.rotateX(Math.PI/2);
   roofFanGuardGeometry.computeVertexNormals();
+  // Shared chamfered facade-fin profile. The eight-sided extrusion catches
+  // narrow highlights along tower corners without allocating geometry per fin.
+  const facadeFinPoints=[[-.34,-.5],[.34,-.5],[.5,-.34],[.5,.34],[.34,.5],[-.34,.5],[-.5,.34],[-.5,-.34]];
+  const facadeFinShape=new T.Shape();
+  facadeFinShape.moveTo(facadeFinPoints[0][0],facadeFinPoints[0][1]);
+  for(let i=1;i<facadeFinPoints.length;i++)facadeFinShape.lineTo(facadeFinPoints[i][0],facadeFinPoints[i][1]);
+  facadeFinShape.closePath();
+  const facadeFinGeometry=new T.ExtrudeGeometry(facadeFinShape,{depth:1,steps:1,bevelEnabled:false,curveSegments:1});
+  facadeFinGeometry.translate(0,0,-.5);
+  facadeFinGeometry.computeVertexNormals();
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
@@ -342,7 +352,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     }
     if (h > 18 && random() > .45) {
       for (const side of [-1,1]) {
-        box(parent,.075,h*.72,.12,steel,x+side*w*.43,h*.53,z+d*.505,false);
+        const fin=new T.Mesh(facadeFinGeometry,steel);
+        fin.scale.set(.075,h*.72,.12);
+        fin.position.set(x+side*w*.43,h*.53,z+d*.505);
+        fin.castShadow=false;fin.receiveShadow=true;parent.add(fin);
       }
     }
     // Street-facing ground-floor glazing, mullions and a recessed entrance give
