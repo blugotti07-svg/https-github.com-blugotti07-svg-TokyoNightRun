@@ -46,6 +46,8 @@ jobs:
           "$hash  $($package.Name)" | Set-Content -Path "$($package.FullName).sha256" -Encoding ascii
           Write-Host "Portable executable: $($package.Name) ($($package.Length) bytes)"
       - name: Launch packaged desktop app and verify playable startup
+        env:
+          TNR_CI_SOFTWARE_RENDERER: '1'
         shell: pwsh
         run: |
           $package = Get-ChildItem -Path release -Filter *.exe -File | Select-Object -First 1
