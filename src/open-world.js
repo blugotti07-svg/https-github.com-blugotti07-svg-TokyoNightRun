@@ -933,6 +933,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     root.position.z = -index * CHUNK_LENGTH;
     root.userData.district = district.id;
 
+    // Batch the five repeated grate bars across both sidewalks into one draw per chunk.
+    const drainSlotCount=80;
+    const drainSlotInstances=new T.InstancedMesh(unitBoxGeometry,steel,drainSlotCount);
+    const drainSlotTransform=new T.Object3D();
+    let drainSlotIndex=0;
     // A local street grid extends away from the expressway into side streets.
     for (const x of [-52, 52]) {
       const sideRoad = new T.Mesh(new T.PlaneGeometry(12, CHUNK_LENGTH), asphalt);
@@ -948,7 +953,13 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         // Storm-water grates sit beside the curb at regular maintenance intervals.
         for(const drainZ of [-24,-72,-120,-168]){
           const drainFrame=new T.Mesh(drainFrameMeshGeometry,drainMat);drainFrame.scale.set(.72,1,1.35);drainFrame.position.set(x+edge*1.38,.105,drainZ);root.add(drainFrame);
-          for(let slot=0;slot<5;slot++)box(root,.035,.012,1.08,steel,x+edge*1.38-.25+slot*.125,.122,drainZ,false);
+          for(let slot=0;slot<5;slot++){
+            drainSlotTransform.position.set(x+edge*1.38-.25+slot*.125,.122,drainZ);
+            drainSlotTransform.scale.set(.035,.012,1.08);
+            drainSlotTransform.rotation.set(0,0,0);
+            drainSlotTransform.updateMatrix();
+            drainSlotInstances.setMatrixAt(drainSlotIndex++,drainSlotTransform.matrix);
+          }
         }
       }
       // Restrained broken center markings and edge guides on each narrow street.
@@ -969,6 +980,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         left.userData.worldAsset=right.userData.worldAsset='direction-arrow-head';
       }
     }
+    drainSlotInstances.instanceMatrix.needsUpdate=true;
+    drainSlotInstances.userData.worldAsset='instanced-storm-drain-bars';
+    root.add(drainSlotInstances);
     // Recessed manhole covers and concentric cast rings add recognizable
     // Japanese road hardware; positions stay deterministic per district chunk.
     const manholeMarks=new T.InstancedMesh(manholeMarkGeometry,steel,32);
