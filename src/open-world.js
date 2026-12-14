@@ -343,6 +343,18 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
+  // Shared concave 11-vertex rooftop plant footprint. Its clipped outside
+  // corners and inset service notch give penthouses a distinct L-shaped plan.
+  // One extruded buffer is reused by every building; concavity is preserved.
+  const roofPlantPoints=[[-.5,-.38],[-.38,-.5],[.38,-.5],[.5,-.38],[.5,-.12],[.12,-.12],[.12,.12],[-.12,.12],[-.12,.5],[-.38,.5],[-.5,.38]];
+  const roofPlantShape=new T.Shape();
+  roofPlantShape.moveTo(roofPlantPoints[0][0],roofPlantPoints[0][1]);
+  for(let i=1;i<roofPlantPoints.length;i++)roofPlantShape.lineTo(roofPlantPoints[i][0],roofPlantPoints[i][1]);
+  roofPlantShape.closePath();
+  const roofPlantGeometry=new T.ExtrudeGeometry(roofPlantShape,{depth:1,steps:1,bevelEnabled:false,curveSegments:1});
+  roofPlantGeometry.translate(0,0,-.5);
+  roofPlantGeometry.rotateX(-Math.PI/2);
+  roofPlantGeometry.computeVertexNormals();
   function makeTower(parent, random, district, x, z, warm = false) {
     const w = 9 + random() * 13;
     const d = 10 + random() * 13;
@@ -376,7 +388,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     const roofMat = steel;
     if (h > 24 && random() > .28) {
       const plantW=w*(.22+random()*.16),plantD=d*(.2+random()*.16);
-      box(parent,plantW,1.35,plantD,shopConcrete,x-w*.22,h+.68,z-d*.12,false);
+      const plantHousing=new T.Mesh(roofPlantGeometry,shopConcrete);
+      plantHousing.scale.set(plantW,1.35,plantD);
+      plantHousing.position.set(x-w*.22,h+.68,z-d*.12);
+      plantHousing.castShadow=false;plantHousing.receiveShadow=true;parent.add(plantHousing);
       box(parent,plantW*.32,2.1,plantD*.32,roofMat,x+w*.2,h+1.05,z+d*.12,false);
       box(parent,w*.84,.22,.24,shopTrim,x,h+.12,z+d*.48,false);
     }
