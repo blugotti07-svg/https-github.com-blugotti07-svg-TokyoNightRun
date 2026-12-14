@@ -32,6 +32,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run desktop shell contract
         run: npm run test:desktop-shell
+      - name: Run full regression and geometry contract suite
+        run: npm run test:smoke
       - name: Build production game
         run: npm run build
       - name: Package Windows portable executable
