@@ -264,20 +264,20 @@ assert.match(storefrontBuilder,/stripes\.setMatrixAt\(instance\+\+,awningStripeT
 assert.doesNotMatch(storefrontBuilder,/new T\.Mesh\(new T\.BoxGeometry\(width\*\.105/,'awning stripes must not allocate nine independent meshes/geometries per storefront');
 
 const fanGuardBlock=world.slice(world.indexOf('const acFanGuardOuterPoints='),world.indexOf('const awningStripeGeometry='));
-const fanOuterMatch=fanGuardBlock.match(/const acFanGuardOuterPoints=(\\[[^\\n]+\\]);/);
-const fanInnerMatch=fanGuardBlock.match(/const acFanGuardInnerPoints=(\\[[^\\n]+\\]);/);
+const acFanOuterMatch=fanGuardBlock.match(/const acFanGuardOuterPoints=(\[[^\n]+\]);/);
+const acFanInnerMatch=fanGuardBlock.match(/const acFanGuardInnerPoints=(\[[^\n]+\]);/);
 assert.ok(acFanOuterMatch&&acFanInnerMatch,'compressor fan guard must define outer and aperture contours');
 const parseFanPoints=match=>JSON.parse(match[1].replace(/(-?)\.(\d+)/g,(_m,sign,digits)=>sign+'0.'+digits));
 const acFanOuter=parseFanPoints(acFanOuterMatch),acFanInner=parseFanPoints(acFanInnerMatch);
 assert.equal(acFanOuter.length,12,'compressor fan guard must use a twelve-sided outer ring');
 assert.equal(acFanInner.length,12,'compressor fan guard must use a twelve-sided inner aperture');
 const fanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
-assert.ok(fanArea(fanOuter)>0&&fanArea(fanInner)<0,'fan guard aperture must reverse winding inside the outer contour');
-assert.match(fanGuardBlock,/acFanGuardShape\\.holes\\.push\\(acFanGuardHole\\)/,'fan guard must remain hollow around the rotating fan');
-assert.match(fanGuardBlock,/new T\\.ExtrudeGeometry\\(acFanGuardShape/,'fan guard must be a real polygon extrusion');
+assert.ok(fanArea(acFanOuter)>0&&fanArea(acFanInner)<0,'fan guard aperture must reverse winding inside the outer contour');
+assert.match(fanGuardBlock,/acFanGuardShape\.holes\.push\(acFanGuardHole\)/,'fan guard must remain hollow around the rotating fan');
+assert.match(fanGuardBlock,/new T\.ExtrudeGeometry\(acFanGuardShape/,'fan guard must be a real polygon extrusion');
 const fanGuardBuilder=world.slice(world.indexOf('function makeStorefront('),world.indexOf('function makeVendingMachine('));
-assert.match(fanGuardBuilder,/new T\\.Mesh\\(acFanGuardGeometry,shopTrim\\)/,'storefront AC units must reuse the shared polygon guard');
-assert.match(fanGuardBuilder,/new T\\.InstancedMesh\\(acFanSpokeGeometry,shopTrim,3\\)/,'fan guard spokes must be instanced instead of separate meshes');
+assert.match(fanGuardBuilder,/new T\.Mesh\(acFanGuardGeometry,shopTrim\)/,'storefront AC units must reuse the shared polygon guard');
+assert.match(fanGuardBuilder,/new T\.InstancedMesh\(acFanSpokeGeometry,shopTrim,3\)/,'fan guard spokes must be instanced instead of separate meshes');
 
 const bayFrameBlock=world.slice(world.indexOf('const storefrontBayFramePoints='),world.indexOf('const lanternMat'));
 const bayOuterMatch=bayFrameBlock.match(/const storefrontBayFramePoints=(\[[^\n]+\]);/);
