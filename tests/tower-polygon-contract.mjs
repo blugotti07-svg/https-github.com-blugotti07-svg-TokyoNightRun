@@ -176,7 +176,7 @@ const fanOuter=parsePolygon(fanOuterMatch[1]),fanInner=parsePolygon(fanInnerMatc
 assert.equal(fanOuter.length,8,'fan guard outer contour must have eight sides');
 assert.equal(fanInner.length,8,'fan guard aperture must have eight sides');
 const fanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
-assert.ok(fanArea(fanOuter)>0&&fanArea(fanInner)<0,'fan guard aperture must wind opposite its outer contour');
+assert.ok(fanArea(acFanOuter)>0&&fanArea(acFanInner)<0,'fan guard aperture must wind opposite its outer contour');
 const corbelPointsMatch=world.match(/const balconyCorbelPoints=(\[[^\n]+\]);/);
 assert.ok(corbelPointsMatch,'balcony corbel coordinates must be explicit');
 const corbelPoints=JSON.parse(corbelPointsMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
@@ -266,11 +266,11 @@ assert.doesNotMatch(storefrontBuilder,/new T\.Mesh\(new T\.BoxGeometry\(width\*\
 const fanGuardBlock=world.slice(world.indexOf('const acFanGuardOuterPoints='),world.indexOf('const awningStripeGeometry='));
 const fanOuterMatch=fanGuardBlock.match(/const acFanGuardOuterPoints=(\\[[^\\n]+\\]);/);
 const fanInnerMatch=fanGuardBlock.match(/const acFanGuardInnerPoints=(\\[[^\\n]+\\]);/);
-assert.ok(fanOuterMatch&&fanInnerMatch,'compressor fan guard must define outer and aperture contours');
+assert.ok(acFanOuterMatch&&acFanInnerMatch,'compressor fan guard must define outer and aperture contours');
 const parseFanPoints=match=>JSON.parse(match[1].replace(/(-?)\.(\d+)/g,(_m,sign,digits)=>sign+'0.'+digits));
-const fanOuter=parseFanPoints(fanOuterMatch),fanInner=parseFanPoints(fanInnerMatch);
-assert.equal(fanOuter.length,12,'compressor fan guard must use a twelve-sided outer ring');
-assert.equal(fanInner.length,12,'compressor fan guard must use a twelve-sided inner aperture');
+const acFanOuter=parseFanPoints(acFanOuterMatch),acFanInner=parseFanPoints(acFanInnerMatch);
+assert.equal(acFanOuter.length,12,'compressor fan guard must use a twelve-sided outer ring');
+assert.equal(acFanInner.length,12,'compressor fan guard must use a twelve-sided inner aperture');
 const fanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(fanArea(fanOuter)>0&&fanArea(fanInner)<0,'fan guard aperture must reverse winding inside the outer contour');
 assert.match(fanGuardBlock,/acFanGuardShape\\.holes\\.push\\(acFanGuardHole\\)/,'fan guard must remain hollow around the rotating fan');
