@@ -263,4 +263,4 @@ assert.match(storefrontBuilder,/new T\.InstancedMesh\(awningStripeGeometry,strip
 assert.match(storefrontBuilder,/stripes\.setMatrixAt\(instance\+\+,awningStripeTransform\.matrix\)/,'awning stripe transforms must be written into the shared instanced batches');
 assert.doesNotMatch(storefrontBuilder,/new T\.Mesh\(new T\.BoxGeometry\(width\*\.105/,'awning stripes must not allocate nine independent meshes/geometries per storefront');
 
-console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, scalloped 18-point storefront awnings, octagonal balcony decks, twelve-sided hollow roof parapets, and 24-point pagoda eaves retain winding, openings, LODs, and shared geometry.');
+console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, scalloped 18-point awnings, faceted 12-point storefront roof canopies, instanced awning stripes, octagonal balcony decks, hollow roof parapets, and 24-point pagoda eaves retain winding, openings, LODs, and shared geometry.');
