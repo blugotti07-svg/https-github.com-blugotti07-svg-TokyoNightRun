@@ -175,11 +175,11 @@ def build_street_furniture(cube, cylinder):
             pole_x = x + (260.0 if x < 0 else -260.0)
             pole_y = y + (260.0 if y < 0 else -260.0)
             spawn_mesh_actor(cylinder, "TNR_LampPole_{:02d}".format(lamp_index),
-                unreal.Vector(pole_x, pole_y, 390.0), unreal.Vector(0.12, 0.12, 3.9))
+                unreal.Vector(pole_x, pole_y, 195.0), unreal.Vector(0.12, 0.12, 3.9))
             spawn_mesh_actor(cube, "TNR_LampArm_{:02d}".format(lamp_index),
                 unreal.Vector(pole_x + 115.0, pole_y, 760.0), unreal.Vector(2.3, 0.07, 0.07))
             spawn_light("TNR_StreetLight_{:02d}".format(lamp_index),
-                unreal.Vector(pole_x + 115.0, pole_y, 720.0),
+                unreal.Vector(pole_x + 115.0, pole_y, 370.0),
                 4200.0, 1900.0, unreal.LinearColor(0.78, 0.86, 1.0, 1.0))
             lamp_index += 1
 
@@ -221,7 +221,7 @@ def main():
                 building_index += 1
 
     player_start = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.PlayerStart, unreal.Vector(0.0, -5200.0, 140.0), unreal.Rotator(0.0, 90.0, 0.0))
+        unreal.PlayerStart, unreal.Vector(0.0, -6500.0, 140.0), unreal.Rotator(0.0, 90.0, 0.0))
     if not player_start:
         raise RuntimeError("Could not place the native vehicle PlayerStart.")
     mark_generated(player_start, "TNR_NativeVehicleStart")
