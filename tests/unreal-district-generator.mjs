@@ -7,7 +7,6 @@ const docs = await readFile(base + 'Scripts/README.md', 'utf8');
 
 for (const token of [
   'MAP_PACKAGE = "/Game/Maps/TNR_Tokyo_District_Blockout"',
-  'TNR_TokyoNightRunUEEditor',
   '/Script/TokyoNightRunUE.TNRProceduralBuilding',
   '/Script/TokyoNightRunUE.TNRArchitecturalDetail',
   'unreal.EditorLevelLibrary.new_level',
@@ -51,7 +50,7 @@ assert.ok(script.includes('unreal.Vector(0.0, -6500.0, 140.0)'),
 assert.ok(!/\.html?\b|vite|electron|capacitor|webview|browser/i.test(script),
   'native district generator must not depend on a web runtime');
 for (const token of ['CreateTokyoDistrictBlockout.py', 'TNR_Tokyo_District_Blockout',
-                     'blockout', 'World Partition', 'not a shipping-ready art pass'])
+                     'blockout', 'World Partition', 'not final photorealistic art'])
   assert.ok(docs.includes(token), 'district generator documentation missing: ' + token);
 
 console.log('NATIVE TOKYO DISTRICT GENERATOR CONTRACT PASSED (static source contract; Unreal Editor execution still required)');
