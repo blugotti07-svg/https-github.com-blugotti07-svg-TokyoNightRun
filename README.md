@@ -42,11 +42,7 @@ For a local Windows Editor build, install Unreal Engine 5.7 and run:
 Unreal\TokyoNightRunUE\Build-TokyoNightRunUE.bat
 ```
 
-After the World Partition map and required content exist:
-
-```bat
-Unreal\TokyoNightRunUE\Build-TokyoNightRunUE.bat package
-```
+After the World Partition map and required content exist, create a Development test package with `Build-TokyoNightRunUE.bat package`. Once release validation is complete, create the optimized Shipping package with `Build-TokyoNightRunUE.bat shipping`.
 
 See [PLATFORM_BUILDS.md](PLATFORM_BUILDS.md) and [PLATFORM_READINESS.md](PLATFORM_READINESS.md) for platform-specific package and release gates.
 
