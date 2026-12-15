@@ -1,37 +1,64 @@
-# Platform build plan
+# Native platform build plan
 
-The commands below build the current Vite/Capacitor prototype only. The release target is the shared Unreal Engine 5.7 project; see [PLATFORM_READINESS.md](PLATFORM_READINESS.md) for its platform matrix and release gates.
+## Release architecture
 
-## Current deliverable
-- PC: playable browser build via Vite.
-- Android/iOS: shared responsive game code plus Capacitor configuration; native projects are generated locally with Capacitor CLI.
-- iOS: no Mac is needed to write or test the web game, but Xcode on macOS is required for the final native build, provisioning and signing.
+Tokyo Night Run's shipping game is the **native Unreal Engine 5.7 application**. There is no browser-game or hosted-web-game release target.
 
-## Android (Windows supported)
-Install Node.js 24 and Android Studio. Run:
-```bash
-npm install
-npm run build
-npx cap add android
-npx cap sync android
-npx cap open android
+- The existing Three.js/Vite project is retained only as a legacy regression and compatibility harness while gameplay is migrated into Unreal. It is not the shipping game.
+- Capacitor and Electron wrappers around that prototype are not substitutes for native Unreal builds and must not be presented as the final application.
+- All shipping platforms share the Unreal gameplay/content foundation, with platform-specific renderer profiles, input, memory budgets, packaging and lifecycle behavior.
+- See [PLATFORM_READINESS.md](PLATFORM_READINESS.md) for the platform matrix and release gates.
+
+## Current native project status
+
+The repository contains a UE 5.7 C++ source foundation, platform configuration, build scripts and static source-contract validation. It is **not yet a complete playable Unreal game**: the authored World Partition map, production vehicle Blueprint/assets, district art, UI assets and final content still need to be created/imported and tested in the UE 5.7 Editor.
+
+The Windows packaging script deliberately refuses to package until `Content/Maps/TNR_Tokyo_WP.umap` exists. A source-scaffold CI artifact is not a playable game installer.
+
+## Windows PC — native Win64
+
+Requirements:
+- Unreal Engine 5.7 installed locally.
+- RTX-class high-quality renderer profile, plus tested scalable fallbacks.
+- Authored World Partition map and required assets.
+
+From the repository root, run `Unreal/TokyoNightRunUE/Build-TokyoNightRunUE.bat` to compile the Editor target. After the playable map and content exist, run:
+
+```bat
+Unreal\TokyoNightRunUE\Build-TokyoNightRunUE.bat package
 ```
-Use Android Studio to select a device/emulator, profile GPU/thermal behavior, and build a signed APK/AAB.
 
-## iOS (Mac required for final build)
-On a Mac with Xcode:
-```bash
-npm install
-npm run build
-npx cap add ios
-npx cap sync ios
-npx cap open ios
-```
-Set the bundle identifier, signing team, deployment target and capabilities in Xcode. Test on physical iPhones and iPads.
+The archive is written to `Unreal/TokyoNightRunUE/Builds/Win64`. Install/launch, controller, save/load, graphics settings, crash recovery and sustained hardware profiling remain mandatory before calling it a release build.
 
-## Performance acceptance checklist
-- For release, complete the 30-minute mobile / 60-minute PC-console thermal soak in PLATFORM_READINESS.md; require sustained frame-time captures before claiming 60 FPS.
-- Dynamic resolution and quality tiers for lower-end phones.
-- Test touch safe areas, orientation, pause/resume and backgrounding.
-- Verify memory use, battery draw, thermal throttling and WebGL context recovery.
-- Replace placeholder geometry with optimized authored assets and LODs.
+## Android — native Unreal package
+
+Use the UE 5.7 Android toolchain and Android SDK/NDK configured for that engine version. Package the Unreal project for Android arm64 as APK/AAB using the UE platform tools. Validate install/launch, touch and controller input, pause/resume, Vulkan support, memory use and thermal behavior on representative Samsung, Xiaomi and Redmi devices.
+
+The existing Capacitor debug APK is a legacy prototype artifact, not the native Unreal Android game.
+
+## iOS / iPadOS — native Unreal package
+
+Use Unreal Engine 5.7's iOS target on macOS with Xcode, valid Apple signing/provisioning and the required device support. Package for Metal, install on physical iPhone/iPad hardware, and validate touch safe areas, orientation, suspend/resume, memory and thermals.
+
+A simulator build or unsigned source artifact is not a signed distributable iOS app. Final packaging and signing require macOS/Xcode.
+
+## PlayStation 5, Xbox Series X/S and Nintendo Switch 2
+
+Console packages require platform-holder developer access, approved SDK/devkit hardware and the matching UE 5.7 platform extensions.
+
+- PS5: approved PlayStation access and PS5 platform extension.
+- Xbox Series X/S: approved Xbox/GDK access; maintain separate Series S and Series X performance budgets.
+- Switch 2: approved Nintendo access and Switch 2 platform extension.
+
+The repository's console build script checks for the relevant local platform files and the authored World Partition map. A source-contract pass does not mean a console package exists or that certification has been completed.
+
+## Performance and release acceptance
+
+- Complete the 30-minute mobile / 60-minute PC-console thermal soak in [PLATFORM_READINESS.md](PLATFORM_READINESS.md).
+- Measure CPU/GPU frame times, memory, power and thermal behavior on real target hardware.
+- Require sustained 16.67 ms frame pacing before claiming 60 FPS.
+- Verify dynamic resolution, scalable geometry/LODs, texture streaming and bounded district loading.
+- Test input, safe areas, orientation, save/load, pause/resume, offline operation and crash recovery.
+- Complete each platform's packaging, signing, store and certification gates.
+
+No browser, WebGL, Capacitor or Electron artifact qualifies as the final native release.
