@@ -1,0 +1,223 @@
+#include "TNRProceduralBuilding.h"
+
+#include "ProceduralMeshComponent.h"
+#include "Materials/MaterialInterface.h"
+
+namespace
+{
+    struct FBuildingSection
+    {
+        TArray<FVector> Vertices;
+        TArray<int32> Triangles;
+        TArray<FVector> Normals;
+        TArray<FVector2D> UVs;
+    };
+
+    TArray<FVector2D> MakeBuildingFootprint(float Radius, float Chamfer, int32 RequestedSides)
+    {
+        const int32 Sides = FMath::Clamp(RequestedSides, 6, 24);
+        const float SafeRadius = FMath::Max(Radius, 250.0f);
+        TArray<FVector2D> Corners;
+        Corners.Reserve(Sides);
+
+        for (int32 Index = 0; Index < Sides; ++Index)
+        {
+            const float Angle = (2.0f * PI * Index) / Sides;
+            Corners.Emplace(FMath::Cos(Angle) * SafeRadius, FMath::Sin(Angle) * SafeRadius);
+        }
+
+        TArray<FVector2D> Outline;
+        Outline.Reserve(Sides * 2);
+        for (int32 Index = 0; Index < Sides; ++Index)
+        {
+            const FVector2D& Previous = Corners[(Index + Sides - 1) % Sides];
+            const FVector2D& Current = Corners[Index];
+            const FVector2D& Next = Corners[(Index + 1) % Sides];
+            const float EdgeLength = FVector2D::Distance(Current, Previous);
+            const float Alpha = FMath::Clamp(Chamfer / FMath::Max(EdgeLength, 1.0f), 0.02f, 0.4f);
+            Outline.Add(FMath::Lerp(Current, Previous, Alpha));
+            Outline.Add(FMath::Lerp(Current, Next, Alpha));
+        }
+        return Outline;
+    }
+
+    void AddQuad(FBuildingSection& Section, const FVector& A, const FVector& B,
+        const FVector& C, const FVector& D, float URepeat, float VRepeat)
+    {
+        const FVector Normal = FVector::CrossProduct(B - A, C - A).GetSafeNormal();
+        if (Normal.IsNearlyZero()) return;
+
+        const int32 Start = Section.Vertices.Num();
+        Section.Vertices.Append({A, B, C, D});
+        Section.Normals.Append({Normal, Normal, Normal, Normal});
+        Section.UVs.Append({
+            FVector2D(0.0f, 0.0f),
+            FVector2D(URepeat, 0.0f),
+            FVector2D(URepeat, VRepeat),
+            FVector2D(0.0f, VRepeat)
+        });
+        Section.Triangles.Append({Start, Start + 1, Start + 2, Start, Start + 2, Start + 3});
+    }
+
+    FVector PointOnEdge(const FVector2D& A, const FVector2D& B, float T, float Offset)
+    {
+        const FVector2D Edge = B - A;
+        const FVector2D Outward(Edge.Y, -Edge.X);
+        return FVector(FMath::Lerp(A, B, T) + Outward.GetSafeNormal() * Offset, 0.0f);
+    }
+
+    void AddWindow(FBuildingSection& Glass, FBuildingSection& Trim,
+        const FVector2D& A, const FVector2D& B, float CenterT,
+        float BottomZ, float WidthFraction, float Height, float Offset)
+    {
+        const float HalfWidth = WidthFraction * 0.5f;
+        const float LeftT = CenterT - HalfWidth;
+        const float RightT = CenterT + HalfWidth;
+        const float Frame = FMath::Max(4.0f, Height * 0.035f);
+
+        const FVector BL = PointOnEdge(A, B, LeftT, Offset); const FVector BLZ = BL + FVector(0,0,BottomZ);
+        const FVector BR = PointOnEdge(A, B, RightT, Offset); const FVector BRZ = BR + FVector(0,0,BottomZ);
+        const FVector TLZ = PointOnEdge(A, B, LeftT, Offset) + FVector(0,0,BottomZ + Height);
+        const FVector TRZ = PointOnEdge(A, B, RightT, Offset) + FVector(0,0,BottomZ + Height);
+        const FVector InsetBL = PointOnEdge(A, B, LeftT + 0.012f, Offset + 1.5f) + FVector(0,0,BottomZ + Frame);
+        const FVector InsetBR = PointOnEdge(A, B, RightT - 0.012f, Offset + 1.5f) + FVector(0,0,BottomZ + Frame);
+        const FVector InsetTL = PointOnEdge(A, B, LeftT + 0.012f, Offset + 1.5f) + FVector(0,0,BottomZ + Height - Frame);
+        const FVector InsetTR = PointOnEdge(A, B, RightT - 0.012f, Offset + 1.5f) + FVector(0,0,BottomZ + Height - Frame);
+
+        AddQuad(Glass, InsetBL, InsetBR, InsetTR, InsetTL, 1.0f, 1.0f);
+        AddQuad(Trim, BLZ, BRZ, InsetBR, InsetBL, 1.0f, 0.08f);
+        AddQuad(Trim, InsetTL, InsetTR, TRZ, TLZ, 1.0f, 0.08f);
+        AddQuad(Trim, BLZ, InsetBL, InsetTL, TLZ, 0.08f, 1.0f);
+        AddQuad(Trim, InsetBR, BRZ, TRZ, InsetTR, 0.08f, 1.0f);
+    }
+
+    void AddBalcony(FBuildingSection& Trim, const FVector2D& A, const FVector2D& B,
+        float CenterT, float Z, float WidthFraction, float Depth)
+    {
+        if (Depth <= 1.0f) return;
+        const float LeftT = CenterT - WidthFraction * 0.5f;
+        const float RightT = CenterT + WidthFraction * 0.5f;
+        const FVector InnerL = PointOnEdge(A, B, LeftT, 0.0f) + FVector(0,0,Z);
+        const FVector InnerR = PointOnEdge(A, B, RightT, 0.0f) + FVector(0,0,Z);
+        const FVector OuterL = PointOnEdge(A, B, LeftT, Depth) + FVector(0,0,Z);
+        const FVector OuterR = PointOnEdge(A, B, RightT, Depth) + FVector(0,0,Z);
+        AddQuad(Trim, InnerL, OuterL, OuterR, InnerR, 1.0f, 1.0f);
+
+        const float RailHeight = 92.0f;
+        const FVector RailL = OuterL + FVector(0,0,RailHeight);
+        const FVector RailR = OuterR + FVector(0,0,RailHeight);
+        AddQuad(Trim, OuterL, OuterR, RailR, RailL, 1.0f, 0.2f);
+
+        const FVector SideRailL = InnerL + FVector(0,0,RailHeight);
+        const FVector SideRailR = InnerR + FVector(0,0,RailHeight);
+        AddQuad(Trim, InnerL, OuterL, RailL, SideRailL, 0.2f, 1.0f);
+        AddQuad(Trim, OuterR, InnerR, SideRailR, RailR, 0.2f, 1.0f);
+    }
+}
+
+ATNRProceduralBuilding::ATNRProceduralBuilding()
+{
+    PrimaryActorTick.bCanEverTick = false;
+    BuildingMesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("PolygonalBuildingMesh"));
+    SetRootComponent(BuildingMesh);
+    BuildingMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    BuildingMesh->SetCollisionObjectType(ECC_WorldStatic);
+    BuildingMesh->SetCollisionResponseToAllChannels(ECR_Block);
+    BuildingMesh->SetCastShadow(true);
+}
+
+void ATNRProceduralBuilding::OnConstruction(const FTransform& Transform)
+{
+    Super::OnConstruction(Transform);
+    RebuildBuilding();
+}
+
+void ATNRProceduralBuilding::RebuildBuilding()
+{
+    if (!BuildingMesh) return;
+
+    const int32 Sides = FMath::Clamp(FootprintSides, 6, 24);
+    const int32 Floors = FMath::Clamp(FloorCount, 2, 24);
+    const float Radius = FMath::Max(FootprintRadius, 250.0f);
+    const float SafeFloorHeight = FMath::Max(FloorHeight, 180.0f);
+    const float Height = Floors * SafeFloorHeight;
+    const float SafeWindowWidth = FMath::Clamp(WindowWidthFraction, 0.1f, 0.45f);
+    const float SafeWindowHeight = FMath::Clamp(WindowHeightFraction, 0.1f, 0.8f);
+    const TArray<FVector2D> Footprint = MakeBuildingFootprint(Radius, CornerChamfer, Sides);
+
+    FBuildingSection Walls;
+    FBuildingSection Glass;
+    FBuildingSection Trim;
+
+    TArray<FVector> CollisionHull;
+    CollisionHull.Reserve(Footprint.Num() * 2);
+    for (const FVector2D& Point : Footprint) CollisionHull.Emplace(Point.X, Point.Y, 0.0f);
+    for (const FVector2D& Point : Footprint) CollisionHull.Emplace(Point.X, Point.Y, Height);
+
+    for (int32 Side = 0; Side < Footprint.Num(); ++Side)
+    {
+        const FVector2D& A = Footprint[Side];
+        const FVector2D& B = Footprint[(Side + 1) % Footprint.Num()];
+        const float EdgeLength = FVector2D::Distance(A, B);
+
+        AddQuad(Walls, FVector(A.X,A.Y,0), FVector(B.X,B.Y,0),
+            FVector(B.X,B.Y,Height), FVector(A.X,A.Y,Height),
+            EdgeLength / 300.0f, Height / 300.0f);
+
+        for (int32 Floor = 0; Floor < Floors; ++Floor)
+        {
+            const float FloorBase = Floor * SafeFloorHeight;
+            const float WindowBottom = FloorBase + SafeFloorHeight * 0.23f;
+            const float WindowHeight = SafeFloorHeight * SafeWindowHeight;
+            const float WindowOffset = FMath::Max(FacadeOffset, 0.0f);
+
+            AddWindow(Glass, Trim, A, B, 0.29f, WindowBottom,
+                SafeWindowWidth, WindowHeight, WindowOffset);
+            AddWindow(Glass, Trim, A, B, 0.71f, WindowBottom,
+                SafeWindowWidth, WindowHeight, WindowOffset);
+
+            if (BalconyEveryFloors > 0 && BalconyDepth > 1.0f &&
+                (Floor + 1) % BalconyEveryFloors == 0)
+            {
+                AddBalcony(Trim, A, B, 0.5f, FloorBase + 18.0f,
+                    SafeWindowWidth * 1.8f, BalconyDepth);
+            }
+
+            // Recessed slab lines break the facade into readable floor plates.
+            const float BandZ = FloorBase + SafeFloorHeight - 12.0f;
+            const FVector BandA(A.X,A.Y,BandZ);
+            const FVector BandB(B.X,B.Y,BandZ);
+            const FVector BandC(B.X,B.Y,BandZ + 10.0f);
+            const FVector BandD(A.X,A.Y,BandZ + 10.0f);
+            AddQuad(Trim, BandA, BandB, BandC, BandD, EdgeLength / 300.0f, 0.08f);
+        }
+    }
+
+    // A polygonal parapet cap creates a stepped roof silhouette without a flat decal.
+    const float ParapetBase = Height - 42.0f;
+    const float ParapetTop = Height;
+    for (int32 Side = 0; Side < Footprint.Num(); ++Side)
+    {
+        const FVector2D& A = Footprint[Side];
+        const FVector2D& B = Footprint[(Side + 1) % Footprint.Num()];
+        const FVector OuterA(A.X,A.Y,ParapetBase);
+        const FVector OuterB(B.X,B.Y,ParapetBase);
+        const FVector OuterC(B.X,B.Y,ParapetTop);
+        const FVector OuterD(A.X,A.Y,ParapetTop);
+        AddQuad(Trim, OuterA, OuterB, OuterC, OuterD, 1.0f, 0.2f);
+    }
+
+    BuildingMesh->ClearAllMeshSections();
+    BuildingMesh->ClearCollisionConvexMeshes();
+    BuildingMesh->CreateMeshSection(0, Walls.Vertices, Walls.Triangles, Walls.Normals,
+        Walls.UVs, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+    BuildingMesh->CreateMeshSection(1, Glass.Vertices, Glass.Triangles, Glass.Normals,
+        Glass.UVs, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+    BuildingMesh->CreateMeshSection(2, Trim.Vertices, Trim.Triangles, Trim.Normals,
+        Trim.UVs, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+    BuildingMesh->AddCollisionConvexMesh(CollisionHull);
+
+    if (WallMaterial) BuildingMesh->SetMaterial(0, WallMaterial);
+    if (GlassMaterial) BuildingMesh->SetMaterial(1, GlassMaterial);
+    if (TrimMaterial) BuildingMesh->SetMaterial(2, TrimMaterial);
+}
