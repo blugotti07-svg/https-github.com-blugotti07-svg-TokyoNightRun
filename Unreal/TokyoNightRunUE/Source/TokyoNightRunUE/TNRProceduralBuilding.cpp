@@ -131,6 +131,22 @@ namespace
         }
     }
 
+    void AddPolygonRing(FBuildingSection& Section, const TArray<FVector2D>& Outer,
+        const TArray<FVector2D>& Inner, float Z)
+    {
+        if (Outer.Num() < 3 || Outer.Num() != Inner.Num()) return;
+        for (int32 Index = 0; Index < Outer.Num(); ++Index)
+        {
+            const FVector2D& OuterA = Outer[Index];
+            const FVector2D& OuterB = Outer[(Index + 1) % Outer.Num()];
+            const FVector2D& InnerB = Inner[(Index + 1) % Inner.Num()];
+            const FVector2D& InnerA = Inner[Index];
+            AddQuad(Section, FVector(OuterA.X, OuterA.Y, Z), FVector(OuterB.X, OuterB.Y, Z),
+                FVector(InnerB.X, InnerB.Y, Z), FVector(InnerA.X, InnerA.Y, Z),
+                FVector2D::Distance(OuterA, OuterB) / 300.0f, 1.0f);
+        }
+    }
+
     void AddWallRect(FBuildingSection& Walls, const FVector2D& A, const FVector2D& B,
         float T0, float T1, float BottomZ, float TopZ)
     {
@@ -291,12 +307,18 @@ void ATNRProceduralBuilding::RebuildBuilding()
     // cannot see through the building interior.
     AddPolygonCap(Roof, Footprint, ParapetBase);
 
+    // A second polygonal terrace adds a stepped roof deck around the service core.
+    const TArray<FVector2D> RoofTerrace = MakePolygonTier(Footprint, RoofTerraceScale, 7.0f);
+    const float TerraceTop = ParapetTop + FMath::Clamp(RoofTerraceHeight, 24.0f, 72.0f);
+    AddPolygonWalls(Trim, RoofTerrace, ParapetTop, TerraceTop);
+
     // Add a raised polygonal service core for rooftop HVAC/antenna dressing.
     TArray<FVector2D> ServiceCore;
     ServiceCore.Reserve(Footprint.Num());
     for (const FVector2D& Point : Footprint) ServiceCore.Add(Point * 0.34f);
-    const float ServiceCoreTop = ParapetBase + 112.0f;
-    AddPolygonWalls(Trim, ServiceCore, ParapetBase, ServiceCoreTop);
+    AddPolygonRing(Roof, RoofTerrace, ServiceCore, TerraceTop);
+    const float ServiceCoreTop = TerraceTop + 112.0f;
+    AddPolygonWalls(Trim, ServiceCore, TerraceTop, ServiceCoreTop);
     AddPolygonCap(Roof, ServiceCore, ServiceCoreTop);
 
     // A smaller, independently rotated polygon lantern sits above the service core.
