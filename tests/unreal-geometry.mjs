@@ -6,12 +6,12 @@ const root=join(process.cwd(),'Unreal/TokyoNightRunUE/Source/TokyoNightRunUE');
 const header=await readFile(join(root,'TNRProceduralBuilding.h'),'utf8');
 const cpp=await readFile(join(root,'TNRProceduralBuilding.cpp'),'utf8');
 
-for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','BalconyEveryFloors','BalconyDepth','WallMaterial','GlassMaterial','TrimMaterial','RebuildBuilding'])
+for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FootprintAspectRatio','FootprintRotationDegrees','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','BalconyEveryFloors','BalconyDepth','WallMaterial','GlassMaterial','TrimMaterial','RebuildBuilding'])
   assert.ok(header.includes(token),'missing procedural building control '+token);
 assert.ok(header.includes('ClampMin="6", ClampMax="24"'),'footprint side count must be editor-bounded');
 assert.ok(header.includes('ClampMin="0.1", ClampMax="0.38"')&&header.includes('ClampMin="0.1", ClampMax="0.65"'),'window proportions must leave gaps between neighboring apertures and floor plates');
 assert.ok(header.includes('ClampMin="2", ClampMax="24"'),'floor count must be editor-bounded');
-for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
+for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
   assert.ok(cpp.includes(token),'missing procedural building geometry/performance behavior '+token);
 assert.ok(!cpp.includes('Tick('),'procedural building must not rebuild geometry in a per-frame tick');
 assert.ok(cpp.includes('GlassMaterial')&&cpp.includes('TrimMaterial')&&cpp.includes('WallMaterial'),'facade materials must be independently assignable');
@@ -42,6 +42,34 @@ for(const sides of [6,8,10,12,16,20,24]){
   const a=points[i],b=points[(i+1)%points.length],c=points[(i+2)%points.length];
   const turn=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
   assert.ok(turn>0,'chamfered building footprint must be convex and non-self-intersecting');
+ }
+}
+
+
+const makeTransformedFootprint=(radius,chamfer,sides,aspect,rotationDegrees)=>{
+ const rotation=rotationDegrees*Math.PI/180;
+ const corners=Array.from({length:sides},(_,i)=>{
+  const a=2*Math.PI*i/sides,x=Math.cos(a)*radius*aspect,y=Math.sin(a)*radius;
+  return [x*Math.cos(rotation)-y*Math.sin(rotation),x*Math.sin(rotation)+y*Math.cos(rotation)];
+ });
+ const outline=[];
+ for(let i=0;i<sides;i++){
+  const prev=corners[(i+sides-1)%sides],cur=corners[i],next=corners[(i+1)%sides];
+  const edge=Math.hypot(cur[0]-prev[0],cur[1]-prev[1]);
+  const ratio=Math.min(Math.max(chamfer/Math.max(edge,1),.02),.4);
+  const lerp=(a,b)=>[a[0]+(b[0]-a[0])*ratio,a[1]+(b[1]-a[1])*ratio];
+  outline.push(lerp(cur,prev),lerp(cur,next));
+ }
+ return outline;
+};
+for(const sides of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8]) for(const rotation of [-180,-37,0,91,180]){
+ const points=makeTransformedFootprint(650,55,sides,aspect,rotation);
+ assert.equal(points.length,sides*2);
+ assert.ok(area(points)>0,'transformed polygon winding must remain counter-clockwise');
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length],c=points[(i+2)%points.length];
+  const turn=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+  assert.ok(turn>0,'elliptical/rotated footprint must remain strictly convex');
  }
 }
 
