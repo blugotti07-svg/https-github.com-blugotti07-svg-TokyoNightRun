@@ -258,6 +258,34 @@ namespace
         AddQuad(Trim, InnerLT, OuterLT, OuterRT, InnerRT, 1.0f, 0.12f);
     }
 
+    void AddBalconyPrism(FBuildingSection& Trim, const FVector2D& A, const FVector2D& B,
+        float T0, float T1, float FrontOffset, float BackOffset, float BottomZ, float TopZ, bool bCloseTopAndBottom)
+    {
+        if (T1 - T0 <= KINDA_SMALL_NUMBER || TopZ - BottomZ <= KINDA_SMALL_NUMBER) return;
+        const FVector FL = PointOnEdge(A, B, T0, FrontOffset);
+        const FVector FR = PointOnEdge(A, B, T1, FrontOffset);
+        const FVector BR = PointOnEdge(A, B, T1, BackOffset);
+        const FVector BL = PointOnEdge(A, B, T0, BackOffset);
+        const FVector FTL = FL + FVector(0,0,TopZ);
+        const FVector FTR = FR + FVector(0,0,TopZ);
+        const FVector BTR = BR + FVector(0,0,TopZ);
+        const FVector BTL = BL + FVector(0,0,TopZ);
+        const FVector FBL = FL + FVector(0,0,BottomZ);
+        const FVector FBR = FR + FVector(0,0,BottomZ);
+        const FVector BBR = BR + FVector(0,0,BottomZ);
+        const FVector BBL = BL + FVector(0,0,BottomZ);
+
+        AddQuad(Trim, FBL, FBR, FTR, FTL, 1.0f, (TopZ-BottomZ)/300.0f);
+        AddQuad(Trim, BBR, BBL, BTL, BTR, 1.0f, (TopZ-BottomZ)/300.0f);
+        AddQuad(Trim, BBL, FBL, FTL, BTL, 0.12f, (TopZ-BottomZ)/300.0f);
+        AddQuad(Trim, FBR, BBR, BTR, FTR, 0.12f, (TopZ-BottomZ)/300.0f);
+        if (bCloseTopAndBottom)
+        {
+            AddQuad(Trim, FTL, FTR, BTR, BTL, 1.0f, 0.12f);
+            AddQuad(Trim, FBL, BBL, BBR, FBR, 1.0f, 0.12f);
+        }
+    }
+
     void AddBalcony(FBuildingSection& Trim, const FVector2D& A, const FVector2D& B,
         float CenterT, float Z, float WidthFraction, float Depth)
     {
@@ -270,15 +298,34 @@ namespace
         const FVector OuterR = PointOnEdge(A, B, RightT, Depth) + FVector(0,0,Z);
         AddQuad(Trim, InnerL, OuterL, OuterR, InnerR, 1.0f, 1.0f);
 
+        // Replace the old solid front panel with a real open balustrade:
+        // continuous top/bottom rails plus seven individually bounded posts.
         const float RailHeight = 92.0f;
-        const FVector RailL = OuterL + FVector(0,0,RailHeight);
-        const FVector RailR = OuterR + FVector(0,0,RailHeight);
-        AddQuad(Trim, OuterL, OuterR, RailR, RailL, 1.0f, 0.2f);
+        const float RailDepth = 14.0f;
+        const float FrontOffset = Depth;
+        const float BackOffset = FMath::Max(0.0f, Depth - RailDepth);
+        AddBalconyPrism(Trim, A, B, LeftT, RightT, FrontOffset, BackOffset,
+            Z + 80.0f, Z + RailHeight, true);
+        AddBalconyPrism(Trim, A, B, LeftT, RightT, FrontOffset, BackOffset,
+            Z + 12.0f, Z + 20.0f, true);
 
+        constexpr int32 BalusterCount = 7;
+        const float BalusterHalfWidth = FMath::Min(0.006f, (RightT - LeftT) * 0.04f);
+        for (int32 Index = 0; Index < BalusterCount; ++Index)
+        {
+            const float Alpha = static_cast<float>(Index) / static_cast<float>(BalusterCount - 1);
+            const float Center = FMath::Lerp(LeftT, RightT, Alpha);
+            AddBalconyPrism(Trim, A, B, Center - BalusterHalfWidth, Center + BalusterHalfWidth,
+                FrontOffset, BackOffset, Z + 20.0f, Z + 80.0f, false);
+        }
+
+        // Side returns remain solid only along the short balcony depth edges.
         const FVector SideRailL = InnerL + FVector(0,0,RailHeight);
         const FVector SideRailR = InnerR + FVector(0,0,RailHeight);
-        AddQuad(Trim, InnerL, OuterL, RailL, SideRailL, 0.2f, 1.0f);
-        AddQuad(Trim, OuterR, InnerR, SideRailR, RailR, 0.2f, 1.0f);
+        const FVector OuterTopL = OuterL + FVector(0,0,RailHeight);
+        const FVector OuterTopR = OuterR + FVector(0,0,RailHeight);
+        AddQuad(Trim, InnerL, OuterL, OuterTopL, SideRailL, 0.2f, 1.0f);
+        AddQuad(Trim, OuterR, InnerR, SideRailR, OuterTopR, 0.2f, 1.0f);
     }
 }
 
