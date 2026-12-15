@@ -41,6 +41,7 @@ These are design inspirations, not claims to reproduce exact real-world street g
 - Two real window apertures per facade segment per floor: the wall is split into panels around each opening rather than leaving a solid wall behind the glass.
 - Independently assignable wall, inset glazing and trim materials.
 - Raised frames, floor bands, repeating balcony slabs/rails and a polygonal roof parapet.
+- A closed triangulated roof cap, raised polygonal service core and a second rotated polygon lantern with bounded scale/height controls; automated geometry tests verify roof coverage and lantern containment across 6–24 sides, elliptical aspect ratios and rotations.
 - One bounded convex footprint collision hull, separate from render triangles.
 - No actor tick; geometry is rebuilt only when construction properties change.
 
