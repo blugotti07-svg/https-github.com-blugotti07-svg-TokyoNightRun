@@ -42,12 +42,12 @@ These are design inspirations, not claims to reproduce exact real-world street g
 - Adjustable footprint radius, floor count and floor height for varied mid-rise silhouettes.
 - Two real window apertures per facade segment per floor: the wall is split into panels around each opening rather than leaving a solid wall behind the glass.
 - Independently assignable wall, inset glazing and trim materials.
-- Raised frames, floor bands, repeating balcony slabs/rails and a polygonal roof parapet.
+- Raised frames, floor bands, balcony slabs with open seven-post balustrades, continuous upper/lower polygon rails and short side returns, plus a polygonal roof parapet. Balcony post spacing and width are checked against the supported facade window widths.
 - A closed triangulated roof cap, raised polygonal terrace with a continuous annular deck, raised service core and a second rotated polygon lantern nested inside the service core, with bounded scale/height controls; automated geometry tests verify roof coverage, terrace/core containment and lantern containment across 6–24 sides, elliptical aspect ratios and rotations.
 - One bounded convex footprint collision hull, separate from render triangles.
 - No actor tick; geometry is rebuilt only when construction properties change.
 
-The default 10-sided, 7-floor building is expected to generate more than 2,000 quads across wall panels, windows, trim, balconies and roof detail. This is a topology budget, not a claim about GPU cost or a finished visual. Use HLODs, Nanite where appropriate, instancing and distance-based facade simplification for city-scale repetition. Do not place thousands of full-detail procedural buildings in one visible draw region.
+The default 10-sided, 7-floor building is expected to generate more than 5,000 quads (over 10,000 triangles) across wall panels, divided glazing, structural fins, detailed balcony balustrades, trim and roof detail. This is a topology budget, not a claim about GPU cost or a finished visual. Use HLODs, Nanite where appropriate, instancing and distance-based facade simplification for city-scale repetition. Do not place thousands of full-detail procedural buildings in one visible draw region.
 
 In Unreal Editor, place the actor as a representative building shell, assign authored PBR wall/glass/trim materials, inspect window depth and collision, then create lower-detail HLOD variants before district population.
 
