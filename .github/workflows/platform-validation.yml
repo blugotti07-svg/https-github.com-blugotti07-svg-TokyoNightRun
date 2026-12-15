@@ -32,6 +32,8 @@ jobs:
         run: node tests/unreal-source.mjs
       - name: Validate procedural polygon building topology and budgets
         run: node tests/unreal-geometry.mjs
+      - name: Validate native Android and iOS packaging scripts
+        run: node tests/unreal-mobile-packaging.mjs
       - name: Validate Unreal garage, mobile controls, saves and lifecycle integration
         run: node tests/unreal-platform-integration.mjs
       - name: Validate cross-platform readiness and release gates
