@@ -115,7 +115,7 @@ These are relative design targets, not verified device benchmarks. Final setting
 ## Acceptance gates
 
 1. **Greybox gate:** the entire block is drivable; collision, curb transitions, intersections and streaming work.
-2. **Architecture gate:** distinct building silhouettes, rooflines, shopfronts, balconies, windows and alleys; no obvious repeated wall pattern.
+2. **Architecture gate:** distinct building silhouettes, rooflines, shopfronts, balconies, windows, shallow structural facade fins, and alleys; no obvious repeated wall pattern.
 3. **Japanese identity gate:** left-hand traffic, road markings, tactile paving, signage, utility infrastructure and original Japanese storefront details read clearly.
 4. **Material gate:** asphalt, concrete, glass, painted metal and brick have convincing roughness/normal response in dry and wet states.
 5. **Lighting gate:** day/dusk/night are readable; signs are restrained; fog does not wash out the scene; wet reflections are not uniformly mirror-like.
