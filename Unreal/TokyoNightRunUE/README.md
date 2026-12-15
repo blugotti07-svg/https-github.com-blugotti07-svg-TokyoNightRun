@@ -58,6 +58,10 @@ The native Unreal UMG loading screen should carry the creator credit **MADE BY D
 The scaffold is committed as source only. It has not been compiled in Unreal Editor in this environment. PCG graphs, World Partition map assets, vehicle skeletal meshes, physics assets, wheel Blueprints and torque curves must be authored/imported in the UE 5.7 editor; they are not fabricated as text files.
 
 
+## Native Windows Shipping artifact workflow
+
+See [WINDOWS_NATIVE_BUILD.md](WINDOWS_NATIVE_BUILD.md) for the owner-managed Windows runner workflow. It compiles, cooks and archives a real Win64 Shipping package only when the Unreal Engine 5.7 installation and playable World Partition map/assets are present. The workflow is manual and does not run untrusted pull-request code. It is prepared but has not produced a game artifact yet.
+
 ## Local Unreal 5.7 compile and package gate
 
 The GitHub workflow validates and archives the source scaffold, but it cannot honestly claim an Unreal Editor compile because the hosted runner does not have your licensed UE 5.7 installation or project content. On the Windows PC with UE 5.7 installed:
