@@ -22,13 +22,12 @@ Requirements:
 - RTX-class high-quality renderer profile, plus tested scalable fallbacks.
 - Authored World Partition map and required assets.
 
-From the repository root, run `Unreal/TokyoNightRunUE/Build-TokyoNightRunUE.bat` to compile the Editor target. After the playable map and content exist, run:
+From the repository root, run `Unreal/TokyoNightRunUE/Build-TokyoNightRunUE.bat` to compile the Editor target. After the playable map and content exist:
 
-```bat
-Unreal\TokyoNightRunUE\Build-TokyoNightRunUE.bat package
-```
+- `Unreal/TokyoNightRunUE/Build-TokyoNightRunUE.bat package` produces a Development test package.
+- `Unreal/TokyoNightRunUE/Build-TokyoNightRunUE.bat shipping` produces the optimized Shipping package intended for release-candidate validation.
 
-The archive is written to `Unreal/TokyoNightRunUE/Builds/Win64`. Install/launch, controller, save/load, graphics settings, crash recovery and sustained hardware profiling remain mandatory before calling it a release build.
+Outputs are separated under `Unreal/TokyoNightRunUE/Builds/Win64/Development` and `Unreal/TokyoNightRunUE/Builds/Win64/Shipping`. The script refuses to package until `Content/Maps/TNR_Tokyo_WP.umap` exists. Install/launch, controller, save/load, graphics settings, crash recovery and sustained RTX 5080 hardware profiling remain mandatory before calling it a release build.
 
 ## Android — native Unreal package
 
