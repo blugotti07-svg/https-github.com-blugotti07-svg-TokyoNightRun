@@ -42,7 +42,7 @@ For a local Windows Editor build, install Unreal Engine 5.7 and run:
 Unreal\TokyoNightRunUE\Build-TokyoNightRunUE.bat
 ```
 
-After the World Partition map and required content exist, create a Windows Development package with `Build-TokyoNightRunUE.bat package` or a Shipping package with `Build-TokyoNightRunUE.bat shipping`. Android has a separate `Build-Android.bat [shipping]` script; iOS packaging uses `Build-iOS.command [Development|Shipping]` on macOS with Xcode. Both mobile scripts enforce the authored-map prerequisite and require their native SDK/toolchain setup.
+After the World Partition map and required content exist, create a Windows Development package with `Build-TokyoNightRunUE.bat package` or a Shipping package with `Build-TokyoNightRunUE.bat shipping`. Android has a separate `Build-Android.bat [shipping]` script; iOS packaging uses `bash Build-iOS.command [Development|Shipping]` on macOS with Xcode. Both mobile scripts enforce the authored-map prerequisite and require their native SDK/toolchain setup.
 
 See [PLATFORM_BUILDS.md](PLATFORM_BUILDS.md) and [PLATFORM_READINESS.md](PLATFORM_READINESS.md) for platform-specific package and release gates.
 
