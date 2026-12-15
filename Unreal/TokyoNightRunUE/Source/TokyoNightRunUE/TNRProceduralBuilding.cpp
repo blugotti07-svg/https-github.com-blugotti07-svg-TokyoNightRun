@@ -186,6 +186,32 @@ namespace
         AddQuad(Trim, InsetBR, BRZ, TRZ, InsetTR, 0.08f, 1.0f);
     }
 
+    void AddFacadeFin(FBuildingSection& Trim, const FVector2D& A, const FVector2D& B,
+        float CenterT, float WidthFraction, float BottomZ, float TopZ, float Depth)
+    {
+        if (TopZ <= BottomZ || Depth <= 1.0f) return;
+        const float HalfWidth = FMath::Clamp(WidthFraction, 0.025f, 0.12f) * 0.5f;
+        const float LeftT = FMath::Clamp(CenterT - HalfWidth, 0.02f, 0.98f);
+        const float RightT = FMath::Clamp(CenterT + HalfWidth, 0.02f, 0.98f);
+        if (RightT - LeftT <= KINDA_SMALL_NUMBER) return;
+
+        // A shallow projecting pier between paired windows adds real facade depth
+        // without covering either opening or requiring a separate actor.
+        const FVector InnerL = PointOnEdge(A, B, LeftT, 0.0f) + FVector(0,0,BottomZ);
+        const FVector InnerR = PointOnEdge(A, B, RightT, 0.0f) + FVector(0,0,BottomZ);
+        const FVector OuterL = PointOnEdge(A, B, LeftT, Depth) + FVector(0,0,BottomZ);
+        const FVector OuterR = PointOnEdge(A, B, RightT, Depth) + FVector(0,0,BottomZ);
+        const FVector InnerLT = InnerL + FVector(0,0,TopZ - BottomZ);
+        const FVector InnerRT = InnerR + FVector(0,0,TopZ - BottomZ);
+        const FVector OuterLT = OuterL + FVector(0,0,TopZ - BottomZ);
+        const FVector OuterRT = OuterR + FVector(0,0,TopZ - BottomZ);
+
+        AddQuad(Trim, OuterL, OuterR, OuterRT, OuterLT, 1.0f, (TopZ - BottomZ) / 300.0f);
+        AddQuad(Trim, InnerL, OuterL, OuterLT, InnerLT, 0.12f, (TopZ - BottomZ) / 300.0f);
+        AddQuad(Trim, OuterR, InnerR, InnerRT, OuterRT, 0.12f, (TopZ - BottomZ) / 300.0f);
+        AddQuad(Trim, InnerLT, OuterLT, OuterRT, InnerRT, 1.0f, 0.12f);
+    }
+
     void AddBalcony(FBuildingSection& Trim, const FVector2D& A, const FVector2D& B,
         float CenterT, float Z, float WidthFraction, float Depth)
     {
@@ -281,6 +307,16 @@ void ATNRProceduralBuilding::RebuildBuilding()
                 SafeWindowWidth, WindowHeight, WindowOffset);
             AddWindow(Glass, Trim, A, B, 0.71f, WindowBottom,
                 SafeWindowWidth, WindowHeight, WindowOffset);
+
+            // Long facade edges alternate with short chamfer edges in the footprint.
+            // Keep one shallow structural pier in the clear center bay between windows.
+            if (Side % 2 == 1)
+            {
+                const float FinBottom = FloorBase + 18.0f;
+                const float FinTop = FloorTop - 18.0f;
+                AddFacadeFin(Trim, A, B, 0.5f, FacadeFinWidthFraction,
+                    FinBottom, FinTop, FMath::Clamp(FacadeFinDepth, 8.0f, 50.0f));
+            }
 
             if (BalconyEveryFloors > 0 && BalconyDepth > 1.0f &&
                 (Floor + 1) % BalconyEveryFloors == 0)
