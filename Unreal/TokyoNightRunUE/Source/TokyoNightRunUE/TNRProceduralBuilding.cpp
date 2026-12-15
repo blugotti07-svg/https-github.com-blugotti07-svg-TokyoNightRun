@@ -323,7 +323,7 @@ void ATNRProceduralBuilding::RebuildBuilding()
 
     // A smaller, independently rotated polygon lantern sits above the service core.
     // Its scale is bounded so it remains within the narrowest supported footprint.
-    const TArray<FVector2D> RoofCrown = MakePolygonTier(Footprint,
+    const TArray<FVector2D> RoofCrown = MakePolygonTier(ServiceCore,
         FMath::Clamp(RoofCrownScale, 0.18f, 0.28f), RoofCrownRotationDegrees);
     const float CrownBaseZ = ServiceCoreTop + 18.0f;
     const float CrownTopZ = CrownBaseZ + FMath::Clamp(RoofCrownHeight, 40.0f, 220.0f);
