@@ -16,6 +16,8 @@ assert.ok(header.includes('ClampMin="24.0", ClampMax="72.0"'),'roof terrace heig
 assert.ok(header.includes('ClampMin="0.18", ClampMax="0.28"'),'rotated rooftop crown scale must remain conservatively bounded inside the smallest footprint');
 for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','CreateMeshSection(3','AddPolygonCap','AddPolygonWalls','AddPolygonRing','MakePolygonTier','RoofTerrace','TerraceTop','RoofCrown','CrownBaseZ','CrownTopZ','ServiceCore','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
   assert.ok(cpp.includes(token),'missing procedural building geometry/performance behavior '+token);
+assert.ok(cpp.includes('FMath::Clamp(Scale, 0.18f, 0.78f)'),'shared polygon tier helper must support both terrace and crown scale ranges');
+assert.ok(cpp.includes('FMath::Clamp(RoofCrownScale, 0.18f, 0.28f)'),'rooftop lantern must retain its tighter containment bound');
 assert.ok(!cpp.includes('Tick('),'procedural building must not rebuild geometry in a per-frame tick');
 assert.ok(cpp.includes('GlassMaterial')&&cpp.includes('TrimMaterial')&&cpp.includes('WallMaterial'),'facade materials must be independently assignable');
 assert.ok(cpp.includes('GlassInset = -8.0f')&&cpp.includes('Four wall panels leave two real openings per floor'),'window apertures must be cut from the wall mesh and glazing inset behind the facade');
