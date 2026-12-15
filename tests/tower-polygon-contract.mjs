@@ -169,6 +169,12 @@ const balconyDeckPoints=JSON.parse(balconyDeckMatch[1].replace(/(^|[,\[])\s*(-?)
 assert.equal(balconyDeckPoints.length,16,'balcony deck must use sixteen staggered chamfer vertices for finer corner facets');
 const balconyDeckArea=balconyDeckPoints.reduce((sum,p,i)=>{const q=balconyDeckPoints[(i+1)%balconyDeckPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(balconyDeckArea>0,'balcony deck polygon must have counter-clockwise winding');
+for(let i=0;i<balconyDeckPoints.length;i++)for(let j=i+1;j<balconyDeckPoints.length;j++){
+  if(j===i+1||(i===0&&j===balconyDeckPoints.length-1))continue;
+  const a=balconyDeckPoints[i],b=balconyDeckPoints[(i+1)%balconyDeckPoints.length],c=balconyDeckPoints[j],d=balconyDeckPoints[(j+1)%balconyDeckPoints.length];
+  const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
+  assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`balcony deck edges ${i} and ${j} must not self-intersect`);
+}
 // Rooftop condenser fans use a shared eight-sided ring with a true center aperture.
 const fanGuardGeometry=world.slice(world.indexOf('const roofFanGuardPoints='),world.indexOf('const facadeTextures'));
 assert.match(fanGuardGeometry,/const roofFanGuardPoints=\[\[1,0\],\[\.866,\.5\],\[\.5,\.866\]/,'roof fan guard must use an explicit twelve-sided footprint');
