@@ -135,16 +135,27 @@ namespace
     }
 
     void AddPolygonWalls(FBuildingSection& Section, const TArray<FVector2D>& Outline,
-        float BottomZ, float TopZ)
+        float BottomZ, float TopZ, bool bReverseWinding = false)
     {
         if (Outline.Num() < 3 || TopZ <= BottomZ) return;
         for (int32 Index = 0; Index < Outline.Num(); ++Index)
         {
             const FVector2D& A = Outline[Index];
             const FVector2D& B = Outline[(Index + 1) % Outline.Num()];
-            AddQuad(Section, FVector(A.X, A.Y, BottomZ), FVector(B.X, B.Y, BottomZ),
-                FVector(B.X, B.Y, TopZ), FVector(A.X, A.Y, TopZ),
-                FVector2D::Distance(A, B) / 300.0f, (TopZ - BottomZ) / 300.0f);
+            const FVector BottomA(A.X, A.Y, BottomZ);
+            const FVector BottomB(B.X, B.Y, BottomZ);
+            const FVector TopB(B.X, B.Y, TopZ);
+            const FVector TopA(A.X, A.Y, TopZ);
+            const float URepeat = FVector2D::Distance(A, B) / 300.0f;
+            const float VRepeat = (TopZ - BottomZ) / 300.0f;
+            if (bReverseWinding)
+            {
+                AddQuad(Section, BottomB, BottomA, TopA, TopB, URepeat, VRepeat);
+            }
+            else
+            {
+                AddQuad(Section, BottomA, BottomB, TopB, TopA, URepeat, VRepeat);
+            }
         }
     }
 
@@ -463,7 +474,7 @@ void ATNRProceduralBuilding::RebuildBuilding()
     }
     const float GutterBottomZ = Height - 42.0f;
     const float GutterWallTopZ = Height - 26.0f;
-    AddPolygonWalls(Roof, GutterOuter, GutterBottomZ, GutterWallTopZ);
+    AddPolygonWalls(Roof, GutterOuter, GutterBottomZ, GutterWallTopZ, true);
     AddPolygonWalls(Roof, GutterInner, GutterBottomZ, GutterWallTopZ);
     AddPolygonRing(Roof, GutterOuter, GutterInner, GutterBottomZ);
 
