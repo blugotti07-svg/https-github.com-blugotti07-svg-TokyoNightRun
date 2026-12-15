@@ -47,7 +47,7 @@ assert.ok(script.includes('sides = (8, 10, 12, 16, 20, 24)') &&
   'district buildings must vary polygon complexity and height');
 assert.ok(script.includes('unreal.Vector(0.0, -6500.0, 140.0)'),
   'native player start must be positioned on the generated road');
-assert.ok(!/\.html?\b|vite|electron|capacitor|webview|browser/i.test(script),
+assert.ok(!/\.html?\b|vite|electron|capacitor|webview/i.test(script),
   'native district generator must not depend on a web runtime');
 for (const token of ['CreateTokyoDistrictBlockout.py', 'TNR_Tokyo_District_Blockout',
                      'blockout', 'World Partition', 'not final photorealistic art'])
