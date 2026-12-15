@@ -33,8 +33,8 @@ for (const token of [
   'TNR_Tokyo_District_Blockout'
 ]) assert.ok(script.includes(token), 'district generator missing native level feature: ' + token);
 
-assert.equal((script.match(/spawn_building\(building_class, roof_class,/g) || []).length, 1,
-  'buildings must be generated through the shared polygon-building authoring function');
+assert.equal((script.match(/spawn_building\(building_class, roof_class,/g) || []).length, 2,
+  'district must define and invoke the shared polygon-building authoring function');
 assert.ok(script.includes('for block_x in BLOCK_CENTERS:') &&
           script.includes('for block_y in BLOCK_CENTERS:') &&
           script.includes('building_index += 1'),
