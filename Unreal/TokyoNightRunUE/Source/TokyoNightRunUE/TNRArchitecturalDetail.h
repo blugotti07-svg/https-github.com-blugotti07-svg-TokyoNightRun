@@ -9,8 +9,8 @@ class UMaterialInterface;
 
 /**
  * Native, editor-placeable Japanese rooftop service housing.
- * Builds a chamfered, multi-tier octagonal silhouette into one static mesh
- * section; geometry is generated only during construction, not every frame.
+ * Builds a chamfered, variable-sided polygon shell with a true hollow crown.
+ * Geometry is generated during construction, never during gameplay ticks.
  */
 UCLASS(BlueprintType)
 class TOKYONIGHTRUNUE_API ATNRArchitecturalDetail : public AActor
@@ -47,7 +47,10 @@ protected:
     UPROPERTY(EditAnywhere, Category="Architecture|Dimensions", meta=(ClampMin="1.0"))
     float Chamfer = 28.0f;
 
-    UPROPERTY(EditAnywhere, Category="Architecture|Materials"))
+    UPROPERTY(EditAnywhere, Category="Architecture|Geometry", meta=(ClampMin="6", ClampMax="24", UIMin="6", UIMax="24"))
+    int32 PolygonSides = 12;
+
+    UPROPERTY(EditAnywhere, Category="Architecture|Materials")
     TObjectPtr<UMaterialInterface> SurfaceMaterial;
 
 private:
