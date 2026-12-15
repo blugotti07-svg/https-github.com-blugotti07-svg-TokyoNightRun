@@ -133,7 +133,7 @@ for(let i=0;i<facadeFinPoints.length;i++)for(let j=i+1;j<facadeFinPoints.length;
   assert.ok(!facadeFinEdgesCross(facadeFinPoints[i],facadeFinPoints[(i+1)%facadeFinPoints.length],facadeFinPoints[j],facadeFinPoints[(j+1)%facadeFinPoints.length]),`facade fin edges ${i} and ${j} must not self-intersect`);
 }
 
-// Rooftop parapets are hollow twelve-sided polygon rings with shared geometry.
+// Rooftop parapets are hollow sixteen-sided polygon rings with shared geometry.
 const roofParapetGeometry=world.slice(world.indexOf('const roofParapetOuterPoints='),world.indexOf('const facadeTextures'));
 assert.match(roofParapetGeometry,/roofParapetShape\.holes\.push\(roofParapetInner\)/,'roof parapet must retain a real central opening');
 assert.match(roofParapetGeometry,/new T\.ExtrudeGeometry\(roofParapetShape/,'roof parapet must be an extruded polygon ring');
@@ -145,10 +145,18 @@ const parapetInnerMatch=world.match(/const roofParapetInnerPoints=(\[[^\n]+\]);/
 assert.ok(parapetOuterMatch&&parapetInnerMatch,'roof parapet contours must be explicit');
 const parsePolygonCoordinates=source=>JSON.parse(source.replace(/(^|[,\[])(-?)\.(\d+)/g,(_,prefix,sign,fraction)=>prefix+sign+'0.'+fraction));
 const parapetOuter=parsePolygonCoordinates(parapetOuterMatch[1]),parapetInner=parsePolygonCoordinates(parapetInnerMatch[1]);
-assert.equal(parapetOuter.length,12,'roof parapet outer contour must have twelve vertices');
-assert.equal(parapetInner.length,12,'roof parapet inner contour must have twelve vertices');
+assert.equal(parapetOuter.length,16,'roof parapet outer contour must have sixteen vertices');
+assert.equal(parapetInner.length,16,'roof parapet inner contour must have sixteen vertices');
 const parapetArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(parapetArea(parapetOuter)>0&&parapetArea(parapetInner)<0,'roof parapet hole must wind opposite its outer contour');
+for(const [name,points] of [['outer',parapetOuter],['inner',parapetInner]]){
+  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+    if(j===i+1||(i===0&&j===points.length-1))continue;
+    const a=points[i],b=points[(i+1)%points.length],c=points[j],d=points[(j+1)%points.length];
+    const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
+    assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`roof parapet ${name} edges ${i} and ${j} must not self-intersect`);
+  }
+}
 
 // Polygonal balcony corbels are one shared extruded support profile, reused
 // at the repeated upper-floor balconies instead of allocating box geometry.
