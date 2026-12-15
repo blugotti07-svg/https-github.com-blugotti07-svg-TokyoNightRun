@@ -64,52 +64,23 @@ The Unreal project currently has C++ gameplay/platform scaffolding and source-co
 
 Legacy browser-runtime sections later in this README document prototype behavior only. They are not requirements to preserve a browser game in the final product.
 
-## Run on Windows / PC
+## Native Windows / PC app
 
-The supported player-facing PC build is the portable Windows x64 desktop executable. Browser-hosted deployment and browser launch scripts have been removed.
+The final PC release is a native Unreal Engine 5.7 x64 application, not the Electron/Three.js prototype. The native Unreal project is not yet ready to package: the playable World Partition map and complete native game content still need to be authored and validated. The legacy Electron packaging command is not a release path and its CI artifact publishing has been removed.
 
-For a local desktop development launch, install Node.js 24.x (the supported range is `>=24 <25` in `package.json`), then run:
+Once the native PC map and content are complete, package from Unreal Editor or the project's validated Unreal build script using the installed UE 5.7 toolchain. The release gate requires a cold launch and repeatable gameplay test on Windows hardware, including the RTX 5080 target. No native PC download is published until that gate passes.
 
-```bash
-npm install
-npm run start:desktop
-```
+## Native Android app
 
-To create the portable Windows package:
+Android will be packaged directly from the Unreal Engine 5.7 project as a native APK for QA and signed AAB for store distribution. It will not use Capacitor or a WebView. The Android native target is not release-ready yet; device-profile tuning, a playable map, physical-device testing, signing and store checks remain outstanding.
 
-```bash
-npm run package:windows
-```
+## Native iOS app
 
-The desktop package bundles the game locally; it does not require a hosted website. Note that the current desktop shell embeds Chromium through Electron to run the existing Three.js/WebGL renderer. HTML is currently the shell/UI entry point, not a separate browser release. Removing it before the Unreal runtime is ready would break the current game rather than improve its graphics ceiling.
+iOS will be packaged from Unreal Engine 5.7 as a native application. Building and signing require macOS, Xcode, Apple provisioning and signing credentials. The legacy Capacitor simulator workflow is not a native release build and has been removed from platform release validation.
 
-Controls: W/Up accelerate, S/Down brake, A/D or arrows steer, Space handbrake, Shift nitro, E hold to remove a wheel, T start a taxi fare, G start a street race, R toggle rain, F fullscreen.
+## Native console apps
 
-## Android
-
-Windows is supported. Install Android Studio and Node.js 24.x (the supported range is `>=24 <25` in `package.json`), then run:
-
-```bash
-npm install
-npm run build
-npx cap add android
-npx cap sync android
-npx cap open android
-```
-
-Build and sign an APK/AAB in Android Studio.
-
-## iOS
-
-The web game and Capacitor configuration can be prepared on Windows. A native iOS build, provisioning and signing still require macOS and Xcode. When a Mac is available:
-
-```bash
-npm install
-npm run build
-npx cap add ios
-npx cap sync ios
-npx cap open ios
-```
+Switch 2, PS5, Xbox Series S and Xbox Series X require their approved native Unreal platform extensions, SDK/GDK access and development hardware. Console artifacts cannot be produced by the public generic CI workflow. See [the console porting guide](Unreal/TokyoNightRunUE/CONSOLE_PORTING.md).
 
 ## Performance and status
 
