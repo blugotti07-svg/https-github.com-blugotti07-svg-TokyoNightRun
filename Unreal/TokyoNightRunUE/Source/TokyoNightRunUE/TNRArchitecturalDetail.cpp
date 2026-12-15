@@ -48,9 +48,10 @@ namespace
             const int32 T1 = Start + 8 + Next;
 
             // Counter-clockwise outline gives outward-facing side normals.
-            Triangles.Append({B0, B1, T1, B0, T1, T0});
-            Triangles.Append({BottomCenter, B1, B0});
-            Triangles.Append({TopCenter, T0, T1});
+            Triangles.Add(B0); Triangles.Add(B1); Triangles.Add(T1);
+            Triangles.Add(B0); Triangles.Add(T1); Triangles.Add(T0);
+            Triangles.Add(BottomCenter); Triangles.Add(B1); Triangles.Add(B0);
+            Triangles.Add(TopCenter); Triangles.Add(T0); Triangles.Add(T1);
         }
 
         while (UVs.Num() < Vertices.Num())
