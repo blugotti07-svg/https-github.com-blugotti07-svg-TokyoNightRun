@@ -579,10 +579,15 @@ try {
   }
   console.log('RUNTIME PROFILE SNAPSHOT ' + JSON.stringify(runtimeProfile));
 
-  await page.close();
+  console.log('Closing gameplay page before isolated hardware-scan regression');
+  await page.close({ runBeforeUnload: false });
+  console.log('Gameplay page closed; creating isolated hardware-scan context');
   const scanContext = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  console.log('Hardware-scan context created; opening page');
   const scanPage = await scanContext.newPage();
+  console.log('Hardware-scan page created; navigating to game');
   await scanPage.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'networkidle', timeout: 30000 });
+  console.log('Hardware-scan page loaded');
   await scanPage.locator('#driverName').fill('ScanTester');
   await scanPage.locator('#driverAge').fill('25');
   await scanPage.locator('#profileForm button[type="submit"]').click();
