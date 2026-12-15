@@ -10,10 +10,11 @@ for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','Footpri
   assert.ok(header.includes(token),'missing procedural building control '+token);
 assert.ok(header.includes('ClampMin="6", ClampMax="24"'),'footprint side count must be editor-bounded');
 assert.ok(header.includes('ClampMin="2", ClampMax="24"'),'floor count must be editor-bounded');
-for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','CornerChamfer','AddQuad','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
+for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
   assert.ok(cpp.includes(token),'missing procedural building geometry/performance behavior '+token);
 assert.ok(!cpp.includes('Tick('),'procedural building must not rebuild geometry in a per-frame tick');
 assert.ok(cpp.includes('GlassMaterial')&&cpp.includes('TrimMaterial')&&cpp.includes('WallMaterial'),'facade materials must be independently assignable');
+assert.ok(cpp.includes('GlassInset = -8.0f')&&cpp.includes('Four wall panels leave two real openings per floor'),'window apertures must be cut from the wall mesh and glazing inset behind the facade');
 assert.ok(cpp.includes('WindowWidthFraction')&&cpp.includes('WindowHeightFraction'),'window dimensions must be configurable');
 assert.ok(cpp.includes('BalconyEveryFloors')&&cpp.includes('BalconyDepth'),'balconies must be generated at a bounded configurable cadence');
 assert.ok(cpp.includes('CollisionHull.Reserve(Footprint.Num() * 2)'),'collision hull must be bounded by footprint vertex count');
