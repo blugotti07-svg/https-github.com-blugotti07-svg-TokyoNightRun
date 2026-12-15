@@ -6,7 +6,7 @@ This is the source-controlled Unreal Engine 5.7 foundation and the only shipping
 
 - UE 5.7 project descriptor and Game/Editor targets.
 - PCG and Chaos Vehicles plugins enabled.
-- Construction-time `ATNRProceduralBuilding` generator for 6–24-sided chamfered footprints, elliptical aspect ratios, per-building rotation, split facade panels with inset glazing, balcony/trim sections, a closed roof cap, raised polygon terrace with annular deck, service core, independently rotated polygon rooftop lantern and convex collision.
+- Construction-time `ATNRProceduralBuilding` generator for 6–24-sided chamfered footprints, elliptical aspect ratios, per-building rotation, split facade panels with inset glazing, balcony/trim sections, a closed roof cap, raised polygon terrace with annular deck, service core, independently rotated polygon rooftop lantern nested inside the service core and convex collision.
 - C++ game mode and an asset-agnostic `AWheeledVehiclePawn` base with throttle, steering, brake and handbrake bindings.
 - Physics sub-stepping, async loading, Lumen GI/reflections and Virtual Shadow Maps defaults.
 
