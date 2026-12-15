@@ -25,6 +25,9 @@ assert.ok(!cpp.includes('Tick('),'procedural building must not rebuild geometry 
 assert.ok(cpp.includes('GlassMaterial')&&cpp.includes('TrimMaterial')&&cpp.includes('WallMaterial'),'facade materials must be independently assignable');
 assert.ok(cpp.includes('GlassInset = -8.0f')&&cpp.includes('Four wall panels leave two real openings per floor'),'window apertures must be cut from the wall mesh and glazing inset behind the facade');
 assert.ok(cpp.includes('WindowWidthFraction')&&cpp.includes('WindowHeightFraction'),'window dimensions must be configurable');
+assert.ok(cpp.includes('MullionHalfWidth')&&cpp.includes('AddQuad(Trim, MullionBL, MullionBR, MullionTR, MullionTL'),'each window must have a real vertical glazing mullion');
+assert.ok(cpp.includes('TransomLeftBL')&&cpp.includes('TransomRightBL')&&cpp.includes('TransomHalfHeight'),'each window must have a split horizontal transom without overlapping the central mullion');
+assert.ok(cpp.includes('FrameOffset) + FVector(0,0,TransomBottom)'),'window mullions and transoms must share the forward frame plane, ahead of inset glazing');
 assert.ok(cpp.includes('if (Side % 2 == 1)')&&cpp.includes('AddFacadeFin(Trim, A, B, 0.5f, FacadeFinWidthFraction'),'structural facade fins must be limited to long polygon edges and centered between paired window bays');
 assert.ok(cpp.includes('FMath::Clamp(FacadeFinDepth, 8.0f, 50.0f)'),'facade fin projection must remain bounded');
 assert.ok(0.055 < (0.71 - 0.11) - (0.29 + 0.11),'default facade fin must fit in the clear center bay without covering either window opening');
@@ -157,7 +160,7 @@ for(const sides of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8
 
 
 const sides=10,floors=7,balconyFloors=Math.floor(floors/3);
-const quadsPerSide=(floors*(5+2*5+1))+(balconyFloors*4)+1;
+const quadsPerSide=(floors*(5+2*8+1))+(balconyFloors*4)+1;
 const totalQuads=sides*2*quadsPerSide;
 const facadeFinQuads=sides*floors*4;
 const rooftopEquipmentQuads=4*8*2;
