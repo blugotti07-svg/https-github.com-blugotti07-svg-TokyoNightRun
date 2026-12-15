@@ -186,10 +186,13 @@ const quadsPerSide=(floors*(5+2*8+1))+(balconyFloors*balconyQuadsPerSegment)+1;
 const totalQuads=sides*2*quadsPerSide;
 const facadeFinQuads=sides*floors*4;
 const rooftopEquipmentQuads=4*8*2;
+const cornerDownspoutQuads=sides*8;
+assert.equal(cornerDownspoutQuads,80,'ten chamfered building corners must receive eight-sided vertical rainwater downspouts');
+assert.ok(cpp.includes('for (int32 Side = 0; Side < Footprint.Num(); Side += 2)')&&cpp.includes('MakeRegularPolygonAt(\n            Center, 10.0f, 8'),'corner drainage shafts must use faceted octagonal polygon geometry');
 assert.equal(rooftopEquipmentQuads,64,'four octagonal two-tier rooftop housings must add 64 wall quads');
 assert.equal(facadeFinQuads,280,'default 10-sided building must add four quads for each of ten long-edge facade fins on seven floors');
-assert.ok(totalQuads+facadeFinQuads+rooftopEquipmentQuads>5000,'default building must generate dense facade, glazing, structural fins, detailed balcony balustrades, trim and parapet geometry');
-assert.ok((totalQuads+facadeFinQuads+rooftopEquipmentQuads)*2>10000,'default building must exceed 10,000 triangles without per-frame rebuilds');
+assert.ok(totalQuads+facadeFinQuads+rooftopEquipmentQuads+cornerDownspoutQuads>5200,'default building must generate dense facade, glazing, structural fins, detailed balcony balustrades, trim and parapet geometry');
+assert.ok((totalQuads+facadeFinQuads+rooftopEquipmentQuads+cornerDownspoutQuads)*2>10400,'default building must exceed 10,000 triangles without per-frame rebuilds');
 
 const rotatePoint=(point,degrees)=>{
  const a=degrees*Math.PI/180;
