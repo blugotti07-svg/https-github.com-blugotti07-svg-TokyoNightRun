@@ -326,10 +326,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const facadeFinGeometry=new T.ExtrudeGeometry(facadeFinShape,{depth:1,steps:1,bevelEnabled:false,curveSegments:1});
   facadeFinGeometry.translate(0,0,-.5);
   facadeFinGeometry.computeVertexNormals();
-  // A twelve-sided hollow roof parapet adds a layered, buildable crown while
+  // A sixteen-sided hollow roof parapet adds finer crown facets while
   // sharing one compact buffer geometry across every eligible tower.
-  const roofParapetOuterPoints=[[-.5,-.22],[-.42,-.42],[-.22,-.5],[.22,-.5],[.42,-.42],[.5,-.22],[.5,.22],[.42,.42],[.22,.5],[-.22,.5],[-.42,.42],[-.5,.22]];
-  const roofParapetInnerPoints=[[-.39,.1716],[-.3276,.3276],[-.1716,.39],[.1716,.39],[.3276,.3276],[.39,.1716],[.39,-.1716],[.3276,-.3276],[.1716,-.39],[-.1716,-.39],[-.3276,-.3276],[-.39,-.1716]];
+  const roofParapetOuterPoints=[[-.5,-.22],[-.42,-.42],[-.22,-.5],[0,-.5],[.22,-.5],[.42,-.42],[.5,-.22],[.5,0],[.5,.22],[.42,.42],[.22,.5],[0,.5],[-.22,.5],[-.42,.42],[-.5,.22],[-.5,0]];
+  const roofParapetInnerPoints=[[-.39,.1716],[-.3276,.3276],[-.1716,.39],[0,.39],[.1716,.39],[.3276,.3276],[.39,.1716],[.39,0],[.39,-.1716],[.3276,-.3276],[.1716,-.39],[0,-.39],[-.1716,-.39],[-.3276,-.3276],[-.39,-.1716],[-.39,0]];
   const roofParapetShape=new T.Shape();
   roofParapetShape.moveTo(roofParapetOuterPoints[0][0],roofParapetOuterPoints[0][1]);
   for(let i=1;i<roofParapetOuterPoints.length;i++)roofParapetShape.lineTo(roofParapetOuterPoints[i][0],roofParapetOuterPoints[i][1]);
