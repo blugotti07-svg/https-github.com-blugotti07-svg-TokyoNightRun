@@ -117,6 +117,23 @@ namespace
         return Tier;
     }
 
+    TArray<FVector2D> MakeRegularPolygonAt(const FVector2D& Center, float Radius,
+        int32 RequestedSides, float RotationDegrees)
+    {
+        const int32 Sides = FMath::Clamp(RequestedSides, 6, 12);
+        const float SafeRadius = FMath::Max(Radius, 1.0f);
+        const float Rotation = FMath::DegreesToRadians(RotationDegrees);
+        TArray<FVector2D> Outline;
+        Outline.Reserve(Sides);
+        for (int32 Index = 0; Index < Sides; ++Index)
+        {
+            const float Angle = Rotation + (2.0f * PI * Index) / Sides;
+            Outline.Emplace(Center.X + FMath::Cos(Angle) * SafeRadius,
+                Center.Y + FMath::Sin(Angle) * SafeRadius);
+        }
+        return Outline;
+    }
+
     void AddPolygonWalls(FBuildingSection& Section, const TArray<FVector2D>& Outline,
         float BottomZ, float TopZ)
     {
@@ -356,6 +373,33 @@ void ATNRProceduralBuilding::RebuildBuilding()
     const float ServiceCoreTop = TerraceTop + 112.0f;
     AddPolygonWalls(Trim, ServiceCore, TerraceTop, ServiceCoreTop);
     AddPolygonCap(Roof, ServiceCore, ServiceCoreTop);
+
+    // Four compact octagonal HVAC housings add readable rooftop infrastructure.
+    // Their centers and radii are scaled from the narrowest footprint axis so they
+    // remain inside the service core even on elongated, rotated buildings.
+    const float MinFootprintRadius = Radius * FMath::Min(FMath::Clamp(FootprintAspectRatio, 0.55f, 1.8f), 1.0f);
+    const float EquipmentOffset = MinFootprintRadius * 0.34f;
+    const float EquipmentRadius = MinFootprintRadius * FMath::Clamp(RoofEquipmentRadiusScale, 0.035f, 0.08f);
+    const float EquipmentTop = ServiceCoreTop + FMath::Clamp(RoofEquipmentHeight, 24.0f, 64.0f);
+    const FVector2D EquipmentCenters[] = {
+        FVector2D(EquipmentOffset, 0.0f), FVector2D(-EquipmentOffset, 0.0f),
+        FVector2D(0.0f, EquipmentOffset), FVector2D(0.0f, -EquipmentOffset)
+    };
+    const float BuildingRotation = FMath::DegreesToRadians(FootprintRotationDegrees);
+    for (const FVector2D& LocalCenter : EquipmentCenters)
+    {
+        const FVector2D Center(
+            LocalCenter.X * FMath::Cos(BuildingRotation) - LocalCenter.Y * FMath::Sin(BuildingRotation),
+            LocalCenter.X * FMath::Sin(BuildingRotation) + LocalCenter.Y * FMath::Cos(BuildingRotation));
+        const TArray<FVector2D> EquipmentBase = MakeRegularPolygonAt(
+            Center, EquipmentRadius, 8, FootprintRotationDegrees);
+        const TArray<FVector2D> EquipmentCap = MakeRegularPolygonAt(
+            Center, EquipmentRadius * 0.76f, 8, FootprintRotationDegrees);
+        AddPolygonWalls(Trim, EquipmentBase, ServiceCoreTop, EquipmentTop);
+        AddPolygonCap(Roof, EquipmentBase, EquipmentTop);
+        AddPolygonWalls(Trim, EquipmentCap, EquipmentTop, EquipmentTop + 12.0f);
+        AddPolygonCap(Roof, EquipmentCap, EquipmentTop + 12.0f);
+    }
 
     // A smaller, independently rotated polygon lantern sits above the service core.
     // Its scale is bounded so it remains within the narrowest supported footprint.
