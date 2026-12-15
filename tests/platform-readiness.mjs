@@ -21,6 +21,8 @@ assert.ok(nativeGuide.includes('bridge becomes active only after it is added to 
 assert.ok(unrealReadme.includes('Mobile must use a separate renderer/quality path'));
 assert.equal(profiles.engine,'Unreal Engine 5.7');
 for(const target of ['switch2','ps5','xboxSeriesS','xboxSeriesX'])assert.ok(profiles.platforms[target]);
-assert.ok(buildPlan.includes('Xcode on macOS is required'));
-assert.ok(buildPlan.includes('physical iPhones and iPads'));
+assert.ok(buildPlan.includes('macOS/Xcode') && buildPlan.includes('native Unreal'));
+assert.ok(buildPlan.includes('There is no browser-game or hosted-web-game release target'));
+assert.ok(buildPlan.includes('No browser, WebGL, Capacitor or Electron artifact qualifies as the final native release.'));
+assert.ok(buildPlan.includes('physical iPhone/iPad hardware'));
 console.log('PLATFORM READINESS CONTRACT PASSED (static architecture/release-gate validation; no device certification implied)');
