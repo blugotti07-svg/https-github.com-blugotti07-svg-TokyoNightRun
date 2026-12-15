@@ -6,13 +6,15 @@ const root=join(process.cwd(),'Unreal/TokyoNightRunUE/Source/TokyoNightRunUE');
 const header=await readFile(join(root,'TNRProceduralBuilding.h'),'utf8');
 const cpp=await readFile(join(root,'TNRProceduralBuilding.cpp'),'utf8');
 
-for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FootprintAspectRatio','FootprintRotationDegrees','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','BalconyEveryFloors','BalconyDepth','RoofCrownScale','RoofCrownHeight','RoofCrownRotationDegrees','WallMaterial','GlassMaterial','TrimMaterial','RoofMaterial','RebuildBuilding'])
+for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FootprintAspectRatio','FootprintRotationDegrees','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','BalconyEveryFloors','BalconyDepth','RoofTerraceScale','RoofTerraceHeight','RoofCrownScale','RoofCrownHeight','RoofCrownRotationDegrees','WallMaterial','GlassMaterial','TrimMaterial','RoofMaterial','RebuildBuilding'])
   assert.ok(header.includes(token),'missing procedural building control '+token);
 assert.ok(header.includes('ClampMin="6", ClampMax="24"'),'footprint side count must be editor-bounded');
 assert.ok(header.includes('ClampMin="0.1", ClampMax="0.38"')&&header.includes('ClampMin="0.1", ClampMax="0.65"'),'window proportions must leave gaps between neighboring apertures and floor plates');
 assert.ok(header.includes('ClampMin="2", ClampMax="24"'),'floor count must be editor-bounded');
+assert.ok(header.includes('ClampMin="0.58", ClampMax="0.78"'),'roof terrace scale must leave a visible setback from the outer parapet');
+assert.ok(header.includes('ClampMin="24.0", ClampMax="72.0"'),'roof terrace height must remain bounded');
 assert.ok(header.includes('ClampMin="0.18", ClampMax="0.28"'),'rotated rooftop crown scale must remain conservatively bounded inside the smallest footprint');
-for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','CreateMeshSection(3','AddPolygonCap','AddPolygonWalls','MakePolygonTier','RoofCrown','CrownBaseZ','CrownTopZ','ServiceCore','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
+for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','CreateMeshSection(3','AddPolygonCap','AddPolygonWalls','AddPolygonRing','MakePolygonTier','RoofTerrace','TerraceTop','RoofCrown','CrownBaseZ','CrownTopZ','ServiceCore','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
   assert.ok(cpp.includes(token),'missing procedural building geometry/performance behavior '+token);
 assert.ok(!cpp.includes('Tick('),'procedural building must not rebuild geometry in a per-frame tick');
 assert.ok(cpp.includes('GlassMaterial')&&cpp.includes('TrimMaterial')&&cpp.includes('WallMaterial'),'facade materials must be independently assignable');
@@ -20,7 +22,9 @@ assert.ok(cpp.includes('GlassInset = -8.0f')&&cpp.includes('Four wall panels lea
 assert.ok(cpp.includes('WindowWidthFraction')&&cpp.includes('WindowHeightFraction'),'window dimensions must be configurable');
 assert.ok(cpp.includes('BalconyEveryFloors')&&cpp.includes('BalconyDepth'),'balconies must be generated at a bounded configurable cadence');
 assert.ok(cpp.includes('AddPolygonCap(Roof, Footprint, ParapetBase)'),'roof must be closed by a real polygon cap');
-assert.ok(cpp.includes('AddPolygonWalls(Trim, ServiceCore, ParapetBase, ServiceCoreTop)'),'roof must include raised polygonal service-core geometry');
+assert.ok(cpp.includes('AddPolygonWalls(Trim, RoofTerrace, ParapetTop, TerraceTop)'),'roof must include raised polygonal terrace walls');
+assert.ok(cpp.includes('AddPolygonRing(Roof, RoofTerrace, ServiceCore, TerraceTop)'),'roof terrace must include a continuous polygonal annular deck');
+assert.ok(cpp.includes('AddPolygonWalls(Trim, ServiceCore, TerraceTop, ServiceCoreTop)'),'roof must include raised polygonal service-core geometry above the terrace');
 assert.ok(cpp.includes('if (RoofMaterial) BuildingMesh->SetMaterial(3, RoofMaterial)'),'roof must have an independent material slot');
 assert.ok(cpp.includes('Section.Normals.Add(FVector::UpVector)'),'roof cap normals must face upward');
 assert.ok(cpp.includes('Section.Triangles.Add(CenterIndex)')&&cpp.includes('Section.Triangles.Add(RimStart + ((Index + 1) % Outline.Num()))'),'roof cap must triangulate a closed convex polygon fan');
