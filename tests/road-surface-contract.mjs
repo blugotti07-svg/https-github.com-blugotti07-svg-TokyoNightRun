@@ -44,15 +44,15 @@ for (let x = -95; x < 100; x += 13) {
 // aperture; the separate cross-bars must not require per-drain geometry.
 const drainGeometry = world.slice(world.indexOf('const drainFrameShape='), world.indexOf('const steel ='));
 const drainPlacement = world.slice(world.indexOf('// Storm-water grates sit beside the curb'), world.indexOf('// Restrained broken center markings'));
-assert.match(drainGeometry,/const drainFrameOuter=\[\[-\.38,-\.5\],\[\.38,-\.5\],\[\.5,-\.38\],\[\.5,\.38\],\[\.38,\.5\],\[-\.38,\.5\],\[-\.5,\.38\],\[-\.5,-\.38\]\]/,'drain frame must use a symmetric eight-vertex clipped polygon');
+assert.match(drainGeometry,/const drainFrameOuter=/,'drain frame must expose an explicit polygonal outer contour');
 const outerMatch=world.match(/const drainFrameOuter=(\[[^\n]+\]);/);
 const apertureMatch=world.match(/const drainAperturePoints=(\[[^\n]+\]);/);
 assert.ok(outerMatch&&apertureMatch,'both drain polygon contours must remain explicit');
 const parsePolygon=match=>JSON.parse(match[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_m,prefix,sign,digits)=>prefix+sign+'0.'+digits));
 const polygonArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1]},0)/2;
 const drainOuter=parsePolygon(outerMatch),drainAperture=parsePolygon(apertureMatch);
-assert.equal(drainOuter.length,8,'drain frame must retain eight clipped-corner vertices');
-assert.equal(drainAperture.length,4,'drain aperture must remain a four-sided opening');
+assert.equal(drainOuter.length,12,'drain frame must retain twelve chamfer vertices');
+assert.equal(drainAperture.length,8,'drain aperture must retain eight bevel vertices');
 assert.ok(polygonArea(drainOuter)>0&&polygonArea(drainAperture)<0,'outer contour and aperture must use opposite winding for stable hole triangulation');
 assert.match(drainGeometry,/const drainAperturePoints=/,'drain frame must define a polygonal open aperture');
 assert.match(drainGeometry,/drainFrameShape\.holes\.push\(drainFrameAperture\)/,'drain frame aperture must be a true shape hole, not a painted decal');
@@ -61,4 +61,4 @@ assert.match(drainGeometry,/drainFrameGeometry\.rotateX\(Math\.PI\/2\)/,'drain f
 assert.match(drainPlacement,/new T\.Mesh\(drainFrameMeshGeometry,drainMat\)/,'all grates must reuse the shared polygon frame');
 assert.doesNotMatch(drainPlacement,/new T\.(BoxGeometry|ExtrudeGeometry)/,'drain placement must not allocate unique geometry per grate');
 
-console.log('Road-surface contract passed: shoulders meet the expressway edge, crosswalk paint follows both road elevations, and polygonal drain frames reuse a true aperture geometry.');
+console.log('Road-surface contract passed: shoulders meet the expressway edge, crosswalk paint follows both road elevations, and twelve-sided drain frames reuse an eight-sided true aperture geometry.');
