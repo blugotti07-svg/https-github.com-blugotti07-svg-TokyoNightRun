@@ -7,22 +7,47 @@ namespace
 {
     using FPoint2D = FVector2D;
 
-    TArray<FPoint2D> MakeChamferedOctagon(float HalfExtent, float ChamferSize)
+    // Creates a convex regular polygon with two points at each chamfered corner.
+    // Side count is bounded so editor-authored values cannot create pathological meshes.
+    TArray<FPoint2D> MakeChamferedPolygon(float Radius, float ChamferSize, int32 RequestedSides)
     {
-        const float C = FMath::Clamp(ChamferSize, 1.0f, HalfExtent * 0.8f);
-        return {
-            FPoint2D(-HalfExtent + C, -HalfExtent),
-            FPoint2D( HalfExtent - C, -HalfExtent),
-            FPoint2D( HalfExtent, -HalfExtent + C),
-            FPoint2D( HalfExtent,  HalfExtent - C),
-            FPoint2D( HalfExtent - C,  HalfExtent),
-            FPoint2D(-HalfExtent + C,  HalfExtent),
-            FPoint2D(-HalfExtent,  HalfExtent - C),
-            FPoint2D(-HalfExtent, -HalfExtent + C)
-        };
+        const int32 Sides = FMath::Clamp(RequestedSides, 6, 24);
+        const float SafeRadius = FMath::Max(Radius, 10.0f);
+        TArray<FPoint2D> Corners;
+        Corners.Reserve(Sides);
+
+        for (int32 Index = 0; Index < Sides; ++Index)
+        {
+            const float Angle = (2.0f * PI * static_cast<float>(Index)) / static_cast<float>(Sides);
+            Corners.Emplace(FMath::Cos(Angle) * SafeRadius, FMath::Sin(Angle) * SafeRadius);
+        }
+
+        TArray<FPoint2D> Outline;
+        Outline.Reserve(Sides * 2);
+        for (int32 Index = 0; Index < Sides; ++Index)
+        {
+            const FPoint2D& Previous = Corners[(Index + Sides - 1) % Sides];
+            const FPoint2D& Current = Corners[Index];
+            const FPoint2D& Next = Corners[(Index + 1) % Sides];
+            const float EdgeLength = FVector2D::Distance(Current, Previous);
+            const float ChamferFraction = FMath::Clamp(ChamferSize / FMath::Max(EdgeLength, 1.0f), 0.02f, 0.45f);
+
+            Outline.Add(FMath::Lerp(Current, Previous, ChamferFraction));
+            Outline.Add(FMath::Lerp(Current, Next, ChamferFraction));
+        }
+        return Outline;
     }
 
-    void AppendExtrudedOctagon(
+    void AppendPlanarUVs(const TArray<FVector>& Vertices, int32 FirstVertex, TArray<FVector2D>& UVs)
+    {
+        for (int32 Index = FirstVertex; Index < Vertices.Num(); ++Index)
+        {
+            const FVector& Vertex = Vertices[Index];
+            UVs.Emplace(Vertex.X / 300.0f + 0.5f, Vertex.Y / 300.0f + 0.5f);
+        }
+    }
+
+    void AppendExtrudedPolygon(
         const TArray<FPoint2D>& Outline,
         float BottomZ,
         float TopZ,
@@ -30,38 +55,35 @@ namespace
         TArray<int32>& Triangles,
         TArray<FVector2D>& UVs)
     {
-        if (Outline.Num() != 8 || TopZ <= BottomZ) return;
+        const int32 Count = Outline.Num();
+        if (Count < 3 || TopZ <= BottomZ) return;
 
         const int32 Start = Vertices.Num();
-        for (const FPoint2D& P : Outline) Vertices.Emplace(P.X, P.Y, BottomZ);
-        for (const FPoint2D& P : Outline) Vertices.Emplace(P.X, P.Y, TopZ);
+        for (const FPoint2D& Point : Outline) Vertices.Emplace(Point.X, Point.Y, BottomZ);
+        for (const FPoint2D& Point : Outline) Vertices.Emplace(Point.X, Point.Y, TopZ);
 
         const int32 BottomCenter = Vertices.Add(FVector(0.0f, 0.0f, BottomZ));
         const int32 TopCenter = Vertices.Add(FVector(0.0f, 0.0f, TopZ));
 
-        for (int32 I = 0; I < 8; ++I)
+        for (int32 Index = 0; Index < Count; ++Index)
         {
-            const int32 Next = (I + 1) % 8;
-            const int32 B0 = Start + I;
-            const int32 B1 = Start + Next;
-            const int32 T0 = Start + 8 + I;
-            const int32 T1 = Start + 8 + Next;
+            const int32 Next = (Index + 1) % Count;
+            const int32 BottomA = Start + Index;
+            const int32 BottomB = Start + Next;
+            const int32 TopA = Start + Count + Index;
+            const int32 TopB = Start + Count + Next;
 
-            // Counter-clockwise outline gives outward-facing side normals.
-            Triangles.Add(B0); Triangles.Add(B1); Triangles.Add(T1);
-            Triangles.Add(B0); Triangles.Add(T1); Triangles.Add(T0);
-            Triangles.Add(BottomCenter); Triangles.Add(B1); Triangles.Add(B0);
-            Triangles.Add(TopCenter); Triangles.Add(T0); Triangles.Add(T1);
+            // Counter-clockwise outline: exterior side normals face outward.
+            Triangles.Add(BottomA); Triangles.Add(BottomB); Triangles.Add(TopB);
+            Triangles.Add(BottomA); Triangles.Add(TopB); Triangles.Add(TopA);
+            Triangles.Add(BottomCenter); Triangles.Add(BottomB); Triangles.Add(BottomA);
+            Triangles.Add(TopCenter); Triangles.Add(TopA); Triangles.Add(TopB);
         }
 
-        while (UVs.Num() < Vertices.Num())
-        {
-            const FVector& V = Vertices[UVs.Num()];
-            UVs.Emplace(V.X / 300.0f + 0.5f, V.Y / 300.0f + 0.5f);
-        }
+        AppendPlanarUVs(Vertices, Start, UVs);
     }
 
-    void AppendExtrudedOctagonalRing(
+    void AppendExtrudedPolygonRing(
         const TArray<FPoint2D>& Outer,
         const TArray<FPoint2D>& Inner,
         float BottomZ,
@@ -70,44 +92,41 @@ namespace
         TArray<int32>& Triangles,
         TArray<FVector2D>& UVs)
     {
-        if (Outer.Num() != 8 || Inner.Num() != 8 || TopZ <= BottomZ) return;
+        const int32 Count = Outer.Num();
+        if (Count < 3 || Inner.Num() != Count || TopZ <= BottomZ) return;
 
         const int32 Start = Vertices.Num();
-        for (const FPoint2D& P : Outer) Vertices.Emplace(P.X, P.Y, BottomZ);
-        for (const FPoint2D& P : Outer) Vertices.Emplace(P.X, P.Y, TopZ);
-        for (const FPoint2D& P : Inner) Vertices.Emplace(P.X, P.Y, BottomZ);
-        for (const FPoint2D& P : Inner) Vertices.Emplace(P.X, P.Y, TopZ);
+        for (const FPoint2D& Point : Outer) Vertices.Emplace(Point.X, Point.Y, BottomZ);
+        for (const FPoint2D& Point : Outer) Vertices.Emplace(Point.X, Point.Y, TopZ);
+        for (const FPoint2D& Point : Inner) Vertices.Emplace(Point.X, Point.Y, BottomZ);
+        for (const FPoint2D& Point : Inner) Vertices.Emplace(Point.X, Point.Y, TopZ);
 
-        for (int32 I = 0; I < 8; ++I)
+        for (int32 Index = 0; Index < Count; ++Index)
         {
-            const int32 Next = (I + 1) % 8;
-            const int32 OB0 = Start + I;
-            const int32 OB1 = Start + Next;
-            const int32 OT0 = Start + 8 + I;
-            const int32 OT1 = Start + 8 + Next;
-            const int32 IB0 = Start + 16 + I;
-            const int32 IB1 = Start + 16 + Next;
-            const int32 IT0 = Start + 24 + I;
-            const int32 IT1 = Start + 24 + Next;
+            const int32 Next = (Index + 1) % Count;
+            const int32 OuterBottomA = Start + Index;
+            const int32 OuterBottomB = Start + Next;
+            const int32 OuterTopA = Start + Count + Index;
+            const int32 OuterTopB = Start + Count + Next;
+            const int32 InnerBottomA = Start + Count * 2 + Index;
+            const int32 InnerBottomB = Start + Count * 2 + Next;
+            const int32 InnerTopA = Start + Count * 3 + Index;
+            const int32 InnerTopB = Start + Count * 3 + Next;
 
-            // Exterior wall faces outward; aperture wall faces into the opening.
-            Triangles.Add(OB0); Triangles.Add(OB1); Triangles.Add(OT1);
-            Triangles.Add(OB0); Triangles.Add(OT1); Triangles.Add(OT0);
-            Triangles.Add(IB1); Triangles.Add(IB0); Triangles.Add(IT0);
-            Triangles.Add(IB1); Triangles.Add(IT0); Triangles.Add(IT1);
+            // Outer wall faces away from the structure; inner wall faces into the aperture.
+            Triangles.Add(OuterBottomA); Triangles.Add(OuterBottomB); Triangles.Add(OuterTopB);
+            Triangles.Add(OuterBottomA); Triangles.Add(OuterTopB); Triangles.Add(OuterTopA);
+            Triangles.Add(InnerBottomB); Triangles.Add(InnerBottomA); Triangles.Add(InnerTopA);
+            Triangles.Add(InnerBottomB); Triangles.Add(InnerTopA); Triangles.Add(InnerTopB);
 
-            // Bridge the two contours without filling the central aperture.
-            Triangles.Add(OT0); Triangles.Add(OT1); Triangles.Add(IT1);
-            Triangles.Add(OT0); Triangles.Add(IT1); Triangles.Add(IT0);
-            Triangles.Add(OB1); Triangles.Add(OB0); Triangles.Add(IB0);
-            Triangles.Add(OB1); Triangles.Add(IB0); Triangles.Add(IB1);
+            // Bridge both contours while preserving the open center.
+            Triangles.Add(OuterTopA); Triangles.Add(OuterTopB); Triangles.Add(InnerTopB);
+            Triangles.Add(OuterTopA); Triangles.Add(InnerTopB); Triangles.Add(InnerTopA);
+            Triangles.Add(OuterBottomB); Triangles.Add(OuterBottomA); Triangles.Add(InnerBottomA);
+            Triangles.Add(OuterBottomB); Triangles.Add(InnerBottomA); Triangles.Add(InnerBottomB);
         }
 
-        while (UVs.Num() < Vertices.Num())
-        {
-            const FVector& V = Vertices[UVs.Num()];
-            UVs.Emplace(V.X / 300.0f + 0.5f, V.Y / 300.0f + 0.5f);
-        }
+        AppendPlanarUVs(Vertices, Start, UVs);
     }
 
     void BuildVertexNormals(
@@ -116,11 +135,13 @@ namespace
         TArray<FVector>& Normals)
     {
         Normals.Init(FVector::ZeroVector, Vertices.Num());
-        for (int32 I = 0; I + 2 < Triangles.Num(); I += 3)
+        for (int32 Index = 0; Index + 2 < Triangles.Num(); Index += 3)
         {
-            const int32 A = Triangles[I];
-            const int32 B = Triangles[I + 1];
-            const int32 C = Triangles[I + 2];
+            const int32 A = Triangles[Index];
+            const int32 B = Triangles[Index + 1];
+            const int32 C = Triangles[Index + 2];
+            if (!Vertices.IsValidIndex(A) || !Vertices.IsValidIndex(B) || !Vertices.IsValidIndex(C)) continue;
+
             const FVector FaceNormal = FVector::CrossProduct(
                 Vertices[B] - Vertices[A], Vertices[C] - Vertices[A]).GetSafeNormal();
             Normals[A] += FaceNormal;
@@ -160,19 +181,22 @@ void ATNRArchitecturalDetail::RebuildMesh()
     const float SafeBaseHeight = FMath::Max(BaseHeight, 1.0f);
     const float SafeBodyHeight = FMath::Max(BodyHeight, 1.0f);
     const float SafeCapHeight = FMath::Max(CapHeight, 1.0f);
+    const float SafeChamfer = FMath::Clamp(Chamfer, 1.0f, SafeCap * 0.35f);
+    const int32 SafeSides = FMath::Clamp(PolygonSides, 6, 24);
 
-    AppendExtrudedOctagon(MakeChamferedOctagon(SafeBase, Chamfer),
+    AppendExtrudedPolygon(MakeChamferedPolygon(SafeBase, SafeChamfer, SafeSides),
         0.0f, SafeBaseHeight, Vertices, Triangles, UVs);
-    AppendExtrudedOctagon(MakeChamferedOctagon(SafeBody, Chamfer * 0.78f),
+    AppendExtrudedPolygon(MakeChamferedPolygon(SafeBody, SafeChamfer * 0.78f, SafeSides),
         SafeBaseHeight, SafeBaseHeight + SafeBodyHeight, Vertices, Triangles, UVs);
-    AppendExtrudedOctagon(MakeChamferedOctagon(SafeCap, Chamfer * 0.58f),
+    AppendExtrudedPolygon(MakeChamferedPolygon(SafeCap, SafeChamfer * 0.58f, SafeSides),
         SafeBaseHeight + SafeBodyHeight,
         SafeBaseHeight + SafeBodyHeight + SafeCapHeight,
         Vertices, Triangles, UVs);
 
-    AppendExtrudedOctagonalRing(
-        MakeChamferedOctagon(SafeCap * 0.82f, Chamfer * 0.42f),
-        MakeChamferedOctagon(SafeCap * 0.58f, Chamfer * 0.30f),
+    // A raised hollow crown adds a real opening instead of a dark, flat decal.
+    AppendExtrudedPolygonRing(
+        MakeChamferedPolygon(SafeCap * 0.82f, SafeChamfer * 0.42f, SafeSides),
+        MakeChamferedPolygon(SafeCap * 0.58f, SafeChamfer * 0.30f, SafeSides),
         SafeBaseHeight + SafeBodyHeight + SafeCapHeight - 6.0f,
         SafeBaseHeight + SafeBodyHeight + SafeCapHeight + 20.0f,
         Vertices, Triangles, UVs);
