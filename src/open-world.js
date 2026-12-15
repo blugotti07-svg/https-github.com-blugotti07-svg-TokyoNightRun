@@ -266,7 +266,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   for(let i=1;i<roofTankPoints.length;i++)roofTankRimShape.lineTo(roofTankPoints[i][0],roofTankPoints[i][1]);
   roofTankRimShape.closePath();
   const roofTankRimInner=new T.Path();
-  const roofTankRimInnerPoints=[[-.25,-.34],[-.34,-.25],[-.34,.25],[-.25,.34],[.25,.34],[.34,.25],[.34,-.25],[.25,-.34]];
+  const roofTankRimInnerPoints=[[-.22,-.32],[-.32,-.22],[-.32,0],[-.32,.22],[-.22,.32],[0,.32],[.22,.32],[.32,.22],[.32,0],[.32,-.22],[.22,-.32],[0,-.32]];
   roofTankRimInner.moveTo(roofTankRimInnerPoints[0][0],roofTankRimInnerPoints[0][1]);
   for(let i=1;i<roofTankRimInnerPoints.length;i++)roofTankRimInner.lineTo(roofTankRimInnerPoints[i][0],roofTankRimInnerPoints[i][1]);
   roofTankRimInner.closePath();
