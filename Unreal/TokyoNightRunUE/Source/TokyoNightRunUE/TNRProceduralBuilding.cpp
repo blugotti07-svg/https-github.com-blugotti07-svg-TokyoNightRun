@@ -448,6 +448,18 @@ void ATNRProceduralBuilding::RebuildBuilding()
         AddPolygonCap(Roof, Downspout, Height);
     }
 
+    // A continuous open-channel polygon gutter follows the roof perimeter.
+    // The outer and inner octagonal-like contours form the channel walls; the
+    // annular floor is a real mesh surface, not a decal. Its lower edge feeds
+    // the corner downspouts above, and it is built only during construction.
+    const TArray<FVector2D> GutterOuter = MakePolygonTier(Footprint, 1.012f, 0.0f);
+    const TArray<FVector2D> GutterInner = MakePolygonTier(Footprint, 0.988f, 0.0f);
+    const float GutterBottomZ = Height - 42.0f;
+    const float GutterWallTopZ = Height - 26.0f;
+    AddPolygonWalls(Roof, GutterOuter, GutterBottomZ, GutterWallTopZ);
+    AddPolygonWalls(Roof, GutterInner, GutterBottomZ, GutterWallTopZ);
+    AddPolygonRing(Roof, GutterOuter, GutterInner, GutterBottomZ);
+
     // A polygonal parapet cap creates a stepped roof silhouette without a flat decal.
     const float ParapetBase = Height - 42.0f;
     const float ParapetTop = Height;
