@@ -56,7 +56,7 @@ not create HTML, a browser scene, or a downloadable build.
 3. Run `Scripts/CreateTokyoDistrictBlockout.py` from the Unreal Editor Python
    console.
 4. Inspect the generated roads, raised sidewalks, central crosswalks, street
-   lights, vending-machine/sign silhouettes, and the four city blocks.
+   lights, vending-machine/sign silhouettes, four hollow faceted polygon planters, and the four city blocks.
 5. Check that all 16 procedural buildings compile their 8-, 10-, 12-, 16-, 20-
    and 24-sided footprints, floor counts, balconies, and rooftop polygon detail.
 6. Press Play and verify the native vehicle spawns at
