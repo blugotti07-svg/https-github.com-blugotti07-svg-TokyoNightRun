@@ -65,6 +65,18 @@ namespace
         return FVector(FMath::Lerp(A, B, T) + Outward.GetSafeNormal() * Offset, 0.0f);
     }
 
+    void AddWallRect(FBuildingSection& Walls, const FVector2D& A, const FVector2D& B,
+        float T0, float T1, float BottomZ, float TopZ)
+    {
+        if (T1 - T0 <= KINDA_SMALL_NUMBER || TopZ - BottomZ <= KINDA_SMALL_NUMBER) return;
+        const FVector BL = PointOnEdge(A, B, T0, 0.0f) + FVector(0,0,BottomZ);
+        const FVector BR = PointOnEdge(A, B, T1, 0.0f) + FVector(0,0,BottomZ);
+        const FVector TR = PointOnEdge(A, B, T1, 0.0f) + FVector(0,0,TopZ);
+        const FVector TL = PointOnEdge(A, B, T0, 0.0f) + FVector(0,0,TopZ);
+        const float Width = FVector::Distance(BL, BR);
+        AddQuad(Walls, BL, BR, TR, TL, Width / 300.0f, (TopZ - BottomZ) / 300.0f);
+    }
+
     void AddWindow(FBuildingSection& Glass, FBuildingSection& Trim,
         const FVector2D& A, const FVector2D& B, float CenterT,
         float BottomZ, float WidthFraction, float Height, float Offset)
@@ -73,15 +85,17 @@ namespace
         const float LeftT = CenterT - HalfWidth;
         const float RightT = CenterT + HalfWidth;
         const float Frame = FMath::Max(4.0f, Height * 0.035f);
+        const float FrameOffset = FMath::Max(Offset, 0.0f) + 1.5f;
+        const float GlassInset = -8.0f;
 
-        const FVector BL = PointOnEdge(A, B, LeftT, Offset); const FVector BLZ = BL + FVector(0,0,BottomZ);
-        const FVector BR = PointOnEdge(A, B, RightT, Offset); const FVector BRZ = BR + FVector(0,0,BottomZ);
-        const FVector TLZ = PointOnEdge(A, B, LeftT, Offset) + FVector(0,0,BottomZ + Height);
-        const FVector TRZ = PointOnEdge(A, B, RightT, Offset) + FVector(0,0,BottomZ + Height);
-        const FVector InsetBL = PointOnEdge(A, B, LeftT + 0.012f, Offset + 1.5f) + FVector(0,0,BottomZ + Frame);
-        const FVector InsetBR = PointOnEdge(A, B, RightT - 0.012f, Offset + 1.5f) + FVector(0,0,BottomZ + Frame);
-        const FVector InsetTL = PointOnEdge(A, B, LeftT + 0.012f, Offset + 1.5f) + FVector(0,0,BottomZ + Height - Frame);
-        const FVector InsetTR = PointOnEdge(A, B, RightT - 0.012f, Offset + 1.5f) + FVector(0,0,BottomZ + Height - Frame);
+        const FVector BLZ = PointOnEdge(A, B, LeftT, FrameOffset) + FVector(0,0,BottomZ);
+        const FVector BRZ = PointOnEdge(A, B, RightT, FrameOffset) + FVector(0,0,BottomZ);
+        const FVector TLZ = PointOnEdge(A, B, LeftT, FrameOffset) + FVector(0,0,BottomZ + Height);
+        const FVector TRZ = PointOnEdge(A, B, RightT, FrameOffset) + FVector(0,0,BottomZ + Height);
+        const FVector InsetBL = PointOnEdge(A, B, LeftT + 0.012f, GlassInset) + FVector(0,0,BottomZ + Frame);
+        const FVector InsetBR = PointOnEdge(A, B, RightT - 0.012f, GlassInset) + FVector(0,0,BottomZ + Frame);
+        const FVector InsetTL = PointOnEdge(A, B, LeftT + 0.012f, GlassInset) + FVector(0,0,BottomZ + Height - Frame);
+        const FVector InsetTR = PointOnEdge(A, B, RightT - 0.012f, GlassInset) + FVector(0,0,BottomZ + Height - Frame);
 
         AddQuad(Glass, InsetBL, InsetBR, InsetTR, InsetTL, 1.0f, 1.0f);
         AddQuad(Trim, BLZ, BRZ, InsetBR, InsetBL, 1.0f, 0.08f);
@@ -159,16 +173,26 @@ void ATNRProceduralBuilding::RebuildBuilding()
         const FVector2D& B = Footprint[(Side + 1) % Footprint.Num()];
         const float EdgeLength = FVector2D::Distance(A, B);
 
-        AddQuad(Walls, FVector(A.X,A.Y,0), FVector(B.X,B.Y,0),
-            FVector(B.X,B.Y,Height), FVector(A.X,A.Y,Height),
-            EdgeLength / 300.0f, Height / 300.0f);
-
         for (int32 Floor = 0; Floor < Floors; ++Floor)
         {
             const float FloorBase = Floor * SafeFloorHeight;
+            const float FloorTop = FloorBase + SafeFloorHeight;
             const float WindowBottom = FloorBase + SafeFloorHeight * 0.23f;
             const float WindowHeight = SafeFloorHeight * SafeWindowHeight;
+            const float WindowTop = WindowBottom + WindowHeight;
             const float WindowOffset = FMath::Max(FacadeOffset, 0.0f);
+            const float WindowHalfWidth = SafeWindowWidth * 0.5f;
+            const float Window1Left = 0.29f - WindowHalfWidth;
+            const float Window1Right = 0.29f + WindowHalfWidth;
+            const float Window2Left = 0.71f - WindowHalfWidth;
+            const float Window2Right = 0.71f + WindowHalfWidth;
+
+            // Four wall panels leave two real openings per floor; glass is inset behind the facade plane.
+            AddWallRect(Walls, A, B, 0.0f, Window1Left, FloorBase, FloorTop);
+            AddWallRect(Walls, A, B, Window1Right, Window2Left, FloorBase, FloorTop);
+            AddWallRect(Walls, A, B, Window2Right, 1.0f, FloorBase, FloorTop);
+            AddWallRect(Walls, A, B, Window1Left, Window2Right, FloorBase, WindowBottom);
+            AddWallRect(Walls, A, B, Window1Left, Window2Right, WindowTop, FloorTop);
 
             AddWindow(Glass, Trim, A, B, 0.29f, WindowBottom,
                 SafeWindowWidth, WindowHeight, WindowOffset);
