@@ -104,7 +104,7 @@ namespace
     {
         TArray<FVector2D> Tier;
         Tier.Reserve(BaseOutline.Num());
-        const float SafeScale = FMath::Clamp(Scale, 0.18f, 0.28f);
+        const float SafeScale = FMath::Clamp(Scale, 0.18f, 0.78f);
         const float Rotation = FMath::DegreesToRadians(RotationDegrees);
         const float CosRotation = FMath::Cos(Rotation);
         const float SinRotation = FMath::Sin(Rotation);
@@ -323,7 +323,8 @@ void ATNRProceduralBuilding::RebuildBuilding()
 
     // A smaller, independently rotated polygon lantern sits above the service core.
     // Its scale is bounded so it remains within the narrowest supported footprint.
-    const TArray<FVector2D> RoofCrown = MakePolygonTier(Footprint, RoofCrownScale, RoofCrownRotationDegrees);
+    const TArray<FVector2D> RoofCrown = MakePolygonTier(Footprint,
+        FMath::Clamp(RoofCrownScale, 0.18f, 0.28f), RoofCrownRotationDegrees);
     const float CrownBaseZ = ServiceCoreTop + 18.0f;
     const float CrownTopZ = CrownBaseZ + FMath::Clamp(RoofCrownHeight, 40.0f, 220.0f);
     AddPolygonWalls(Roof, RoofCrown, CrownBaseZ, CrownTopZ);
