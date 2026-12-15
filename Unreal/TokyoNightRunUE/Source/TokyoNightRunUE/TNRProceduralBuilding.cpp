@@ -431,6 +431,23 @@ void ATNRProceduralBuilding::RebuildBuilding()
         }
     }
 
+    // Faceted rainwater downspouts follow each chamfered building corner.
+    // The small outward offset keeps the octagonal shafts visible without
+    // introducing separate ticking actors or changing the main collision hull.
+    for (int32 Side = 0; Side < Footprint.Num(); Side += 2)
+    {
+        const FVector2D& A = Footprint[Side];
+        const FVector2D& B = Footprint[(Side + 1) % Footprint.Num()];
+        const FVector2D Edge = B - A;
+        const FVector2D Outward(Edge.Y, -Edge.X);
+        const FVector2D Center = (A + B) * 0.5f + Outward.GetSafeNormal() * 12.0f;
+        const TArray<FVector2D> Downspout = MakeRegularPolygonAt(
+            Center, 10.0f, 8, FootprintRotationDegrees);
+        AddPolygonWalls(Trim, Downspout, 0.0f, Height);
+        AddPolygonCap(Roof, Downspout, 0.0f);
+        AddPolygonCap(Roof, Downspout, Height);
+    }
+
     // A polygonal parapet cap creates a stepped roof silhouette without a flat decal.
     const float ParapetBase = Height - 42.0f;
     const float ParapetTop = Height;
