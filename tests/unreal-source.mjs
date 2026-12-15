@@ -67,32 +67,48 @@ for(const token of ['generate_surface_masks()','write_gray_png','T_TNR_PuddleMas
 for(const token of ['import_asphalt_source_maps()','Saved/TNRAsphalt05','_find_source_map','asphalt_05_diff_2k.jpg','asphalt_05_nor_dx_2k.png','asphalt_05_rough_2k.png','SOURCE MAP FOUND','SOURCE MAP NOT FOUND','ASPHALT INTAKE REPORT','TextureCoordinate','u_tiling','v_tiling','generate_surface_masks()'])assert.ok(wetNightScript.includes(token),'missing automated asphalt intake/UV setup '+token);
 for(const token of ['Storefront_Facade','Storefront_Trim','Streetlight_Pole_','Streetlight_Arm_'])assert.ok(wetNightScript.includes(token),'missing authored storefront/streetlight geometry '+token);
 
+
 const architecturalHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRArchitecturalDetail.h'),'utf8');
 const architecturalCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRArchitecturalDetail.cpp'),'utf8');
 assert.ok(p.Plugins?.some(x=>x.Name==='ProceduralMeshComponent'&&x.Enabled),'native procedural mesh plugin must be enabled');
 assert.ok(build.includes('"ProceduralMeshComponent"'),'native module must link ProceduralMeshComponent');
-for(const token of ['ATNRArchitecturalDetail','UProceduralMeshComponent','BaseHalfExtent','BodyHalfExtent','CapHalfExtent','Chamfer','RebuildMesh'])
+for(const token of ['ATNRArchitecturalDetail','UProceduralMeshComponent','BaseHalfExtent','BodyHalfExtent','CapHalfExtent','Chamfer','PolygonSides','RebuildMesh'])
   assert.ok(architecturalHeader.includes(token),'missing native architectural geometry API '+token);
-for(const token of ['MakeChamferedOctagon','AppendExtrudedOctagon','AppendExtrudedOctagonalRing','BuildVertexNormals','CreateMeshSection','ClearAllMeshSections','SetCollisionEnabled(ECollisionEnabled::NoCollision)','PrimaryActorTick.bCanEverTick = false','Triangles.Add'])
-  assert.ok(architecturalCpp.includes(token),'missing native polygon generation/performance contract '+token);
-assert.ok((architecturalCpp.match(/AppendExtrudedOctagon\(/g)||[]).length>=4,'architectural detail must compose three extruded octagonal tiers');
-assert.ok(architecturalCpp.includes('AppendExtrudedOctagonalRing(')&&architecturalCpp.includes('Bridge the two contours without filling the central aperture'),'native roof crown must be a true hollow octagonal ring');
+assert.ok(architecturalHeader.includes('Category="Architecture|Materials")'),'UPROPERTY material declaration must be valid');
+for(const token of ['MakeChamferedPolygon','AppendExtrudedPolygon','AppendExtrudedPolygonRing','BuildVertexNormals','CreateMeshSection','ClearAllMeshSections','SetCollisionEnabled(ECollisionEnabled::NoCollision)','PrimaryActorTick.bCanEverTick = false','Triangles.Add','FMath::Clamp(RequestedSides, 6, 24)'])
+  assert.ok(architecturalCpp.includes(token),'missing native variable-sided polygon/performance contract '+token);
+assert.ok(!architecturalCpp.includes('MakeChamferedOctagon')&&!architecturalCpp.includes('AppendExtrudedOctagon'),'geometry generator must not be locked to an octagon');
+assert.ok((architecturalCpp.match(/AppendExtrudedPolygon\\(/g)||[]).length>=4,'architectural detail must compose three extruded polygon tiers and a hollow crown');
+assert.ok(architecturalCpp.includes('AppendExtrudedPolygonRing(')&&architecturalCpp.includes('Bridge both contours while preserving the open center'),'native roof crown must be a true hollow polygon ring');
 assert.ok(architecturalCpp.includes('FMath::Clamp')&&architecturalCpp.includes('FMath::Max'),'procedural dimensions must be clamped against invalid editor values');
 
-const buildChamferedOctagon=(half,chamfer)=>{
-  const c=Math.min(Math.max(chamfer,1),half*0.8);
-  return [[-half+c,-half],[half-c,-half],[half,-half+c],[half,half-c],[half-c,half],[-half+c,half],[-half,half-c],[-half,-half+c]];
+const buildChamferedPolygon=(radius,chamfer,sides)=>{
+  const corners=Array.from({length:sides},(_,i)=>{const a=2*Math.PI*i/sides;return [Math.cos(a)*radius,Math.sin(a)*radius];});
+  const outline=[];
+  for(let i=0;i<sides;i++){
+    const previous=corners[(i+sides-1)%sides],current=corners[i],next=corners[(i+1)%sides];
+    const edge=Math.hypot(current[0]-previous[0],current[1]-previous[1]);
+    const fraction=Math.min(Math.max(chamfer/Math.max(edge,1),0.02),0.45);
+    const lerp=(a,b)=>[a[0]+(b[0]-a[0])*fraction,a[1]+(b[1]-a[1])*fraction];
+    outline.push(lerp(current,previous),lerp(current,next));
+  }
+  return outline;
 };
 const polygonArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
-const outerRoofRing=buildChamferedOctagon(82,11.76);
-const innerRoofRing=buildChamferedOctagon(58,8.4);
-assert.equal(outerRoofRing.length,8);
-assert.equal(innerRoofRing.length,8);
-assert.ok(polygonArea(outerRoofRing)>polygonArea(innerRoofRing)&&polygonArea(innerRoofRing)>0,'native hollow crown contours must be nested and counter-clockwise');
-for(const polygon of [outerRoofRing,innerRoofRing]){
+for(const sides of [6,8,12,16,24]){
+  const polygon=buildChamferedPolygon(150,28,sides);
+  assert.equal(polygon.length,sides*2,'each polygon corner must create two chamfer vertices');
+  assert.ok(polygonArea(polygon)>0,'polygon winding must be counter-clockwise');
   for(let i=0;i<polygon.length;i++){
     const a=polygon[i],b=polygon[(i+1)%polygon.length],c=polygon[(i+2)%polygon.length];
     const turn=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
-    assert.ok(turn>0,'native chamfered octagon must remain strictly convex and non-self-intersecting');
+    assert.ok(turn>0,'chamfered polygon must remain strictly convex and non-self-intersecting');
   }
 }
+const outerRoofRing=buildChamferedPolygon(82,11.76,12);
+const innerRoofRing=buildChamferedPolygon(58,8.4,12);
+assert.equal(outerRoofRing.length,24);
+assert.equal(innerRoofRing.length,24);
+assert.ok(polygonArea(outerRoofRing)>polygonArea(innerRoofRing)&&polygonArea(innerRoofRing)>0,'native hollow crown contours must be nested and counter-clockwise');
+
+console.log('UNREAL 5.7 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
