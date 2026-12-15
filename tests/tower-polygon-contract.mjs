@@ -214,6 +214,31 @@ for(let i=0;i<corbelPoints.length;i++)for(let j=i+1;j<corbelPoints.length;j++){
   assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`balcony corbel edges ${i} and ${j} must not self-intersect`);
 }
 
+// Rooftop condenser fan guards use a sixteen-sided hollow ring.
+const roofFanBlock=world.slice(world.indexOf('const roofFanGuardPoints='),world.indexOf('const facadeFinPoints='));
+const roofFanOuterMatch=roofFanBlock.match(/const roofFanGuardPoints=(\\[[^\\n]+\\]);/);
+const roofFanInnerMatch=roofFanBlock.match(/const roofFanGuardInnerPoints=(\\[[^\\n]+\\]);/);
+assert.ok(roofFanOuterMatch&&roofFanInnerMatch,'roof condenser fan guard must expose both polygon contours');
+const parseRoofFanPoints=match=>JSON.parse(match[1].replace(/(-?)\\.(\\d+)/g,(_m,sign,digits)=>sign+'0.'+digits));
+const roofFanOuter=parseRoofFanPoints(roofFanOuterMatch),roofFanInner=parseRoofFanPoints(roofFanInnerMatch);
+assert.equal(roofFanOuter.length,16,'roof fan guard outer ring must use sixteen facets');
+assert.equal(roofFanInner.length,16,'roof fan guard aperture must use sixteen facets');
+const roofFanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+assert.ok(roofFanArea(roofFanOuter)>0&&roofFanArea(roofFanInner)<0,'roof fan aperture must reverse winding inside the outer contour');
+const roofFanHasCrossing=points=>{
+  const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
+  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+    if(j===i+1||(i===0&&j===points.length-1))continue;
+    const a=points[i],b=points[(i+1)%points.length],c=points[j],d=points[(j+1)%points.length];
+    if(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0)return true;
+  }
+  return false;
+};
+assert.ok(!roofFanHasCrossing(roofFanOuter)&&!roofFanHasCrossing(roofFanInner),'roof fan guard contours must not self-intersect');
+assert.match(roofFanBlock,/roofFanGuardShape\\.holes\\.push\\(roofFanGuardInner\\)/,'roof fan guard must retain a true center aperture');
+assert.match(roofFanBlock,/new T\\.ExtrudeGeometry\\(roofFanGuardShape/,'roof fan guard must remain one shared extruded polygon');
+assert.match(makeTowerBlock,/new T\\.Mesh\\(roofFanGuardGeometry,steel\\)/,'tower condenser fans must reuse the shared hollow guard');
+
 // Rooftop utility tanks use one shared stepped sixteen-point shell and cap.
 const tankGeometry=world.slice(world.indexOf('const roofTankShape='),world.indexOf('const facadeTextures'));
 assert.match(tankGeometry,/const roofTankPoints=\[\[-\.34,-\.5\],\[\.34,-\.5\],\[\.40,-\.46\],\[\.46,-\.40\]/,'roof tank must use a stepped sixteen-sided footprint');
@@ -379,4 +404,4 @@ assert.match(bayFrameBlock,/storefrontBayFrameShape\.holes\.push\(storefrontBayF
 assert.match(bayFrameBlock,/new T\.ExtrudeGeometry\(storefrontBayFrameShape/,'bay frame must be a shared polygon extrusion');
 assert.match(storefrontBuilder,/new T\.Mesh\(storefrontBayFrameGeometry,shopTrim\)/,'storefronts must reuse the shared polygon bay frame');
 
-console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, 12-sided hollow AC fan guards, 12-point open bay-window frames, scalloped 18-point awnings, faceted 12-point storefront roof canopies, instanced awning stripes, twelve-point balcony decks, hollow roof parapets, and 24-point pagoda eaves retain winding, apertures, LODs, and shared geometry.');
+console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, 12-sided hollow AC fan guards and 16-sided rooftop fan guards, 12-point open bay-window frames, scalloped 18-point awnings, faceted 12-point storefront roof canopies, instanced awning stripes, twelve-point balcony decks, hollow roof parapets, and 24-point pagoda eaves retain winding, apertures, LODs, and shared geometry.');
