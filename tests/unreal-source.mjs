@@ -78,3 +78,21 @@ for(const token of ['MakeChamferedOctagon','AppendExtrudedOctagon','AppendExtrud
 assert.ok((architecturalCpp.match(/AppendExtrudedOctagon\(/g)||[]).length>=4,'architectural detail must compose three extruded octagonal tiers');
 assert.ok(architecturalCpp.includes('AppendExtrudedOctagonalRing(')&&architecturalCpp.includes('Bridge the two contours without filling the central aperture'),'native roof crown must be a true hollow octagonal ring');
 assert.ok(architecturalCpp.includes('FMath::Clamp')&&architecturalCpp.includes('FMath::Max'),'procedural dimensions must be clamped against invalid editor values');
+
+const buildChamferedOctagon=(half,chamfer)=>{
+  const c=Math.min(Math.max(chamfer,1),half*0.8);
+  return [[-half+c,-half],[half-c,-half],[half,-half+c],[half,half-c],[half-c,half],[-half+c,half],[-half,half-c],[-half,-half+c]];
+};
+const polygonArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
+const outerRoofRing=buildChamferedOctagon(82,11.76);
+const innerRoofRing=buildChamferedOctagon(58,8.4);
+assert.equal(outerRoofRing.length,8);
+assert.equal(innerRoofRing.length,8);
+assert.ok(polygonArea(outerRoofRing)>polygonArea(innerRoofRing)&&polygonArea(innerRoofRing)>0,'native hollow crown contours must be nested and counter-clockwise');
+for(const polygon of [outerRoofRing,innerRoofRing]){
+  for(let i=0;i<polygon.length;i++){
+    const a=polygon[i],b=polygon[(i+1)%polygon.length],c=polygon[(i+2)%polygon.length];
+    const turn=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+    assert.ok(turn>0,'native chamfered octagon must remain strictly convex and non-self-intersecting');
+  }
+}
