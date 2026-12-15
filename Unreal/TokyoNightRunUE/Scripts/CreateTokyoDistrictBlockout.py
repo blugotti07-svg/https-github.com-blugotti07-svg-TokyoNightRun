@@ -166,6 +166,21 @@ def build_crosswalks(cube):
                 unreal.Vector(x, y, 2.0), scale)
 
 
+def build_polygon_planters(roof_class):
+    # Small hollow, chamfered polygon housings read as raised street planters.
+    # The center junction sidewalks are wide enough for these low-profile forms.
+    for index, (x, y) in enumerate(((-1260.0, -1260.0), (1260.0, -1260.0),
+                                    (-1260.0, 1260.0), (1260.0, 1260.0))):
+        planter = unreal.EditorLevelLibrary.spawn_actor_from_class(
+            roof_class, unreal.Vector(x, y, 0.0), unreal.Rotator(0.0, index * 17.0, 0.0))
+        if not planter:
+            raise RuntimeError("Could not spawn polygon street planter " + str(index))
+        mark_generated(planter, "TNR_PolygonPlanter_{:02d}".format(index))
+        planter.set_editor_property("polygon_sides", (8, 12, 16, 20)[index])
+        planter.set_editor_property("polygon_aspect_ratio", (0.9, 1.0, 1.15, 0.82)[index])
+        planter.set_actor_scale3d(unreal.Vector(0.35, 0.35, 0.35))
+
+
 def build_street_furniture(cube, cylinder):
     lamp_index = 0
     for x in (-7600.0, -1200.0, 1200.0, 7600.0):
@@ -209,6 +224,7 @@ def main():
     build_roads(cube)
     build_crosswalks(cube)
     build_street_furniture(cube, cylinder)
+    build_polygon_planters(roof_class)
 
     building_index = 0
     for block_x in BLOCK_CENTERS:
