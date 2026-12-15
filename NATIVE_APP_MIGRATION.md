@@ -21,7 +21,7 @@ Console SDKs, platform extensions, signing assets and NDA material must never be
 
 - Unreal Engine 5.7 C++ module and project configuration exist.
 - Native vehicle, garage/settings, mobile-input, save/lifecycle, wet-road, headlight and sakura source scaffolding exists.
-- A new `ATNRArchitecturalDetail` actor generates a three-tier chamfered octagonal rooftop housing through `UProceduralMeshComponent`. It builds only on construction, uses one mesh section, clamps editor dimensions and disables collision on decorative geometry.
+- A new `ATNRArchitecturalDetail` actor generates a three-tier chamfered octagonal rooftop housing with a true hollow octagonal crown through `UProceduralMeshComponent`. It builds only on construction, uses one mesh section, clamps editor dimensions, validates contour winding/convexity/nesting in source tests and disables collision on decorative geometry.
 - Source-contract tests can check project wiring and geometry-generation contracts.
 - **The authored playable World Partition map `Content/Maps/TNR_Tokyo_WP.umap` is not present in the repository yet.**
 - The Unreal source-contract workflow is not an Unreal Editor compile, cook, package, launch, or visual inspection.
