@@ -76,4 +76,5 @@ for(const token of ['ATNRArchitecturalDetail','UProceduralMeshComponent','BaseHa
 for(const token of ['MakeChamferedOctagon','AppendExtrudedOctagon','AppendExtrudedOctagonalRing','BuildVertexNormals','CreateMeshSection','ClearAllMeshSections','SetCollisionEnabled(ECollisionEnabled::NoCollision)','PrimaryActorTick.bCanEverTick = false','Triangles.Add'])
   assert.ok(architecturalCpp.includes(token),'missing native polygon generation/performance contract '+token);
 assert.ok((architecturalCpp.match(/AppendExtrudedOctagon\(/g)||[]).length>=4,'architectural detail must compose three extruded octagonal tiers');
+assert.ok(architecturalCpp.includes('AppendExtrudedOctagonalRing(')&&architecturalCpp.includes('Bridge the two contours without filling the central aperture'),'native roof crown must be a true hollow octagonal ring');
 assert.ok(architecturalCpp.includes('FMath::Clamp')&&architecturalCpp.includes('FMath::Max'),'procedural dimensions must be clamped against invalid editor values');
