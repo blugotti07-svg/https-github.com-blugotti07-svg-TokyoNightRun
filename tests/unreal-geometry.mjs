@@ -191,7 +191,7 @@ assert.equal(cornerDownspoutQuads,80,'ten chamfered building corners must receiv
 assert.ok(cpp.includes('for (int32 Side = 0; Side < Footprint.Num(); Side += 2)')&&cpp.includes('MakeRegularPolygonAt(\n            Center, 10.0f, 8'),'corner drainage shafts must use faceted octagonal polygon geometry');
 const gutterQuads=sides*2*3;
 assert.equal(gutterQuads,60,'ten-sided chamfered roofs must add two gutter walls and one annular floor per outline segment');
-assert.ok(cpp.includes('MakePolygonTier(Footprint, 1.012f, 0.0f)')&&cpp.includes('MakePolygonTier(Footprint, 0.988f, 0.0f)'),'roof gutter must use separate outer and inner polygon contours');
+assert.ok(cpp.includes('GutterOuter.Add(Point * 1.012f)')&&cpp.includes('GutterInner.Add(Point * 0.988f)'),'roof gutter must use separate outer and inner polygon contours without the bounded rooftop-tier scale clamp');
 assert.ok(cpp.includes('AddPolygonWalls(Roof, GutterOuter')&&cpp.includes('AddPolygonWalls(Roof, GutterInner')&&cpp.includes('AddPolygonRing(Roof, GutterOuter, GutterInner, GutterBottomZ)'),'roof gutter must have two raised channel walls and a closed annular channel floor');
 for(const sidesCount of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8]) for(const rotation of [-180,-37,0,91,180]){
  const footprint=makeTransformedFootprint(650,55,sidesCount,aspect,rotation);
