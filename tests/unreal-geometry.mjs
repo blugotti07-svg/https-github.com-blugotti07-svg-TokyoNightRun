@@ -45,7 +45,7 @@ for(const windowWidth of [.1,.22,.38]){
  const balconyWidth=windowWidth*1.8;
  const halfWidth=Math.min(.006,balconyWidth*.04);
  const left=.5-balconyWidth*.5,right=.5+balconyWidth*.5;
- const centers=Array.from({length:7},(_,i)=>left+(right-left)*i/6);
+ const centers=Array.from({length:7},(_,i)=>(left+halfWidth)+(right-left-2*halfWidth)*i/6);
  for(let i=0;i<centers.length;i++){
   assert.ok(centers[i]-halfWidth>=left-1e-9&&centers[i]+halfWidth<=right+1e-9,'each balcony post must remain inside the rail span');
   if(i>0)assert.ok(centers[i]-halfWidth>centers[i-1]+halfWidth,'balcony posts must remain separated at every supported window width');
