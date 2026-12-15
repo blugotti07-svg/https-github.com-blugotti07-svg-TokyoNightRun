@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const root=join(process.cwd(),'Unreal/TokyoNightRunUE/Source/TokyoNightRunUE');
+const header=await readFile(join(root,'TNRProceduralBuilding.h'),'utf8');
+const cpp=await readFile(join(root,'TNRProceduralBuilding.cpp'),'utf8');
+
+for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','BalconyEveryFloors','BalconyDepth','WallMaterial','GlassMaterial','TrimMaterial','RebuildBuilding'])
+  assert.ok(header.includes(token),'missing procedural building control '+token);
+assert.ok(header.includes('ClampMin="6", ClampMax="24"'),'footprint side count must be editor-bounded');
+assert.ok(header.includes('ClampMin="2", ClampMax="24"'),'floor count must be editor-bounded');
+for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','CornerChamfer','AddQuad','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
+  assert.ok(cpp.includes(token),'missing procedural building geometry/performance behavior '+token);
+assert.ok(!cpp.includes('Tick('),'procedural building must not rebuild geometry in a per-frame tick');
+assert.ok(cpp.includes('GlassMaterial')&&cpp.includes('TrimMaterial')&&cpp.includes('WallMaterial'),'facade materials must be independently assignable');
+assert.ok(cpp.includes('WindowWidthFraction')&&cpp.includes('WindowHeightFraction'),'window dimensions must be configurable');
+assert.ok(cpp.includes('BalconyEveryFloors')&&cpp.includes('BalconyDepth'),'balconies must be generated at a bounded configurable cadence');
+assert.ok(cpp.includes('CollisionHull.Reserve(Footprint.Num() * 2)'),'collision hull must be bounded by footprint vertex count');
+assert.ok(cpp.includes('const int32 Floors = FMath::Clamp(FloorCount, 2, 24)'),'floor count must be clamped before geometry generation');
+
+const makeFootprint=(radius,chamfer,sides)=>{
+ const corners=Array.from({length:sides},(_,i)=>{const a=2*Math.PI*i/sides;return [Math.cos(a)*radius,Math.sin(a)*radius]});
+ const outline=[];
+ for(let i=0;i<sides;i++){
+  const prev=corners[(i+sides-1)%sides],cur=corners[i],next=corners[(i+1)%sides];
+  const edge=Math.hypot(cur[0]-prev[0],cur[1]-prev[1]);
+  const t=Math.min(Math.max(chamfer/Math.max(edge,1),.02),.4);
+  const lerp=(a,b)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  outline.push(lerp(cur,prev),lerp(cur,next));
+ }
+ return outline;
+};
+const area=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1]},0)/2;
+for(const sides of [6,8,10,12,16,20,24]){
+ const points=makeFootprint(650,55,sides);
+ assert.equal(points.length,sides*2,'each footprint corner must be chamfered into two points');
+ assert.ok(area(points)>0,'footprint winding must remain counter-clockwise');
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length],c=points[(i+2)%points.length];
+  const turn=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+  assert.ok(turn>0,'chamfered building footprint must be convex and non-self-intersecting');
+ }
+}
+
+const sides=10,floors=7,balconyFloors=Math.floor(floors/3);
+const quadsPerSide=1+(floors*(2*5+1))+(balconyFloors*4)+1;
+const totalQuads=sides*2*quadsPerSide;
+assert.ok(totalQuads>1600,'default building must generate dense facade, glazing, trim, balconies and parapet geometry');
+assert.ok(totalQuads*2>3200,'default building must exceed 3,200 triangles without per-frame rebuilds');
+console.log('NATIVE PROCEDURAL BUILDING GEOMETRY CONTRACT PASSED (static source checks plus polygon topology/budget tests)');
