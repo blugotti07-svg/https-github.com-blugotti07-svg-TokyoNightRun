@@ -50,6 +50,12 @@ protected:
     UPROPERTY(EditAnywhere, Category="Architecture|Geometry", meta=(ClampMin="6", ClampMax="24", UIMin="6", UIMax="24"))
     int32 PolygonSides = 12;
 
+    UPROPERTY(EditAnywhere, Category="Architecture|Geometry", meta=(ClampMin="0.55", ClampMax="1.8"))
+    float PolygonAspectRatio = 1.0f;
+
+    UPROPERTY(EditAnywhere, Category="Architecture|Geometry", meta=(ClampMin="-180.0", ClampMax="180.0"))
+    float PolygonRotationDegrees = 0.0f;
+
     UPROPERTY(EditAnywhere, Category="Architecture|Materials")
     TObjectPtr<UMaterialInterface> SurfaceMaterial;
 

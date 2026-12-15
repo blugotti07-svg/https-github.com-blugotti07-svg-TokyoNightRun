@@ -78,10 +78,10 @@ const architecturalHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRAr
 const architecturalCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRArchitecturalDetail.cpp'),'utf8');
 assert.ok(p.Plugins?.some(x=>x.Name==='ProceduralMeshComponent'&&x.Enabled),'native procedural mesh plugin must be enabled');
 assert.ok(build.includes('"ProceduralMeshComponent"'),'native module must link ProceduralMeshComponent');
-for(const token of ['ATNRArchitecturalDetail','UProceduralMeshComponent','BaseHalfExtent','BodyHalfExtent','CapHalfExtent','Chamfer','PolygonSides','RebuildMesh'])
+for(const token of ['ATNRArchitecturalDetail','UProceduralMeshComponent','BaseHalfExtent','BodyHalfExtent','CapHalfExtent','Chamfer','PolygonSides','PolygonAspectRatio','PolygonRotationDegrees','RebuildMesh'])
   assert.ok(architecturalHeader.includes(token),'missing native architectural geometry API '+token);
 assert.ok(architecturalHeader.includes('Category="Architecture|Materials")'),'UPROPERTY material declaration must be valid');
-for(const token of ['MakeChamferedPolygon','AppendExtrudedPolygon','AppendExtrudedPolygonRing','BuildVertexNormals','CreateMeshSection','ClearAllMeshSections','SetCollisionEnabled(ECollisionEnabled::NoCollision)','PrimaryActorTick.bCanEverTick = false','Triangles.Add','FMath::Clamp(RequestedSides, 6, 24)'])
+for(const token of ['MakeChamferedPolygon','AppendExtrudedPolygon','AppendExtrudedPolygonRing','BuildVertexNormals','CreateMeshSection','ClearAllMeshSections','SetCollisionEnabled(ECollisionEnabled::NoCollision)','PrimaryActorTick.bCanEverTick = false','Triangles.Add','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)'])
   assert.ok(architecturalCpp.includes(token),'missing native variable-sided polygon/performance contract '+token);
 assert.ok(!architecturalCpp.includes('MakeChamferedOctagon')&&!architecturalCpp.includes('AppendExtrudedOctagon'),'geometry generator must not be locked to an octagon');
 assert.ok((architecturalCpp.match(/AppendExtrudedPolygon\(/g)||[]).length>=4,'architectural detail must compose three extruded polygon tiers and a hollow crown');

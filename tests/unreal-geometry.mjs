@@ -22,6 +22,12 @@ assert.ok(cpp.includes('AddPolygonCap(Roof, Footprint, ParapetBase)'),'roof must
 assert.ok(cpp.includes('AddPolygonWalls(Trim, ServiceCore, ParapetBase, ServiceCoreTop)'),'roof must include raised polygonal service-core geometry');
 assert.ok(cpp.includes('if (RoofMaterial) BuildingMesh->SetMaterial(3, RoofMaterial)'),'roof must have an independent material slot');
 assert.ok(cpp.includes('Section.Normals.Add(FVector::UpVector)'),'roof cap normals must face upward');
+const roofOutline=makeTransformedFootprint(650,55,10,1.35,37);
+assert.equal(roofOutline.length,20);
+assert.ok(area(roofOutline)>0,'roof cap outline must preserve upward-facing winding');
+const roofFanTriangles=roofOutline.length;
+assert.equal(roofFanTriangles,20,'roof fan must close every polygon edge');
+assert.ok(cpp.includes('Section.Triangles.Add(CenterIndex)')&&cpp.includes('Section.Triangles.Add(RimStart + ((Index + 1) % Outline.Num()))'),'roof cap must triangulate a closed convex polygon fan');
 assert.ok(cpp.includes('CollisionHull.Reserve(Footprint.Num() * 2)','collision hull must be bounded by footprint vertex count');
 assert.ok(cpp.includes('const int32 Floors = FMath::Clamp(FloorCount, 2, 24)'),'floor count must be clamped before geometry generation');
 

@@ -9,17 +9,23 @@ namespace
 
     // Creates a convex regular polygon with two points at each chamfered corner.
     // Side count is bounded so editor-authored values cannot create pathological meshes.
-    TArray<FPoint2D> MakeChamferedPolygon(float Radius, float ChamferSize, int32 RequestedSides)
+    TArray<FPoint2D> MakeChamferedPolygon(float Radius, float ChamferSize, int32 RequestedSides, float AspectRatio, float RotationDegrees)
     {
         const int32 Sides = FMath::Clamp(RequestedSides, 6, 24);
         const float SafeRadius = FMath::Max(Radius, 10.0f);
+        const float SafeAspect = FMath::Clamp(AspectRatio, 0.55f, 1.8f);
+        const float Rotation = FMath::DegreesToRadians(RotationDegrees);
+        const float CosRotation = FMath::Cos(Rotation);
+        const float SinRotation = FMath::Sin(Rotation);
         TArray<FPoint2D> Corners;
         Corners.Reserve(Sides);
 
         for (int32 Index = 0; Index < Sides; ++Index)
         {
             const float Angle = (2.0f * PI * static_cast<float>(Index)) / static_cast<float>(Sides);
-            Corners.Emplace(FMath::Cos(Angle) * SafeRadius, FMath::Sin(Angle) * SafeRadius);
+            const FPoint2D Ellipse(FMath::Cos(Angle) * SafeRadius * SafeAspect, FMath::Sin(Angle) * SafeRadius);
+            Corners.Emplace(Ellipse.X * CosRotation - Ellipse.Y * SinRotation,
+                Ellipse.X * SinRotation + Ellipse.Y * CosRotation);
         }
 
         TArray<FPoint2D> Outline;
@@ -184,19 +190,19 @@ void ATNRArchitecturalDetail::RebuildMesh()
     const float SafeChamfer = FMath::Clamp(Chamfer, 1.0f, SafeCap * 0.35f);
     const int32 SafeSides = FMath::Clamp(PolygonSides, 6, 24);
 
-    AppendExtrudedPolygon(MakeChamferedPolygon(SafeBase, SafeChamfer, SafeSides),
+    AppendExtrudedPolygon(MakeChamferedPolygon(SafeBase, SafeChamfer, SafeSides, PolygonAspectRatio, PolygonRotationDegrees),
         0.0f, SafeBaseHeight, Vertices, Triangles, UVs);
-    AppendExtrudedPolygon(MakeChamferedPolygon(SafeBody, SafeChamfer * 0.78f, SafeSides),
+    AppendExtrudedPolygon(MakeChamferedPolygon(SafeBody, SafeChamfer * 0.78f, SafeSides, PolygonAspectRatio, PolygonRotationDegrees),
         SafeBaseHeight, SafeBaseHeight + SafeBodyHeight, Vertices, Triangles, UVs);
-    AppendExtrudedPolygon(MakeChamferedPolygon(SafeCap, SafeChamfer * 0.58f, SafeSides),
+    AppendExtrudedPolygon(MakeChamferedPolygon(SafeCap, SafeChamfer * 0.58f, SafeSides, PolygonAspectRatio, PolygonRotationDegrees),
         SafeBaseHeight + SafeBodyHeight,
         SafeBaseHeight + SafeBodyHeight + SafeCapHeight,
         Vertices, Triangles, UVs);
 
     // A raised hollow crown adds a real opening instead of a dark, flat decal.
     AppendExtrudedPolygonRing(
-        MakeChamferedPolygon(SafeCap * 0.82f, SafeChamfer * 0.42f, SafeSides),
-        MakeChamferedPolygon(SafeCap * 0.58f, SafeChamfer * 0.30f, SafeSides),
+        MakeChamferedPolygon(SafeCap * 0.82f, SafeChamfer * 0.42f, SafeSides, PolygonAspectRatio, PolygonRotationDegrees),
+        MakeChamferedPolygon(SafeCap * 0.58f, SafeChamfer * 0.30f, SafeSides, PolygonAspectRatio, PolygonRotationDegrees),
         SafeBaseHeight + SafeBodyHeight + SafeCapHeight - 6.0f,
         SafeBaseHeight + SafeBodyHeight + SafeCapHeight + 20.0f,
         Vertices, Triangles, UVs);
