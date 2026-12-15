@@ -378,7 +378,7 @@ void ATNRProceduralBuilding::RebuildBuilding()
     // Their centers and radii are scaled from the narrowest footprint axis so they
     // remain inside the service core even on elongated, rotated buildings.
     const float MinFootprintRadius = Radius * FMath::Min(FMath::Clamp(FootprintAspectRatio, 0.55f, 1.8f), 1.0f);
-    const float EquipmentOffset = MinFootprintRadius * 0.34f;
+    const float EquipmentOffset = MinFootprintRadius * 0.22f;
     const float EquipmentRadius = MinFootprintRadius * FMath::Clamp(RoofEquipmentRadiusScale, 0.035f, 0.08f);
     const float EquipmentTop = ServiceCoreTop + FMath::Clamp(RoofEquipmentHeight, 24.0f, 64.0f);
     const FVector2D EquipmentCenters[] = {
