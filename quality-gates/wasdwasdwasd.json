@@ -3,25 +3,23 @@
   "targetBranch": "main",
   "enforcement": "ci-quality-gates",
   "requiredChecks": [
-    "windows-portable-package",
-    "windows-playable-launch",
-    "production-build",
+    "unreal-5.7-source-contract",
+    "native-platform-readiness",
+    "native-geometry-contract",
     "physics-streaming",
     "district-glb-assets",
-    "unreal-5.7-source-contract",
-    "android-debug-build",
-    "ios-simulator-build",
-    "android-emulator-launch",
-    "ios-simulator-launch"
+    "repository-backup-verification"
   ],
   "policies": [
     "Do not deploy pull-request builds",
-    "Do not cancel an in-progress deployment workflow",
+    "Do not cancel an in-progress native validation or backup workflow",
     "Treat Unreal static checks as distinct from an Unreal Editor compile",
     "Do not publish or deploy a browser-hosted game build",
-    "Use the portable Windows desktop executable as the primary PC release",
-    "Keep the Vite HTML entry private inside the packaged desktop shell until the Unreal Engine 5.7 native runtime replaces it",
-    "Do not claim native Unreal gameplay readiness from source-contract validation alone"
+    "Do not retain an HTML game entry point or browser runtime in the shipping repository",
+    "Do not use WebView, Electron, Capacitor, WebGL or Vite as a game runtime or release package",
+    "The Unreal Engine 5.7 native project is the only shipping gameplay and rendering source of truth",
+    "Do not claim native Unreal gameplay readiness from source-contract validation alone",
+    "Do not claim Android, iOS or console packages exist until native Unreal builds are produced and validated on target devices"
   ],
-  "note": "Native-first release policy. GitHub Pages/browser-hosted game distribution is retired; the Windows portable desktop build is the primary PC release. The current desktop shell still embeds the Three.js runtime until the Unreal Engine 5.7 gameplay migration is complete."
+  "note": "Native-only release policy. The HTML entry point, browser runtime, Vite build, Electron shell and Capacitor wrappers are retired. The remaining JavaScript modules and GLB files are retained only as offline source/migration references and headless regression fixtures until their native Unreal replacements are verified."
 }
