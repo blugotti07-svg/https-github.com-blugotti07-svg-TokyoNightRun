@@ -1,4 +1,4 @@
-name: Native platform and Unreal source validation
+name: Native Unreal source and migration validation
 
 on:
   push:
@@ -10,29 +10,32 @@ on:
 permissions:
   contents: read
 
-# Give every run its own group so a newer commit cannot cancel its platform checks.
 concurrency:
   group: native-validation-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   unreal-57-source-contract:
-    name: Unreal Engine 5.7 source contract
+    name: Unreal Engine 5.7 source and migration contract
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - name: Install headless source-test dependency only
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Syntax-check Unreal Editor Python automation
         run: python3 -m py_compile Unreal/TokyoNightRunUE/Scripts/CreateWetNightTestBlock.py
-      - name: Validate Unreal project descriptor, plugins, modules and input contracts
+      - name: Validate Unreal project descriptor, plugins, modules, geometry and input contracts
         run: node tests/unreal-source.mjs
       - name: Validate Unreal garage, mobile controls, saves and lifecycle integration
         run: node tests/unreal-platform-integration.mjs
       - name: Validate cross-platform readiness and release gates
-        run: node tests/platform-readiness.mjs
+        run: node tests/platform-readiness.mjs && node tests/console-platforms.mjs
+      - name: Run headless source, physics and asset migration regression suite
+        run: npm test
       - name: Package Unreal source scaffold
         run: tar -czf TokyoNightRunUE-5.7-source-scaffold.tar.gz -C Unreal TokyoNightRunUE
       - name: Upload Unreal source scaffold
