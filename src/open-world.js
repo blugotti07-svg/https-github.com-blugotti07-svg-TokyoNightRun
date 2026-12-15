@@ -314,9 +314,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   roofFanGuardGeometry.translate(0,0,-.02);
   roofFanGuardGeometry.rotateX(Math.PI/2);
   roofFanGuardGeometry.computeVertexNormals();
-  // Shared chamfered facade-fin profile. The eight-sided extrusion catches
-  // narrow highlights along tower corners without allocating geometry per fin.
-  const facadeFinPoints=[[-.34,-.5],[.34,-.5],[.5,-.34],[.5,.34],[.34,.5],[-.34,.5],[-.5,.34],[-.5,-.34]];
+  // Shared twelve-point stepped facade-fin profile. The paired inset facets
+  // catch narrow vertical highlights while the concave shoulders keep the
+  // silhouette crisp without adding per-building geometry allocations.
+  const facadeFinPoints=[[-.5,-.5],[-.18,-.5],[-.08,-.38],[.08,-.38],[.18,-.5],[.5,-.5],[.5,.5],[.18,.5],[.08,.38],[-.08,.38],[-.18,.5],[-.5,.5]];
   const facadeFinShape=new T.Shape();
   facadeFinShape.moveTo(facadeFinPoints[0][0],facadeFinPoints[0][1]);
   for(let i=1;i<facadeFinPoints.length;i++)facadeFinShape.lineTo(facadeFinPoints[i][0],facadeFinPoints[i][1]);
