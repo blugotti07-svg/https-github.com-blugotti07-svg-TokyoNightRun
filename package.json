@@ -13,13 +13,14 @@
     "test:unreal-source": "node tests/unreal-source.mjs",
     "test:platforms": "node tests/unreal-platform-integration.mjs && node tests/platform-readiness.mjs && node tests/console-platforms.mjs"
   },
-  "dependencies": {
-    "three": "^0.170.0"
-  },
+  "dependencies": {},
   "engines": {
     "node": ">=24 <25"
   },
   "overrides": {
     "tar": "^8.1.3"
+  },
+  "devDependencies": {
+    "three": "^0.170.0"
   }
 }
