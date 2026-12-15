@@ -100,6 +100,23 @@ namespace
         }
     }
 
+    TArray<FVector2D> MakePolygonTier(const TArray<FVector2D>& BaseOutline, float Scale, float RotationDegrees)
+    {
+        TArray<FVector2D> Tier;
+        Tier.Reserve(BaseOutline.Num());
+        const float SafeScale = FMath::Clamp(Scale, 0.18f, 0.28f);
+        const float Rotation = FMath::DegreesToRadians(RotationDegrees);
+        const float CosRotation = FMath::Cos(Rotation);
+        const float SinRotation = FMath::Sin(Rotation);
+        for (const FVector2D& Point : BaseOutline)
+        {
+            const FVector2D Scaled = Point * SafeScale;
+            Tier.Emplace(Scaled.X * CosRotation - Scaled.Y * SinRotation,
+                Scaled.X * SinRotation + Scaled.Y * CosRotation);
+        }
+        return Tier;
+    }
+
     void AddPolygonWalls(FBuildingSection& Section, const TArray<FVector2D>& Outline,
         float BottomZ, float TopZ)
     {
@@ -281,6 +298,14 @@ void ATNRProceduralBuilding::RebuildBuilding()
     const float ServiceCoreTop = ParapetBase + 112.0f;
     AddPolygonWalls(Trim, ServiceCore, ParapetBase, ServiceCoreTop);
     AddPolygonCap(Roof, ServiceCore, ServiceCoreTop);
+
+    // A smaller, independently rotated polygon lantern sits above the service core.
+    // Its scale is bounded so it remains within the narrowest supported footprint.
+    const TArray<FVector2D> RoofCrown = MakePolygonTier(Footprint, RoofCrownScale, RoofCrownRotationDegrees);
+    const float CrownBaseZ = ServiceCoreTop + 18.0f;
+    const float CrownTopZ = CrownBaseZ + FMath::Clamp(RoofCrownHeight, 40.0f, 220.0f);
+    AddPolygonWalls(Roof, RoofCrown, CrownBaseZ, CrownTopZ);
+    AddPolygonCap(Roof, RoofCrown, CrownTopZ);
     for (int32 Side = 0; Side < Footprint.Num(); ++Side)
     {
         const FVector2D& A = Footprint[Side];
