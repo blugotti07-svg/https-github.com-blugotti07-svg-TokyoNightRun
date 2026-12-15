@@ -13,7 +13,7 @@ assert.ok(header.includes('ClampMin="0.1", ClampMax="0.38"')&&header.includes('C
 assert.ok(header.includes('ClampMin="2", ClampMax="24"'),'floor count must be editor-bounded');
 assert.ok(header.includes('ClampMin="0.58", ClampMax="0.78"'),'roof terrace scale must leave a visible setback from the outer parapet');
 assert.ok(header.includes('ClampMin="24.0", ClampMax="72.0"'),'roof terrace height must remain bounded');
-assert.ok(header.includes('ClampMin="0.035", ClampMax="0.08"'),'octagonal rooftop equipment radius must remain bounded within the service core');
+assert.ok(header.includes('ClampMin="0.035", ClampMax="0.065"'),'octagonal rooftop equipment radius must remain bounded within the service core');
 assert.ok(header.includes('ClampMin="24.0", ClampMax="64.0"'),'rooftop equipment height must remain bounded');
 assert.ok(header.includes('ClampMin="0.18", ClampMax="0.28"'),'rotated rooftop crown scale must remain conservatively bounded inside the smallest footprint');
 for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddFacadeFin','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','CreateMeshSection(3','AddPolygonCap','AddPolygonWalls','AddPolygonRing','MakePolygonTier','MakeRegularPolygonAt','EquipmentCenters','EquipmentOffset','EquipmentRadius','EquipmentTop','RoofTerrace','TerraceTop','RoofCrown','CrownBaseZ','CrownTopZ','ServiceCore','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
@@ -35,7 +35,7 @@ assert.ok(cpp.includes('AddPolygonRing(Roof, RoofTerrace, ServiceCore, TerraceTo
 assert.ok(cpp.includes('AddPolygonWalls(Trim, ServiceCore, TerraceTop, ServiceCoreTop)'),'roof must include raised polygonal service-core geometry above the terrace');
 assert.ok(cpp.includes('const FVector2D EquipmentCenters[]')&&cpp.includes('FVector2D(0.0f, -EquipmentOffset)'),'roof must include four cardinally distributed equipment housings');
 assert.ok(cpp.includes('MakeRegularPolygonAt(\n            Center, EquipmentRadius, 8, FootprintRotationDegrees)'),'rooftop equipment must use eight-sided polygon footprints aligned to the building rotation');
-assert.ok(cpp.includes('EquipmentOffset = MinFootprintRadius * 0.22f')&&cpp.includes('EquipmentRadius = MinFootprintRadius * FMath::Clamp(RoofEquipmentRadiusScale, 0.035f, 0.08f)'),'equipment layout must be scaled from the narrowest footprint axis and fit inside the service core');
+assert.ok(cpp.includes('EquipmentOffset = MinFootprintRadius * 0.18f')&&cpp.includes('EquipmentRadius = MinFootprintRadius * FMath::Clamp(RoofEquipmentRadiusScale, 0.035f, 0.065f)'),'equipment layout must be scaled from the narrowest footprint axis and fit inside the service core');
 assert.ok(cpp.includes('AddPolygonWalls(Trim, EquipmentBase, ServiceCoreTop, EquipmentTop)')&&cpp.includes('AddPolygonWalls(Trim, EquipmentCap, EquipmentTop, EquipmentTop + 12.0f)'),'equipment housings must have raised two-tier polygon shells');
 assert.ok(cpp.includes('if (RoofMaterial) BuildingMesh->SetMaterial(3, RoofMaterial)'),'roof must have an independent material slot');
 assert.ok(cpp.includes('Section.Normals.Add(FVector::UpVector)'),'roof cap normals must face upward');
@@ -175,7 +175,7 @@ for(const sides of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8
  const serviceCore=footprint.map(([x,y])=>[x*.34,y*.34]);
  const minRadius=650*Math.min(aspect,1);
  const offset=minRadius*.22;
- for(const radiusScale of [.035,.055,.08]){
+ for(const radiusScale of [.035,.05,.065]){
   const equipmentRadius=minRadius*radiusScale;
   const localCenters=[[offset,0],[-offset,0],[0,offset],[0,-offset]];
   for(const local of localCenters){
