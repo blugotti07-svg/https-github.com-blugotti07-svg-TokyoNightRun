@@ -200,9 +200,9 @@ for(let i=0;i<corbelPoints.length;i++)for(let j=i+1;j<corbelPoints.length;j++){
   assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`balcony corbel edges ${i} and ${j} must not self-intersect`);
 }
 
-// Rooftop utility tanks use one shared stepped twelve-point shell and cap.
+// Rooftop utility tanks use one shared stepped sixteen-point shell and cap.
 const tankGeometry=world.slice(world.indexOf('const roofTankShape='),world.indexOf('const facadeTextures'));
-assert.match(tankGeometry,/const roofTankPoints=\[\[-\.34,-\.5\],\[\.34,-\.5\],\[\.42,-\.42\],\[\.5,-\.34\]/,'roof tank must use a stepped twelve-sided footprint');
+assert.match(tankGeometry,/const roofTankPoints=\[\[-\.34,-\.5\],\[\.34,-\.5\],\[\.40,-\.46\],\[\.46,-\.40\]/,'roof tank must use a stepped sixteen-sided footprint');
 assert.match(tankGeometry,/new T\.ExtrudeGeometry\(roofTankShape/,'roof tank shell and cap must be polygon extrusions');
 assert.match(tankGeometry,/const roofTankCapGeometry=/,'roof tank must have a separately raised shared cap');
 assert.match(tankGeometry,/const roofTankRimShape=new T\.Shape\(\)/,'roof tank must have a polygon service rim');
@@ -222,7 +222,7 @@ assert.doesNotMatch(makeTowerBlock,/new T\.CylinderGeometry\(\.62,\.62,1\.35,12\
 const tankPointsMatch=world.match(/const roofTankPoints=(\[[^\n]+\]);/);
 assert.ok(tankPointsMatch,'roof tank polygon coordinates must be explicit');
 const tankPoints=JSON.parse(tankPointsMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
-assert.equal(tankPoints.length,12,'roof tank footprint must retain twelve stepped facets');
+assert.equal(tankPoints.length,16,'roof tank footprint must use sixteen stepped facets');
 const tankArea=tankPoints.reduce((sum,p,i)=>{const q=tankPoints[(i+1)%tankPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(tankArea>0,'roof tank polygon must have counter-clockwise winding');
 for(let i=0;i<tankPoints.length;i++)for(let j=i+1;j<tankPoints.length;j++){
