@@ -2,9 +2,8 @@
 
 This produces an editor-authored test level at /Game/Maps/TNR_Tokyo_District_Blockout.
 It is deliberately a blockout, not the production World Partition map and not a
-shipping-ready art pass. Run after building the TokyoNightRunUEEditor target.
+shipping-ready art pass. Run after building the native Unreal Editor target.
 """
-import math
 import unreal
 
 MAP_PACKAGE = "/Game/Maps/TNR_Tokyo_District_Blockout"
