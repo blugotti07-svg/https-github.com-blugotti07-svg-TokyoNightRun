@@ -38,6 +38,8 @@ jobs:
         run: node tests/unreal-platform-integration.mjs
       - name: Validate cross-platform readiness and release gates
         run: node tests/platform-readiness.mjs && node tests/console-platforms.mjs
+      - name: Validate owner-managed native Windows shipping workflow
+        run: node tests/native-windows-workflow.mjs
       - name: Verify retired browser runtime and packaging are absent
         run: node tests/release-policy.mjs
       - name: Run headless source, physics and asset migration regression suite
