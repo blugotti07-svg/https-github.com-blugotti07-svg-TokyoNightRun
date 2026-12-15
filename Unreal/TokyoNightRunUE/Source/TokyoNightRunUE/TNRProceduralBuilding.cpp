@@ -360,7 +360,10 @@ void ATNRProceduralBuilding::RebuildBuilding()
             {
                 const float FinBottom = FloorBase + 18.0f;
                 const float FinTop = FloorTop - 18.0f;
-                AddFacadeFin(Trim, A, B, 0.5f, FacadeFinWidthFraction,
+                const float ClearWindowBay = FMath::Max(0.02f, 0.42f - SafeWindowWidth);
+                const float SafeFinWidth = FMath::Min(
+                    FMath::Clamp(FacadeFinWidthFraction, 0.025f, 0.12f), ClearWindowBay * 0.75f);
+                AddFacadeFin(Trim, A, B, 0.5f, SafeFinWidth,
                     FinBottom, FinTop, FMath::Clamp(FacadeFinDepth, 8.0f, 50.0f));
             }
 
