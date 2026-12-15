@@ -15,7 +15,7 @@ All platforms share the Unreal gameplay/content foundation but use distinct rend
 
 ## Current state — read before calling anything playable
 
-The repository currently contains Unreal Engine 5.7 C++ gameplay/platform scaffolding, configuration, editor automation, a configurable 6–24-sided chamfered rooftop generator, and a polygonal mid-rise facade generator with true window apertures, inset glazing, balconies, roof parapets and a convex collision hull. Source-contract tests cover these systems. It does **not** yet contain the authored playable World Partition map, complete production vehicle assets, imported city art, final UI assets or a tested packaged native game.
+The repository currently contains Unreal Engine 5.7 C++ gameplay/platform scaffolding, configuration, editor automation, a configurable 6–24-sided chamfered rooftop generator, and a polygonal mid-rise facade generator with true window apertures, inset glazing, balconies, roof parapets, a convex collision hull, elliptical footprint proportions and per-building rotation. Source-contract tests cover these systems. It does **not** yet contain the authored playable World Partition map, complete production vehicle assets, imported city art, final UI assets or a tested packaged native game.
 
 The Unreal packaging script intentionally refuses to package without `Content/Maps/TNR_Tokyo_WP.umap`. A source archive is not a playable game installer.
 
