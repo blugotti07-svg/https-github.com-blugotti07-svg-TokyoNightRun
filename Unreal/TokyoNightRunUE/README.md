@@ -1,6 +1,6 @@
 # Tokyo Night Run UE 5.7 foundation
 
-This is a source-controlled Unreal Engine 5.7 C++ project foundation alongside the existing Three.js/Vite prototype.
+This is the source-controlled Unreal Engine 5.7 foundation for the shipping native game. The existing Three.js/Vite project is retained only as a legacy regression/compatibility harness; it is not a browser-game release target, and Capacitor/Electron wrappers are not substitutes for native Unreal packages.
 
 ## Included
 
