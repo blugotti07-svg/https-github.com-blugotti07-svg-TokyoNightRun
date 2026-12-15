@@ -42,7 +42,7 @@ jobs:
         run: node tests/native-windows-workflow.mjs
       - name: Verify retired browser runtime and packaging are absent
         run: node tests/release-policy.mjs
-      - name: Run headless source, physics and asset migration regression suite
+      - name: Run headless source, physics, asset and native district regression suite
         run: npm test
       - name: Package Unreal source scaffold
         run: tar -czf TokyoNightRunUE-5.7-source-scaffold.tar.gz -C Unreal TokyoNightRunUE
