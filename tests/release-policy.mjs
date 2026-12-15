@@ -7,6 +7,8 @@ assert.equal(policy.name,'wasdwasdwasd');
 assert.equal(policy.targetBranch,'main');
 assert.ok(policy.requiredChecks.includes('unreal-57-source-contract'));
 assert.ok(policy.requiredChecks.includes('native-platform-readiness'));
+assert.ok(policy.requiredChecks.includes('native-geometry-contract'));
+assert.ok(policy.requiredChecks.includes('repository-backup-verification'));
 assert.ok(!policy.requiredChecks.includes('chromium-playability'));
 assert.ok(!policy.requiredChecks.includes('github-pages-deploy'));
 assert.ok(!policy.requiredChecks.includes('windows-portable-package'),'Electron portable package must not be a native release gate');
@@ -20,6 +22,7 @@ for(const script of ['build','build:ios','build:android','package:windows','star
   assert.ok(!pkg.scripts[script],'retired web/wrapper release script remains: '+script);
 const platform=await readFile(new URL('../.github/workflows/platform-validation.yml',import.meta.url),'utf8');
 assert.ok(platform.includes('node tests/unreal-source.mjs'));
+assert.ok(platform.includes('node tests/unreal-geometry.mjs'));
 assert.ok(platform.includes('npm test'));
 assert.ok(platform.includes('tokyo-night-run-unreal-57-source-scaffold'));
 assert.ok(!platform.includes('vite')&&!platform.includes('playwright')&&!platform.includes('electron'));
