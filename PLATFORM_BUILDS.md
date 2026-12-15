@@ -4,8 +4,8 @@
 
 Tokyo Night Run's shipping game is the **native Unreal Engine 5.7 application**. There is no browser-game or hosted-web-game release target.
 
-- The existing Three.js/Vite project is retained only as a legacy regression and compatibility harness while gameplay is migrated into Unreal. It is not the shipping game.
-- Capacitor and Electron wrappers around that prototype are not substitutes for native Unreal builds and must not be presented as the final application.
+- The HTML entry point, Vite browser build, Electron shell and Capacitor wrappers have been removed. There is no browser game to launch or package.
+- A small set of JavaScript modules and GLB assets remains only as offline migration/test data. Three.js is a development-only dependency for selected headless regression tests; none of these files are included in the native Unreal runtime or packages.
 - All shipping platforms share the Unreal gameplay/content foundation, with platform-specific renderer profiles, input, memory budgets, packaging and lifecycle behavior.
 - See [PLATFORM_READINESS.md](PLATFORM_READINESS.md) for the platform matrix and release gates.
 
