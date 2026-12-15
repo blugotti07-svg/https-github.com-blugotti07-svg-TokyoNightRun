@@ -210,7 +210,7 @@ assert.match(makeTowerBlock,/new T\.Mesh\(roofTankRimGeometry,roofTankCapMateria
 const rimPointsMatch=world.match(/const roofTankRimInnerPoints=(\[[^\n]+\]);/);
 assert.ok(rimPointsMatch,'roof tank rim inner contour must be explicit');
 const rimPoints=JSON.parse(rimPointsMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
-assert.equal(rimPoints.length,8,'roof tank service rim must retain eight inner vertices');
+assert.equal(rimPoints.length,12,'roof tank service rim must use a twelve-vertex stepped inner aperture');
 const rimArea=rimPoints.reduce((sum,p,i)=>{const q=rimPoints[(i+1)%rimPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(rimArea<0,'service rim hole must wind opposite to the outer contour');
 
