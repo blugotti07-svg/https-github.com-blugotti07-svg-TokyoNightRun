@@ -55,6 +55,12 @@ protected:
     UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="0.1", ClampMax="0.65"))
     float WindowHeightFraction = 0.48f;
 
+    UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="0.025", ClampMax="0.12"))
+    float FacadeFinWidthFraction = 0.055f;
+
+    UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="8.0", ClampMax="50.0"))
+    float FacadeFinDepth = 22.0f;
+
     UPROPERTY(EditAnywhere, Category="Building|Balconies", meta=(ClampMin="0", ClampMax="12"))
     int32 BalconyEveryFloors = 3;
 
