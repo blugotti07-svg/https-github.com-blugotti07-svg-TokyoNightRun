@@ -5,7 +5,7 @@ const root=new URL('../',import.meta.url);
 const policy=JSON.parse(await readFile(new URL('../quality-gates/wasdwasdwasd.json',import.meta.url),'utf8'));
 assert.equal(policy.name,'wasdwasdwasd');
 assert.equal(policy.targetBranch,'main');
-assert.ok(policy.requiredChecks.includes('unreal-57-source-contract'));
+assert.ok(policy.requiredChecks.includes('unreal-5.7-source-contract'));
 assert.ok(policy.requiredChecks.includes('native-platform-readiness'));
 assert.ok(policy.requiredChecks.includes('native-geometry-contract'));
 assert.ok(policy.requiredChecks.includes('repository-backup-verification'));
