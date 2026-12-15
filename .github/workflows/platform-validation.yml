@@ -27,7 +27,7 @@ jobs:
       - name: Install headless source-test dependency only
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Syntax-check Unreal Editor Python automation
-        run: python3 -m py_compile Unreal/TokyoNightRunUE/Scripts/CreateWetNightTestBlock.py
+        run: python3 -m py_compile Unreal/TokyoNightRunUE/Scripts/CreateWetNightTestBlock.py Unreal/TokyoNightRunUE/Scripts/CreateTokyoDistrictBlockout.py
       - name: Validate Unreal project descriptor, plugins, modules, geometry and input contracts
         run: node tests/unreal-source.mjs
       - name: Validate procedural polygon building topology and budgets
