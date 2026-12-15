@@ -6,15 +6,17 @@ const root=join(process.cwd(),'Unreal/TokyoNightRunUE/Source/TokyoNightRunUE');
 const header=await readFile(join(root,'TNRProceduralBuilding.h'),'utf8');
 const cpp=await readFile(join(root,'TNRProceduralBuilding.cpp'),'utf8');
 
-for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FootprintAspectRatio','FootprintRotationDegrees','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','FacadeFinWidthFraction','FacadeFinDepth','BalconyEveryFloors','BalconyDepth','RoofTerraceScale','RoofTerraceHeight','RoofCrownScale','RoofCrownHeight','RoofCrownRotationDegrees','WallMaterial','GlassMaterial','TrimMaterial','RoofMaterial','RebuildBuilding'])
+for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FootprintAspectRatio','FootprintRotationDegrees','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','FacadeFinWidthFraction','FacadeFinDepth','BalconyEveryFloors','BalconyDepth','RoofTerraceScale','RoofTerraceHeight','RoofEquipmentRadiusScale','RoofEquipmentHeight','RoofCrownScale','RoofCrownHeight','RoofCrownRotationDegrees','WallMaterial','GlassMaterial','TrimMaterial','RoofMaterial','RebuildBuilding'])
   assert.ok(header.includes(token),'missing procedural building control '+token);
 assert.ok(header.includes('ClampMin="6", ClampMax="24"'),'footprint side count must be editor-bounded');
 assert.ok(header.includes('ClampMin="0.1", ClampMax="0.38"')&&header.includes('ClampMin="0.1", ClampMax="0.65"'),'window proportions must leave gaps between neighboring apertures and floor plates');
 assert.ok(header.includes('ClampMin="2", ClampMax="24"'),'floor count must be editor-bounded');
 assert.ok(header.includes('ClampMin="0.58", ClampMax="0.78"'),'roof terrace scale must leave a visible setback from the outer parapet');
 assert.ok(header.includes('ClampMin="24.0", ClampMax="72.0"'),'roof terrace height must remain bounded');
+assert.ok(header.includes('ClampMin="0.035", ClampMax="0.08"'),'octagonal rooftop equipment radius must remain bounded within the service core');
+assert.ok(header.includes('ClampMin="24.0", ClampMax="64.0"'),'rooftop equipment height must remain bounded');
 assert.ok(header.includes('ClampMin="0.18", ClampMax="0.28"'),'rotated rooftop crown scale must remain conservatively bounded inside the smallest footprint');
-for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddFacadeFin','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','CreateMeshSection(3','AddPolygonCap','AddPolygonWalls','AddPolygonRing','MakePolygonTier','RoofTerrace','TerraceTop','RoofCrown','CrownBaseZ','CrownTopZ','ServiceCore','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
+for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddFacadeFin','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','CreateMeshSection(3','AddPolygonCap','AddPolygonWalls','AddPolygonRing','MakePolygonTier','MakeRegularPolygonAt','EquipmentCenters','EquipmentOffset','EquipmentRadius','EquipmentTop','RoofTerrace','TerraceTop','RoofCrown','CrownBaseZ','CrownTopZ','ServiceCore','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
   assert.ok(cpp.includes(token),'missing procedural building geometry/performance behavior '+token);
 assert.ok(cpp.includes('FMath::Clamp(Scale, 0.18f, 0.78f)'),'shared polygon tier helper must support both terrace and crown scale ranges');
 assert.ok(cpp.includes('FMath::Clamp(RoofCrownScale, 0.18f, 0.28f)'),'rooftop lantern must retain its tighter containment bound');
@@ -31,6 +33,10 @@ assert.ok(cpp.includes('AddPolygonCap(Roof, Footprint, ParapetBase)'),'roof must
 assert.ok(cpp.includes('AddPolygonWalls(Trim, RoofTerrace, ParapetTop, TerraceTop)'),'roof must include raised polygonal terrace walls');
 assert.ok(cpp.includes('AddPolygonRing(Roof, RoofTerrace, ServiceCore, TerraceTop)'),'roof terrace must include a continuous polygonal annular deck');
 assert.ok(cpp.includes('AddPolygonWalls(Trim, ServiceCore, TerraceTop, ServiceCoreTop)'),'roof must include raised polygonal service-core geometry above the terrace');
+assert.ok(cpp.includes('const FVector2D EquipmentCenters[]')&&cpp.includes('FVector2D(0.0f, -EquipmentOffset)'),'roof must include four cardinally distributed equipment housings');
+assert.ok(cpp.includes('MakeRegularPolygonAt(\n            Center, EquipmentRadius, 8, FootprintRotationDegrees)'),'rooftop equipment must use eight-sided polygon footprints aligned to the building rotation');
+assert.ok(cpp.includes('EquipmentOffset = MinFootprintRadius * 0.22f')&&cpp.includes('EquipmentRadius = MinFootprintRadius * FMath::Clamp(RoofEquipmentRadiusScale, 0.035f, 0.08f)'),'equipment layout must be scaled from the narrowest footprint axis and fit inside the service core');
+assert.ok(cpp.includes('AddPolygonWalls(Trim, EquipmentBase, ServiceCoreTop, EquipmentTop)')&&cpp.includes('AddPolygonWalls(Trim, EquipmentCap, EquipmentTop, EquipmentTop + 12.0f)'),'equipment housings must have raised two-tier polygon shells');
 assert.ok(cpp.includes('if (RoofMaterial) BuildingMesh->SetMaterial(3, RoofMaterial)'),'roof must have an independent material slot');
 assert.ok(cpp.includes('Section.Normals.Add(FVector::UpVector)'),'roof cap normals must face upward');
 assert.ok(cpp.includes('Section.Triangles.Add(CenterIndex)')&&cpp.includes('Section.Triangles.Add(RimStart + ((Index + 1) % Outline.Num()))'),'roof cap must triangulate a closed convex polygon fan');
@@ -154,7 +160,36 @@ const sides=10,floors=7,balconyFloors=Math.floor(floors/3);
 const quadsPerSide=(floors*(5+2*5+1))+(balconyFloors*4)+1;
 const totalQuads=sides*2*quadsPerSide;
 const facadeFinQuads=sides*floors*4;
+const rooftopEquipmentQuads=4*8*2;
+assert.equal(rooftopEquipmentQuads,64,'four octagonal two-tier rooftop housings must add 64 wall quads');
 assert.equal(facadeFinQuads,280,'default 10-sided building must add four quads for each of ten long-edge facade fins on seven floors');
-assert.ok(totalQuads+facadeFinQuads>2000,'default building must generate dense facade, glazing, structural fins, trim, balconies and parapet geometry');
-assert.ok((totalQuads+facadeFinQuads)*2>4000,'default building must exceed 4,000 triangles without per-frame rebuilds');
+assert.ok(totalQuads+facadeFinQuads+rooftopEquipmentQuads>2000,'default building must generate dense facade, glazing, structural fins, trim, balconies and parapet geometry');
+assert.ok((totalQuads+facadeFinQuads+rooftopEquipmentQuads)*2>4000,'default building must exceed 4,000 triangles without per-frame rebuilds');
+
+const rotatePoint=(point,degrees)=>{
+ const a=degrees*Math.PI/180;
+ return [point[0]*Math.cos(a)-point[1]*Math.sin(a),point[0]*Math.sin(a)+point[1]*Math.cos(a)];
+};
+for(const sides of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8]) for(const rotation of [-180,-37,0,91,180]){
+ const footprint=makeTransformedFootprint(650,55,sides,aspect,rotation);
+ const serviceCore=footprint.map(([x,y])=>[x*.34,y*.34]);
+ const minRadius=650*Math.min(aspect,1);
+ const offset=minRadius*.22;
+ for(const radiusScale of [.035,.055,.08]){
+  const equipmentRadius=minRadius*radiusScale;
+  const localCenters=[[offset,0],[-offset,0],[0,offset],[0,-offset]];
+  for(const local of localCenters){
+   const center=rotatePoint(local,rotation);
+   const housing=Array.from({length:8},(_,i)=>{
+    const angle=rotation*Math.PI/180+2*Math.PI*i/8;
+    return [center[0]+Math.cos(angle)*equipmentRadius,center[1]+Math.sin(angle)*equipmentRadius];
+   });
+   assert.ok(area(housing)>0,'octagonal rooftop equipment winding must remain counter-clockwise');
+   for(const point of housing)
+    assert.ok(pointInsideConvex(point,serviceCore),'each rooftop HVAC housing vertex must remain inside the service core for all footprint shapes, rotations and equipment scales');
+   assert.ok(Math.hypot(center[0],center[1])-equipmentRadius > minRadius*.34*.28,'equipment must not overlap the independently scaled central roof lantern');
+  }
+ }
+}
+
 console.log('NATIVE PROCEDURAL BUILDING GEOMETRY CONTRACT PASSED (static source checks plus polygon topology/budget tests)');
