@@ -1,10 +1,10 @@
 # Unreal Engine 5.7 profiling and optimization handoff
 
-This document defines the native implementation counterpart to the shared browser/Capacitor optimizations. The current Unreal project is a source scaffold with a Chaos vehicle pawn and World Partition streaming source; it is not yet a complete port of the browser gameplay systems. Do not describe browser-side JavaScript changes as changes to Unreal's native runtime.
+This document defines performance profiling and optimization for the native Unreal Engine 5.7 application. The HTML/browser game entry point and browser packaging have been removed; legacy JavaScript is retained only as offline migration/test data. The current Unreal project is a source scaffold with a Chaos vehicle pawn and World Partition streaming source; it is not yet a complete port of the browser gameplay systems. Do not describe browser-side JavaScript changes as changes to Unreal's native runtime.
 
 ## Required UE equivalents
 
-| Shared runtime behavior | Unreal 5.7 implementation |
+| Native game subsystem | Unreal 5.7 implementation |
 |---|---|
 | Reused suspension contact records and normals | Keep fixed-size per-wheel contact/suspension state on the vehicle movement component; reuse TArray capacity or fixed-size TStaticArray storage in Tick. Avoid per-wheel heap allocations, temporary filtered arrays and normal-object construction. |
 | Traffic collision broad phase | Use Chaos/scene query filters and simple bounds before detailed overlap/impact response. Avoid ticking distant traffic actors; use lane-agent data for mid/far traffic. |
@@ -31,4 +31,4 @@ This document defines the native implementation counterpart to the shared browse
 
 ## Current integration boundary
 
-The JavaScript suspension allocation reduction and traffic broad phase are shared by browser, Android and iOS builds because those targets package the same Vite runtime. Unreal uses Chaos and native C++; the equivalent optimization work must be implemented in the native movement/traffic systems and validated with Unreal Insights. Console SDK access, devkits, certification and native performance captures remain separate requirements.
+There is no shared browser runtime. Windows, Android and iOS use native Unreal builds with platform-specific device profiles. The legacy JavaScript prototype is not shipped. Console SDK access, devkits, certification and native performance captures remain separate requirements.

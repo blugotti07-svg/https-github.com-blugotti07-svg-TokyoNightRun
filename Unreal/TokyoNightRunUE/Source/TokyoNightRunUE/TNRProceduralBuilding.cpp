@@ -71,6 +71,49 @@ namespace
         return FVector(FMath::Lerp(A, B, T) + Outward.GetSafeNormal() * Offset, 0.0f);
     }
 
+    void AddPolygonCap(FBuildingSection& Section, const TArray<FVector2D>& Outline, float Z)
+    {
+        if (Outline.Num() < 3) return;
+        FVector2D Center = FVector2D::ZeroVector;
+        for (const FVector2D& Point : Outline) Center += Point;
+        Center /= static_cast<float>(Outline.Num());
+
+        const int32 CenterIndex = Section.Vertices.Num();
+        Section.Vertices.Emplace(Center.X, Center.Y, Z);
+        Section.Normals.Add(FVector::UpVector);
+        Section.UVs.Add(FVector2D(Center.X / 300.0f, Center.Y / 300.0f));
+
+        const int32 RimStart = Section.Vertices.Num();
+        for (const FVector2D& Point : Outline)
+        {
+            Section.Vertices.Emplace(Point.X, Point.Y, Z);
+            Section.Normals.Add(FVector::UpVector);
+            Section.UVs.Add(FVector2D(Point.X / 300.0f, Point.Y / 300.0f));
+        }
+
+        // Counter-clockwise outline produces upward-facing roof triangles.
+        for (int32 Index = 0; Index < Outline.Num(); ++Index)
+        {
+            Section.Triangles.Add(CenterIndex);
+            Section.Triangles.Add(RimStart + Index);
+            Section.Triangles.Add(RimStart + ((Index + 1) % Outline.Num()));
+        }
+    }
+
+    void AddPolygonWalls(FBuildingSection& Section, const TArray<FVector2D>& Outline,
+        float BottomZ, float TopZ)
+    {
+        if (Outline.Num() < 3 || TopZ <= BottomZ) return;
+        for (int32 Index = 0; Index < Outline.Num(); ++Index)
+        {
+            const FVector2D& A = Outline[Index];
+            const FVector2D& B = Outline[(Index + 1) % Outline.Num()];
+            AddQuad(Section, FVector(A.X, A.Y, BottomZ), FVector(B.X, B.Y, BottomZ),
+                FVector(B.X, B.Y, TopZ), FVector(A.X, A.Y, TopZ),
+                FVector2D::Distance(A, B) / 300.0f, (TopZ - BottomZ) / 300.0f);
+        }
+    }
+
     void AddWallRect(FBuildingSection& Walls, const FVector2D& A, const FVector2D& B,
         float T0, float T1, float BottomZ, float TopZ)
     {
@@ -167,6 +210,7 @@ void ATNRProceduralBuilding::RebuildBuilding()
     FBuildingSection Walls;
     FBuildingSection Glass;
     FBuildingSection Trim;
+    FBuildingSection Roof;
 
     TArray<FVector> CollisionHull;
     CollisionHull.Reserve(Footprint.Num() * 2);
@@ -225,6 +269,18 @@ void ATNRProceduralBuilding::RebuildBuilding()
     // A polygonal parapet cap creates a stepped roof silhouette without a flat decal.
     const float ParapetBase = Height - 42.0f;
     const float ParapetTop = Height;
+
+    // Close the roof with a real polygon surface so elevated camera angles
+    // cannot see through the building interior.
+    AddPolygonCap(Roof, Footprint, ParapetBase);
+
+    // Add a raised polygonal service core for rooftop HVAC/antenna dressing.
+    TArray<FVector2D> ServiceCore;
+    ServiceCore.Reserve(Footprint.Num());
+    for (const FVector2D& Point : Footprint) ServiceCore.Add(Point * 0.34f);
+    const float ServiceCoreTop = ParapetBase + 112.0f;
+    AddPolygonWalls(Trim, ServiceCore, ParapetBase, ServiceCoreTop);
+    AddPolygonCap(Roof, ServiceCore, ServiceCoreTop);
     for (int32 Side = 0; Side < Footprint.Num(); ++Side)
     {
         const FVector2D& A = Footprint[Side];
@@ -244,9 +300,13 @@ void ATNRProceduralBuilding::RebuildBuilding()
         Glass.UVs, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
     BuildingMesh->CreateMeshSection(2, Trim.Vertices, Trim.Triangles, Trim.Normals,
         Trim.UVs, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+    BuildingMesh->CreateMeshSection(3, Roof.Vertices, Roof.Triangles, Roof.Normals,
+        Roof.UVs, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
     BuildingMesh->AddCollisionConvexMesh(CollisionHull);
 
     if (WallMaterial) BuildingMesh->SetMaterial(0, WallMaterial);
     if (GlassMaterial) BuildingMesh->SetMaterial(1, GlassMaterial);
     if (TrimMaterial) BuildingMesh->SetMaterial(2, TrimMaterial);
+    if (RoofMaterial) BuildingMesh->SetMaterial(3, RoofMaterial);
+    else if (TrimMaterial) BuildingMesh->SetMaterial(3, TrimMaterial);
 }

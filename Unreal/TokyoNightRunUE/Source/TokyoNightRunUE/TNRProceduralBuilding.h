@@ -70,6 +70,9 @@ protected:
     UPROPERTY(EditAnywhere, Category="Building|Materials")
     TObjectPtr<UMaterialInterface> TrimMaterial;
 
+    UPROPERTY(EditAnywhere, Category="Building|Materials")
+    TObjectPtr<UMaterialInterface> RoofMaterial;
+
 private:
     void RebuildBuilding();
 };

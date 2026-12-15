@@ -1,6 +1,6 @@
 # Console porting and hardware budgets
 
-Tokyo Night Run is moving toward a single Unreal Engine 5.7 game with platform-specific configurations. The existing Three.js/Vite build remains a PC/browser prototype; it is not a native console port.
+Tokyo Night Run is moving toward a single Unreal Engine 5.7 game with platform-specific configurations. The HTML/Vite browser game has been removed. Unreal Engine 5.7 is the sole intended game runtime; legacy JavaScript/GLB material is retained only as offline migration input.
 
 ## Target platforms
 
@@ -52,7 +52,7 @@ Published console specifications describe capabilities, not guaranteed game perf
 
 ## Native profiling handoff
 
-The Unreal-specific capture procedure and native equivalents for suspension reuse, traffic broad phase and streaming budgets are documented in [PROFILING_AND_OPTIMIZATION.md](PROFILING_AND_OPTIMIZATION.md). These steps are separate from the shared JavaScript browser/Capacitor runtime.
+The Unreal-specific capture procedure and native equivalents for suspension reuse, traffic broad phase and streaming budgets are documented in [PROFILING_AND_OPTIMIZATION.md](PROFILING_AND_OPTIMIZATION.md). These steps apply to the native Unreal runtime on every platform.
 
 ## Build entry point
 
