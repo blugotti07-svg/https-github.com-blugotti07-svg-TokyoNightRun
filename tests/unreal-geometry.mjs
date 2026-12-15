@@ -6,12 +6,13 @@ const root=join(process.cwd(),'Unreal/TokyoNightRunUE/Source/TokyoNightRunUE');
 const header=await readFile(join(root,'TNRProceduralBuilding.h'),'utf8');
 const cpp=await readFile(join(root,'TNRProceduralBuilding.cpp'),'utf8');
 
-for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FootprintAspectRatio','FootprintRotationDegrees','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','BalconyEveryFloors','BalconyDepth','WallMaterial','GlassMaterial','TrimMaterial','RoofMaterial','RebuildBuilding'])
+for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FootprintAspectRatio','FootprintRotationDegrees','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','BalconyEveryFloors','BalconyDepth','RoofCrownScale','RoofCrownHeight','RoofCrownRotationDegrees','WallMaterial','GlassMaterial','TrimMaterial','RoofMaterial','RebuildBuilding'])
   assert.ok(header.includes(token),'missing procedural building control '+token);
 assert.ok(header.includes('ClampMin="6", ClampMax="24"'),'footprint side count must be editor-bounded');
 assert.ok(header.includes('ClampMin="0.1", ClampMax="0.38"')&&header.includes('ClampMin="0.1", ClampMax="0.65"'),'window proportions must leave gaps between neighboring apertures and floor plates');
 assert.ok(header.includes('ClampMin="2", ClampMax="24"'),'floor count must be editor-bounded');
-for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','CreateMeshSection(3','AddPolygonCap','AddPolygonWalls','ServiceCore','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
+assert.ok(header.includes('ClampMin="0.18", ClampMax="0.28"'),'rotated rooftop crown scale must remain conservatively bounded inside the smallest footprint');
+for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','CreateMeshSection(3','AddPolygonCap','AddPolygonWalls','MakePolygonTier','RoofCrown','CrownBaseZ','CrownTopZ','ServiceCore','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
   assert.ok(cpp.includes(token),'missing procedural building geometry/performance behavior '+token);
 assert.ok(!cpp.includes('Tick('),'procedural building must not rebuild geometry in a per-frame tick');
 assert.ok(cpp.includes('GlassMaterial')&&cpp.includes('TrimMaterial')&&cpp.includes('WallMaterial'),'facade materials must be independently assignable');
@@ -106,6 +107,21 @@ const pointInsideConvex=(point,polygon)=>{
 for(const point of serviceCore)
  assert.ok(pointInsideConvex(point,roofOutline),'raised rooftop service core must remain fully inside the building roof perimeter');
 assert.ok(area(serviceCore)>0&&area(serviceCore)<area(roofOutline),'service core must be a smaller closed polygon inside the roof');
+
+for(const sides of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8]) for(const rotation of [-180,-37,0,91,180]){
+ const footprint=makeTransformedFootprint(650,55,sides,aspect,rotation);
+ for(const crownScale of [.18,.24,.28]) for(const crownRotation of [-180,-37,0,91,180]){
+  const radians=crownRotation*Math.PI/180;
+  const crown=footprint.map(([x,y])=>{
+   x*=crownScale;y*=crownScale;
+   return [x*Math.cos(radians)-y*Math.sin(radians),x*Math.sin(radians)+y*Math.cos(radians)];
+  });
+  assert.equal(crown.length,footprint.length,'roof lantern must preserve the source polygon topology');
+  assert.ok(area(crown)>0,'roof lantern winding must remain counter-clockwise');
+  for(const point of crown)
+   assert.ok(pointInsideConvex(point,footprint),'rotated rooftop lantern must remain contained for every supported aspect ratio and footprint rotation');
+ }
+}
 
 
 const sides=10,floors=7,balconyFloors=Math.floor(floors/3);
