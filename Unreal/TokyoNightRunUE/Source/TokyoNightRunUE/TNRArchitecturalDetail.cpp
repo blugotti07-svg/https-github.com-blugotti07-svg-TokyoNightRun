@@ -61,6 +61,55 @@ namespace
         }
     }
 
+    void AppendExtrudedOctagonalRing(
+        const TArray<FPoint2D>& Outer,
+        const TArray<FPoint2D>& Inner,
+        float BottomZ,
+        float TopZ,
+        TArray<FVector>& Vertices,
+        TArray<int32>& Triangles,
+        TArray<FVector2D>& UVs)
+    {
+        if (Outer.Num() != 8 || Inner.Num() != 8 || TopZ <= BottomZ) return;
+
+        const int32 Start = Vertices.Num();
+        for (const FPoint2D& P : Outer) Vertices.Emplace(P.X, P.Y, BottomZ);
+        for (const FPoint2D& P : Outer) Vertices.Emplace(P.X, P.Y, TopZ);
+        for (const FPoint2D& P : Inner) Vertices.Emplace(P.X, P.Y, BottomZ);
+        for (const FPoint2D& P : Inner) Vertices.Emplace(P.X, P.Y, TopZ);
+
+        for (int32 I = 0; I < 8; ++I)
+        {
+            const int32 Next = (I + 1) % 8;
+            const int32 OB0 = Start + I;
+            const int32 OB1 = Start + Next;
+            const int32 OT0 = Start + 8 + I;
+            const int32 OT1 = Start + 8 + Next;
+            const int32 IB0 = Start + 16 + I;
+            const int32 IB1 = Start + 16 + Next;
+            const int32 IT0 = Start + 24 + I;
+            const int32 IT1 = Start + 24 + Next;
+
+            // Exterior wall faces outward; aperture wall faces into the opening.
+            Triangles.Add(OB0); Triangles.Add(OB1); Triangles.Add(OT1);
+            Triangles.Add(OB0); Triangles.Add(OT1); Triangles.Add(OT0);
+            Triangles.Add(IB1); Triangles.Add(IB0); Triangles.Add(IT0);
+            Triangles.Add(IB1); Triangles.Add(IT0); Triangles.Add(IT1);
+
+            // Bridge the two contours without filling the central aperture.
+            Triangles.Add(OT0); Triangles.Add(OT1); Triangles.Add(IT1);
+            Triangles.Add(OT0); Triangles.Add(IT1); Triangles.Add(IT0);
+            Triangles.Add(OB1); Triangles.Add(OB0); Triangles.Add(IB0);
+            Triangles.Add(OB1); Triangles.Add(IB0); Triangles.Add(IB1);
+        }
+
+        while (UVs.Num() < Vertices.Num())
+        {
+            const FVector& V = Vertices[UVs.Num()];
+            UVs.Emplace(V.X / 300.0f + 0.5f, V.Y / 300.0f + 0.5f);
+        }
+    }
+
     void BuildVertexNormals(
         const TArray<FVector>& Vertices,
         const TArray<int32>& Triangles,
@@ -119,6 +168,13 @@ void ATNRArchitecturalDetail::RebuildMesh()
     AppendExtrudedOctagon(MakeChamferedOctagon(SafeCap, Chamfer * 0.58f),
         SafeBaseHeight + SafeBodyHeight,
         SafeBaseHeight + SafeBodyHeight + SafeCapHeight,
+        Vertices, Triangles, UVs);
+
+    AppendExtrudedOctagonalRing(
+        MakeChamferedOctagon(SafeCap * 0.82f, Chamfer * 0.42f),
+        MakeChamferedOctagon(SafeCap * 0.58f, Chamfer * 0.30f),
+        SafeBaseHeight + SafeBodyHeight + SafeCapHeight - 6.0f,
+        SafeBaseHeight + SafeBodyHeight + SafeCapHeight + 20.0f,
         Vertices, Triangles, UVs);
 
     TArray<FVector> Normals;
