@@ -249,7 +249,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   // create a machined shoulder around each corner while the shell, cap and
   // hollow service rim remain shared extruded buffers across all buildings.
   const roofTankShape=new T.Shape();
-  const roofTankPoints=[[-.34,-.5],[.34,-.5],[.42,-.42],[.5,-.34],[.5,.34],[.42,.42],[.34,.5],[-.34,.5],[-.42,.42],[-.5,.34],[-.5,-.34],[-.42,-.42]];
+  const roofTankPoints=[[-.34,-.5],[.34,-.5],[.40,-.46],[.46,-.40],[.5,-.34],[.5,.34],[.46,.40],[.40,.46],[.34,.5],[-.34,.5],[-.40,.46],[-.46,.40],[-.5,.34],[-.5,-.34],[-.46,-.40],[-.40,-.46]];
   roofTankShape.moveTo(roofTankPoints[0][0],roofTankPoints[0][1]);
   for(let i=1;i<roofTankPoints.length;i++)roofTankShape.lineTo(roofTankPoints[i][0],roofTankPoints[i][1]);
   roofTankShape.closePath();
