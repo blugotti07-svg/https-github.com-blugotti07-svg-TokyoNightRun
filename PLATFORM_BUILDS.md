@@ -31,6 +31,8 @@ Outputs are separated under `Unreal/TokyoNightRunUE/Builds/Win64/Development` an
 
 ## Android — native Unreal package
 
+Run `Unreal/TokyoNightRunUE/Build-Android.bat` for a Development ARM64/ASTC package, or append `shipping` for a Shipping package. Outputs are separated under `Builds/Android/Development` and `Builds/Android/Shipping`. Configure the UE 5.7 Android SDK/NDK and signing settings first; verify the resulting APK/AAB format and install it on physical devices.
+
 Use the UE 5.7 Android toolchain and Android SDK/NDK configured for that engine version. Package the Unreal project for Android arm64 as APK/AAB using the UE platform tools. Validate install/launch, touch and controller input, pause/resume, Vulkan support, memory use and thermal behavior on representative Samsung, Xiaomi and Redmi devices.
 
 No Android package is currently available. The first Android deliverable must be packaged directly from the Unreal Engine 5.7 project; do not reuse a WebView wrapper or label a source archive as an installable game.
