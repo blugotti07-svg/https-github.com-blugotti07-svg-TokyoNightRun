@@ -32,6 +32,22 @@ Create one contiguous, drivable representative district block before attempting 
 
 These are design inspirations, not claims to reproduce exact real-world street geometry. Avoid trademarked logos and copied commercial signage; author original Japanese-language sign designs and use text only after native font/glyph support is verified.
 
+## Native procedural building geometry baseline
+
+`ATNRProceduralBuilding` is the first reusable native facade generator. It is an editor/construction-time actor, not a per-frame procedural effect.
+
+- Configurable 6–24-sided footprint with two chamfer vertices per corner.
+- Adjustable footprint radius, floor count and floor height for varied mid-rise silhouettes.
+- Two real window apertures per facade segment per floor: the wall is split into panels around each opening rather than leaving a solid wall behind the glass.
+- Independently assignable wall, inset glazing and trim materials.
+- Raised frames, floor bands, repeating balcony slabs/rails and a polygonal roof parapet.
+- One bounded convex footprint collision hull, separate from render triangles.
+- No actor tick; geometry is rebuilt only when construction properties change.
+
+The default 10-sided, 7-floor building is expected to generate more than 2,000 quads across wall panels, windows, trim, balconies and roof detail. This is a topology budget, not a claim about GPU cost or a finished visual. Use HLODs, Nanite where appropriate, instancing and distance-based facade simplification for city-scale repetition. Do not place thousands of full-detail procedural buildings in one visible draw region.
+
+In Unreal Editor, place the actor as a representative building shell, assign authored PBR wall/glass/trim materials, inspect window depth and collision, then create lower-detail HLOD variants before district population.
+
 ## Geometry and materials
 
 ### Building construction
