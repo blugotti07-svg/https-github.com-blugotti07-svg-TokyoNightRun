@@ -177,7 +177,7 @@ def build_street_furniture(cube, cylinder):
             spawn_mesh_actor(cylinder, "TNR_LampPole_{:02d}".format(lamp_index),
                 unreal.Vector(pole_x, pole_y, 195.0), unreal.Vector(0.12, 0.12, 3.9))
             spawn_mesh_actor(cube, "TNR_LampArm_{:02d}".format(lamp_index),
-                unreal.Vector(pole_x + 115.0, pole_y, 760.0), unreal.Vector(2.3, 0.07, 0.07))
+                unreal.Vector(pole_x + 115.0, pole_y, 370.0), unreal.Vector(2.3, 0.07, 0.07))
             spawn_light("TNR_StreetLight_{:02d}".format(lamp_index),
                 unreal.Vector(pole_x + 115.0, pole_y, 370.0),
                 4200.0, 1900.0, unreal.LinearColor(0.78, 0.86, 1.0, 1.0))
