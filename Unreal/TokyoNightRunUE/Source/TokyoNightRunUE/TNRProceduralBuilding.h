@@ -73,8 +73,8 @@ protected:
     UPROPERTY(EditAnywhere, Category="Building|Roof", meta=(ClampMin="24.0", ClampMax="72.0"))
     float RoofTerraceHeight = 42.0f;
 
-    UPROPERTY(EditAnywhere, Category="Building|Roof", meta=(ClampMin="0.035", ClampMax="0.08"))
-    float RoofEquipmentRadiusScale = 0.055f;
+    UPROPERTY(EditAnywhere, Category="Building|Roof", meta=(ClampMin="0.035", ClampMax="0.065"))
+    float RoofEquipmentRadiusScale = 0.05f;
 
     UPROPERTY(EditAnywhere, Category="Building|Roof", meta=(ClampMin="24.0", ClampMax="64.0"))
     float RoofEquipmentHeight = 44.0f;
