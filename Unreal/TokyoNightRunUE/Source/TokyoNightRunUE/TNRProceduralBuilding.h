@@ -34,6 +34,12 @@ protected:
     UPROPERTY(EditAnywhere, Category="Building|Footprint", meta=(ClampMin="1.0"))
     float CornerChamfer = 55.0f;
 
+    UPROPERTY(EditAnywhere, Category="Building|Footprint", meta=(ClampMin="0.55", ClampMax="1.8"))
+    float FootprintAspectRatio = 1.0f;
+
+    UPROPERTY(EditAnywhere, Category="Building|Footprint", meta=(ClampMin="-180.0", ClampMax="180.0"))
+    float FootprintRotationDegrees = 0.0f;
+
     UPROPERTY(EditAnywhere, Category="Building|Structure", meta=(ClampMin="2", ClampMax="24"))
     int32 FloorCount = 7;
 
