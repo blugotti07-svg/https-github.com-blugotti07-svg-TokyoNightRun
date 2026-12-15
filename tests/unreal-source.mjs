@@ -28,6 +28,8 @@ for(const setting of ['r.DynamicGlobalIlluminationMethod=1','r.ReflectionMethod=
 const buildScript=await readFile(join(base,'Build-TokyoNightRunUE.bat'),'utf8');
 assert.ok(buildScript.includes('Build.bat')&&buildScript.includes('TokyoNightRunUEEditor'));
 assert.ok(buildScript.includes('TNR_Tokyo_WP.umap')&&buildScript.includes('RunUAT.bat'),'packaging must require the authored playable map');
+assert.ok(buildScript.includes('PACKAGE_CONFIG=Shipping')&&buildScript.includes('Builds\\Win64\\Shipping')&&buildScript.includes('-clientconfig=%PACKAGE_CONFIG%'),'Windows packaging must expose a separate native Shipping build target');
+assert.ok(buildScript.includes('Builds\\Win64\\Development')&&buildScript.includes('-prereqs'),'Development and Shipping packages must be separated and include prerequisites');
 const wetRoadHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRWetRoadController.h'),'utf8');
 const wetRoadCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRWetRoadController.cpp'),'utf8');
 for(const api of ['SetWeatherTargets','RefreshWetRoadMaterials','GetCurrentWetness','TNR_Wetness','TNR_PuddleAmount','TNR_RainIntensity'])assert.ok(wetRoadHeader.includes(api)||wetRoadCpp.includes(api),'missing wet-road API/parameter '+api);
