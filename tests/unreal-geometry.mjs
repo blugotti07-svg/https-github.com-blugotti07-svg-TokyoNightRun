@@ -28,7 +28,7 @@ assert.ok(area(roofOutline)>0,'roof cap outline must preserve upward-facing wind
 const roofFanTriangles=roofOutline.length;
 assert.equal(roofFanTriangles,20,'roof fan must close every polygon edge');
 assert.ok(cpp.includes('Section.Triangles.Add(CenterIndex)')&&cpp.includes('Section.Triangles.Add(RimStart + ((Index + 1) % Outline.Num()))'),'roof cap must triangulate a closed convex polygon fan');
-assert.ok(cpp.includes('CollisionHull.Reserve(Footprint.Num() * 2)','collision hull must be bounded by footprint vertex count');
+assert.ok(cpp.includes('CollisionHull.Reserve(Footprint.Num() * 2)'),'collision hull must be bounded by footprint vertex count');
 assert.ok(cpp.includes('const int32 Floors = FMath::Clamp(FloorCount, 2, 24)'),'floor count must be clamped before geometry generation');
 
 const makeFootprint=(radius,chamfer,sides)=>{
