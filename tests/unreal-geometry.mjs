@@ -38,6 +38,10 @@ for(const windowWidth of [.1,.22,.38]) for(const requestedFinWidth of [.025,.055
  assert.ok(safeFinWidth>0&&safeFinWidth<=clearWindowBay,'bounded structural fin must remain fully inside the available bay for every supported window width');
 }
 assert.ok(cpp.includes('BalconyEveryFloors')&&cpp.includes('BalconyDepth'),'balconies must be generated at a bounded configurable cadence');
+assert.ok(cpp.includes('AddBalconyPrism')&&cpp.includes('BalusterCount = 7'),'balconies must use a bounded seven-post open balustrade');
+assert.ok(cpp.includes('Z + 80.0f, Z + RailHeight, true')&&cpp.includes('Z + 12.0f, Z + 20.0f, true'),'balcony guardrails must have separate closed upper and lower polygonal rails');
+assert.ok(cpp.includes('FrontOffset, BackOffset, Z + 20.0f, Z + 80.0f, false'),'baluster posts must be open-sided prisms between the rails, avoiding redundant hidden caps');
+
 assert.ok(cpp.includes('AddPolygonCap(Roof, Footprint, ParapetBase)'),'roof must be closed by a real polygon cap');
 assert.ok(cpp.includes('AddPolygonWalls(Trim, RoofTerrace, ParapetTop, TerraceTop)'),'roof must include raised polygonal terrace walls');
 assert.ok(cpp.includes('AddPolygonRing(Roof, RoofTerrace, ServiceCore, TerraceTop)'),'roof terrace must include a continuous polygonal annular deck');
@@ -166,7 +170,8 @@ for(const sides of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8
 
 
 const sides=10,floors=7,balconyFloors=Math.floor(floors/3);
-const quadsPerSide=(floors*(5+2*8+1))+(balconyFloors*4)+1;
+const balconyQuadsPerSegment=1+(2*6)+(7*4)+2;
+const quadsPerSide=(floors*(5+2*8+1))+(balconyFloors*balconyQuadsPerSegment)+1;
 const totalQuads=sides*2*quadsPerSide;
 const facadeFinQuads=sides*floors*4;
 const rooftopEquipmentQuads=4*8*2;
