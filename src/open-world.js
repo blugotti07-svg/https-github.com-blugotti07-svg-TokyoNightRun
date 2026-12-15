@@ -345,10 +345,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
-  // Shared concave 11-vertex rooftop plant footprint. Its clipped outside
+  // Shared concave 15-vertex rooftop plant footprint. Its faceted outside
   // corners and inset service notch give penthouses a distinct L-shaped plan.
   // One extruded buffer is reused by every building; concavity is preserved.
-  const roofPlantPoints=[[-.5,-.38],[-.38,-.5],[.38,-.5],[.5,-.38],[.5,-.12],[.12,-.12],[.12,.12],[-.12,.12],[-.12,.5],[-.38,.5],[-.5,.38]];
+  const roofPlantPoints=[[-.5,-.38],[-.47,-.43],[-.38,-.5],[.38,-.5],[.43,-.47],[.5,-.38],[.5,-.12],[.12,-.12],[.12,.12],[-.12,.12],[-.12,.5],[-.38,.5],[-.43,.47],[-.5,.38],[-.5,.12]];
   const roofPlantShape=new T.Shape();
   roofPlantShape.moveTo(roofPlantPoints[0][0],roofPlantPoints[0][1]);
   for(let i=1;i<roofPlantPoints.length;i++)roofPlantShape.lineTo(roofPlantPoints[i][0],roofPlantPoints[i][1]);
