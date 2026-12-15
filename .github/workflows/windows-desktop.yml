@@ -28,5 +28,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Install Playwright Chromium for legacy regression tests
         run: npx playwright install chromium
+      - name: Build legacy test fixture (not a distributable)
+        run: npm run build
       - name: Run legacy source and gameplay regression contracts
         run: npm run test:smoke
