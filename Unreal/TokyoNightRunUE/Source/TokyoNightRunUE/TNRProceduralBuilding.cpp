@@ -314,7 +314,7 @@ namespace
         for (int32 Index = 0; Index < BalusterCount; ++Index)
         {
             const float Alpha = static_cast<float>(Index) / static_cast<float>(BalusterCount - 1);
-            const float Center = FMath::Lerp(LeftT, RightT, Alpha);
+            const float Center = FMath::Lerp(LeftT + BalusterHalfWidth, RightT - BalusterHalfWidth, Alpha);
             AddBalconyPrism(Trim, A, B, Center - BalusterHalfWidth, Center + BalusterHalfWidth,
                 FrontOffset, BackOffset, Z + 20.0f, Z + 80.0f, false);
         }
