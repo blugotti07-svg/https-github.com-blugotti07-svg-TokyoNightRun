@@ -73,7 +73,7 @@ assert.ok(p.Plugins?.some(x=>x.Name==='ProceduralMeshComponent'&&x.Enabled),'nat
 assert.ok(build.includes('"ProceduralMeshComponent"'),'native module must link ProceduralMeshComponent');
 for(const token of ['ATNRArchitecturalDetail','UProceduralMeshComponent','BaseHalfExtent','BodyHalfExtent','CapHalfExtent','Chamfer','RebuildMesh'])
   assert.ok(architecturalHeader.includes(token),'missing native architectural geometry API '+token);
-for(const token of ['MakeChamferedOctagon','AppendExtrudedOctagon','BuildVertexNormals','CreateMeshSection','ClearAllMeshSections','SetCollisionEnabled(ECollisionEnabled::NoCollision)','PrimaryActorTick.bCanEverTick = false','Triangles.Add'])
+for(const token of ['MakeChamferedOctagon','AppendExtrudedOctagon','AppendExtrudedOctagonalRing','BuildVertexNormals','CreateMeshSection','ClearAllMeshSections','SetCollisionEnabled(ECollisionEnabled::NoCollision)','PrimaryActorTick.bCanEverTick = false','Triangles.Add'])
   assert.ok(architecturalCpp.includes(token),'missing native polygon generation/performance contract '+token);
 assert.ok((architecturalCpp.match(/AppendExtrudedOctagon\(/g)||[]).length>=4,'architectural detail must compose three extruded octagonal tiers');
 assert.ok(architecturalCpp.includes('FMath::Clamp')&&architecturalCpp.includes('FMath::Max'),'procedural dimensions must be clamped against invalid editor values');
