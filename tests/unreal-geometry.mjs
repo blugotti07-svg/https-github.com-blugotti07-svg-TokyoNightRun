@@ -41,6 +41,17 @@ assert.ok(cpp.includes('BalconyEveryFloors')&&cpp.includes('BalconyDepth'),'balc
 assert.ok(cpp.includes('AddBalconyPrism')&&cpp.includes('BalusterCount = 7'),'balconies must use a bounded seven-post open balustrade');
 assert.ok(cpp.includes('Z + 80.0f, Z + RailHeight, true')&&cpp.includes('Z + 12.0f, Z + 20.0f, true'),'balcony guardrails must have separate closed upper and lower polygonal rails');
 assert.ok(cpp.includes('FrontOffset, BackOffset, Z + 20.0f, Z + 80.0f, false'),'baluster posts must be open-sided prisms between the rails, avoiding redundant hidden caps');
+for(const windowWidth of [.1,.22,.38]){
+ const balconyWidth=windowWidth*1.8;
+ const halfWidth=Math.min(.006,balconyWidth*.04);
+ const left=.5-balconyWidth*.5,right=.5+balconyWidth*.5;
+ const centers=Array.from({length:7},(_,i)=>left+(right-left)*i/6);
+ for(let i=0;i<centers.length;i++){
+  assert.ok(centers[i]-halfWidth>=left-1e-9&&centers[i]+halfWidth<=right+1e-9,'each balcony post must remain inside the rail span');
+  if(i>0)assert.ok(centers[i]-halfWidth>centers[i-1]+halfWidth,'balcony posts must remain separated at every supported window width');
+ }
+}
+
 
 assert.ok(cpp.includes('AddPolygonCap(Roof, Footprint, ParapetBase)'),'roof must be closed by a real polygon cap');
 assert.ok(cpp.includes('AddPolygonWalls(Trim, RoofTerrace, ParapetTop, TerraceTop)'),'roof must include raised polygonal terrace walls');
@@ -177,8 +188,8 @@ const facadeFinQuads=sides*floors*4;
 const rooftopEquipmentQuads=4*8*2;
 assert.equal(rooftopEquipmentQuads,64,'four octagonal two-tier rooftop housings must add 64 wall quads');
 assert.equal(facadeFinQuads,280,'default 10-sided building must add four quads for each of ten long-edge facade fins on seven floors');
-assert.ok(totalQuads+facadeFinQuads+rooftopEquipmentQuads>2000,'default building must generate dense facade, glazing, structural fins, trim, balconies and parapet geometry');
-assert.ok((totalQuads+facadeFinQuads+rooftopEquipmentQuads)*2>4000,'default building must exceed 4,000 triangles without per-frame rebuilds');
+assert.ok(totalQuads+facadeFinQuads+rooftopEquipmentQuads>5000,'default building must generate dense facade, glazing, structural fins, detailed balcony balustrades, trim and parapet geometry');
+assert.ok((totalQuads+facadeFinQuads+rooftopEquipmentQuads)*2>10000,'default building must exceed 10,000 triangles without per-frame rebuilds');
 
 const rotatePoint=(point,degrees)=>{
  const a=degrees*Math.PI/180;
