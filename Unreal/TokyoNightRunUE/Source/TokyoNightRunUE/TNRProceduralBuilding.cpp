@@ -154,8 +154,8 @@ void ATNRProceduralBuilding::RebuildBuilding()
     const float Radius = FMath::Max(FootprintRadius, 250.0f);
     const float SafeFloorHeight = FMath::Max(FloorHeight, 180.0f);
     const float Height = Floors * SafeFloorHeight;
-    const float SafeWindowWidth = FMath::Clamp(WindowWidthFraction, 0.1f, 0.45f);
-    const float SafeWindowHeight = FMath::Clamp(WindowHeightFraction, 0.1f, 0.8f);
+    const float SafeWindowWidth = FMath::Clamp(WindowWidthFraction, 0.1f, 0.38f);
+    const float SafeWindowHeight = FMath::Clamp(WindowHeightFraction, 0.1f, 0.65f);
     const TArray<FVector2D> Footprint = MakeBuildingFootprint(Radius, CornerChamfer, Sides);
 
     FBuildingSection Walls;
