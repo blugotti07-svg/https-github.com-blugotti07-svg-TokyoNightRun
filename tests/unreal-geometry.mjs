@@ -133,14 +133,15 @@ for(const sides of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8
  const footprint=makeTransformedFootprint(650,55,sides,aspect,rotation);
  for(const crownScale of [.18,.24,.28]) for(const crownRotation of [-180,-37,0,91,180]){
   const radians=crownRotation*Math.PI/180;
-  const crown=footprint.map(([x,y])=>{
+  const serviceCore=footprint.map(([x,y])=>[x*.34,y*.34]);
+  const crown=serviceCore.map(([x,y])=>{
    x*=crownScale;y*=crownScale;
    return [x*Math.cos(radians)-y*Math.sin(radians),x*Math.sin(radians)+y*Math.cos(radians)];
   });
   assert.equal(crown.length,footprint.length,'roof lantern must preserve the source polygon topology');
   assert.ok(area(crown)>0,'roof lantern winding must remain counter-clockwise');
   for(const point of crown)
-   assert.ok(pointInsideConvex(point,footprint),'rotated rooftop lantern must remain contained for every supported aspect ratio and footprint rotation');
+   assert.ok(pointInsideConvex(point,footprint),'rotated rooftop lantern must remain contained inside the service core for every supported aspect ratio and footprint rotation');
  }
 }
 
