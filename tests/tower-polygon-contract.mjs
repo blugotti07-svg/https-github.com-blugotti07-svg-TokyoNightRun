@@ -33,7 +33,7 @@ const roofPlantBlock=world.slice(world.indexOf('const roofPlantPoints='),world.i
 const roofPlantMatch=roofPlantBlock.match(/const roofPlantPoints=(\[[^\n]+\]);/);
 assert.ok(roofPlantMatch,'roof plant must expose its polygon footprint');
 const roofPlantPoints=JSON.parse(roofPlantMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
-assert.equal(roofPlantPoints.length,11,'roof plant must retain its eleven clipped and recessed vertices');
+assert.equal(roofPlantPoints.length,15,'roof plant must use fifteen faceted and recessed vertices');
 const roofPlantArea=roofPlantPoints.reduce((sum,p,i)=>{const q=roofPlantPoints[(i+1)%roofPlantPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(roofPlantArea>0,'roof plant footprint must have positive counter-clockwise winding');
 for(let i=0;i<roofPlantPoints.length;i++)for(let j=i+1;j<roofPlantPoints.length;j++){
