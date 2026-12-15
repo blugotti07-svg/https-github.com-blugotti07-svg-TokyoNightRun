@@ -28,7 +28,7 @@ assert.ok(cpp.includes('WindowWidthFraction')&&cpp.includes('WindowHeightFractio
 assert.ok(cpp.includes('MullionHalfWidth')&&cpp.includes('AddQuad(Trim, MullionBL, MullionBR, MullionTR, MullionTL'),'each window must have a real vertical glazing mullion');
 assert.ok(cpp.includes('TransomLeftBL')&&cpp.includes('TransomRightBL')&&cpp.includes('TransomHalfHeight'),'each window must have a split horizontal transom without overlapping the central mullion');
 assert.ok(cpp.includes('FrameOffset) + FVector(0,0,TransomBottom)'),'window mullions and transoms must share the forward frame plane, ahead of inset glazing');
-assert.ok(cpp.includes('if (Side % 2 == 1)')&&cpp.includes('AddFacadeFin(Trim, A, B, 0.5f, FacadeFinWidthFraction'),'structural facade fins must be limited to long polygon edges and centered between paired window bays');
+assert.ok(cpp.includes('if (Side % 2 == 1)')&&cpp.includes('AddFacadeFin(Trim, A, B, 0.5f, SafeFinWidth'),'structural facade fins must be limited to long polygon edges and centered between paired window bays');
 assert.ok(cpp.includes('FMath::Clamp(FacadeFinDepth, 8.0f, 50.0f)'),'facade fin projection must remain bounded');
 assert.ok(cpp.includes('ClearWindowBay = FMath::Max(0.02f, 0.42f - SafeWindowWidth)')&&cpp.includes('ClearWindowBay * 0.75f'),'facade fin width must be limited by the actual clear bay at every supported window width');
 assert.ok(0.055 < (0.71 - 0.11) - (0.29 + 0.11),'default facade fin must fit in the clear center bay without covering either window opening');
