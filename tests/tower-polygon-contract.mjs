@@ -166,7 +166,7 @@ assert.doesNotMatch(makeTowerBlock,/box\(parent,w\*\.9,\.18,\.72,concrete/,'balc
 const balconyDeckMatch=world.match(/const balconyDeckPoints=(\[[^\n]+\]);/);
 assert.ok(balconyDeckMatch,'balcony deck polygon coordinates must be explicit');
 const balconyDeckPoints=JSON.parse(balconyDeckMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
-assert.equal(balconyDeckPoints.length,12,'balcony deck must retain twelve staggered chamfer vertices');
+assert.equal(balconyDeckPoints.length,16,'balcony deck must use sixteen staggered chamfer vertices for finer corner facets');
 const balconyDeckArea=balconyDeckPoints.reduce((sum,p,i)=>{const q=balconyDeckPoints[(i+1)%balconyDeckPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(balconyDeckArea>0,'balcony deck polygon must have counter-clockwise winding');
 // Rooftop condenser fans use a shared eight-sided ring with a true center aperture.
