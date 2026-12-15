@@ -84,6 +84,30 @@ assert.ok(area(roofOutline)>0,'roof cap outline must preserve upward-facing wind
 const roofFanTriangles=roofOutline.length;
 assert.equal(roofFanTriangles,20,'roof fan must close every polygon edge');
 
+const roofCenter=roofOutline.reduce((sum,p)=>[sum[0]+p[0]/roofOutline.length,sum[1]+p[1]/roofOutline.length],[0,0]);
+let roofFanArea=0;
+for(let i=0;i<roofOutline.length;i++){
+ const a=roofOutline[i],b=roofOutline[(i+1)%roofOutline.length];
+ const cross=(a[0]-roofCenter[0])*(b[1]-roofCenter[1])-(a[1]-roofCenter[1])*(b[0]-roofCenter[0]);
+ assert.ok(cross>0,'every roof-cap fan triangle must face upward');
+ roofFanArea+=cross/2;
+}
+assert.ok(Math.abs(roofFanArea-area(roofOutline))<1e-6,'roof fan must cover the full footprint without gaps or overlap');
+
+const serviceCore=roofOutline.map(([x,y])=>[x*.34,y*.34]);
+const pointInsideConvex=(point,polygon)=>{
+ for(let i=0;i<polygon.length;i++){
+  const a=polygon[i],b=polygon[(i+1)%polygon.length];
+  const cross=(b[0]-a[0])*(point[1]-a[1])-(b[1]-a[1])*(point[0]-a[0]);
+  if(cross< -1e-6)return false;
+ }
+ return true;
+};
+for(const point of serviceCore)
+ assert.ok(pointInsideConvex(point,roofOutline),'raised rooftop service core must remain fully inside the building roof perimeter');
+assert.ok(area(serviceCore)>0&&area(serviceCore)<area(roofOutline),'service core must be a smaller closed polygon inside the roof');
+
+
 const sides=10,floors=7,balconyFloors=Math.floor(floors/3);
 const quadsPerSide=(floors*(5+2*5+1))+(balconyFloors*4)+1;
 const totalQuads=sides*2*quadsPerSide;
