@@ -111,6 +111,21 @@ const pointInsideConvex=(point,polygon)=>{
 for(const point of serviceCore)
  assert.ok(pointInsideConvex(point,roofOutline),'raised rooftop service core must remain fully inside the building roof perimeter');
 assert.ok(area(serviceCore)>0&&area(serviceCore)<area(roofOutline),'service core must be a smaller closed polygon inside the roof');
+for(const sides of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8]) for(const rotation of [-180,-37,0,91,180]){
+ const footprint=makeTransformedFootprint(650,55,sides,aspect,rotation);
+ const terrace=footprint.map(([x,y])=>{
+  x*=.68;y*=.68;
+  const radians=7*Math.PI/180;
+  return [x*Math.cos(radians)-y*Math.sin(radians),x*Math.sin(radians)+y*Math.cos(radians)];
+ });
+ const core=footprint.map(([x,y])=>[x*.34,y*.34]);
+ assert.equal(terrace.length,footprint.length,'roof terrace must preserve polygon topology');
+ assert.equal(core.length,terrace.length,'service core and terrace must have matching ring topology');
+ assert.ok(area(terrace)>area(core),'roof terrace must leave a positive-width annular deck');
+ for(const point of core)
+  assert.ok(pointInsideConvex(point,terrace),'service core must remain inside the rotated terrace for every supported footprint shape');
+}
+
 
 for(const sides of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8]) for(const rotation of [-180,-37,0,91,180]){
  const footprint=makeTransformedFootprint(650,55,sides,aspect,rotation);
