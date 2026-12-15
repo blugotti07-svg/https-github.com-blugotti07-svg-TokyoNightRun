@@ -78,7 +78,7 @@ assert.ok(architecturalHeader.includes('Category="Architecture|Materials")'),'UP
 for(const token of ['MakeChamferedPolygon','AppendExtrudedPolygon','AppendExtrudedPolygonRing','BuildVertexNormals','CreateMeshSection','ClearAllMeshSections','SetCollisionEnabled(ECollisionEnabled::NoCollision)','PrimaryActorTick.bCanEverTick = false','Triangles.Add','FMath::Clamp(RequestedSides, 6, 24)'])
   assert.ok(architecturalCpp.includes(token),'missing native variable-sided polygon/performance contract '+token);
 assert.ok(!architecturalCpp.includes('MakeChamferedOctagon')&&!architecturalCpp.includes('AppendExtrudedOctagon'),'geometry generator must not be locked to an octagon');
-assert.ok((architecturalCpp.match(/AppendExtrudedPolygon\\(/g)||[]).length>=4,'architectural detail must compose three extruded polygon tiers and a hollow crown');
+assert.ok((architecturalCpp.match(/AppendExtrudedPolygon\(/g)||[]).length>=4,'architectural detail must compose three extruded polygon tiers and a hollow crown');
 assert.ok(architecturalCpp.includes('AppendExtrudedPolygonRing(')&&architecturalCpp.includes('Bridge both contours while preserving the open center'),'native roof crown must be a true hollow polygon ring');
 assert.ok(architecturalCpp.includes('FMath::Clamp')&&architecturalCpp.includes('FMath::Max'),'procedural dimensions must be clamped against invalid editor values');
 
