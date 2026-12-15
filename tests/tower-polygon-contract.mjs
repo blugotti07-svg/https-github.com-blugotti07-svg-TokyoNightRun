@@ -158,7 +158,7 @@ assert.doesNotMatch(makeTowerBlock,/box\(parent,w\*\.9,\.18,\.72,concrete/,'balc
 const balconyDeckMatch=world.match(/const balconyDeckPoints=(\[[^\n]+\]);/);
 assert.ok(balconyDeckMatch,'balcony deck polygon coordinates must be explicit');
 const balconyDeckPoints=JSON.parse(balconyDeckMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
-assert.equal(balconyDeckPoints.length,8,'balcony deck must retain eight clipped corners');
+assert.equal(balconyDeckPoints.length,12,'balcony deck must retain twelve staggered chamfer vertices');
 const balconyDeckArea=balconyDeckPoints.reduce((sum,p,i)=>{const q=balconyDeckPoints[(i+1)%balconyDeckPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(balconyDeckArea>0,'balcony deck polygon must have counter-clockwise winding');
 // Rooftop condenser fans use a shared eight-sided ring with a true center aperture.
@@ -355,4 +355,4 @@ assert.match(bayFrameBlock,/storefrontBayFrameShape\.holes\.push\(storefrontBayF
 assert.match(bayFrameBlock,/new T\.ExtrudeGeometry\(storefrontBayFrameShape/,'bay frame must be a shared polygon extrusion');
 assert.match(storefrontBuilder,/new T\.Mesh\(storefrontBayFrameGeometry,shopTrim\)/,'storefronts must reuse the shared polygon bay frame');
 
-console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, 12-sided hollow AC fan guards, 12-point open bay-window frames, scalloped 18-point awnings, faceted 12-point storefront roof canopies, instanced awning stripes, octagonal balcony decks, hollow roof parapets, and 24-point pagoda eaves retain winding, apertures, LODs, and shared geometry.');
+console.log('Polygon contract passed: six shared tower footprints, concave rooftop plant housings, 12-sided hollow AC fan guards, 12-point open bay-window frames, scalloped 18-point awnings, faceted 12-point storefront roof canopies, instanced awning stripes, twelve-point balcony decks, hollow roof parapets, and 24-point pagoda eaves retain winding, apertures, LODs, and shared geometry.');
