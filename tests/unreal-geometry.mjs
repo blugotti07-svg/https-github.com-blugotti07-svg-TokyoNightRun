@@ -9,6 +9,7 @@ const cpp=await readFile(join(root,'TNRProceduralBuilding.cpp'),'utf8');
 for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','BalconyEveryFloors','BalconyDepth','WallMaterial','GlassMaterial','TrimMaterial','RebuildBuilding'])
   assert.ok(header.includes(token),'missing procedural building control '+token);
 assert.ok(header.includes('ClampMin="6", ClampMax="24"'),'footprint side count must be editor-bounded');
+assert.ok(header.includes('ClampMin="0.1", ClampMax="0.38"')&&header.includes('ClampMin="0.1", ClampMax="0.65"'),'window proportions must leave gaps between neighboring apertures and floor plates');
 assert.ok(header.includes('ClampMin="2", ClampMax="24"'),'floor count must be editor-bounded');
 for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
   assert.ok(cpp.includes(token),'missing procedural building geometry/performance behavior '+token);
@@ -45,8 +46,8 @@ for(const sides of [6,8,10,12,16,20,24]){
 }
 
 const sides=10,floors=7,balconyFloors=Math.floor(floors/3);
-const quadsPerSide=1+(floors*(2*5+1))+(balconyFloors*4)+1;
+const quadsPerSide=(floors*(5+2*5+1))+(balconyFloors*4)+1;
 const totalQuads=sides*2*quadsPerSide;
-assert.ok(totalQuads>1600,'default building must generate dense facade, glazing, trim, balconies and parapet geometry');
-assert.ok(totalQuads*2>3200,'default building must exceed 3,200 triangles without per-frame rebuilds');
+assert.ok(totalQuads>2000,'default building must generate dense facade, glazing, trim, balconies and parapet geometry');
+assert.ok(totalQuads*2>4000,'default building must exceed 4,000 triangles without per-frame rebuilds');
 console.log('NATIVE PROCEDURAL BUILDING GEOMETRY CONTRACT PASSED (static source checks plus polygon topology/budget tests)');
