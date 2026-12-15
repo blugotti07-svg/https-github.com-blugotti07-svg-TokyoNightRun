@@ -1,6 +1,6 @@
 # Tokyo Night Run
 
-A desktop-first 3D night-driving project with a portable Windows release path and Capacitor packaging for Android/iOS. Browser-hosted game distribution is retired. The Windows package currently runs the Three.js/WebGL game inside its bundled Electron desktop shell; the Unreal Engine 5.7 native runtime is the long-term performance and rendering target. The current project is an early vertical slice, not a finished commercial game.
+Tokyo Night Run is being converted into a fully native Unreal Engine 5.7 game with installable builds as the only final product. The legacy Three.js runtime and its Electron/Capacitor packaging are transition-era prototypes only; they are not the target game, are not a browser release, and must not be treated as the final Windows, Android, or iOS deliverables. The Unreal project is the native source of truth for gameplay, rendering, physics, geometry, saves and platform input. It is still an early source scaffold: the authored playable map, production art, complete vehicle/world gameplay and native device validation remain required before a real release.
 
 ## Repository
 
@@ -50,6 +50,19 @@ The in-game Texture Pack panel includes the requested 5.2 GB storage confirmatio
 - Roadside lamps can tip/fall after impacts. Fire hydrants can be knocked loose and move under a basic gravity/impulse model.
 - Player, traffic and parked-car body meshes use subdivided geometry so impacts can deform different surface areas into visible dents. Each impact creates a different deformation pattern.
 - Collision response, pedestrian motion, suspension, tire behavior and prop destruction are still simplified game physics. They need tuning and testing.
+
+## Native downloadable-app direction
+
+The release target is a native Unreal Engine 5.7 application on every supported platform. There will be no hosted browser-game release and no WebView/Electron/Capacitor wrapper as the final game runtime. The old Three.js/Vite project is retained temporarily as a reference and regression source while gameplay systems and art are rebuilt natively; it is not the shipping architecture.
+
+- **Windows PC:** native Unreal packaged x64 application, with high/ultimate geometry and rendering tiers for capable GPUs.
+- **Android:** native Unreal Android package (APK for direct testing; signed AAB for store distribution), with device-tier scalability and thermal-aware budgets.
+- **iOS:** native Unreal iOS package, built and signed with Xcode on macOS and distributed through Apple's approved channels.
+- **Nintendo Switch 2, PlayStation 5, Xbox Series S and Xbox Series X:** native Unreal platform targets after platform-holder approval, SDK access, UE platform extensions and development-kit validation.
+
+The Unreal project currently has C++ gameplay/platform scaffolding and source-contract checks, but no authored playable `Content/Maps/TNR_Tokyo_WP.umap` is present yet. Therefore it is not accurate to call any native platform build complete or downloadable today. The first release gate is a playable native PC vertical slice, followed by Android/iOS validation and then approved console ports. See [NATIVE_APP_MIGRATION.md](NATIVE_APP_MIGRATION.md) and [the console porting guide](Unreal/TokyoNightRunUE/CONSOLE_PORTING.md).
+
+Legacy browser-runtime sections later in this README document prototype behavior only. They are not requirements to preserve a browser game in the final product.
 
 ## Run on Windows / PC
 
