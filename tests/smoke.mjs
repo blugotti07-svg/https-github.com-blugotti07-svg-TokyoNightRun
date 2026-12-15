@@ -15,7 +15,7 @@ server.stdout.on('data', chunk => serverOutput += chunk.toString());
 server.stderr.on('data', chunk => serverOutput += chunk.toString());
 
 let browser;
-const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 540 seconds'); process.exit(1); }, 540000);
+const watchdog = setTimeout(() => { console.error('Smoke-test watchdog expired after 720 seconds'); process.exit(1); }, 720000);
 let testPassed = false;
 try {
   const base = 'http://127.0.0.1:' + port + '/?quality=LOW';
@@ -49,7 +49,9 @@ try {
         ]
       : ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--disable-dev-shm-usage']
   });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  // Keep the software-rendered CI canvas smaller than a normal desktop viewport. This
+  // reduces raster work while preserving enough room for the fixed-coordinate orbit checks.
+  const page = await browser.newPage({ viewport: { width: 1024, height: 640 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(30000);
   const fastClick = async selector => page.locator(selector).evaluate(el => el.click());
   const pageErrors = [];
@@ -578,7 +580,7 @@ try {
   console.log('RUNTIME PROFILE SNAPSHOT ' + JSON.stringify(runtimeProfile));
 
   await page.close();
-  const scanContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const scanContext = await browser.newContext({ viewport: { width: 1024, height: 640 }, deviceScaleFactor: 1 });
   const scanPage = await scanContext.newPage();
   await scanPage.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'networkidle', timeout: 30000 });
   await scanPage.locator('#driverName').fill('ScanTester');
