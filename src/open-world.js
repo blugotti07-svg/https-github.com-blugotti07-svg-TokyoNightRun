@@ -276,9 +276,10 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   roofTankRimGeometry.rotateX(-Math.PI/2);
   roofTankRimGeometry.computeVertexNormals();
   const roofTankCapMaterial=new T.MeshStandardMaterial({color:0x56616a,metalness:.72,roughness:.34});
-  // Shared seven-sided balcony corbel profile. The angled web and clipped
-  // toe create a readable load-bearing support without per-building geometry.
-  const balconyCorbelPoints=[[-.5,-.5],[.5,-.5],[.5,-.18],[.16,-.18],[.16,.05],[-.22,.5],[-.5,.5]];
+  // Shared eleven-vertex balcony corbel profile. The stepped heel, tapered web,
+  // and four inset shoulders create a more structural silhouette while keeping
+  // one reusable extrusion instead of per-building geometry allocations.
+  const balconyCorbelPoints=[[-.5,-.5],[.5,-.5],[.5,-.24],[.34,-.12],[.28,.08],[-.18,.5],[-.5,.5],[-.5,.32],[-.32,.32],[-.12,.08],[-.22,-.12]];
   const balconyCorbelShape=new T.Shape();
   balconyCorbelShape.moveTo(balconyCorbelPoints[0][0],balconyCorbelPoints[0][1]);
   for(let i=1;i<balconyCorbelPoints.length;i++)balconyCorbelShape.lineTo(balconyCorbelPoints[i][0],balconyCorbelPoints[i][1]);
