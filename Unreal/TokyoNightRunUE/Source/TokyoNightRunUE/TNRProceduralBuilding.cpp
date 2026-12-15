@@ -13,17 +13,23 @@ namespace
         TArray<FVector2D> UVs;
     };
 
-    TArray<FVector2D> MakeBuildingFootprint(float Radius, float Chamfer, int32 RequestedSides)
+    TArray<FVector2D> MakeBuildingFootprint(float Radius, float Chamfer, int32 RequestedSides, float AspectRatio, float RotationDegrees)
     {
         const int32 Sides = FMath::Clamp(RequestedSides, 6, 24);
         const float SafeRadius = FMath::Max(Radius, 250.0f);
+        const float SafeAspect = FMath::Clamp(AspectRatio, 0.55f, 1.8f);
+        const float Rotation = FMath::DegreesToRadians(RotationDegrees);
+        const float CosRotation = FMath::Cos(Rotation);
+        const float SinRotation = FMath::Sin(Rotation);
         TArray<FVector2D> Corners;
         Corners.Reserve(Sides);
 
         for (int32 Index = 0; Index < Sides; ++Index)
         {
             const float Angle = (2.0f * PI * Index) / Sides;
-            Corners.Emplace(FMath::Cos(Angle) * SafeRadius, FMath::Sin(Angle) * SafeRadius);
+            const FVector2D Ellipse(FMath::Cos(Angle) * SafeRadius * SafeAspect, FMath::Sin(Angle) * SafeRadius);
+            Corners.Emplace(Ellipse.X * CosRotation - Ellipse.Y * SinRotation,
+                Ellipse.X * SinRotation + Ellipse.Y * CosRotation);
         }
 
         TArray<FVector2D> Outline;
@@ -156,7 +162,7 @@ void ATNRProceduralBuilding::RebuildBuilding()
     const float Height = Floors * SafeFloorHeight;
     const float SafeWindowWidth = FMath::Clamp(WindowWidthFraction, 0.1f, 0.38f);
     const float SafeWindowHeight = FMath::Clamp(WindowHeightFraction, 0.1f, 0.65f);
-    const TArray<FVector2D> Footprint = MakeBuildingFootprint(Radius, CornerChamfer, Sides);
+    const TArray<FVector2D> Footprint = MakeBuildingFootprint(Radius, CornerChamfer, Sides, FootprintAspectRatio, FootprintRotationDegrees);
 
     FBuildingSection Walls;
     FBuildingSection Glass;
