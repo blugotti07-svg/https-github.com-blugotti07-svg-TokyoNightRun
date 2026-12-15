@@ -30,7 +30,13 @@ assert.ok(cpp.includes('TransomLeftBL')&&cpp.includes('TransomRightBL')&&cpp.inc
 assert.ok(cpp.includes('FrameOffset) + FVector(0,0,TransomBottom)'),'window mullions and transoms must share the forward frame plane, ahead of inset glazing');
 assert.ok(cpp.includes('if (Side % 2 == 1)')&&cpp.includes('AddFacadeFin(Trim, A, B, 0.5f, FacadeFinWidthFraction'),'structural facade fins must be limited to long polygon edges and centered between paired window bays');
 assert.ok(cpp.includes('FMath::Clamp(FacadeFinDepth, 8.0f, 50.0f)'),'facade fin projection must remain bounded');
+assert.ok(cpp.includes('ClearWindowBay = FMath::Max(0.02f, 0.42f - SafeWindowWidth)')&&cpp.includes('ClearWindowBay * 0.75f'),'facade fin width must be limited by the actual clear bay at every supported window width');
 assert.ok(0.055 < (0.71 - 0.11) - (0.29 + 0.11),'default facade fin must fit in the clear center bay without covering either window opening');
+for(const windowWidth of [.1,.22,.38]) for(const requestedFinWidth of [.025,.055,.12]){
+ const clearWindowBay=Math.max(.02,.42-windowWidth);
+ const safeFinWidth=Math.min(Math.min(Math.max(requestedFinWidth,.025),.12),clearWindowBay*.75);
+ assert.ok(safeFinWidth>0&&safeFinWidth<=clearWindowBay,'bounded structural fin must remain fully inside the available bay for every supported window width');
+}
 assert.ok(cpp.includes('BalconyEveryFloors')&&cpp.includes('BalconyDepth'),'balconies must be generated at a bounded configurable cadence');
 assert.ok(cpp.includes('AddPolygonCap(Roof, Footprint, ParapetBase)'),'roof must be closed by a real polygon cap');
 assert.ok(cpp.includes('AddPolygonWalls(Trim, RoofTerrace, ParapetTop, TerraceTop)'),'roof must include raised polygonal terrace walls');
