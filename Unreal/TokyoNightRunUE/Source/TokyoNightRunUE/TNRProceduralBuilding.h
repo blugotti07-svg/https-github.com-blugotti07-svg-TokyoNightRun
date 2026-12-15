@@ -43,10 +43,10 @@ protected:
     UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="0.0", ClampMax="50.0"))
     float FacadeOffset = 5.0f;
 
-    UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="0.1", ClampMax="0.45"))
+    UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="0.1", ClampMax="0.38"))
     float WindowWidthFraction = 0.22f;
 
-    UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="0.1", ClampMax="0.8"))
+    UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="0.1", ClampMax="0.65"))
     float WindowHeightFraction = 0.48f;
 
     UPROPERTY(EditAnywhere, Category="Building|Balconies", meta=(ClampMin="0", ClampMax="12"))
