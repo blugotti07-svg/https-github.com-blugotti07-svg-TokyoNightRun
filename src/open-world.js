@@ -286,9 +286,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const balconyCorbelGeometry=new T.ExtrudeGeometry(balconyCorbelShape,{depth:.12,steps:1,bevelEnabled:false,curveSegments:1});
   balconyCorbelGeometry.translate(0,0,-.06);
   balconyCorbelGeometry.computeVertexNormals();
-  // Shared clipped-octagon balcony slab: the chamfered perimeter replaces
-  // repeated rectangular deck boxes while retaining one compact buffer.
-  const balconyDeckPoints=[[-.42,-.5],[.42,-.5],[.5,-.34],[.5,.34],[.42,.5],[-.42,.5],[-.5,.34],[-.5,-.34]];
+  // Shared twelve-point balcony slab: staggered chamfers break up long edges
+  // into smaller facets while retaining one compact reusable buffer.
+  const balconyDeckPoints=[[-.34,-.5],[.34,-.5],[.42,-.46],[.5,-.34],[.5,.34],[.42,.46],[.34,.5],[-.34,.5],[-.42,.46],[-.5,.34],[-.5,-.34],[-.42,-.46]];
   const balconyDeckShape=new T.Shape();
   balconyDeckShape.moveTo(balconyDeckPoints[0][0],balconyDeckPoints[0][1]);
   for(let i=1;i<balconyDeckPoints.length;i++)balconyDeckShape.lineTo(balconyDeckPoints[i][0],balconyDeckPoints[i][1]);
