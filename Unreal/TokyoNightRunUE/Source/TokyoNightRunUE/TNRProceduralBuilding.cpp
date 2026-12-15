@@ -48,15 +48,14 @@ namespace
         if (Normal.IsNearlyZero()) return;
 
         const int32 Start = Section.Vertices.Num();
-        Section.Vertices.Append({A, B, C, D});
-        Section.Normals.Append({Normal, Normal, Normal, Normal});
-        Section.UVs.Append({
-            FVector2D(0.0f, 0.0f),
-            FVector2D(URepeat, 0.0f),
-            FVector2D(URepeat, VRepeat),
-            FVector2D(0.0f, VRepeat)
-        });
-        Section.Triangles.Append({Start, Start + 1, Start + 2, Start, Start + 2, Start + 3});
+        Section.Vertices.Add(A); Section.Vertices.Add(B); Section.Vertices.Add(C); Section.Vertices.Add(D);
+        Section.Normals.Add(Normal); Section.Normals.Add(Normal); Section.Normals.Add(Normal); Section.Normals.Add(Normal);
+        Section.UVs.Add(FVector2D(0.0f, 0.0f));
+        Section.UVs.Add(FVector2D(URepeat, 0.0f));
+        Section.UVs.Add(FVector2D(URepeat, VRepeat));
+        Section.UVs.Add(FVector2D(0.0f, VRepeat));
+        Section.Triangles.Add(Start); Section.Triangles.Add(Start + 1); Section.Triangles.Add(Start + 2);
+        Section.Triangles.Add(Start); Section.Triangles.Add(Start + 2); Section.Triangles.Add(Start + 3);
     }
 
     FVector PointOnEdge(const FVector2D& A, const FVector2D& B, float T, float Offset)
