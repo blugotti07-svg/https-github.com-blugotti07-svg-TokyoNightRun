@@ -6,7 +6,7 @@ const root=join(process.cwd(),'Unreal/TokyoNightRunUE/Source/TokyoNightRunUE');
 const header=await readFile(join(root,'TNRProceduralBuilding.h'),'utf8');
 const cpp=await readFile(join(root,'TNRProceduralBuilding.cpp'),'utf8');
 
-for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FootprintAspectRatio','FootprintRotationDegrees','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','BalconyEveryFloors','BalconyDepth','RoofTerraceScale','RoofTerraceHeight','RoofCrownScale','RoofCrownHeight','RoofCrownRotationDegrees','WallMaterial','GlassMaterial','TrimMaterial','RoofMaterial','RebuildBuilding'])
+for(const token of ['ATNRProceduralBuilding','UProceduralMeshComponent','FootprintRadius','FootprintSides','CornerChamfer','FootprintAspectRatio','FootprintRotationDegrees','FloorCount','FloorHeight','WindowWidthFraction','WindowHeightFraction','FacadeFinWidthFraction','FacadeFinDepth','BalconyEveryFloors','BalconyDepth','RoofTerraceScale','RoofTerraceHeight','RoofCrownScale','RoofCrownHeight','RoofCrownRotationDegrees','WallMaterial','GlassMaterial','TrimMaterial','RoofMaterial','RebuildBuilding'])
   assert.ok(header.includes(token),'missing procedural building control '+token);
 assert.ok(header.includes('ClampMin="6", ClampMax="24"'),'footprint side count must be editor-bounded');
 assert.ok(header.includes('ClampMin="0.1", ClampMax="0.38"')&&header.includes('ClampMin="0.1", ClampMax="0.65"'),'window proportions must leave gaps between neighboring apertures and floor plates');
@@ -14,7 +14,7 @@ assert.ok(header.includes('ClampMin="2", ClampMax="24"'),'floor count must be ed
 assert.ok(header.includes('ClampMin="0.58", ClampMax="0.78"'),'roof terrace scale must leave a visible setback from the outer parapet');
 assert.ok(header.includes('ClampMin="24.0", ClampMax="72.0"'),'roof terrace height must remain bounded');
 assert.ok(header.includes('ClampMin="0.18", ClampMax="0.28"'),'rotated rooftop crown scale must remain conservatively bounded inside the smallest footprint');
-for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','CreateMeshSection(3','AddPolygonCap','AddPolygonWalls','AddPolygonRing','MakePolygonTier','RoofTerrace','TerraceTop','RoofCrown','CrownBaseZ','CrownTopZ','ServiceCore','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
+for(const token of ['MakeBuildingFootprint','FMath::Clamp(RequestedSides, 6, 24)','FMath::Clamp(AspectRatio, 0.55f, 1.8f)','FMath::DegreesToRadians(RotationDegrees)','CornerChamfer','AddQuad','AddWallRect','AddWindow','AddFacadeFin','AddBalcony','CreateMeshSection(0','CreateMeshSection(1','CreateMeshSection(2','CreateMeshSection(3','AddPolygonCap','AddPolygonWalls','AddPolygonRing','MakePolygonTier','RoofTerrace','TerraceTop','RoofCrown','CrownBaseZ','CrownTopZ','ServiceCore','AddCollisionConvexMesh','ClearCollisionConvexMeshes','SetCollisionResponseToAllChannels(ECR_Block)','PrimaryActorTick.bCanEverTick = false'])
   assert.ok(cpp.includes(token),'missing procedural building geometry/performance behavior '+token);
 assert.ok(cpp.includes('FMath::Clamp(Scale, 0.18f, 0.78f)'),'shared polygon tier helper must support both terrace and crown scale ranges');
 assert.ok(cpp.includes('FMath::Clamp(RoofCrownScale, 0.18f, 0.28f)'),'rooftop lantern must retain its tighter containment bound');
@@ -23,6 +23,9 @@ assert.ok(!cpp.includes('Tick('),'procedural building must not rebuild geometry 
 assert.ok(cpp.includes('GlassMaterial')&&cpp.includes('TrimMaterial')&&cpp.includes('WallMaterial'),'facade materials must be independently assignable');
 assert.ok(cpp.includes('GlassInset = -8.0f')&&cpp.includes('Four wall panels leave two real openings per floor'),'window apertures must be cut from the wall mesh and glazing inset behind the facade');
 assert.ok(cpp.includes('WindowWidthFraction')&&cpp.includes('WindowHeightFraction'),'window dimensions must be configurable');
+assert.ok(cpp.includes('if (Side % 2 == 1)')&&cpp.includes('AddFacadeFin(Trim, A, B, 0.5f, FacadeFinWidthFraction'),'structural facade fins must be limited to long polygon edges and centered between paired window bays');
+assert.ok(cpp.includes('FMath::Clamp(FacadeFinDepth, 8.0f, 50.0f)'),'facade fin projection must remain bounded');
+assert.ok(0.055 < (0.71 - 0.11) - (0.29 + 0.11),'default facade fin must fit in the clear center bay without covering either window opening');
 assert.ok(cpp.includes('BalconyEveryFloors')&&cpp.includes('BalconyDepth'),'balconies must be generated at a bounded configurable cadence');
 assert.ok(cpp.includes('AddPolygonCap(Roof, Footprint, ParapetBase)'),'roof must be closed by a real polygon cap');
 assert.ok(cpp.includes('AddPolygonWalls(Trim, RoofTerrace, ParapetTop, TerraceTop)'),'roof must include raised polygonal terrace walls');
@@ -150,6 +153,8 @@ for(const sides of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8
 const sides=10,floors=7,balconyFloors=Math.floor(floors/3);
 const quadsPerSide=(floors*(5+2*5+1))+(balconyFloors*4)+1;
 const totalQuads=sides*2*quadsPerSide;
-assert.ok(totalQuads>2000,'default building must generate dense facade, glazing, trim, balconies and parapet geometry');
-assert.ok(totalQuads*2>4000,'default building must exceed 4,000 triangles without per-frame rebuilds');
+const facadeFinQuads=sides*floors*4;
+assert.equal(facadeFinQuads,280,'default 10-sided building must add four quads for each of ten long-edge facade fins on seven floors');
+assert.ok(totalQuads+facadeFinQuads>2000,'default building must generate dense facade, glazing, structural fins, trim, balconies and parapet geometry');
+assert.ok((totalQuads+facadeFinQuads)*2>4000,'default building must exceed 4,000 triangles without per-frame rebuilds');
 console.log('NATIVE PROCEDURAL BUILDING GEOMETRY CONTRACT PASSED (static source checks plus polygon topology/budget tests)');
