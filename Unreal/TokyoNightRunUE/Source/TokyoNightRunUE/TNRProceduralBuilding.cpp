@@ -452,8 +452,15 @@ void ATNRProceduralBuilding::RebuildBuilding()
     // The outer and inner octagonal-like contours form the channel walls; the
     // annular floor is a real mesh surface, not a decal. Its lower edge feeds
     // the corner downspouts above, and it is built only during construction.
-    const TArray<FVector2D> GutterOuter = MakePolygonTier(Footprint, 1.012f, 0.0f);
-    const TArray<FVector2D> GutterInner = MakePolygonTier(Footprint, 0.988f, 0.0f);
+    TArray<FVector2D> GutterOuter;
+    TArray<FVector2D> GutterInner;
+    GutterOuter.Reserve(Footprint.Num());
+    GutterInner.Reserve(Footprint.Num());
+    for (const FVector2D& Point : Footprint)
+    {
+        GutterOuter.Add(Point * 1.012f);
+        GutterInner.Add(Point * 0.988f);
+    }
     const float GutterBottomZ = Height - 42.0f;
     const float GutterWallTopZ = Height - 26.0f;
     AddPolygonWalls(Roof, GutterOuter, GutterBottomZ, GutterWallTopZ);
