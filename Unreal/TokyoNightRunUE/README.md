@@ -114,3 +114,6 @@ Automated source-contract checks are in `tests/unreal-platform-integration.mjs` 
 ## Verification boundaries
 
 The current GitHub workflow runs headless source-contract, geometry, physics and asset-migration tests and archives the Unreal source scaffold. It does not compile Unreal Engine or create Android/iOS packages. This repository does not contain the UE 5.7 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.7 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
+
+
+Procedural buildings also receive faceted octagonal rainwater downspouts along the chamfered corners. These are construction-time mesh sections, not separate actors, and do not add per-frame work.
