@@ -188,9 +188,11 @@ assert.ok(fanArea(fanOuter)>0&&fanArea(fanInner)<0,'rooftop fan guard aperture m
 const corbelPointsMatch=world.match(/const balconyCorbelPoints=(\[[^\n]+\]);/);
 assert.ok(corbelPointsMatch,'balcony corbel coordinates must be explicit');
 const corbelPoints=JSON.parse(corbelPointsMatch[1].replace(/(^|[,\[])\s*(-?)\.(\d+)/g,(_match,prefix,sign,digits)=>prefix+sign+'0.'+digits));
-assert.equal(corbelPoints.length,7,'balcony corbel must retain its seven-sided chamfered profile');
+assert.equal(corbelPoints.length,11,'balcony corbel must use its stepped eleven-vertex support profile');
 const corbelArea=corbelPoints.reduce((sum,p,i)=>{const q=corbelPoints[(i+1)%corbelPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(corbelArea>0,'balcony corbel polygon must have counter-clockwise winding');
+const corbelTurn=(a,b,c)=>(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+assert.equal(corbelPoints.filter((p,i)=>corbelTurn(corbelPoints[(i+corbelPoints.length-1)%corbelPoints.length],p,corbelPoints[(i+1)%corbelPoints.length])< -1e-8).length,4,'balcony corbel must retain four deliberate inset concave shoulders');
 for(let i=0;i<corbelPoints.length;i++)for(let j=i+1;j<corbelPoints.length;j++){
   if(j===i+1||(i===0&&j===corbelPoints.length-1))continue;
   const a=corbelPoints[i],b=corbelPoints[(i+1)%corbelPoints.length],c=corbelPoints[j],d=corbelPoints[(j+1)%corbelPoints.length];
