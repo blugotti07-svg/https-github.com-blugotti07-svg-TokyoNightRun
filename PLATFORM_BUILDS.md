@@ -34,7 +34,7 @@ The archive is written to `Unreal/TokyoNightRunUE/Builds/Win64`. Install/launch,
 
 Use the UE 5.7 Android toolchain and Android SDK/NDK configured for that engine version. Package the Unreal project for Android arm64 as APK/AAB using the UE platform tools. Validate install/launch, touch and controller input, pause/resume, Vulkan support, memory use and thermal behavior on representative Samsung, Xiaomi and Redmi devices.
 
-The existing Capacitor debug APK is a legacy prototype artifact, not the native Unreal Android game.
+No Android package is currently available. The first Android deliverable must be packaged directly from the Unreal Engine 5.7 project; do not reuse a WebView wrapper or label a source archive as an installable game.
 
 ## iOS / iPadOS — native Unreal package
 
