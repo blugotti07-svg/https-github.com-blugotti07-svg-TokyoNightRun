@@ -86,7 +86,7 @@ After the appropriate platform approval, SDK and UE 5.7 platform extensions are 
 
 The save schema is currently a foundation: connect actual garage/economy/settings UI to `GetCurrentSave()` and call `SaveProgress()` after meaningful progression checkpoints. Add migration logic before changing the schema version in a released build. Cloud save, platform account services and console-specific save APIs remain platform integration tasks.
 
-The native mobile performance bridge files in `native/` are currently for the Capacitor prototype. They are not automatically registered in the Unreal app and must not be mistaken for Unreal device profiling. Unreal builds should use platform device profiles plus Unreal Insights, Android GPU Inspector/Perfetto, Xcode Instruments/Metal tools and physical-device captures.
+No Capacitor or WebView performance bridge remains in this repository. Native Unreal builds must use platform device profiles plus Unreal Insights, Android GPU Inspector/Perfetto, Xcode Instruments/Metal tools and physical-device captures.
 
 ## Garage, mobile driving controls and adaptive platform integration
 
@@ -103,10 +103,10 @@ Automated source-contract checks are in `tests/unreal-platform-integration.mjs` 
 
 - `UTNRGarageWidget` builds a runtime UMG garage list from the current native vehicle catalog. It displays the player credit balance, owned/equipped state, and invokes `BuyVehicle` / `SelectVehicle` through `UTNRPlatformSubsystem`.
 - `UTNRSettingsWidget` exposes steering sensitivity, dead zone, inversion and reset-to-defaults. It persists the values and applies them to the currently possessed `ATNRVehiclePawn`.
-- In the current playable pawn, F1 opens/closes the garage, F2 opens/closes controls/accessibility, and the gamepad special-right button opens the garage.
+- In the native pawn source, F1 is mapped to the garage, F2 to controls/accessibility, and the gamepad special-right button to the garage. These bindings still require in-editor compilation and interaction testing.
 - The native vehicle IDs and prices are currently a code catalog: starter, s13, supra, rx7, evo and silvia_s15. This menu does not yet display imported vehicle meshes or spawn/swap a corresponding vehicle asset. No Unreal Content vehicle assets are currently present in this source scaffold. The next asset integration requires importing the actual skeletal meshes, physics assets, wheel classes and assigning each catalog entry a vehicle Blueprint/mesh asset in the editor.
 - The menu widgets are functional source-level UMG constructs but still need visual styling, focus/navigation polish, responsive safe-area verification and in-editor interaction testing.
 
 ## Verification boundaries
 
-The current GitHub workflow can run source-contract checks and the existing Capacitor Android/iOS prototype builds. Those Capacitor builds are not Unreal Engine builds. This repository does not contain the UE 5.7 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.7 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
+The current GitHub workflow runs headless source-contract, geometry, physics and asset-migration tests and archives the Unreal source scaffold. It does not compile Unreal Engine or create Android/iOS packages. This repository does not contain the UE 5.7 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.7 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
