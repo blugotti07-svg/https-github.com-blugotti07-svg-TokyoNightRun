@@ -36,7 +36,7 @@ These are design inspirations, not claims to reproduce exact real-world street g
 
 `ATNRProceduralBuilding` is the first reusable native facade generator. It is an editor/construction-time actor, not a per-frame procedural effect.
 
-- Configurable 6–24-sided footprint with two chamfer vertices per corner.
+- Configurable 6–24-sided footprint with two chamfer vertices per corner, adjustable elliptical aspect ratio (0.55–1.8) and rotation (-180° to 180°) to create varied convex building plans.
 - Adjustable footprint radius, floor count and floor height for varied mid-rise silhouettes.
 - Two real window apertures per facade segment per floor: the wall is split into panels around each opening rather than leaving a solid wall behind the glass.
 - Independently assignable wall, inset glazing and trim materials.
