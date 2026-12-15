@@ -61,8 +61,8 @@ protected:
     UPROPERTY(EditAnywhere, Category="Building|Balconies", meta=(ClampMin="0.0", ClampMax="220.0"))
     float BalconyDepth = 95.0f;
 
-    UPROPERTY(EditAnywhere, Category="Building|Roof", meta=(ClampMin="0.30", ClampMax="0.45"))
-    float RoofCrownScale = 0.42f;
+    UPROPERTY(EditAnywhere, Category="Building|Roof", meta=(ClampMin="0.18", ClampMax="0.28"))
+    float RoofCrownScale = 0.24f;
 
     UPROPERTY(EditAnywhere, Category="Building|Roof", meta=(ClampMin="40.0", ClampMax="220.0"))
     float RoofCrownHeight = 110.0f;
