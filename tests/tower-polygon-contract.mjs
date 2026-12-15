@@ -124,6 +124,14 @@ const facadeFinPoints=JSON.parse(facadeFinMatch[1].replaceAll('-.','-0.').replac
 assert.equal(facadeFinPoints.length,12,'facade fin profile must retain twelve stepped facets');
 const facadeFinArea=facadeFinPoints.reduce((sum,p,i)=>{const q=facadeFinPoints[(i+1)%facadeFinPoints.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(facadeFinArea>0,'facade fin polygon must have counter-clockwise winding');
+const facadeFinTurns=facadeFinPoints.map((a,i)=>{const b=facadeFinPoints[(i+1)%facadeFinPoints.length],c=facadeFinPoints[(i+2)%facadeFinPoints.length];return (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);});
+assert.ok(facadeFinTurns.some(turn=>turn>1e-8)&&facadeFinTurns.some(turn=>turn< -1e-8),'facade fin profile must preserve its intended concave stepped shoulders');
+const facadeFinOrient=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+const facadeFinEdgesCross=(a,b,c,d)=>facadeFinOrient(a,b,c)*facadeFinOrient(a,b,d)<0&&facadeFinOrient(c,d,a)*facadeFinOrient(c,d,b)<0;
+for(let i=0;i<facadeFinPoints.length;i++)for(let j=i+1;j<facadeFinPoints.length;j++){
+  if(j===i+1||(i===0&&j===facadeFinPoints.length-1))continue;
+  assert.ok(!facadeFinEdgesCross(facadeFinPoints[i],facadeFinPoints[(i+1)%facadeFinPoints.length],facadeFinPoints[j],facadeFinPoints[(j+1)%facadeFinPoints.length]),`facade fin edges ${i} and ${j} must not self-intersect`);
+}
 
 // Rooftop parapets are hollow twelve-sided polygon rings with shared geometry.
 const roofParapetGeometry=world.slice(world.indexOf('const roofParapetOuterPoints='),world.indexOf('const facadeTextures'));
