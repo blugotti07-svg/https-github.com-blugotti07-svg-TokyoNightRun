@@ -1,0 +1,69 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "TNRProceduralBuilding.generated.h"
+
+class UProceduralMeshComponent;
+class UMaterialInterface;
+
+/**
+ * Construction-time polygonal mid-rise building generator.
+ * Produces independent wall, glass and trim sections plus a single convex
+ * collision hull. It deliberately has no runtime tick.
+ */
+UCLASS(BlueprintType)
+class TOKYONIGHTRUNUE_API ATNRProceduralBuilding : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ATNRProceduralBuilding();
+    virtual void OnConstruction(const FTransform& Transform) override;
+
+protected:
+    UPROPERTY(VisibleAnywhere, Category="Building")
+    TObjectPtr<UProceduralMeshComponent> BuildingMesh;
+
+    UPROPERTY(EditAnywhere, Category="Building|Footprint", meta=(ClampMin="250.0"))
+    float FootprintRadius = 650.0f;
+
+    UPROPERTY(EditAnywhere, Category="Building|Footprint", meta=(ClampMin="6", ClampMax="24", UIMin="6", UIMax="24"))
+    int32 FootprintSides = 10;
+
+    UPROPERTY(EditAnywhere, Category="Building|Footprint", meta=(ClampMin="1.0"))
+    float CornerChamfer = 55.0f;
+
+    UPROPERTY(EditAnywhere, Category="Building|Structure", meta=(ClampMin="2", ClampMax="24"))
+    int32 FloorCount = 7;
+
+    UPROPERTY(EditAnywhere, Category="Building|Structure", meta=(ClampMin="180.0"))
+    float FloorHeight = 320.0f;
+
+    UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="0.0", ClampMax="50.0"))
+    float FacadeOffset = 5.0f;
+
+    UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="0.1", ClampMax="0.45"))
+    float WindowWidthFraction = 0.22f;
+
+    UPROPERTY(EditAnywhere, Category="Building|Facade", meta=(ClampMin="0.1", ClampMax="0.8"))
+    float WindowHeightFraction = 0.48f;
+
+    UPROPERTY(EditAnywhere, Category="Building|Balconies", meta=(ClampMin="0", ClampMax="12"))
+    int32 BalconyEveryFloors = 3;
+
+    UPROPERTY(EditAnywhere, Category="Building|Balconies", meta=(ClampMin="0.0", ClampMax="220.0"))
+    float BalconyDepth = 95.0f;
+
+    UPROPERTY(EditAnywhere, Category="Building|Materials")
+    TObjectPtr<UMaterialInterface> WallMaterial;
+
+    UPROPERTY(EditAnywhere, Category="Building|Materials")
+    TObjectPtr<UMaterialInterface> GlassMaterial;
+
+    UPROPERTY(EditAnywhere, Category="Building|Materials")
+    TObjectPtr<UMaterialInterface> TrimMaterial;
+
+private:
+    void RebuildBuilding();
+};
