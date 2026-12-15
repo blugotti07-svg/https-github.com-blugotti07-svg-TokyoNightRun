@@ -183,20 +183,20 @@ for(let i=0;i<balconyDeckPoints.length;i++)for(let j=i+1;j<balconyDeckPoints.len
   const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]);
   assert.ok(!(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0),`balcony deck edges ${i} and ${j} must not self-intersect`);
 }
-// Rooftop condenser fans use a shared eight-sided ring with a true center aperture.
+// Rooftop condenser fans use a shared sixteen-sided ring with a true center aperture.
 const fanGuardGeometry=world.slice(world.indexOf('const roofFanGuardPoints='),world.indexOf('const facadeTextures'));
-assert.match(fanGuardGeometry,/const roofFanGuardPoints=\[\[1,0\],\[\.866,\.5\],\[\.5,\.866\]/,'roof fan guard must use an explicit twelve-sided footprint');
+assert.match(fanGuardGeometry,/const roofFanGuardPoints=\[\[1,0\],\[\.9239,\.3827\],\[\.7071,\.7071\]/,'roof fan guard must begin with the explicit sixteen-sided footprint');
 assert.match(fanGuardGeometry,/roofFanGuardShape\.holes\.push\(roofFanGuardInner\)/,'roof fan guard must retain its central opening');
 assert.match(fanGuardGeometry,/new T\.ExtrudeGeometry\(roofFanGuardShape/,'roof fan guard must be an extruded polygon ring');
-assert.match(makeTowerBlock,/new T\.Mesh\(roofFanGuardGeometry,steel\)/,'rooftop fans must reuse the shared dodecagonal guard');
+assert.match(makeTowerBlock,/new T\.Mesh\(roofFanGuardGeometry,steel\)/,'rooftop fans must reuse the shared sixteen-sided guard');
 assert.doesNotMatch(makeTowerBlock,/new T\.CylinderGeometry\(\.24/,'rooftop fan guards must not allocate per-building cylinders');
 const fanOuterMatch=world.match(/const roofFanGuardPoints=(\[[^\n]+\]);/);
 const fanInnerMatch=world.match(/const roofFanGuardInnerPoints=(\[[^\n]+\]);/);
 assert.ok(fanOuterMatch&&fanInnerMatch,'fan guard contours must be explicit');
 const parsePolygon=raw=>JSON.parse(raw.replaceAll('-.','-0.').replaceAll('[.','[0.').replaceAll(',.',',0.'));
 const fanOuter=parsePolygon(fanOuterMatch[1]),fanInner=parsePolygon(fanInnerMatch[1]);
-assert.equal(fanOuter.length,12,'fan guard outer contour must have twelve vertices');
-assert.equal(fanInner.length,12,'fan guard aperture must have twelve vertices');
+assert.equal(fanOuter.length,16,'fan guard outer contour must have sixteen vertices');
+assert.equal(fanInner.length,16,'fan guard aperture must have sixteen vertices');
 const fanArea=points=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;
 assert.ok(fanArea(fanOuter)>0&&fanArea(fanInner)<0,'rooftop fan guard aperture must wind opposite its outer contour');
 const corbelPointsMatch=world.match(/const balconyCorbelPoints=(\[[^\n]+\]);/);
