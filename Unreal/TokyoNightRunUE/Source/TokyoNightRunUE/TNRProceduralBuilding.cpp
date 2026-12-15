@@ -201,6 +201,35 @@ namespace
         AddQuad(Trim, InsetTL, InsetTR, TRZ, TLZ, 1.0f, 0.08f);
         AddQuad(Trim, BLZ, InsetBL, InsetTL, TLZ, 0.08f, 1.0f);
         AddQuad(Trim, InsetBR, BRZ, TRZ, InsetTR, 0.08f, 1.0f);
+
+        // Real glazing divisions: one vertical mullion and a split transom.
+        // All bars sit on the same forward frame plane, ahead of the inset glass.
+        const float MullionHalfWidth = FMath::Clamp(WidthFraction * 0.035f, 0.004f, 0.012f);
+        const float MullionLeft = CenterT - MullionHalfWidth;
+        const float MullionRight = CenterT + MullionHalfWidth;
+        const float GlassBottom = BottomZ + Frame;
+        const float GlassTop = BottomZ + Height - Frame;
+        const FVector MullionBL = PointOnEdge(A, B, MullionLeft, FrameOffset) + FVector(0,0,GlassBottom);
+        const FVector MullionBR = PointOnEdge(A, B, MullionRight, FrameOffset) + FVector(0,0,GlassBottom);
+        const FVector MullionTR = PointOnEdge(A, B, MullionRight, FrameOffset) + FVector(0,0,GlassTop);
+        const FVector MullionTL = PointOnEdge(A, B, MullionLeft, FrameOffset) + FVector(0,0,GlassTop);
+        AddQuad(Trim, MullionBL, MullionBR, MullionTR, MullionTL, 1.0f, 1.0f);
+
+        const float TransomHalfHeight = FMath::Max(3.0f, Height * 0.018f);
+        const float TransomCenterZ = BottomZ + Height * 0.58f;
+        const float TransomBottom = TransomCenterZ - TransomHalfHeight;
+        const float TransomTop = TransomCenterZ + TransomHalfHeight;
+        const FVector TransomLeftBL = PointOnEdge(A, B, LeftT + 0.012f, FrameOffset) + FVector(0,0,TransomBottom);
+        const FVector TransomLeftBR = PointOnEdge(A, B, MullionLeft, FrameOffset) + FVector(0,0,TransomBottom);
+        const FVector TransomLeftTR = PointOnEdge(A, B, MullionLeft, FrameOffset) + FVector(0,0,TransomTop);
+        const FVector TransomLeftTL = PointOnEdge(A, B, LeftT + 0.012f, FrameOffset) + FVector(0,0,TransomTop);
+        AddQuad(Trim, TransomLeftBL, TransomLeftBR, TransomLeftTR, TransomLeftTL, 1.0f, 0.08f);
+
+        const FVector TransomRightBL = PointOnEdge(A, B, MullionRight, FrameOffset) + FVector(0,0,TransomBottom);
+        const FVector TransomRightBR = PointOnEdge(A, B, RightT - 0.012f, FrameOffset) + FVector(0,0,TransomBottom);
+        const FVector TransomRightTR = PointOnEdge(A, B, RightT - 0.012f, FrameOffset) + FVector(0,0,TransomTop);
+        const FVector TransomRightTL = PointOnEdge(A, B, MullionRight, FrameOffset) + FVector(0,0,TransomTop);
+        AddQuad(Trim, TransomRightBL, TransomRightBR, TransomRightTR, TransomRightTL, 1.0f, 0.08f);
     }
 
     void AddFacadeFin(FBuildingSection& Trim, const FVector2D& A, const FVector2D& B,
