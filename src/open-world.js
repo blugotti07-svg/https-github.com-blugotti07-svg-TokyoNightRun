@@ -245,11 +245,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     ridge.castShadow=true;ridge.receiveShadow=true;
     parent.add(ridge);
   }
-  // Shared clipped-octagon rooftop water tank. The vertical shell and
-  // raised service cap are polygon extrusions, not dozens of per-building
-  // cylinders; the eight clipped corners catch light as distinct metal edges.
+  // Shared twelve-point stepped rooftop water tank. Paired bevel facets
+  // create a machined shoulder around each corner while the shell, cap and
+  // hollow service rim remain shared extruded buffers across all buildings.
   const roofTankShape=new T.Shape();
-  const roofTankPoints=[[-.34,-.5],[.34,-.5],[.5,-.34],[.5,.34],[.34,.5],[-.34,.5],[-.5,.34],[-.5,-.34]];
+  const roofTankPoints=[[-.34,-.5],[.34,-.5],[.42,-.42],[.5,-.34],[.5,.34],[.42,.42],[.34,.5],[-.34,.5],[-.42,.42],[-.5,.34],[-.5,-.34],[-.42,-.42]];
   roofTankShape.moveTo(roofTankPoints[0][0],roofTankPoints[0][1]);
   for(let i=1;i<roofTankPoints.length;i++)roofTankShape.lineTo(roofTankPoints[i][0],roofTankPoints[i][1]);
   roofTankShape.closePath();
