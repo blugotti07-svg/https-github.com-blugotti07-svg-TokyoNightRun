@@ -66,3 +66,14 @@ for(const token of ['generate_surface_masks()','write_gray_png','T_TNR_PuddleMas
 
 for(const token of ['import_asphalt_source_maps()','Saved/TNRAsphalt05','_find_source_map','asphalt_05_diff_2k.jpg','asphalt_05_nor_dx_2k.png','asphalt_05_rough_2k.png','SOURCE MAP FOUND','SOURCE MAP NOT FOUND','ASPHALT INTAKE REPORT','TextureCoordinate','u_tiling','v_tiling','generate_surface_masks()'])assert.ok(wetNightScript.includes(token),'missing automated asphalt intake/UV setup '+token);
 for(const token of ['Storefront_Facade','Storefront_Trim','Streetlight_Pole_','Streetlight_Arm_'])assert.ok(wetNightScript.includes(token),'missing authored storefront/streetlight geometry '+token);
+
+const architecturalHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRArchitecturalDetail.h'),'utf8');
+const architecturalCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRArchitecturalDetail.cpp'),'utf8');
+assert.ok(p.Plugins?.some(x=>x.Name==='ProceduralMeshComponent'&&x.Enabled),'native procedural mesh plugin must be enabled');
+assert.ok(build.includes('"ProceduralMeshComponent"'),'native module must link ProceduralMeshComponent');
+for(const token of ['ATNRArchitecturalDetail','UProceduralMeshComponent','BaseHalfExtent','BodyHalfExtent','CapHalfExtent','Chamfer','RebuildMesh'])
+  assert.ok(architecturalHeader.includes(token),'missing native architectural geometry API '+token);
+for(const token of ['MakeChamferedOctagon','AppendExtrudedOctagon','BuildVertexNormals','CreateMeshSection','ClearAllMeshSections','SetCollisionEnabled(ECollisionEnabled::NoCollision)','PrimaryActorTick.bCanEverTick = false','Triangles.Add'])
+  assert.ok(architecturalCpp.includes(token),'missing native polygon generation/performance contract '+token);
+assert.ok((architecturalCpp.match(/AppendExtrudedOctagon\(/g)||[]).length>=4,'architectural detail must compose three extruded octagonal tiers');
+assert.ok(architecturalCpp.includes('FMath::Clamp')&&architecturalCpp.includes('FMath::Max'),'procedural dimensions must be clamped against invalid editor values');
