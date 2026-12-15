@@ -216,10 +216,10 @@ for(let i=0;i<corbelPoints.length;i++)for(let j=i+1;j<corbelPoints.length;j++){
 
 // Rooftop condenser fan guards use a sixteen-sided hollow ring.
 const roofFanBlock=world.slice(world.indexOf('const roofFanGuardPoints='),world.indexOf('const facadeFinPoints='));
-const roofFanOuterMatch=roofFanBlock.match(/const roofFanGuardPoints=(\\[[^\\n]+\\]);/);
-const roofFanInnerMatch=roofFanBlock.match(/const roofFanGuardInnerPoints=(\\[[^\\n]+\\]);/);
+const roofFanOuterMatch=roofFanBlock.match(/const roofFanGuardPoints=(\[[^\n]+\]);/);
+const roofFanInnerMatch=roofFanBlock.match(/const roofFanGuardInnerPoints=(\[[^\n]+\]);/);
 assert.ok(roofFanOuterMatch&&roofFanInnerMatch,'roof condenser fan guard must expose both polygon contours');
-const parseRoofFanPoints=match=>JSON.parse(match[1].replace(/(-?)\\.(\\d+)/g,(_m,sign,digits)=>sign+'0.'+digits));
+const parseRoofFanPoints=match=>JSON.parse(match[1].replace(/(-?)\.(\d+)/g,(_m,sign,digits)=>sign+'0.'+digits));
 const roofFanOuter=parseRoofFanPoints(roofFanOuterMatch),roofFanInner=parseRoofFanPoints(roofFanInnerMatch);
 assert.equal(roofFanOuter.length,16,'roof fan guard outer ring must use sixteen facets');
 assert.equal(roofFanInner.length,16,'roof fan guard aperture must use sixteen facets');
@@ -235,9 +235,9 @@ const roofFanHasCrossing=points=>{
   return false;
 };
 assert.ok(!roofFanHasCrossing(roofFanOuter)&&!roofFanHasCrossing(roofFanInner),'roof fan guard contours must not self-intersect');
-assert.match(roofFanBlock,/roofFanGuardShape\\.holes\\.push\\(roofFanGuardInner\\)/,'roof fan guard must retain a true center aperture');
-assert.match(roofFanBlock,/new T\\.ExtrudeGeometry\\(roofFanGuardShape/,'roof fan guard must remain one shared extruded polygon');
-assert.match(makeTowerBlock,/new T\\.Mesh\\(roofFanGuardGeometry,steel\\)/,'tower condenser fans must reuse the shared hollow guard');
+assert.match(roofFanBlock,/roofFanGuardShape\.holes\.push\(roofFanGuardInner\)/,'roof fan guard must retain a true center aperture');
+assert.match(roofFanBlock,/new T\.ExtrudeGeometry\(roofFanGuardShape/,'roof fan guard must remain one shared extruded polygon');
+assert.match(makeTowerBlock,/new T\.Mesh\(roofFanGuardGeometry,steel\)/,'tower condenser fans must reuse the shared hollow guard');
 
 // Rooftop utility tanks use one shared stepped sixteen-point shell and cap.
 const tankGeometry=world.slice(world.indexOf('const roofTankShape='),world.indexOf('const facadeTextures'));
