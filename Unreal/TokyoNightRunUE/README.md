@@ -43,7 +43,7 @@ The detailed first-district production specification is in [`ENVIRONMENT_BUILD_S
 
 ## Game identity and loading-screen direction
 
-The browser prototype now carries the creator credit **MADE BY DAVE RAMBLEZ** on its cinematic loading screen and first-run registration screen. Preserve that exact credit when building the Unreal UMG version. The intended UE presentation is a restrained black/crimson Tokyo-night scene, a high-resolution hero-car render, a readable loading-progress indicator, and the creator credit in a persistent footer. Keep the credit visible without blocking loading status or accessibility narration. Do not claim the final Unreal loading screen is implemented until its UMG widget, artwork, and in-editor transition have been created and tested.
+The native Unreal UMG loading screen should carry the creator credit **MADE BY DAVE RAMBLEZ**. The intended presentation is a restrained black/crimson Tokyo-night scene, a high-resolution hero-car render, a readable loading-progress indicator, and the creator credit in a persistent footer. Keep the credit visible without blocking loading status or accessibility narration. Do not claim the final Unreal loading screen is implemented until its UMG widget, artwork, and in-editor transition have been created and tested.
 
 ## Asset migration contract
 
