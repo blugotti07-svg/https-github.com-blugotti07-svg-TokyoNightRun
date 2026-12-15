@@ -15,6 +15,7 @@ Create one contiguous, drivable representative district block before attempting 
 - At least one believable intersection with signal heads, pedestrian signals, stop positions, turning radii and collision-tested curbs.
 - A coherent block of varied building footprints: narrow shops, apartments above retail, office frontage, small restaurant, convenience-store-style frontage, service alley and a mid-rise landmark.
 - Rooftop equipment silhouettes: HVAC, water tanks, railings, antennas, ducts, access structures and varied parapets.
+- Mid-rise procedural roofs should include a stepped polygon terrace, continuous annular deck, raised service core, four bounded two-tier octagonal HVAC housings and a smaller offset polygon lantern. Scale equipment from the narrowest footprint axis so elongated buildings retain roof-edge clearance.
 - Street-level detail: vending machines, bicycle parking, bins, planters, guardrails, tactile paving, utility cabinets, drains, signs and street lamps.
 - A small pocket of greenery and cherry trees; petals are optional visual effects and must not obscure driving visibility.
 - Day, dusk, night, wet-road and rain presets using the same physical layout.
