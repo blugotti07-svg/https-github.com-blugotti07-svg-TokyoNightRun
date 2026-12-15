@@ -297,14 +297,14 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   balconyDeckGeometry.translate(0,0,-.5);
   balconyDeckGeometry.rotateX(-Math.PI/2);
   balconyDeckGeometry.computeVertexNormals();
-  // Shared octagonal fan guard with a real center aperture. Rooftop
+  // Shared twelve-sided fan guard with a real center aperture. Rooftop
   // condenser fans reuse this ring instead of allocating 12-sided cylinders.
-  const roofFanGuardPoints=[[1,0],[.707,.707],[0,1],[-.707,.707],[-1,0],[-.707,-.707],[0,-1],[.707,-.707]];
+  const roofFanGuardPoints=[[1,0],[.866,.5],[.5,.866],[0,1],[-.5,.866],[-.866,.5],[-1,0],[-.866,-.5],[-.5,-.866],[0,-1],[.5,-.866],[.866,-.5]];
   const roofFanGuardShape=new T.Shape();
   roofFanGuardShape.moveTo(roofFanGuardPoints[0][0],roofFanGuardPoints[0][1]);
   for(let i=1;i<roofFanGuardPoints.length;i++)roofFanGuardShape.lineTo(roofFanGuardPoints[i][0],roofFanGuardPoints[i][1]);
   roofFanGuardShape.closePath();
-  const roofFanGuardInnerPoints=[[.68,0],[.48,-.48],[0,-.68],[-.48,-.48],[-.68,0],[-.48,.48],[0,.68],[.48,.48]];
+  const roofFanGuardInnerPoints=[[.68,0],[.5889,-.34],[.34,-.5889],[0,-.68],[-.34,-.5889],[-.5889,-.34],[-.68,0],[-.5889,.34],[-.34,.5889],[0,.68],[.34,.5889],[.5889,.34]];
   const roofFanGuardInner=new T.Path();
   roofFanGuardInner.moveTo(roofFanGuardInnerPoints[0][0],roofFanGuardInnerPoints[0][1]);
   for(let i=1;i<roofFanGuardInnerPoints.length;i++)roofFanGuardInner.lineTo(roofFanGuardInnerPoints[i][0],roofFanGuardInnerPoints[i][1]);
