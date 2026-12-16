@@ -15,7 +15,7 @@ This folder contains deterministic source-generation tooling for the Unreal-nati
 4. The script creates `TNR_Tokyo_Modular_Assets.fbx` and `TNR_Tokyo_Modular_Assets.manifest.json` in the current working directory. The FBX manifest records the Blender version, file hash, asset bounds, polygon/vertex counts and material slots.
 5. Import the FBX into Unreal under a source-controlled content path such as `Content/Environment/Source/TokyoModular`.
 
-The batch contains three different building massing/facade variants, recessed glazing, mullions, sills, balconies, folded polygon storefront awnings, ribbed rooftop water tanks, faceted octagonal exhaust stacks, rooftop HVAC and access housings, a road section with lane markings, curbs, sidewalk, drain and manhole detail, plus a utility pole, crossarm, insulators and three sagging overhead cable curves. Mesh-based modules are batched into multi-material meshes to reduce actor/draw-submission overhead; cable curves remain editable source curves.
+The batch contains three different building massing/facade variants, recessed glazing, mullions, sills, balconies, folded polygon storefront awnings, ribbed rooftop water tanks, faceted octagonal exhaust stacks, rooftop HVAC and access housings, a road section with lane markings, curbs, sidewalk, drain and manhole detail, plus a utility pole, crossarm, insulators and three sagging overhead cable curves. The editable curves are converted to beveled mesh geometry for FBX export because Blender 4.x's FBX exporter does not accept `CURVE` in its `object_types` option. Mesh-based modules are batched into multi-material meshes to reduce actor/draw-submission overhead; cable curves remain editable source curves.
 
 ## Automated source-geometry QA
 
