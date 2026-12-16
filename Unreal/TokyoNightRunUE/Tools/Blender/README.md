@@ -12,10 +12,14 @@ This folder contains deterministic source-generation tooling for the Unreal-nati
    blender --background --python generate_tokyo_modular_assets.py
    ```
 
-4. The script creates `TNR_Tokyo_Modular_Assets.fbx` in the current Blender project directory (when run from a saved .blend) or the resolved Blender working directory.
+4. The script creates `TNR_Tokyo_Modular_Assets.fbx` and `TNR_Tokyo_Modular_Assets.manifest.json` in the current working directory. The FBX manifest records the Blender version, file hash, asset bounds, polygon/vertex counts and material slots.
 5. Import the FBX into Unreal under a source-controlled content path such as `Content/Environment/Source/TokyoModular`.
 
-The batch contains three different building massing/facade variants, recessed glazing, mullions, sills, balconies, rooftop HVAC and access housings, a road section with lane markings, curbs, sidewalk, drain and manhole detail, plus a utility pole, crossarm, insulators and sagging overhead cable curves.
+The batch contains three different building massing/facade variants, recessed glazing, mullions, sills, balconies, folded polygon storefront awnings, ribbed rooftop water tanks, rooftop HVAC and access housings, a road section with lane markings, curbs, sidewalk, drain and manhole detail, plus a utility pole, crossarm, insulators and three sagging overhead cable curves. Mesh-based modules are batched into multi-material meshes to reduce actor/draw-submission overhead; cable curves remain editable source curves.
+
+## Automated source-geometry QA
+
+The generator performs pre-export assertions for required modules, mesh polygon counts, non-degenerate dimensions, high-detail facade geometry and all three cable curves. It writes a SHA-256 manifest beside the FBX. CI installs Blender, runs the generator headlessly, re-imports the FBX into a clean scene, and verifies the five principal meshes and aggregate polygon count. The FBX and manifest are uploaded as a 30-day CI artifact for inspection. This verifies source geometry generation and FBX round-trip only; it does not replace Unreal import, collision, material, Nanite/LOD, World Partition or in-game visual QA.
 
 ## Geometry policy
 
@@ -39,4 +43,4 @@ The batch contains three different building massing/facade variants, recessed gl
 
 ## Scope and limitations
 
-The script is a reproducible geometry source generator, not a completed city map and not a packaged game. It has been syntax-checked with Python, but it must still be executed in Blender and its FBX inspected/imported in Unreal Editor. No claim of a generated FBX, successful UE import, final visual quality or gameplay readiness is made until those steps are performed.
+The script is a reproducible geometry source generator, not a completed city map and not a packaged game. CI now executes it in Blender and validates a clean-scene FBX re-import. Unreal import, material setup, collision, Nanite/LOD/HLOD configuration, World Partition placement and in-game visual/gameplay inspection remain separate required gates.
