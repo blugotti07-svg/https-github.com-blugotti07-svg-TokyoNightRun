@@ -8,7 +8,7 @@ public class TokyoNightRunUEModule : ModuleRules
         PublicDependencyModuleNames.AddRange(new string[]
         {
             "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "UMG", "Slate", "SlateCore",
-            "ChaosVehicles", "ChaosVehiclesCore", "Chaos", "PhysicsCore", "PCG"
+            "ChaosVehicles", "ChaosVehiclesCore", "Chaos", "PhysicsCore", "PCG", "ProceduralMeshComponent"
         });
     }
 }

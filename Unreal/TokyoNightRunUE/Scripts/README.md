@@ -43,3 +43,52 @@ Poly Haven also offers Worn Asphalt and Asphalt Pit Lane as free CC0 alternative
 The script deletes and recreates only its generated wet-asphalt master material, then removes known test actors by label before rebuilding the level. Do not use the generated master as a parent for unrelated production materials until this workflow is changed to preserve dependencies. The test block remains intentionally small.
 
 The script creates editor assets; it does not run in ordinary CPython. API compatibility and visual output must still be confirmed in the actual UE 5.7 editor. A successful Python syntax check is not an editor compile or a visual test.
+
+## Native Tokyo district blockout (UE 5.7)
+
+This is the first repeatable native city-layout authoring pass. It creates
+`/Game/Maps/TNR_Tokyo_District_Blockout` directly in Unreal Editor; it does
+not create HTML, a browser scene, or a downloadable build.
+
+1. Build the `TokyoNightRunUEEditor` target with Unreal Engine 5.7.
+2. Open the project in the UE 5.7 Editor and enable Python Editor Script Plugin
+   and Editor Scripting Utilities.
+3. Run `Scripts/CreateTokyoDistrictBlockout.py` from the Unreal Editor Python
+   console.
+4. Inspect the generated roads, raised sidewalks, central crosswalks, street
+   lights, vending-machine/sign silhouettes, four hollow faceted polygon planters, and the four city blocks.
+5. Check that all 16 procedural buildings compile their 8-, 10-, 12-, 16-, 20-
+   and 24-sided footprints, floor counts, balconies, and rooftop polygon detail.
+6. Press Play and verify the native vehicle spawns at
+   `TNR_NativeVehicleStart`; inspect collision, road alignment, lighting,
+   streaming and frame time before expanding the blockout.
+
+The generator is deterministic and idempotent: it tags its own actors, removes
+only actors carrying that tag when rerun, and saves the level and generated
+packages. It intentionally creates a **blockout** with engine primitive road
+and street-furniture meshes. It is not final photorealistic art, does not
+generate a World Partition container, and does not satisfy the shipping map
+gate `Content/Maps/TNR_Tokyo_WP.umap`. Convert/expand it into the production
+World Partition map in the UE Editor, replace placeholder primitives with
+licensed PBR assets, and visually inspect the result before attempting a
+Shipping package. The Node regression checks validate the authoring contract,
+not Unreal Python API execution or visual output.
+
+
+### District batching and alignment pass
+
+The district generator uses the native `ATNRStaticMeshBatch` actor to place repeated cube/cylinder props through one Hierarchical Instanced Static Mesh component per source mesh. Lane dashes, crosswalk bars, lamp poles/arms, vending-machine silhouettes and store signs no longer each require their own actor. The batch actor has no tick and its decorative instances have collision disabled; interactive props must remain separate actors or use a dedicated collision-enabled batch.
+
+Road slabs now have their top surface at world Z=0; lane markings and crosswalk bars sit just above that surface. Crosswalks are positioned inside the carriageway rather than on the sidewalk. Lamp poles are placed on the generated sidewalk corridors and their cylinder bases are grounded using the engine cylinder's half-height. Missing required meshes/classes are validated before the script clears the previous generated pass, preventing a missing dependency from wiping a previously generated layout.
+
+These are source-level/editor-authoring improvements. The editor script still needs to be executed in Unreal Engine 5.7, then inspected for component registration, instance placement, collision, lighting, map save and runtime frame time. The Node regression test checks source contracts only; it is not an Unreal compile or visual verification.
+
+
+### Faceted balcony support geometry
+
+Selected long facade bays now receive paired eight-sided balcony support piers. Each pier is generated directly into the building trim mesh, bounded to the balcony span, set back beneath the front rail, and extended down into the storey below. This adds structural depth without spawning actors, adding runtime ticks, or expanding the single convex building collision hull. The geometry regression suite includes the default building's added polygon-quad budget and source checks for the support placement.
+
+
+### Stepped polygon base plinth
+
+The procedural building now has a two-tier faceted base plinth. Two nested contours at 1.035× and 1.018× the footprint create distinct vertical faces and annular ledges at 28 cm and 56 cm. The base is real trim-mesh geometry, follows every supported chamfered footprint, and adds 80 quads to the default ten-sided building. Regression checks assert both tier construction and the added topology budget.

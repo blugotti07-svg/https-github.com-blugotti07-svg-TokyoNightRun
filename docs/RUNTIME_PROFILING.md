@@ -1,63 +1,49 @@
-# Runtime profiling protocol
+# Native Unreal runtime profiling protocol
 
-This profiler measures browser-side frame pacing and selected CPU phases. It is instrumentation, not a claim that the game meets 60 FPS.
+Tokyo Night Run is a native Unreal Engine 5.7 application. This protocol covers packaged Windows, Android and iOS builds and approved console development builds. Browser, WebGL, DevTools, Vite and HTML profiling are not game-runtime workflows.
 
-## What is measured
+## Performance targets
 
-- **Frame interval:** rolling P50/P95/P99 and mean over the most recent 300 animation-frame intervals. Worst frame and count above 50 ms are lifetime values for the current page session.
-- **Traffic:** time spent in the traffic simulation update when its adaptive update step runs. It includes vehicle movement and traffic collision broad-phase/narrow-phase work.
-- **Collision:** player swept-footprint road/building queries and the damage-processing path when a traffic collision actually occurs. A low sample count means few collision events were exercised; do not treat it as a representative collision benchmark.
-- **Streaming:** time spent in `openWorld.update()`, which updates the 16-chunk expressway/district world. District visibility refreshes record transition count, last/max refresh duration, and asset queue/load state. The GLB streamer reports estimated resident texture and geometry bytes, peak estimates, cache bytes, and recent load-latency P50/P95/max. The 15x15 free-roam street grid is a bounded static grid with LOD/crowd updates, not the same district-streaming path.
-- **Render:** CPU time spent submitting the Three.js renderer or post-processing composer call. GPU completion time is not measured by this CPU timer.
+Treat these as budgets to validate, not achieved results:
 
-The snapshot also includes traffic vehicles updated, traffic collision tests/hits, player sweep queries, district stream updates and free-roam grid frames. Frame windows are split by runtime platform (`web`, `android`, `ios`) so samples from one target do not contaminate another. Pedestrian/crowd and street-effect update phases are timed separately.
+- Desktop PC: 60 FPS target (16.67 ms frame); capture at 1920x1080 and 2560x1440 on the RTX 5080-class target.
+- Mobile: establish per-device 30/60 FPS tiers, preserve thermal and battery headroom, and avoid forcing desktop Lumen settings onto mobile.
+- Consoles: profile each approved devkit and device profile independently; do not infer Switch 2, PS5 or Xbox performance from PC results.
 
-## Browser capture
+## Unreal Insights capture
 
-1. Run `npm install` and `npm run dev`, then open the game in a desktop Chromium browser.
-2. Open DevTools Console and enter `window.__tnrDiagnostics().runtimeProfile`.
-3. Warm the game for at least 60 seconds before collecting a baseline.
-4. Capture a free-roam baseline, then drive in dense traffic with rain/snow, collisions, and a car meet active. Record the broad-phase candidate count, narrow-phase test count and actual hit count; a low hit count is not a failure, but it means damage/debris was not exercised.
-5. Press **M** to switch to the expressway/district-chunk world. Drive through several district transitions and capture another snapshot. Compare transition refresh max/P95 behavior, asset load latency, estimated resident texture bytes, geometry bytes, and cache budget.
-6. Repeat each scenario three times. On Android and iOS, collect snapshots from the actual native app separately; include device model, OS version, GPU, resolution, quality preset, battery/low-power state and thermal state. Do not infer mobile performance from desktop emulation or CI.
+1. Build and launch the native Development package from the UE 5.7 project. Use a Shipping build only for final performance confirmation after Development profiling.
+2. Enable Unreal Insights tracing with CPU, frame, GPU, render-thread, task-graph, load-time and bookmark channels. A typical launch uses `-trace=default,cpu,gpu,frame,bookmark,loadtime`.
+3. Warm the same district and route for at least 60 seconds. Record device model, OS, GPU/driver, resolution, quality tier, VSync/frame cap, thermal state and build commit.
+4. Capture three repeatable 60-second scenarios: dry traffic; dense traffic with rain and puddles; district-boundary traversal with streaming and crowds.
+5. Repeat each scenario three times. Report median/P95/P99 frame time, Game Thread, Render Thread and GPU time, hitch count, draw calls, triangles, Nanite clusters, visible actors, physics bodies, streaming I/O, texture pool pressure and peak memory.
+6. Keep traces and packaged build identifiers together. A startup screenshot or one short run is not a performance benchmark.
 
-The profile is session-local. Reloading the page resets its rolling samples and counters.
+## Visual and geometry validation
 
-## Reading results
+- Inspect ground and road surfaces at shallow camera angles and during vehicle motion. Confirm no z-fighting, depth-buffer instability, shadow acne or streaming gaps.
+- Inspect the sky at horizon, zenith, dawn/night transitions and in rain/snow. Verify exposure, fog density and color grading do not wash out the scene.
+- Inspect wet asphalt at grazing angles. Reflections should be roughness-aware and broken by cracks, patches, drains and puddles rather than mirror-like.
+- Inspect building facades and roofs from street level and elevated camera angles. Check polygon winding, roof closure, window apertures, collision hulls, LOD/HLOD transitions and Nanite fallback.
+- Drive across district boundaries at speed while recording. No building, road collision or essential navigation actor may disappear before its replacement is ready.
+- Validate each graphics tier on the actual target GPU/device. A source-contract test cannot establish visual fidelity or frame rate.
 
-- 60 FPS requires a frame interval of 16.67 ms; 30 FPS requires 33.33 ms.
-- Use P95 and P99 as well as the mean. A good average can hide severe hitches.
-- Compare traffic, collision, streaming, pedestrian, effects and render phase EMA/max values across the same device and settings.
-- Platform windows are separate rolling 300-frame samples. A zero-sample platform means that platform has not been run in this page session; web samples do not stand in for Android or iOS.
-- Texture residency is an estimate from unique GLTF geometry buffers and image dimensions (RGBA bytes with a mip overhead approximation). It is not a driver-reported GPU allocation measurement; browser tooling or platform GPU profilers are required for exact residency.
-- If render CPU time is low but frame intervals are high, investigate GPU-bound work with browser GPU tooling or Unreal Insights after migration.
-- If traffic time rises with active vehicles, inspect update cadence, candidate counts and geometry/animation work before reducing world population. The current cadence optimization retains the full authored traffic population; its CPU budget comes from fewer AI/collision updates, not hidden cars.
-- If streaming time spikes at district boundaries, inspect asset load queue depth, resident bytes, chunk visibility refreshes and recycled chunk counts.
+## Platform-specific tools
 
-## CI limitation
+- Windows: Unreal Insights, RenderDoc where appropriate, PIX for supported GPU captures, and vendor GPU tools. Record DX12/SM6 and ray-tracing state.
+- Android: Unreal Insights plus Android GPU Inspector and Perfetto; capture thermal throttling, memory pressure and frame pacing on Samsung and Xiaomi/Redmi devices.
+- iOS/iPadOS: Xcode Instruments and Metal GPU capture on physical devices. Signing and packaging require the Apple toolchain and developer provisioning.
+- Switch 2, PS5 and Xbox Series: use only approved platform SDKs, profiling tools and development kits. Keep each platform's memory, GPU and streaming budgets separate.
 
-GitHub Actions browser smoke tests use Chromium with SwiftShader software rendering. The recorded frame intervals from that environment are useful for startup/regression coverage only; they are **not** a GPU performance benchmark and must not be compared with the desktop RTX 5080 target. CI also does not provide an accurate GPU timestamp query for Three.js render completion.
+## Interpreting results
 
-## Latest CI-only sample
+- A 60 Hz frame budget is 16.67 ms; a 30 Hz budget is 33.33 ms. Judge P95/P99 and hitch counts, not only averages.
+- Separate Game Thread, Render Thread and GPU bottlenecks before changing quality settings.
+- If GPU time is high, inspect overdraw, translucent glass/fog, shadow cost, reflection method, material complexity, Nanite cluster density and resolution.
+- If Game Thread time is high, inspect actor/component counts, Blueprint work, traffic AI cadence, collision queries and procedural generation. Procedural architecture must be generated at construction/cook time, not rebuilt every frame.
+- If streaming hitches occur, inspect World Partition cell sizes, HLOD coverage, async asset loads, IO throughput, texture pool over-budget events and collision readiness.
+- Track VRAM and system memory across a full district loop. Do not increase texture pools based only on a nominal GPU capacity.
 
-The successful browser smoke profile on commit `a37da7a` collected 54 frame samples in Chromium Headless Shell using SwiftShader:
+## Evidence boundary
 
-| Metric | CI sample |
-|---|---:|
-| Frame P50 | 62.9 ms |
-| Frame P95 | 7,546.8 ms |
-| Frame P99 / worst | 19,884.2 ms |
-| Frame mean | 1,562.67 ms |
-| Traffic phase EMA | 0.017 ms |
-| Collision phase EMA | 0.035 ms |
-| District streaming phase EMA | 0.162 ms |
-| Render submission phase EMA | 689.143 ms |
-| Traffic collision tests / hits | 281 / 0 |
-| Player swept-collision queries | 52 |
-| District stream updates | 3 |
-
-No traffic impact occurred in this smoke sample, so the collision phase represents player swept-footprint queries rather than traffic damage/debris processing. The traffic, collision and streaming samples are tiny relative to the software-rendered frame stalls in this CI run. This is a diagnostic of the CI software-rendering environment, **not** an estimate of performance on the RTX 5080 or any target console. The sample count is also too small for a stable percentile baseline, and the smoke scenario mixes startup, driving, menu interactions and scripted controls rather than a steady-state lap. Use the desktop capture procedure above before deciding whether to optimize rendering, simulation or content density on the actual PC.
-
-## Unreal Engine 5.7 follow-up
-
-After the native UE project is built and running on the target PC, capture Unreal Insights traces with Game, Draw and GPU tracks enabled. Profile the same route and scenarios, then compare median/P95/P99 frame times, Game Thread, Render Thread, GPU time, draw calls, triangles, streaming I/O, resident texture memory and hitch count. Keep the 16.67 ms frame budget as a target, not a reported result, until a repeatable hardware capture proves it.
+The GitHub CI source-contract suite does not contain Unreal Engine 5.7, licensed console SDKs or target hardware. It can validate source structure and deterministic geometry math, but it cannot compile the Unreal project, render the city, measure GPU time, prove 60 FPS or produce a playable package. Report those items as unverified until a real editor build, packaged-app launch and repeatable hardware capture have passed.

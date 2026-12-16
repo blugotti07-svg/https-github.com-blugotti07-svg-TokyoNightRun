@@ -15,7 +15,9 @@ Create one contiguous, drivable representative district block before attempting 
 - At least one believable intersection with signal heads, pedestrian signals, stop positions, turning radii and collision-tested curbs.
 - A coherent block of varied building footprints: narrow shops, apartments above retail, office frontage, small restaurant, convenience-store-style frontage, service alley and a mid-rise landmark.
 - Rooftop equipment silhouettes: HVAC, water tanks, railings, antennas, ducts, access structures and varied parapets.
+- Mid-rise procedural roofs should include a stepped polygon terrace, continuous annular deck, raised service core, four bounded two-tier octagonal HVAC housings and a smaller offset polygon lantern. Scale equipment from the narrowest footprint axis so elongated buildings retain roof-edge clearance.
 - Street-level detail: vending machines, bicycle parking, bins, planters, guardrails, tactile paving, utility cabinets, drains, signs and street lamps.
+- Window glazing should use recessed glass with visible vertical mullions and split horizontal transoms, plus structural facade fins between paired window bays. Keep frame geometry on a consistent forward plane to avoid z-fighting with the glass.
 - A small pocket of greenery and cherry trees; petals are optional visual effects and must not obscure driving visibility.
 - Day, dusk, night, wet-road and rain presets using the same physical layout.
 - Collision on all drivable boundaries and all obstacles that should stop a car; decorative meshes must not accidentally block traffic.
@@ -31,6 +33,23 @@ Create one contiguous, drivable representative district block before attempting 
 | Industrial/docks | Warehouses, loading doors, retaining walls, cranes or gantries where supported by free assets | Broad service roads, containers, drainage channels and sparse lighting |
 
 These are design inspirations, not claims to reproduce exact real-world street geometry. Avoid trademarked logos and copied commercial signage; author original Japanese-language sign designs and use text only after native font/glyph support is verified.
+
+## Native procedural building geometry baseline
+
+`ATNRProceduralBuilding` is the first reusable native facade generator. It is an editor/construction-time actor, not a per-frame procedural effect.
+
+- Configurable 6–24-sided footprint with two chamfer vertices per corner, adjustable elliptical aspect ratio (0.55–1.8) and rotation (-180° to 180°) to create varied convex building plans.
+- Adjustable footprint radius, floor count and floor height for varied mid-rise silhouettes.
+- Two real window apertures per facade segment per floor: the wall is split into panels around each opening rather than leaving a solid wall behind the glass.
+- Independently assignable wall, inset glazing and trim materials.
+- Raised frames, floor bands, balcony slabs with open seven-post balustrades, continuous upper/lower polygon rails and short side returns, plus a polygonal roof parapet. Balcony post spacing and width are checked against the supported facade window widths.
+- A closed triangulated roof cap, raised polygonal terrace with a continuous annular deck, raised service core and a second rotated polygon lantern nested inside the service core, with bounded scale/height controls; automated geometry tests verify roof coverage, terrace/core containment and lantern containment across 6–24 sides, elliptical aspect ratios and rotations.
+- One bounded convex footprint collision hull, separate from render triangles.
+- No actor tick; geometry is rebuilt only when construction properties change.
+
+The default 10-sided, 7-floor building is expected to generate more than 5,000 quads (over 10,000 triangles) across wall panels, divided glazing, structural fins, detailed balcony balustrades, trim and roof detail. This is a topology budget, not a claim about GPU cost or a finished visual. Use HLODs, Nanite where appropriate, instancing and distance-based facade simplification for city-scale repetition. Do not place thousands of full-detail procedural buildings in one visible draw region.
+
+In Unreal Editor, place the actor as a representative building shell, assign authored PBR wall/glass/trim materials, inspect window depth and collision, then create lower-detail HLOD variants before district population.
 
 ## Geometry and materials
 
@@ -98,7 +117,7 @@ These are relative design targets, not verified device benchmarks. Final setting
 ## Acceptance gates
 
 1. **Greybox gate:** the entire block is drivable; collision, curb transitions, intersections and streaming work.
-2. **Architecture gate:** distinct building silhouettes, rooflines, shopfronts, balconies, windows and alleys; no obvious repeated wall pattern.
+2. **Architecture gate:** distinct building silhouettes, rooflines, shopfronts, balconies, windows, shallow structural facade fins, and alleys; no obvious repeated wall pattern.
 3. **Japanese identity gate:** left-hand traffic, road markings, tactile paving, signage, utility infrastructure and original Japanese storefront details read clearly.
 4. **Material gate:** asphalt, concrete, glass, painted metal and brick have convincing roughness/normal response in dry and wet states.
 5. **Lighting gate:** day/dusk/night are readable; signs are restrained; fog does not wash out the scene; wet reflections are not uniformly mirror-like.

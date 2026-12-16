@@ -3,23 +3,23 @@
   "targetBranch": "main",
   "enforcement": "ci-quality-gates",
   "requiredChecks": [
-    "production-build",
+    "unreal-5.7-source-contract",
+    "native-platform-readiness",
+    "native-geometry-contract",
     "physics-streaming",
     "district-glb-assets",
-    "unreal-5.7-source-contract",
-    "chromium-playability",
-    "android-debug-build",
-    "ios-simulator-build",
-    "github-pages-deploy",
-    "android-emulator-launch",
-    "ios-simulator-launch"
+    "repository-backup-verification"
   ],
   "policies": [
     "Do not deploy pull-request builds",
-    "Do not cancel an in-progress deployment workflow",
-    "Require all applicable validation jobs before publishing",
-    "Keep browser CI performance separate from real-device FPS claims",
-    "Treat Unreal static checks as distinct from an Unreal Editor compile"
+    "Do not cancel an in-progress native validation or backup workflow",
+    "Treat Unreal static checks as distinct from an Unreal Editor compile",
+    "Do not publish or deploy a browser-hosted game build",
+    "Do not retain an HTML game entry point or browser runtime in the shipping repository",
+    "Do not use WebView, Electron, Capacitor, WebGL or Vite as a game runtime or release package",
+    "The Unreal Engine 5.7 native project is the only shipping gameplay and rendering source of truth",
+    "Do not claim native Unreal gameplay readiness from source-contract validation alone",
+    "Do not claim Android, iOS or console packages exist until native Unreal builds are produced and validated on target devices"
   ],
-  "note": "Project CI policy mirror. This file does not itself create a GitHub-hosted branch ruleset."
+  "note": "Native-only release policy. The HTML entry point, browser runtime, Vite build, Electron shell and Capacitor wrappers are retired. The remaining JavaScript modules and GLB files are retained only as offline source/migration references and headless regression fixtures until their native Unreal replacements are verified."
 }

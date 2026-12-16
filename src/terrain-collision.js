@@ -17,7 +17,7 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
     }
     const field = { id, originX, originZ, spacing, width, height, heights, grips, surface };
     heightfields.set(id, field);
-    return () => heightfields.delete(id);
+    return () => heightfields.get(id) === field && heightfields.delete(id);
   }
 
   function addTriangleMesh(id, { positions, indices, surface = 'mesh', grip = 1, transform = null }) {
@@ -59,13 +59,14 @@ export function createTerrainCollision({ cellSize = 32, maxTrianglesPerCell = 40
     }
     if (meshes.has(id)) removeTriangleMesh(id);
     const cellKeys = new Set(cellBuckets.keys());
-    meshes.set(id, { id, triangles, cellKeys, surface, grip });
+    const mesh = { id, triangles, cellKeys, surface, grip };
+    meshes.set(id, mesh);
     for (const [key, indices] of cellBuckets) {
       let bucket = worldCells.get(key);
       if (!bucket) worldCells.set(key, bucket = []);
       for (const triangleIndex of indices) bucket.push({ meshId: id, triangleIndex });
     }
-    return () => removeTriangleMesh(id);
+    return () => meshes.get(id) === mesh && removeTriangleMesh(id);
   }
 
   function sampleHeightfield(field, x, z) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sweptCircleIntersectsAabb } from './swept-collision.js';
+import { segmentRibbonIntervals } from './ribbon-segmentation.js';
 
 /**
  * Bounded, data-driven 15x15 Tokyo street grid for free-roam driving.
@@ -80,16 +81,37 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     new T.MeshStandardMaterial({ color: 0x66534f, roughness: .78, metalness: .12 })
   ];
 
-  // Asphalt ribbons are instanced by orientation: 42 street meshes become two draw calls.
-  const roadAcross=new T.InstancedMesh(new T.PlaneGeometry(1500,roadWidth),roadMat,axes.length);
-  const roadAlong=new T.InstancedMesh(new T.PlaneGeometry(roadWidth,1500),roadMat,axes.length);
-  const roadDummy=new T.Object3D();
-  for(let i=0;i<axes.length;i++){
-    roadDummy.position.set(0,.012,axes[i]);roadDummy.rotation.set(-Math.PI/2,0,0);roadDummy.updateMatrix();roadAcross.setMatrixAt(i,roadDummy.matrix);
-    roadDummy.position.set(axes[i],.014,0);roadDummy.rotation.set(-Math.PI/2,0,0);roadDummy.updateMatrix();roadAlong.setMatrixAt(i,roadDummy.matrix);
+  // One asphalt batch owns the grid, but perpendicular road polygons never overlap:
+  // full east-west ribbons are paired with north-south segments trimmed at each junction.
+  // This avoids depth fighting at intersections instead of relying on coplanar draw order.
+  const roadGeometry=new T.PlaneGeometry(1500,roadWidth);
+  const verticalRoadSegments=[];
+  for(const x of axes){
+    let cursor=-750;
+    for(const z of axes){
+      const segmentEnd=z-roadWidth*.5;
+      if(segmentEnd>cursor)verticalRoadSegments.push({x,start:cursor,end:segmentEnd});
+      cursor=z+roadWidth*.5;
+    }
+    if(cursor<750)verticalRoadSegments.push({x,start:cursor,end:750});
   }
-  for(const mesh of [roadAcross,roadAlong]){mesh.instanceMatrix.setUsage(T.StaticDrawUsage);mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.frustumCulled=false;root.add(mesh)}
-  
+  const roadSurface=new T.InstancedMesh(roadGeometry,roadMat,axes.length+verticalRoadSegments.length);
+  const roadDummy=new T.Object3D();
+  const roadAcrossQuaternion=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,0));
+  const roadAlongQuaternion=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI/2).multiply(roadAcrossQuaternion);
+  for(let i=0;i<axes.length;i++){
+    roadDummy.position.set(0,.012,axes[i]);roadDummy.quaternion.copy(roadAcrossQuaternion);
+    roadDummy.scale.set(1,1,1);roadDummy.updateMatrix();roadSurface.setMatrixAt(i,roadDummy.matrix);
+  }
+  for(let i=0;i<verticalRoadSegments.length;i++){
+    const segment=verticalRoadSegments[i],length=segment.end-segment.start;
+    roadDummy.position.set(segment.x,.012,(segment.start+segment.end)*.5);
+    roadDummy.quaternion.copy(roadAlongQuaternion);roadDummy.scale.set(length/1500,1,1);
+    roadDummy.updateMatrix();roadSurface.setMatrixAt(axes.length+i,roadDummy.matrix);
+  }
+  roadSurface.name='NonOverlappingInstancedTokyoRoadSurface';
+  roadSurface.instanceMatrix.setUsage(T.StaticDrawUsage);roadSurface.instanceMatrix.needsUpdate=true;
+  roadSurface.receiveShadow=true;roadSurface.frustumCulled=false;root.add(roadSurface);
   //  // Continuous edge guides remain lightweight; the thousands of lane dashes are instanced.
   const dashPerStreet=Math.ceil(1440/34),laneDashInstanceCount=axes.length*dashPerStreet;
   const dashAcross=new T.InstancedMesh(new T.PlaneGeometry(9,.18),laneDashMat,laneDashInstanceCount);
@@ -150,20 +172,38 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
   puddles.frustumCulled=false;
   root.add(puddles);
 
-  // Sidewalk and curb ribbons are instanced in two orientations, not 168 separate meshes.
-  const walkAcross=new T.InstancedMesh(new T.PlaneGeometry(1500,3.8),sidewalkMat,axes.length*2);
+  // Perpendicular sidewalk ribbons used to overlap at junctions. Split the
+  // east-west runs around each north-south crossing so coplanar surfaces meet
+  // edge-to-edge instead of fighting for the same depth-buffer samples.
+  const sidewalkCrossings=axes.flatMap(x=>[-1,1].map(side=>x+side*14.5));
+  const curbCrossings=axes.flatMap(x=>[-1,1].map(side=>x+side*12.9));
+  const walkAcrossSegments=[],curbAcrossSegments=[];
+  for(const z of axes)for(const side of [-1,1]){
+    const walkZ=z+side*14.5,curbZ=z+side*12.9;
+    for(const [start,end] of segmentRibbonIntervals(-750,750,sidewalkCrossings,1.9))walkAcrossSegments.push({start,end,z:walkZ});
+    for(const [start,end] of segmentRibbonIntervals(-750,750,curbCrossings,.14))curbAcrossSegments.push({start,end,z:curbZ});
+  }
+  const walkAcross=new T.InstancedMesh(new T.PlaneGeometry(1500,3.8),sidewalkMat,walkAcrossSegments.length);
   const walkAlong=new T.InstancedMesh(new T.PlaneGeometry(3.8,1500),sidewalkMat,axes.length*2);
-  const curbAcross=new T.InstancedMesh(new T.BoxGeometry(1500,.18,.28),curbMat,axes.length*2);
+  const curbAcross=new T.InstancedMesh(new T.BoxGeometry(1500,.18,.28),curbMat,curbAcrossSegments.length);
   const curbAlong=new T.InstancedMesh(new T.BoxGeometry(.28,.18,1500),curbMat,axes.length*2);
   let walkAcrossIndex=0,walkAlongIndex=0,curbAcrossIndex=0,curbAlongIndex=0;
   const walkDummy=new T.Object3D();
-  for(const z of axes)for(const side of [-1,1]){
-    walkDummy.position.set(0,.025,z+side*14.5);walkDummy.rotation.set(-Math.PI/2,0,0);walkDummy.updateMatrix();walkAcross.setMatrixAt(walkAcrossIndex++,walkDummy.matrix);
-    walkDummy.position.set(0,.11,z+side*12.9);walkDummy.rotation.set(0,0,0);walkDummy.updateMatrix();curbAcross.setMatrixAt(curbAcrossIndex++,walkDummy.matrix);
+  for(const segment of walkAcrossSegments){
+    walkDummy.position.set((segment.start+segment.end)*.5,.025,segment.z);
+    walkDummy.rotation.set(-Math.PI/2,0,0);walkDummy.scale.set((segment.end-segment.start)/1500,1,1);
+    walkDummy.updateMatrix();walkAcross.setMatrixAt(walkAcrossIndex++,walkDummy.matrix);
+  }
+  for(const segment of curbAcrossSegments){
+    walkDummy.position.set((segment.start+segment.end)*.5,.11,segment.z);
+    walkDummy.rotation.set(0,0,0);walkDummy.scale.set((segment.end-segment.start)/1500,1,1);
+    walkDummy.updateMatrix();curbAcross.setMatrixAt(curbAcrossIndex++,walkDummy.matrix);
   }
   for(const x of axes)for(const side of [-1,1]){
-    walkDummy.position.set(x+side*14.5,.027,0);walkDummy.rotation.set(-Math.PI/2,0,0);walkDummy.updateMatrix();walkAlong.setMatrixAt(walkAlongIndex++,walkDummy.matrix);
-    walkDummy.position.set(x+side*12.9,.11,0);walkDummy.rotation.set(0,0,0);walkDummy.updateMatrix();curbAlong.setMatrixAt(curbAlongIndex++,walkDummy.matrix);
+    walkDummy.position.set(x+side*14.5,.027,0);walkDummy.rotation.set(-Math.PI/2,0,0);walkDummy.scale.set(1,1,1);
+    walkDummy.updateMatrix();walkAlong.setMatrixAt(walkAlongIndex++,walkDummy.matrix);
+    walkDummy.position.set(x+side*12.9,.11,0);walkDummy.rotation.set(0,0,0);
+    walkDummy.updateMatrix();curbAlong.setMatrixAt(curbAlongIndex++,walkDummy.matrix);
   }
   for(const mesh of [walkAcross,walkAlong,curbAcross,curbAlong]){mesh.instanceMatrix.setUsage(T.StaticDrawUsage);mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;root.add(mesh)}
 
@@ -524,7 +564,8 @@ export function createFreeRoamNetwork(T, scene, { mobile = false, surfaceTexture
     const alongRoad = dz <= roadWidth * .5;
     const onRoad = acrossRoad || alongRoad;
     const intersection = acrossRoad && alongRoad;
-    const roadHeight = intersection ? .014 : acrossRoad ? .012 : alongRoad ? .014 : -.14;
+    // Keep tire/suspension contact exactly on the rendered asphalt plane, including junctions.
+    const roadHeight = onRoad ? .012 : -.14;
     const terrainHit=terrainCollision?.sample?.(x,z);
     // A mesh ramp/bridge above asphalt takes precedence; the underlying city
     // heightfield remains the fallback off-road and never masks the road plane.

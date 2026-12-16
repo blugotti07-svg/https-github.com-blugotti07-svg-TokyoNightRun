@@ -1,0 +1,88 @@
+name: Native Windows Shipping Package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-windows-shipping
+  cancel-in-progress: false
+
+jobs:
+  package-win64:
+    name: Build and smoke-test native Win64 Shipping package
+    # Trusted owner-managed Windows PC with licensed Unreal Engine 5.7 and project assets.
+    runs-on: [self-hosted, windows, x64, ue-5.7]
+    timeout-minutes: 180
+    steps:
+      - name: Check out native game source
+        uses: actions/checkout@v5
+
+      - name: Verify Unreal Engine 5.7 and playable map prerequisites
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ueRoot = $env:UE_ROOT
+          if ([string]::IsNullOrWhiteSpace($ueRoot)) {
+            $ueRoot = 'C:\Program Files\Epic Games\UE_5.7'
+          }
+          $required = @(
+            (Join-Path $ueRoot 'Engine\Build\BatchFiles\Build.bat'),
+            (Join-Path $ueRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'),
+            'Unreal\TokyoNightRunUE\TokyoNightRunUE.uproject',
+            'Unreal\TokyoNightRunUE\Content\Maps\TNR_Tokyo_WP.umap'
+          )
+          foreach ($path in $required) {
+            if (-not (Test-Path $path)) {
+              throw "Missing native build prerequisite: $path"
+            }
+          }
+          Write-Host "UE_ROOT=$ueRoot"
+          Write-Host 'Unreal Engine 5.7 and the required playable World Partition map are present.'
+
+      - name: Compile and cook Win64 Shipping build
+        shell: cmd
+        run: Unreal\TokyoNightRunUE\Build-TokyoNightRunUE.bat shipping
+
+      - name: Verify packaged executable and run headless startup smoke
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = 'Unreal\TokyoNightRunUE\Builds\Win64\Shipping'
+          $exe = Get-ChildItem -Path $root -Filter '*.exe' -Recurse |
+            Where-Object { $_.Name -notmatch 'CrashReportClient|PrereqSetup' } |
+            Select-Object -First 1
+          if (-not $exe) {
+            throw "No packaged game executable found under $root"
+          }
+          $process = Start-Process -FilePath $exe.FullName -ArgumentList '-nullrhi -unattended -nosplash -NoSound -log' -PassThru -WorkingDirectory $exe.DirectoryName
+          try {
+            Start-Sleep -Seconds 20
+            $process.Refresh()
+            if ($process.HasExited) {
+              throw "Packaged game exited during headless startup smoke (exit code $($process.ExitCode))."
+            }
+            Write-Host "Packaged executable remained alive through the 20-second headless startup smoke: $($exe.FullName)"
+          }
+          finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }
+
+      - name: Archive downloadable Win64 Shipping package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = 'Unreal\TokyoNightRunUE\Builds\Win64\Shipping'
+          $archive = 'TokyoNightRun-Win64-Shipping.zip'
+          Compress-Archive -Path (Join-Path $source '*') -DestinationPath $archive -CompressionLevel Optimal
+          if ((Get-Item $archive).Length -le 0) { throw 'Shipping archive is empty.' }
+
+      - name: Upload native Windows game package
+        uses: actions/upload-artifact@v5
+        with:
+          name: tokyo-night-run-win64-shipping
+          path: TokyoNightRun-Win64-Shipping.zip
+          if-no-files-found: error
+          retention-days: 14

@@ -6,6 +6,37 @@ import { createTireDynamics } from '../src/tire-dynamics.js';
 import { createVehiclePhysics } from '../src/vehicle-physics.js';
 import { createAirSuspension } from '../src/air-suspension.js';
 import { createDistrictAssetStreamer } from '../src/district-asset-streamer.js';
+import { segmentRibbonIntervals } from '../src/ribbon-segmentation.js';
+
+
+// Junction ribbon regression: perpendicular sidewalk/curb runs must meet at
+// their edges without overlapping coplanar depth-buffer footprints.
+const streetAxes=Array.from({length:21},(_,i)=>-700+i*70);
+const sidewalkCrossings=streetAxes.flatMap(x=>[-1,1].map(side=>x+side*14.5));
+const sidewalkSegments=segmentRibbonIntervals(-750,750,sidewalkCrossings,1.9);
+assert.ok(sidewalkSegments.length>streetAxes.length*2,'sidewalk crossing cuts should split the long east-west ribbons');
+for(let i=0;i<sidewalkSegments.length;i++){
+  const [start,end]=sidewalkSegments[i];
+  assert.ok(end>start,'ribbon segments must have positive length');
+  if(i)assert.ok(start>=sidewalkSegments[i-1][1],'ribbon segments must be ordered and non-overlapping');
+  for(const center of sidewalkCrossings){
+    assert.ok(end<=center-1.9+1e-9||start>=center+1.9-1e-9,
+      'an east-west sidewalk segment must not intrude into a north-south sidewalk footprint');
+  }
+}
+const sidewalkRemoved=sidewalkCrossings.length*3.8;
+assert.ok(Math.abs(sidewalkSegments.reduce((sum,[a,b])=>sum+b-a,0)-(1500-sidewalkRemoved))<1e-7,
+  'sidewalk segmentation must preserve all uncovered walkway area');
+const curbCrossings=streetAxes.flatMap(x=>[-1,1].map(side=>x+side*12.9));
+const curbSegments=segmentRibbonIntervals(-750,750,curbCrossings,.14);
+for(const [start,end] of curbSegments)for(const center of curbCrossings){
+  assert.ok(end<=center-.14+1e-9||start>=center+.14-1e-9,
+    'curb segments must not overlap perpendicular curb footprints');
+}
+assert.deepEqual(segmentRibbonIntervals(-10,10,[0,3],2),[[-10,-2],[5,10]],
+  'overlapping crossing cutouts must merge without creating inverted segments');
+assert.deepEqual(segmentRibbonIntervals(-10,10,[],2),[[-10,10]],
+  'a ribbon without crossings must remain continuous');
 
 // Continuous collision coverage: fast sweeps cannot tunnel through walls,
 // while the rounded corner avoids the false-positive square expansion.
@@ -31,7 +62,18 @@ assert.ok(heightHit && Number.isFinite(heightHit.height), 'heightfield should re
 assert.ok(heightHit.normal.y > .5, 'heightfield should return a normalized upward normal');
 assert.equal(heightHit.source, 'heightfield');
 
-terrain.addTriangleMesh('ramp', {
+// A stale heightfield disposer must not delete a newer registration with the same ID.
+const staleHeightfieldDisposer = terrain.addHeightfield('replaceable-field', {
+  width: 2, height: 2, heights: new Float32Array([1, 1, 1, 1]), surface: 'old-field'
+});
+const currentHeightfieldDisposer = terrain.addHeightfield('replaceable-field', {
+  width: 2, height: 2, heights: new Float32Array([5, 5, 5, 5]), surface: 'current-field'
+});
+assert.equal(staleHeightfieldDisposer(), false, 'stale heightfield disposer must not remove a replacement');
+assert.equal(terrain.sample(.5, .5).surface, 'current-field', 'replacement heightfield must remain registered');
+assert.equal(currentHeightfieldDisposer(), true, 'current heightfield disposer should remove its own registration');
+
+const staleRampDisposer = terrain.addTriangleMesh('ramp', {
   positions: new Float32Array([0,0,0, 10,10,0, 0,0,10]),
   indices: new Uint16Array([0,1,2]),
   surface: 'mesh-ramp', grip: .84
@@ -42,15 +84,17 @@ assert.equal(meshHit.source, 'triangle-mesh');
 assert.equal(meshHit.surface, 'mesh-ramp');
 assert.ok(terrain.diagnostics().triangleTests > 0);
 assert.ok(terrain.diagnostics().indexedWorldCells > 0, 'triangle meshes should share a world-space cell index');
-terrain.addTriangleMesh('ramp', {
+const currentRampDisposer = terrain.addTriangleMesh('ramp', {
   positions: new Float32Array([20,5,0, 30,15,0, 20,5,10]),
   indices: new Uint16Array([0,1,2]),
   surface: 'replacement-ramp', grip: .9
 });
+assert.equal(staleRampDisposer(), false, 'stale mesh disposer must not remove a replacement');
 const replacementHit = terrain.sample(22, 2, { minHeight: 4, maxHeight: 9 });
 assert.ok(replacementHit && Math.abs(replacementHit.height - 7) < 1e-5, 'replacing a mesh id should rebuild its world-cell references');
 assert.equal(replacementHit.surface, 'replacement-ramp');
-assert.equal(terrain.removeTriangleMesh('ramp'), true);
+assert.equal(currentRampDisposer(), true, 'current mesh disposer should remove its own registration');
+assert.equal(terrain.removeTriangleMesh('ramp'), false);
 assert.equal(terrain.sample(22, 2, { minHeight: 4, maxHeight: 9 }), null, 'removing a mesh should remove its shared-index references');
 
 // Missing terrain contacts must not be treated as invisible ground.
@@ -88,6 +132,51 @@ assert.equal(physicsWheels[0].userData.suspension, suspensionStateRef,
 assert.equal(physicsWheels[0].userData.suspension.surfaceNormal, suspensionNormalRef,
   'surface normal record should be mutated in place rather than reallocated');
 assert.equal(secondSuspensionFrame.groundedWheels, 0);
+
+
+// Longitudinal and lateral load transfer must move load to the physically correct axle/side
+// while conserving the normalized four-wheel static load and avoiding negative tire loads.
+function makeLoadTransferRig() {
+  const chassis = new THREE.Group();
+  chassis.position.y = 1;
+  const wheels = [];
+  for (const front of [true, false]) for (const side of [-1, 1]) {
+    const wheel = new THREE.Group();
+    wheel.position.set(side, .5, front ? -1.2 : 1.2);
+    wheel.userData.suspension = { front, side };
+    chassis.add(wheel);
+    wheels.push(wheel);
+  }
+  const solver = createVehiclePhysics(THREE, {
+    chassis, wheels,
+    sampleSurface: () => ({ height: 0, normal: { x: 0, y: 1, z: 0 }, grip: 1, surface: 'load-test', contact: true })
+  });
+  return { wheels, solver };
+}
+function axleLoads(acceleration) {
+  const rig = makeLoadTransferRig();
+  rig.solver.step(1 / 60, { longitudinalAcceleration: acceleration });
+  const front = rig.wheels.filter(w => w.userData.suspension.front).reduce((sum, w) => sum + w.userData.suspension.normalLoad, 0);
+  const rear = rig.wheels.filter(w => !w.userData.suspension.front).reduce((sum, w) => sum + w.userData.suspension.normalLoad, 0);
+  assert.ok(rig.wheels.every(w => w.userData.suspension.normalLoad >= .08), 'every contacting tire must retain a non-negative supported load');
+  assert.ok(Math.abs(front + rear - 4) < 1e-9, 'longitudinal load transfer must conserve normalized total axle load');
+  return { front, rear };
+}
+const accelerationLoads = axleLoads(5);
+assert.ok(accelerationLoads.rear > accelerationLoads.front, 'acceleration must transfer load rearward');
+const brakingLoads = axleLoads(-5);
+assert.ok(brakingLoads.front > brakingLoads.rear, 'braking must transfer load forward');
+const cornerRig = makeLoadTransferRig();
+cornerRig.solver.step(1 / 60, { lateralAcceleration: 8 });
+const leftLoad = cornerRig.wheels.filter(w => w.userData.suspension.side < 0).reduce((sum, w) => sum + w.userData.suspension.normalLoad, 0);
+const rightLoad = cornerRig.wheels.filter(w => w.userData.suspension.side > 0).reduce((sum, w) => sum + w.userData.suspension.normalLoad, 0);
+assert.ok(rightLoad > leftLoad, 'positive lateral acceleration must transfer load to the positive-side tires');
+assert.ok(Math.abs(leftLoad + rightLoad - 4) < 1e-9, 'lateral load transfer must conserve normalized total tire load');
+const combinedLoadRig = makeLoadTransferRig();
+combinedLoadRig.solver.step(1 / 60, { longitudinalAcceleration: 20, lateralAcceleration: 20 });
+const combinedLoads = combinedLoadRig.wheels.map(w => w.userData.suspension.normalLoad);
+assert.ok(combinedLoads.every(load => load >= .15 && load <= 1.85), 'combined high-g transfer must keep every contacting tire inside its bounded load envelope');
+assert.ok(Math.abs(combinedLoads.reduce((sum, load) => sum + load, 0) - 4) < 1e-9, 'combined high-g braking/cornering must not manufacture or destroy total tire load');
 
 
 const tires = createTireDynamics();
@@ -232,6 +321,152 @@ disposeStreamer.dispose();
 const disposedRoot = new THREE.Group();
 disposeLoads[0]({ scene: disposedRoot });
 assert.equal(disposeStreamer.diagnostics().residentBytes, 0, 'completion after dispose must not repopulate cache');
+
+// A loader that throws before invoking either callback must release its slot
+// and leave the asset eligible for a controlled retry instead of wedging the queue.
+const throwingStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: { load() { throw new Error('synchronous loader failure'); } },
+  maxConcurrent: 1, maxResidentBytes: 1024 * 1024,
+  onError() {}
+});
+throwingStreamer.registerDistrict('ueno', { assets: [
+  { id: 'station', url: '/districts/ueno/station.glb', estimatedBytes: 64 * 1024 }
+] });
+throwingStreamer.update({ x: 0, z: 0 }, ['ueno']);
+const throwingDiagnostics = throwingStreamer.diagnostics();
+assert.equal(throwingDiagnostics.activeLoads, 0,
+  'synchronous loader failure must release the active concurrency slot');
+assert.equal(throwingDiagnostics.failedCount, 1,
+  'synchronous loader failure must be counted once');
+assert.equal(throwingDiagnostics.queuedAssets, 0,
+  'failed request must not remain stuck in the pending queue');
+throwingStreamer.dispose();
+
+// A nonconforming loader may invoke its success callback and then throw.
+// The request must still settle exactly once and remain a successful load.
+const callbackThenThrowStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: { load(url, onLoad) { onLoad({ scene: new THREE.Group() }); throw new Error('post-callback loader failure'); } },
+  maxConcurrent: 1, maxResidentBytes: 1024 * 1024,
+  onError() {}
+});
+callbackThenThrowStreamer.registerDistrict('shibuya', { assets: [
+  { id: 'crossing', url: '/districts/shibuya/crossing.glb', estimatedBytes: 64 * 1024 }
+] });
+callbackThenThrowStreamer.update({ x: 0, z: 0 }, ['shibuya']);
+const callbackThenThrowDiagnostics = callbackThenThrowStreamer.diagnostics();
+assert.equal(callbackThenThrowDiagnostics.activeLoads, 0,
+  'success callback followed by throw must not decrement the active slot twice');
+assert.equal(callbackThenThrowDiagnostics.loadedAssets, 1,
+  'success callback followed by throw must preserve the completed asset');
+assert.equal(callbackThenThrowDiagnostics.failedCount, 0,
+  'post-callback throw must not convert a completed load into a failure');
+assert.equal(callbackThenThrowDiagnostics.cacheEntries, 1,
+  'post-callback throw must not discard the successful cache entry');
+callbackThenThrowStreamer.dispose();
+
+// Resident geometry accounting must include interleaved vertex storage and
+// per-instance matrices, without counting shared interleaved data per attribute.
+const memoryScene = new THREE.Scene();
+const interleavedGeometry = new THREE.BufferGeometry();
+const interleavedData = new THREE.InterleavedBuffer(new Float32Array([0,0,0, 0,1,0]), 6);
+interleavedGeometry.setAttribute('position', new THREE.InterleavedBufferAttribute(interleavedData, 3, 0));
+interleavedGeometry.setAttribute('normal', new THREE.InterleavedBufferAttribute(interleavedData, 3, 3));
+const instancedMesh = new THREE.InstancedMesh(
+  interleavedGeometry,
+  new THREE.MeshBasicMaterial(),
+  2
+);
+const memoryAssetScene = new THREE.Group();
+memoryAssetScene.add(instancedMesh);
+const memoryStreamer = createDistrictAssetStreamer(THREE, memoryScene, {
+  loader: { load(url, onLoad) { onLoad({ scene: memoryAssetScene }); } },
+  maxConcurrent: 1,
+  maxResidentBytes: 1024 * 1024
+});
+memoryStreamer.registerDistrict('memory-check', { assets: [
+  { id: 'instanced', url: '/districts/memory-check/instanced.glb' }
+] });
+memoryStreamer.update({ x: 0, z: 0 }, ['memory-check']);
+assert.equal(memoryStreamer.diagnostics().residentGeometryBytes, 24 + 2 * 16 * 4,
+  'memory estimate must count interleaved vertex data once plus per-instance matrices');
+memoryStreamer.dispose();
+
+// Skinned GLTF instances need independent skeletons and must release their
+// per-instance bone textures when a district streams out.
+const sourceCharacter = new THREE.Group();
+const sourceBone = new THREE.Bone();
+sourceCharacter.add(sourceBone);
+const sourceSkinnedMesh = new THREE.SkinnedMesh(
+  new THREE.BufferGeometry(),
+  new THREE.MeshBasicMaterial()
+);
+sourceCharacter.add(sourceSkinnedMesh);
+sourceSkinnedMesh.bind(new THREE.Skeleton([sourceBone]));
+// The source GLTF skeleton can already own a texture before it is cached;
+// verify that shared cache accounting/disposal covers it separately.
+const sourceBoneTexture = sourceSkinnedMesh.skeleton.computeBoneTexture().boneTexture;
+let sourceBoneTextureDisposed = false;
+sourceBoneTexture.addEventListener('dispose', () => { sourceBoneTextureDisposed = true; });
+const instanceSkeletons = [];
+const instanceBoneTextures = [];
+let disposedInstanceBoneTextures = 0;
+const skeletonStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: { load(url, onLoad) { onLoad({ scene: sourceCharacter }); } },
+  onAssetLoaded(instance) {
+    instance.traverse(object => {
+      if (!object.isSkinnedMesh) return;
+      instanceSkeletons.push(object.skeleton);
+      const texture = object.skeleton.computeBoneTexture().boneTexture;
+      instanceBoneTextures.push(texture);
+      texture.addEventListener('dispose', () => { disposedInstanceBoneTextures++; });
+    });
+  },
+  maxConcurrent: 1,
+  maxResidentBytes: 1024 * 1024
+});
+skeletonStreamer.registerDistrict('skeleton-check', { assets: [
+  { id: 'character-a', url: '/districts/skeleton-check/character.glb' },
+  { id: 'character-b', url: '/districts/skeleton-check/character.glb' }
+] });
+skeletonStreamer.update({ x: 0, z: 0 }, ['skeleton-check']);
+assert.equal(instanceSkeletons.length, 2, 'both streamed character instances should attach');
+assert.notEqual(instanceSkeletons[0], instanceSkeletons[1],
+  'each streamed character must own an independent skeleton');
+assert.notEqual(instanceSkeletons[0].bones[0], instanceSkeletons[1].bones[0],
+  'character bone hierarchies must not be shared between streamed instances');
+assert.notEqual(instanceBoneTextures[0], instanceBoneTextures[1],
+  'each character must own a separate GPU bone texture');
+assert.ok(skeletonStreamer.diagnostics().residentTextureBytes > 0,
+  'source skeleton bone textures must be included in resident GPU texture accounting');
+skeletonStreamer.unloadDistrict('skeleton-check');
+assert.equal(disposedInstanceBoneTextures, 2,
+  'unloading streamed characters must release each per-instance bone texture');
+skeletonStreamer.dispose();
+assert.equal(sourceBoneTextureDisposed, true,
+  'disposing the shared cached GLTF must release its source skeleton bone texture');
+
+// GLTF point-cloud and line renderables also own disposable geometry/material
+// resources; they must not leak simply because they are not THREE.Mesh.
+const pointTexture = new THREE.DataTexture(new Uint8Array(16), 2, 2, THREE.RGBAFormat);
+let pointTextureDisposed = false;
+pointTexture.addEventListener('dispose', () => { pointTextureDisposed = true; });
+const pointScene = new THREE.Group();
+pointScene.add(new THREE.Points(
+  new THREE.BufferGeometry(),
+  new THREE.PointsMaterial({ map: pointTexture })
+));
+const pointStreamer = createDistrictAssetStreamer(THREE, new THREE.Scene(), {
+  loader: { load(url, onLoad) { onLoad({ scene: pointScene }); } },
+  maxConcurrent: 1,
+  maxResidentBytes: 1024 * 1024
+});
+pointStreamer.registerDistrict('point-check', { assets: [
+  { id: 'point-cloud', url: '/districts/point-check/point-cloud.glb' }
+] });
+pointStreamer.update({ x: 0, z: 0 }, ['point-check']);
+pointStreamer.dispose();
+assert.equal(pointTextureDisposed, true,
+  'disposing streamed Points must release its material textures');
 
 console.log('Terrain heightfield/mesh, tire friction-circle and bounded district-streaming tests passed.');
 

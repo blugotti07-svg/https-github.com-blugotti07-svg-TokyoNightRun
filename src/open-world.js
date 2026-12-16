@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createDistrictAssetStreamer } from './district-asset-streamer.js';
+import { districtRetryDelay } from './district-load-retry.js';
 
 /**
  * Builds a modular, data-driven Tokyo-inspired city belt for the current
@@ -74,6 +75,25 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   districtPuddleNormalMap.wrapS=districtPuddleNormalMap.wrapT=T.RepeatWrapping;districtPuddleNormalMap.repeat.set(2,2);
   const districtPuddleMaterial=new T.MeshPhysicalMaterial({color:0x71899a,metalness:.16,roughness:.075,clearcoat:1,clearcoatRoughness:.025,envMapIntensity:2.8,normalMap:districtPuddleNormalMap,normalScale:new T.Vector2(.18,.18),transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   const districtPuddleGeometry=new T.CircleGeometry(1,12);
+  // A single shared, clipped-octagon drain frame with a true polygonal aperture.
+  // The opening lets the dark road bed show through; the five cross-bars below
+  // remain separate shared box geometry so the grate reads as cast metal.
+  const drainFrameShape=new T.Shape();
+  const drainFrameOuter=[[-.32,-.5],[.32,-.5],[.42,-.42],[.5,-.25],[.5,.25],[.42,.42],[.32,.5],[-.32,.5],[-.42,.42],[-.5,.25],[-.5,-.25],[-.42,-.42]];
+  drainFrameShape.moveTo(drainFrameOuter[0][0],drainFrameOuter[0][1]);
+  for(let i=1;i<drainFrameOuter.length;i++)drainFrameShape.lineTo(drainFrameOuter[i][0],drainFrameOuter[i][1]);
+  drainFrameShape.closePath();
+  const drainFrameAperture=new T.Path();
+  const drainAperturePoints=[[-.28,-.28],[-.28,.28],[-.18,.34],[.18,.34],[.28,.28],[.28,-.28],[.18,-.34],[-.18,-.34]];
+  drainFrameAperture.moveTo(drainAperturePoints[0][0],drainAperturePoints[0][1]);
+  for(let i=1;i<drainAperturePoints.length;i++)drainFrameAperture.lineTo(drainAperturePoints[i][0],drainAperturePoints[i][1]);
+  drainFrameAperture.closePath();
+  drainFrameShape.holes.push(drainFrameAperture);
+  const drainFrameGeometry=new T.ExtrudeGeometry(drainFrameShape,{depth:.025,steps:1,bevelEnabled:false,curveSegments:1});
+  drainFrameGeometry.translate(0,0,-.0125);
+  drainFrameGeometry.rotateX(Math.PI/2);
+  drainFrameGeometry.computeVertexNormals();
+  const drainFrameMeshGeometry=drainFrameGeometry;
   const steel = new T.MeshStandardMaterial({ color: 0x4d5a68, map:surfaceTextures?.brushedMetal||null, metalness: .82, roughness: .3 });
   const glass = new T.MeshPhysicalMaterial({ color: 0x18283b, metalness: .58, roughness: .18, clearcoat: .8 });
   const neonMaterials = [0xff397d, 0x24c9ff, 0xa46cff, 0xffb84d, 0x70e0c1].map(color =>
@@ -159,23 +179,185 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     options.onTextureCreated?.(texture,visibilityRoot);
     return texture;
   }
-  const towerFootprint = new T.Shape();
-  towerFootprint.moveTo(-.46,-.5); towerFootprint.lineTo(.46,-.5);
-  towerFootprint.quadraticCurveTo(.5,-.5,.5,-.44); towerFootprint.lineTo(.5,.44);
-  towerFootprint.quadraticCurveTo(.5,.5,.44,.5); towerFootprint.lineTo(-.44,.5);
-  towerFootprint.quadraticCurveTo(-.5,.5,-.5,.44); towerFootprint.lineTo(-.5,-.44);
-  towerFootprint.quadraticCurveTo(-.5,-.5,-.46,-.5);
-  const towerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:6,bevelSize:.035,bevelThickness:.03,curveSegments:12});
-  towerGeometry.translate(0,0,-.5); towerGeometry.computeVertexNormals();
-  // Shared medium and low geometry tiers retain the rounded Tokyo tower footprint
-  // while cutting bevel segments and silhouette vertices at distance.
-  const midTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:.02,bevelThickness:.018,curveSegments:5});
-  midTowerGeometry.translate(0,0,-.5); midTowerGeometry.computeVertexNormals();
-  const lowTowerGeometry = new T.ExtrudeGeometry(towerFootprint,{depth:1,steps:1,bevelEnabled:false,curveSegments:2});
-  lowTowerGeometry.translate(0,0,-.5); lowTowerGeometry.computeVertexNormals();
+  // Four shared polygonal footprints create distinct Tokyo tower massing:
+  // clipped corners, faceted bays, a concave L-plan, and a skewed hexagon.
+  // Geometry is shared by every building and its three LOD tiers, avoiding
+  // per-building GPU allocations while giving the skyline richer silhouettes.
+  const towerFootprints = [
+    { name:'chamfered', points:[[-.38,-.5],[.38,-.5],[.5,-.38],[.5,.38],[.38,.5],[-.38,.5],[-.5,.38],[-.5,-.38]] },
+    { name:'faceted', points:[[-.5,-.28],[-.32,-.5],[.22,-.5],[.5,-.22],[.5,.3],[.3,.5],[-.24,.5],[-.5,.24]] },
+    { name:'courtyard', concave:true, points:[[-.5,-.5],[.5,-.5],[.5,-.16],[.12,-.16],[.12,.5],[-.5,.5],[-.5,.16],[-.16,.16],[-.16,-.16],[-.5,-.16]] },
+    { name:'skewed-hex', points:[[-.34,-.5],[.3,-.44],[.5,-.08],[.42,.38],[.02,.5],[-.42,.3],[-.5,-.12]] },
+    // A concave 12-vertex cross-plan adds a stepped structural silhouette.
+    // It remains one shared extruded buffer across all buildings and LODs.
+    { name:'cross-plan', concave:true, points:[[-.28,-.5],[.28,-.5],[.28,-.28],[.5,-.28],[.5,.28],[.28,.28],[.28,.5],[-.28,.5],[-.28,.28],[-.5,.28],[-.5,-.28],[-.28,-.28]] },
+    // A concave H-plan creates two street-facing wings joined by a recessed
+    // middle link; beveling stays disabled so the inner corners remain crisp.
+    { name:'staggered-h', concave:true, points:[[-.5,-.5],[-.12,-.5],[-.12,-.18],[.12,-.18],[.12,-.5],[.5,-.5],[.5,.5],[.12,.5],[.12,.18],[-.12,.18],[-.12,.5],[-.5,.5]] }
+  ];
+  function makeTowerFootprint(points) {
+    const shape=new T.Shape();
+    shape.moveTo(points[0][0],points[0][1]);
+    for(let i=1;i<points.length;i++)shape.lineTo(points[i][0],points[i][1]);
+    shape.closePath();
+    return shape;
+  }
+  function makeTowerGeometry(footprint,tier) {
+    const high=tier==='high',medium=tier==='medium';
+    const geometry=new T.ExtrudeGeometry(makeTowerFootprint(footprint.points),{
+      depth:1,steps:1,bevelEnabled:!footprint.concave&&high,
+      bevelSegments:high?4:2,bevelSize:high?.024:.014,
+      bevelThickness:high?.022:.012,curveSegments:high?8:3
+    });
+    geometry.translate(0,0,-.5);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+  const towerGeometryVariants=towerFootprints.map(footprint=>({
+    name:footprint.name,
+    high:makeTowerGeometry(footprint,'high'),
+    medium:makeTowerGeometry(footprint,'medium'),
+    low:makeTowerGeometry(footprint,'low')
+  }));
+  const towerGeometry=towerGeometryVariants[0].high;
+  // Shared 24-point eave profile gives pagodas layered roofs with four inset edge notches
+  // instead of low-sided cones. A smaller raised cap creates the roof ridge
+  // while both meshes reuse the same extruded polygon buffer geometry.
+  const pagodaRoofShape=new T.Shape();
+  const pagodaRoofPoints=[[-.5,-.25],[-.38,-.38],[-.25,-.5],[-.08,-.44],[0,-.4],[.08,-.44],[.25,-.5],[.38,-.38],[.5,-.25],[.44,-.08],[.4,0],[.44,.08],[.5,.25],[.38,.38],[.25,.5],[.08,.44],[0,.4],[-.08,.44],[-.25,.5],[-.38,.38],[-.5,.25],[-.44,.08],[-.4,0],[-.44,-.08]];
+  pagodaRoofShape.moveTo(pagodaRoofPoints[0][0],pagodaRoofPoints[0][1]);
+  for(let i=1;i<pagodaRoofPoints.length;i++)pagodaRoofShape.lineTo(pagodaRoofPoints[i][0],pagodaRoofPoints[i][1]);
+  pagodaRoofShape.closePath();
+  const pagodaRoofGeometry=new T.ExtrudeGeometry(pagodaRoofShape,{depth:.14,steps:1,bevelEnabled:false,curveSegments:1});
+  pagodaRoofGeometry.translate(0,0,-.07);
+  pagodaRoofGeometry.rotateX(Math.PI/2);
+  pagodaRoofGeometry.computeVertexNormals();
+  const pagodaRoofMaterial=new T.MeshStandardMaterial({color:0x292d36,metalness:.48,roughness:.5});
+  function addPagodaRoof(parent,width,y) {
+    const eaves=new T.Mesh(pagodaRoofGeometry,pagodaRoofMaterial);
+    eaves.scale.set(width,1,width);
+    eaves.position.y=y;
+    eaves.castShadow=true;eaves.receiveShadow=true;
+    parent.add(eaves);
+    const ridge=new T.Mesh(pagodaRoofGeometry,pagodaRoofMaterial);
+    ridge.scale.set(width*.68,1,width*.68);
+    ridge.position.y=y+.28;
+    ridge.castShadow=true;ridge.receiveShadow=true;
+    parent.add(ridge);
+  }
+  // Shared twelve-point stepped rooftop water tank. Paired bevel facets
+  // create a machined shoulder around each corner while the shell, cap and
+  // hollow service rim remain shared extruded buffers across all buildings.
+  const roofTankShape=new T.Shape();
+  const roofTankPoints=[[-.34,-.5],[.34,-.5],[.40,-.46],[.46,-.40],[.5,-.34],[.5,.34],[.46,.40],[.40,.46],[.34,.5],[-.34,.5],[-.40,.46],[-.46,.40],[-.5,.34],[-.5,-.34],[-.46,-.40],[-.40,-.46]];
+  roofTankShape.moveTo(roofTankPoints[0][0],roofTankPoints[0][1]);
+  for(let i=1;i<roofTankPoints.length;i++)roofTankShape.lineTo(roofTankPoints[i][0],roofTankPoints[i][1]);
+  roofTankShape.closePath();
+  const roofTankGeometry=new T.ExtrudeGeometry(roofTankShape,{depth:1.35,steps:1,bevelEnabled:false,curveSegments:1});
+  roofTankGeometry.translate(0,0,-.675);
+  roofTankGeometry.rotateX(-Math.PI/2);
+  roofTankGeometry.computeVertexNormals();
+  const roofTankCapGeometry=new T.ExtrudeGeometry(roofTankShape,{depth:.06,steps:1,bevelEnabled:false,curveSegments:1});
+  roofTankCapGeometry.translate(0,0,-.03);
+  roofTankCapGeometry.rotateX(-Math.PI/2);
+  roofTankCapGeometry.computeVertexNormals();
+  const roofTankRimShape=new T.Shape();
+  roofTankRimShape.moveTo(roofTankPoints[0][0],roofTankPoints[0][1]);
+  for(let i=1;i<roofTankPoints.length;i++)roofTankRimShape.lineTo(roofTankPoints[i][0],roofTankPoints[i][1]);
+  roofTankRimShape.closePath();
+  const roofTankRimInner=new T.Path();
+  const roofTankRimInnerPoints=[[-.22,-.32],[-.32,-.22],[-.32,0],[-.32,.22],[-.22,.32],[0,.32],[.22,.32],[.32,.22],[.32,0],[.32,-.22],[.22,-.32],[0,-.32]];
+  roofTankRimInner.moveTo(roofTankRimInnerPoints[0][0],roofTankRimInnerPoints[0][1]);
+  for(let i=1;i<roofTankRimInnerPoints.length;i++)roofTankRimInner.lineTo(roofTankRimInnerPoints[i][0],roofTankRimInnerPoints[i][1]);
+  roofTankRimInner.closePath();
+  roofTankRimShape.holes.push(roofTankRimInner);
+  const roofTankRimGeometry=new T.ExtrudeGeometry(roofTankRimShape,{depth:.045,steps:1,bevelEnabled:false,curveSegments:1});
+  roofTankRimGeometry.translate(0,0,-.0225);
+  roofTankRimGeometry.rotateX(-Math.PI/2);
+  roofTankRimGeometry.computeVertexNormals();
+  const roofTankCapMaterial=new T.MeshStandardMaterial({color:0x56616a,metalness:.72,roughness:.34});
+  // Shared eleven-vertex balcony corbel profile. The stepped heel, tapered web,
+  // and four inset shoulders create a more structural silhouette while keeping
+  // one reusable extrusion instead of per-building geometry allocations.
+  const balconyCorbelPoints=[[-.5,-.5],[.5,-.5],[.5,-.24],[.34,-.12],[.28,.08],[-.18,.5],[-.5,.5],[-.5,.32],[-.32,.32],[-.12,.08],[-.22,-.12]];
+  const balconyCorbelShape=new T.Shape();
+  balconyCorbelShape.moveTo(balconyCorbelPoints[0][0],balconyCorbelPoints[0][1]);
+  for(let i=1;i<balconyCorbelPoints.length;i++)balconyCorbelShape.lineTo(balconyCorbelPoints[i][0],balconyCorbelPoints[i][1]);
+  balconyCorbelShape.closePath();
+  const balconyCorbelGeometry=new T.ExtrudeGeometry(balconyCorbelShape,{depth:.12,steps:1,bevelEnabled:false,curveSegments:1});
+  balconyCorbelGeometry.translate(0,0,-.06);
+  balconyCorbelGeometry.computeVertexNormals();
+  // Shared twelve-point balcony slab: staggered chamfers break up long edges
+  // into smaller facets while retaining one compact reusable buffer.
+  const balconyDeckPoints=[[-.34,-.5],[.34,-.5],[.42,-.47],[.47,-.42],[.5,-.34],[.5,.34],[.47,.42],[.42,.47],[.34,.5],[-.34,.5],[-.42,.47],[-.47,.42],[-.5,.34],[-.5,-.34],[-.47,-.42],[-.42,-.47]];
+  const balconyDeckShape=new T.Shape();
+  balconyDeckShape.moveTo(balconyDeckPoints[0][0],balconyDeckPoints[0][1]);
+  for(let i=1;i<balconyDeckPoints.length;i++)balconyDeckShape.lineTo(balconyDeckPoints[i][0],balconyDeckPoints[i][1]);
+  balconyDeckShape.closePath();
+  const balconyDeckGeometry=new T.ExtrudeGeometry(balconyDeckShape,{depth:1,steps:1,bevelEnabled:false,curveSegments:1});
+  balconyDeckGeometry.translate(0,0,-.5);
+  balconyDeckGeometry.rotateX(-Math.PI/2);
+  balconyDeckGeometry.computeVertexNormals();
+  // Shared sixteen-sided condenser-fan guard with a true center aperture.
+  // The finer ring reads as a stamped grille at close range without adding
+  // per-tower geometry: every rooftop unit reuses this one hollow extrusion.
+  const roofFanGuardPoints=[[1,0],[.9239,.3827],[.7071,.7071],[.3827,.9239],[0,1],[-.3827,.9239],[-.7071,.7071],[-.9239,.3827],[-1,0],[-.9239,-.3827],[-.7071,-.7071],[-.3827,-.9239],[0,-1],[.3827,-.9239],[.7071,-.7071],[.9239,-.3827]];
+  const roofFanGuardShape=new T.Shape();
+  roofFanGuardShape.moveTo(roofFanGuardPoints[0][0],roofFanGuardPoints[0][1]);
+  for(let i=1;i<roofFanGuardPoints.length;i++)roofFanGuardShape.lineTo(roofFanGuardPoints[i][0],roofFanGuardPoints[i][1]);
+  roofFanGuardShape.closePath();
+  const roofFanGuardInnerPoints=[[.68,0],[.6283,-.2602],[.4808,-.4808],[.2602,-.6283],[0,-.68],[-.2602,-.6283],[-.4808,-.4808],[-.6283,-.2602],[-.68,0],[-.6283,.2602],[-.4808,.4808],[-.2602,.6283],[0,.68],[.2602,.6283],[.4808,.4808],[.6283,.2602]];
+  const roofFanGuardInner=new T.Path();
+  roofFanGuardInner.moveTo(roofFanGuardInnerPoints[0][0],roofFanGuardInnerPoints[0][1]);
+  for(let i=1;i<roofFanGuardInnerPoints.length;i++)roofFanGuardInner.lineTo(roofFanGuardInnerPoints[i][0],roofFanGuardInnerPoints[i][1]);
+  roofFanGuardInner.closePath();
+  roofFanGuardShape.holes.push(roofFanGuardInner);
+  const roofFanGuardGeometry=new T.ExtrudeGeometry(roofFanGuardShape,{depth:.04,steps:1,bevelEnabled:false,curveSegments:1});
+  roofFanGuardGeometry.translate(0,0,-.02);
+  roofFanGuardGeometry.rotateX(Math.PI/2);
+  roofFanGuardGeometry.computeVertexNormals();
+  // Shared twelve-point stepped facade-fin profile. The paired inset facets
+  // catch narrow vertical highlights while the concave shoulders keep the
+  // silhouette crisp without adding per-building geometry allocations.
+  const facadeFinPoints=[[-.5,-.5],[-.18,-.5],[-.08,-.38],[.08,-.38],[.18,-.5],[.5,-.5],[.5,.5],[.18,.5],[.08,.38],[-.08,.38],[-.18,.5],[-.5,.5]];
+  const facadeFinShape=new T.Shape();
+  facadeFinShape.moveTo(facadeFinPoints[0][0],facadeFinPoints[0][1]);
+  for(let i=1;i<facadeFinPoints.length;i++)facadeFinShape.lineTo(facadeFinPoints[i][0],facadeFinPoints[i][1]);
+  facadeFinShape.closePath();
+  const facadeFinGeometry=new T.ExtrudeGeometry(facadeFinShape,{depth:1,steps:1,bevelEnabled:false,curveSegments:1});
+  facadeFinGeometry.translate(0,0,-.5);
+  facadeFinGeometry.computeVertexNormals();
+  // A sixteen-sided hollow roof parapet adds finer crown facets while
+  // sharing one compact buffer geometry across every eligible tower.
+  const roofParapetOuterPoints=[[-.5,-.22],[-.42,-.42],[-.22,-.5],[0,-.5],[.22,-.5],[.42,-.42],[.5,-.22],[.5,0],[.5,.22],[.42,.42],[.22,.5],[0,.5],[-.22,.5],[-.42,.42],[-.5,.22],[-.5,0]];
+  const roofParapetInnerPoints=[[-.39,.1716],[-.3276,.3276],[-.1716,.39],[0,.39],[.1716,.39],[.3276,.3276],[.39,.1716],[.39,0],[.39,-.1716],[.3276,-.3276],[.1716,-.39],[0,-.39],[-.1716,-.39],[-.3276,-.3276],[-.39,-.1716],[-.39,0]];
+  const roofParapetShape=new T.Shape();
+  roofParapetShape.moveTo(roofParapetOuterPoints[0][0],roofParapetOuterPoints[0][1]);
+  for(let i=1;i<roofParapetOuterPoints.length;i++)roofParapetShape.lineTo(roofParapetOuterPoints[i][0],roofParapetOuterPoints[i][1]);
+  roofParapetShape.closePath();
+  const roofParapetInner=new T.Path();
+  roofParapetInner.moveTo(roofParapetInnerPoints[0][0],roofParapetInnerPoints[0][1]);
+  for(let i=1;i<roofParapetInnerPoints.length;i++)roofParapetInner.lineTo(roofParapetInnerPoints[i][0],roofParapetInnerPoints[i][1]);
+  roofParapetInner.closePath();
+  roofParapetShape.holes.push(roofParapetInner);
+  const roofParapetGeometry=new T.ExtrudeGeometry(roofParapetShape,{depth:.16,steps:1,bevelEnabled:false,curveSegments:1});
+  roofParapetGeometry.translate(0,0,-.08);
+  roofParapetGeometry.computeVertexNormals();
   const facadeTextures = new Map();
   const buildingLods = [];
   const towerMaterials = new Map();
+  // Shared concave 15-vertex rooftop plant footprint. Its faceted outside
+  // corners and inset service notch give penthouses a distinct L-shaped plan.
+  // One extruded buffer is reused by every building; concavity is preserved.
+  const roofPlantPoints=[[-.5,-.38],[-.47,-.43],[-.38,-.5],[.38,-.5],[.43,-.47],[.5,-.38],[.5,-.12],[.12,-.12],[.12,.12],[-.12,.12],[-.12,.5],[-.38,.5],[-.43,.47],[-.5,.38],[-.5,.12]];
+  const roofPlantShape=new T.Shape();
+  roofPlantShape.moveTo(roofPlantPoints[0][0],roofPlantPoints[0][1]);
+  for(let i=1;i<roofPlantPoints.length;i++)roofPlantShape.lineTo(roofPlantPoints[i][0],roofPlantPoints[i][1]);
+  roofPlantShape.closePath();
+  const roofPlantGeometry=new T.ExtrudeGeometry(roofPlantShape,{depth:1,steps:1,bevelEnabled:false,curveSegments:1});
+  roofPlantGeometry.translate(0,0,-.5);
+  roofPlantGeometry.rotateX(-Math.PI/2);
+  roofPlantGeometry.computeVertexNormals();
   function makeTower(parent, random, district, x, z, warm = false) {
     const w = 9 + random() * 13;
     const d = 10 + random() * 13;
@@ -196,24 +378,40 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       });
       towerMaterials.set(materialKey, mat);
     }
-    const tower = new T.Mesh(towerGeometry, mat);
+    const footprintIndex=Math.floor(random()*towerGeometryVariants.length);
+    const footprintGeometry=towerGeometryVariants[footprintIndex];
+    const tower = new T.Mesh(footprintGeometry.high, mat);
     tower.scale.set(w,h,d); tower.position.set(x,h/2,z);
     tower.castShadow = true; tower.receiveShadow = true;
-    parent.add(tower);
     tower.userData.worldAsset = 'procedural-building';
-    buildingLods.push({mesh:tower,districtIndex:districts.indexOf(district),high:towerGeometry,medium:midTowerGeometry,low:lowTowerGeometry,tier:'high'});
+    tower.userData.footprint = towerFootprints[footprintIndex].name;
+    parent.add(tower);
+    buildingLods.push({mesh:tower,districtIndex:districts.indexOf(district),high:footprintGeometry.high,medium:footprintGeometry.medium,low:footprintGeometry.low,tier:'high'});
     // Varied roof plant, parapets and facade fins break up the repeated tower silhouette.
     const roofMat = steel;
     if (h > 24 && random() > .28) {
       const plantW=w*(.22+random()*.16),plantD=d*(.2+random()*.16);
-      box(parent,plantW,1.35,plantD,shopConcrete,x-w*.22,h+.68,z-d*.12,false);
+      const plantHousing=new T.Mesh(roofPlantGeometry,shopConcrete);
+      plantHousing.scale.set(plantW,1.35,plantD);
+      plantHousing.position.set(x-w*.22,h+.68,z-d*.12);
+      plantHousing.castShadow=false;plantHousing.receiveShadow=true;parent.add(plantHousing);
       box(parent,plantW*.32,2.1,plantD*.32,roofMat,x+w*.2,h+1.05,z+d*.12,false);
       box(parent,w*.84,.22,.24,shopTrim,x,h+.12,z+d*.48,false);
     }
     if (h > 18 && random() > .45) {
       for (const side of [-1,1]) {
-        box(parent,.075,h*.72,.12,steel,x+side*w*.43,h*.53,z+d*.505,false);
+        const fin=new T.Mesh(facadeFinGeometry,steel);
+        fin.scale.set(.075,h*.72,.12);
+        fin.position.set(x+side*w*.43,h*.53,z+d*.505);
+        fin.castShadow=false;fin.receiveShadow=true;parent.add(fin);
       }
+    }
+    if(h>18&&random()>.58){
+      const parapet=new T.Mesh(roofParapetGeometry,steel);
+      parapet.rotation.x=-Math.PI/2;
+      parapet.scale.set(w*.48,d*.48,1);
+      parapet.position.set(x,h+.22,z);
+      parapet.castShadow=false;parapet.receiveShadow=true;parent.add(parapet);
     }
     // Street-facing ground-floor glazing, mullions and a recessed entrance give
     // each block a believable human-scale base beneath the upper facade.
@@ -245,7 +443,16 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     }else if(style===2){
       for(const level of [0,1,2]){
         const balconyY=h*(.28+level*.2);
-        box(parent,w*.9,.18,.72,concrete,x,balconyY,z+d*.53,false);
+        const balconyDeck=new T.Mesh(balconyDeckGeometry,concrete);
+        balconyDeck.scale.set(w*.9,.18,.72);
+        balconyDeck.position.set(x,balconyY,z+d*.53);
+        balconyDeck.castShadow=false;balconyDeck.receiveShadow=true;parent.add(balconyDeck);
+        for(const supportX of [-.31,.31]){
+          const corbel=new T.Mesh(balconyCorbelGeometry,concrete);
+          corbel.scale.set(1.25,.78,1);
+          corbel.position.set(x+supportX*w,balconyY-.42,z+d*.53);
+          corbel.castShadow=true;corbel.receiveShadow=true;parent.add(corbel);
+        }
         for(const railX of [-.38,.38])box(parent,.055,.72,.055,steel,x+railX*w,balconyY+.42,z+d*.8,false);
         box(parent,w*.76,.055,.055,steel,x,balconyY+.78,z+d*.8,false);
       }
@@ -272,15 +479,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         const ux=x+(unit?1:-1)*w*.28,uz=z-d*.18;
         box(parent,w*.18,.82,d*.16,shopConcrete,ux,h+.42,uz,false);
         box(parent,w*.12,.42,.045,steel,ux,h+.43,uz+d*.09,false);
-        const fan=new T.Mesh(new T.CylinderGeometry(.24,.24,.035,12),manholeMat);
-        fan.position.set(ux,h+.86,uz);parent.add(fan);
+        const fan=new T.Mesh(roofFanGuardGeometry,steel);
+        fan.scale.set(.24,1,.24);
+        fan.position.set(ux,h+.86,uz);fan.castShadow=true;parent.add(fan);
         for(let fin=0;fin<4;fin++){
           const blade=box(parent,.045,.018,.29,steel,ux,h+.89,uz,false);
           blade.rotation.y=fin*Math.PI/2;
         }
       }
-      const tank=new T.Mesh(new T.CylinderGeometry(.62,.62,1.35,12),shopConcrete);
-      tank.position.set(x+w*.24,h+.68,z-d*.2);parent.add(tank);
+      const tank=new T.Mesh(roofTankGeometry,shopConcrete);
+      tank.scale.set(1.24,1,1.24);
+      tank.position.set(x+w*.24,h+.68,z-d*.2);tank.castShadow=true;tank.receiveShadow=true;parent.add(tank);
+      const tankCap=new T.Mesh(roofTankCapGeometry,roofTankCapMaterial);
+      tankCap.scale.set(1.32,1,1.32);
+      tankCap.position.set(x+w*.24,h+1.37,z-d*.2);tankCap.castShadow=true;parent.add(tankCap);
+      const tankRim=new T.Mesh(roofTankRimGeometry,roofTankCapMaterial);
+      tankRim.scale.set(1.32,1,1.32);
+      tankRim.position.set(x+w*.24,h+1.42,z-d*.2);tankRim.castShadow=true;parent.add(tankRim);
       box(parent,.12,.18,d*.34,steel,x-w*.34,h+.12,z+d*.16,false);
       if(random()>.5){
         for(let panel=0;panel<2;panel++){
@@ -291,16 +506,32 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       }
     }
   }
+  // Shared extruded kasagi profile: a swept polygon with raised, clipped
+  // ends gives each torii its characteristic lifted roof beam without a
+  // stack of overlapping cubes or per-gate geometry allocations.
+  const toriiKasagiShape=new T.Shape();
+  const toriiKasagiPoints=[[-.5,-.5],[.5,-.5],[.5,-.12],[.46,-.04],[.4,.28],[.18,.18],[0,.12],[-.18,.18],[-.4,.28],[-.46,-.04],[-.5,-.12]];
+  toriiKasagiShape.moveTo(toriiKasagiPoints[0][0],toriiKasagiPoints[0][1]);
+  for(let i=1;i<toriiKasagiPoints.length;i++)toriiKasagiShape.lineTo(toriiKasagiPoints[i][0],toriiKasagiPoints[i][1]);
+  toriiKasagiShape.closePath();
+  const toriiKasagiGeometry=new T.ExtrudeGeometry(toriiKasagiShape,{depth:.12,steps:1,bevelEnabled:false,curveSegments:1});
+  const toriiRedMaterial=new T.MeshStandardMaterial({color:0xb92735,roughness:.55,metalness:.12});
+  const toriiStoneMaterial=new T.MeshStandardMaterial({color:0x77716c,roughness:.95});
+  toriiKasagiGeometry.translate(0,0,-.06);
+  toriiKasagiGeometry.computeVertexNormals();
   function makeTorii(parent, x, z, scale = 1) {
-    const red = new T.MeshStandardMaterial({ color: 0xb92735, roughness: .55, metalness: .12 });
-    const stone = new T.MeshStandardMaterial({ color: 0x77716c, roughness: .95 });
+    const red=toriiRedMaterial,stone=toriiStoneMaterial;
     for (const sx of [-1, 1]) {
       const post = box(parent, .72 * scale, 8 * scale, .72 * scale, red, x + sx * 3.2 * scale, 4 * scale, z);
       post.rotation.z = sx * -.025;
       box(parent, 1.15 * scale, .5 * scale, 1.15 * scale, stone, x + sx * 3.2 * scale, .25 * scale, z);
     }
     box(parent, 9.2 * scale, .72 * scale, 1.15 * scale, red, x, 8.1 * scale, z);
-    box(parent, 10.4 * scale, .42 * scale, 1.5 * scale, red, x, 8.65 * scale, z);
+    const kasagi=new T.Mesh(toriiKasagiGeometry,red);
+    kasagi.scale.set(10.4*scale,1.15*scale,12.5*scale);
+    kasagi.position.set(x,8.65*scale,z);
+    kasagi.castShadow=true;kasagi.receiveShadow=true;
+    parent.add(kasagi);
   }
   function makeRail(parent) {
     const track = box(parent, 12, .8, CHUNK_LENGTH, steel, 0, 10.2, -100);
@@ -350,6 +581,71 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const shopTrim = new T.MeshStandardMaterial({ color:0x252c36, metalness:.42, roughness:.52 });
   const norenMat = new T.MeshStandardMaterial({color:0x172a3c,roughness:.96,side:T.DoubleSide});
   const awningMat = new T.MeshStandardMaterial({color:0x9c273e,roughness:.78,side:T.DoubleSide});
+  // Shared 18-vertex scalloped canopy extrusion replaces the box roof and
+  // nine spherical valance lobes. Concave cloth edging adds silhouette detail
+  // without allocating unique canopy geometry for each storefront.
+  const storefrontAwningPoints=[[-.5,-.5],[.5,-.5],[.5,.3],[.44,.38],[.37,.3],[.3,.38],[.23,.3],[.16,.38],[.09,.3],[.02,.38],[-.05,.3],[-.12,.38],[-.19,.3],[-.26,.38],[-.33,.3],[-.4,.38],[-.47,.3],[-.5,.3]];
+  const storefrontAwningShape=new T.Shape();
+  storefrontAwningShape.moveTo(storefrontAwningPoints[0][0],storefrontAwningPoints[0][1]);
+  for(let i=1;i<storefrontAwningPoints.length;i++)storefrontAwningShape.lineTo(storefrontAwningPoints[i][0],storefrontAwningPoints[i][1]);
+  storefrontAwningShape.closePath();
+  const storefrontAwningGeometry=new T.ExtrudeGeometry(storefrontAwningShape,{depth:.14,steps:1,bevelEnabled:false,curveSegments:1});
+  storefrontAwningGeometry.translate(0,0,-.07);
+  storefrontAwningGeometry.rotateX(-Math.PI/2);
+  storefrontAwningGeometry.computeVertexNormals();
+
+  // Faceted shop canopy: clipped corners and a raised center lip create a
+  // twelve-sided silhouette while one shared extrusion serves every shop.
+  const storefrontCanopyPoints=[[-.5,-.34],[-.38,-.5],[.34,-.5],[.5,-.34],[.5,.27],[.39,.43],[.24,.43],[.18,.5],[-.18,.5],[-.24,.43],[-.39,.43],[-.5,.27]];
+  const storefrontCanopyShape=new T.Shape();
+  storefrontCanopyShape.moveTo(storefrontCanopyPoints[0][0],storefrontCanopyPoints[0][1]);
+  for(let i=1;i<storefrontCanopyPoints.length;i++)storefrontCanopyShape.lineTo(storefrontCanopyPoints[i][0],storefrontCanopyPoints[i][1]);
+  storefrontCanopyShape.closePath();
+  const storefrontCanopyGeometry=new T.ExtrudeGeometry(storefrontCanopyShape,{depth:.12,steps:1,bevelEnabled:false,curveSegments:1});
+  storefrontCanopyGeometry.translate(0,0,-.06);
+  storefrontCanopyGeometry.rotateX(-Math.PI/2);
+  storefrontCanopyGeometry.computeVertexNormals();
+
+  // Shared polygonal bay-window surround: a clipped sill, stepped shoulders
+  // and shallow crown add a distinct facade profile without per-shop geometry.
+  const storefrontBayFramePoints=[[-.5,-.5],[.5,-.5],[.5,.1],[.46,.25],[.34,.4],[.15,.4],[0,.5],[-.15,.4],[-.34,.4],[-.46,.25],[-.5,.1],[-.5,-.2]];
+  const storefrontBayFrameShape=new T.Shape();
+  storefrontBayFrameShape.moveTo(storefrontBayFramePoints[0][0],storefrontBayFramePoints[0][1]);
+  for(let i=1;i<storefrontBayFramePoints.length;i++)storefrontBayFrameShape.lineTo(storefrontBayFramePoints[i][0],storefrontBayFramePoints[i][1]);
+  storefrontBayFrameShape.closePath();
+  const storefrontBayFrameHolePoints=[[-.46,-.46],[-.46,-.18],[-.46,.08],[-.423,.23],[-.313,.368],[-.138,.368],[0,.46],[.138,.368],[.313,.368],[.423,.23],[.46,.08],[.46,-.46]];
+  const storefrontBayFrameHole=new T.Path();
+  storefrontBayFrameHole.moveTo(storefrontBayFrameHolePoints[0][0],storefrontBayFrameHolePoints[0][1]);
+  for(let i=1;i<storefrontBayFrameHolePoints.length;i++)storefrontBayFrameHole.lineTo(storefrontBayFrameHolePoints[i][0],storefrontBayFrameHolePoints[i][1]);
+  storefrontBayFrameHole.closePath();
+  storefrontBayFrameShape.holes.push(storefrontBayFrameHole);
+  const storefrontBayFrameGeometry=new T.ExtrudeGeometry(storefrontBayFrameShape,{depth:.055,steps:1,bevelEnabled:false,curveSegments:1});
+  storefrontBayFrameGeometry.translate(0,0,-.0275);
+  storefrontBayFrameGeometry.computeVertexNormals();
+  // Stripe panels share a unit box and are submitted as two instanced batches
+  // instead of nine independently allocated geometries/draw calls per shop.
+  // Shared 12-sided compressor-fan guard with a true open aperture. The
+  // polygon ring protects the fan silhouette without a solid disc or per-shop
+  // geometry allocation; three lightweight spokes are instanced per unit.
+  const acFanGuardOuterPoints=[[.235,0],[.2035,.1175],[.1175,.2035],[0,.235],[-.1175,.2035],[-.2035,.1175],[-.235,0],[-.2035,-.1175],[-.1175,-.2035],[0,-.235],[.1175,-.2035],[.2035,-.1175]];
+  const acFanGuardInnerPoints=[[.185,-.1068],[.1068,-.185],[0,-.2136],[-.1068,-.185],[-.185,-.1068],[-.2136,0],[-.185,.1068],[-.1068,.185],[0,.2136],[.1068,.185],[.185,.1068],[.2136,0]];
+  const acFanGuardShape=new T.Shape();
+  acFanGuardShape.moveTo(acFanGuardOuterPoints[0][0],acFanGuardOuterPoints[0][1]);
+  for(let i=1;i<acFanGuardOuterPoints.length;i++)acFanGuardShape.lineTo(acFanGuardOuterPoints[i][0],acFanGuardOuterPoints[i][1]);
+  acFanGuardShape.closePath();
+  const acFanGuardHole=new T.Path();
+  acFanGuardHole.moveTo(acFanGuardInnerPoints[0][0],acFanGuardInnerPoints[0][1]);
+  for(let i=1;i<acFanGuardInnerPoints.length;i++)acFanGuardHole.lineTo(acFanGuardInnerPoints[i][0],acFanGuardInnerPoints[i][1]);
+  acFanGuardHole.closePath();
+  acFanGuardShape.holes.push(acFanGuardHole);
+  const acFanGuardGeometry=new T.ExtrudeGeometry(acFanGuardShape,{depth:.035,steps:1,bevelEnabled:false,curveSegments:1});
+  acFanGuardGeometry.translate(0,0,-.0175);
+  acFanGuardGeometry.computeVertexNormals();
+  const acFanSpokeGeometry=new T.BoxGeometry(.018,.36,.018);
+  const acFanSpokeTransform=new T.Object3D();
+  const awningStripeGeometry=new T.BoxGeometry(1,1,1);
+  const awningStripeTransform=new T.Object3D();
+
   const lanternMat = new T.MeshPhysicalMaterial({color:0xffb56c,emissive:0xff5a2b,emissiveIntensity:1.8,roughness:.32,clearcoat:.5});
   const vendingBody = new T.MeshStandardMaterial({ color:0xd9e0e5, metalness:.28, roughness:.42 });
   const vendingGlow = new T.MeshStandardMaterial({ color:0x77dfff, emissive:0x36bce9, emissiveIntensity:1.25, roughness:.25 });
@@ -362,8 +658,19 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   const tactilePavingMat = new T.MeshStandardMaterial({color:0xc5a85c,roughness:.94});
   const manholeMat = new T.MeshStandardMaterial({color:0x343b43,metalness:.72,roughness:.58});
   const drainMat = new T.MeshStandardMaterial({color:0x252d35,metalness:.66,roughness:.62});
-  const manholeGeometry = new T.CylinderGeometry(.72,.72,.055,20);
+  // A sixteen-sided, subtly fluted manhole cover keeps the road hardware
+  // from reading as a generic cylinder while sharing one compact buffer.
+  const manholeCoverPoints=Array.from({length:16},(_,i)=>{const angle=i*Math.PI/8;const radius=i%2===0?.72:.685;return [Math.cos(angle)*radius,Math.sin(angle)*radius]});
+  const manholeCoverShape=new T.Shape();
+  manholeCoverShape.moveTo(manholeCoverPoints[0][0],manholeCoverPoints[0][1]);
+  for(let i=1;i<manholeCoverPoints.length;i++)manholeCoverShape.lineTo(manholeCoverPoints[i][0],manholeCoverPoints[i][1]);
+  manholeCoverShape.closePath();
+  const manholeGeometry=new T.ExtrudeGeometry(manholeCoverShape,{depth:.055,steps:1,bevelEnabled:false,curveSegments:1});
+  manholeGeometry.translate(0,0,-.0275);
+  manholeGeometry.rotateX(Math.PI/2);
+  manholeGeometry.computeVertexNormals();
   const manholeRingGeometry = new T.TorusGeometry(.62,.045,5,24);
+  const manholeMarkGeometry=new T.BoxGeometry(.055,.012,.42);
   const tactileTileGeometry = new T.BoxGeometry(.52,.035,.52);
 
   const storefrontSignMaterials=new Map(),storefrontFacadeMaterials=new Map(),storefrontWindowMaterials=new Map();
@@ -463,6 +770,8 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     box(group,width*.88,.22,.18,shopTrim,0,height*.73,depth/2+.1,false);
     const display = new T.Mesh(new T.BoxGeometry(width*.72,height*.42,.12),shopGlass);
     display.position.set(0,height*.39,depth/2+.12);group.add(display);
+    const bayFrame=new T.Mesh(storefrontBayFrameGeometry,shopTrim);
+    bayFrame.scale.set(width*.78,height*.48,1);bayFrame.position.set(0,height*.39,depth/2+.205);group.add(bayFrame);
     const interior=new T.Mesh(new T.PlaneGeometry(width*.69,height*.39),getStorefrontWindowMaterial(slot));
     interior.position.set(0,height*.39,depth/2+.19);group.add(interior);
     box(group,width*.16,height*.43,.08,shopTrim,width*.29,height*.39,depth/2+.205,false);
@@ -494,15 +803,28 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       for(let fin=-2;fin<=2;fin++)box(group,.055,height*.3,.08,steel,fin*width*.17,height*.43,depth/2+.28,false);
     }else{
       // A shallow projecting canopy with a weathered metal fascia.
-      box(group,width*.96,.12,.94,slot%2?awningMat:shopTrim,0,height*.93,depth/2+.34,false);
+      const canopy=new T.Mesh(storefrontCanopyGeometry,slot%2?awningMat:shopTrim);
+      canopy.scale.set(width*.96,.94,1);canopy.position.set(0,height*.93,depth/2+.34);group.add(canopy);
       box(group,width*.9,.08,.12,steel,0,height*.86,depth/2+.78,false);
     }
     // Small-scale Japanese streetscape: retractable awning, split noren curtain,
     // wall lantern, outdoor compressor, drainpipe and a handwritten menu board.
-    const awning=new T.Mesh(new T.BoxGeometry(width*.94,.14,.82),slot%2?awningMat:shopTrim);
-    awning.position.set(0,height*.58,depth/2+.46);awning.rotation.x=-.12;awning.castShadow=true;group.add(awning);
-    for(let stripe=0;stripe<9;stripe++){const panel=new T.Mesh(new T.BoxGeometry(width*.105,.145,.8),stripe%2?shopTrim:awningMat);panel.position.set((stripe-4)*width*.105,height*.58+.075,depth/2+.46);panel.rotation.x=-.12;group.add(panel)}
-    for(let scallop=0;scallop<9;scallop++){const valance=new T.Mesh(new T.SphereGeometry(.19,8,6),scallop%2?shopTrim:awningMat);valance.scale.set(1,.45,.35);valance.position.set((scallop-4)*width*.105,height*.58-.08,depth/2+.84);group.add(valance)}
+    const awning=new T.Mesh(storefrontAwningGeometry,slot%2?awningMat:shopTrim);
+    awning.scale.set(width*.94,.82,1);
+    awning.position.set(0,height*.58,depth/2+.46);awning.rotation.x=-.12;awning.castShadow=true;awning.receiveShadow=true;group.add(awning);
+    const stripeGroup=new T.Group();stripeGroup.position.set(0,height*.58,depth/2+.46);stripeGroup.rotation.x=-.12;group.add(stripeGroup);
+    for(const stripeMaterial of [awningMat,shopTrim]){
+      const stripeParity=stripeMaterial===awningMat?0:1,stripeCount=stripeParity===0?5:4;
+      const stripes=new T.InstancedMesh(awningStripeGeometry,stripeMaterial,stripeCount);
+      let instance=0;
+      for(let stripe=0;stripe<9;stripe++)if(stripe%2===stripeParity){
+        awningStripeTransform.position.set((stripe-4)*width*.105,.075,0);
+        awningStripeTransform.scale.set(width*.105,.145,.8);
+        awningStripeTransform.rotation.set(0,0,0);awningStripeTransform.updateMatrix();
+        stripes.setMatrixAt(instance++,awningStripeTransform.matrix);
+      }
+      stripes.instanceMatrix.needsUpdate=true;stripeGroup.add(stripes);
+    }
     for(let panel=0;panel<3;panel++){
       const noren=new T.Mesh(new T.PlaneGeometry(width*.22,.62),norenMat);
       noren.position.set((panel-1)*width*.235,height*.72,depth/2+.235);group.add(noren);
@@ -513,6 +835,15 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     box(ac,.78,.58,.34,vendingBody,0,0,0);
     const acFan=new T.Mesh(new T.TorusGeometry(.17,.025,6,16),steel);acFan.position.set(0,0,.19);ac.add(acFan);
     const acHub=new T.Mesh(new T.SphereGeometry(.045,8,6),shopTrim);acHub.position.z=.2;ac.add(acHub);
+    const acFanGuard=new T.Mesh(acFanGuardGeometry,shopTrim);acFanGuard.position.z=.215;ac.add(acFanGuard);
+    const acFanSpokes=new T.InstancedMesh(acFanSpokeGeometry,shopTrim,3);
+    for(let spoke=0;spoke<3;spoke++){
+      acFanSpokeTransform.position.set(0,0,.235);
+      acFanSpokeTransform.rotation.set(0,0,spoke*Math.PI/3);
+      acFanSpokeTransform.scale.set(1,1,1);acFanSpokeTransform.updateMatrix();
+      acFanSpokes.setMatrixAt(spoke,acFanSpokeTransform.matrix);
+    }
+    acFanSpokes.instanceMatrix.needsUpdate=true;ac.add(acFanSpokes);
     box(group,.12,2.8,.12,steel,-width*.47,1.4,depth/2+.16,false);
     const lantern=new T.Mesh(new T.BoxGeometry(.3,.52,.3),lanternMat);lantern.position.set(-width*.38,height*.68,depth/2+.32);group.add(lantern);
     const menu=new T.Group();menu.position.set(-width*.43,.68,depth/2+.5);menu.rotation.y=-.12;group.add(menu);
@@ -605,6 +936,11 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     root.position.z = -index * CHUNK_LENGTH;
     root.userData.district = district.id;
 
+    // Batch the five repeated grate bars across both sidewalks into one draw per chunk.
+    const drainSlotCount=80;
+    const drainSlotInstances=new T.InstancedMesh(unitBoxGeometry,steel,drainSlotCount);
+    const drainSlotTransform=new T.Object3D();
+    let drainSlotIndex=0;
     // A local street grid extends away from the expressway into side streets.
     for (const x of [-52, 52]) {
       const sideRoad = new T.Mesh(new T.PlaneGeometry(12, CHUNK_LENGTH), asphalt);
@@ -619,8 +955,14 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         for(let seam=-92;seam<=92;seam+=8)box(root,3.7,.012,.035,concrete,x+edge,-.002,seam,false);
         // Storm-water grates sit beside the curb at regular maintenance intervals.
         for(const drainZ of [-24,-72,-120,-168]){
-          box(root,.72,.025,1.35,drainMat,x+edge*1.38,.105,drainZ,false);
-          for(let slot=0;slot<5;slot++)box(root,.035,.012,1.08,steel,x+edge*1.38-.25+slot*.125,.122,drainZ,false);
+          const drainFrame=new T.Mesh(drainFrameMeshGeometry,drainMat);drainFrame.scale.set(.72,1,1.35);drainFrame.position.set(x+edge*1.38,.105,drainZ);root.add(drainFrame);
+          for(let slot=0;slot<5;slot++){
+            drainSlotTransform.position.set(x+edge*1.38-.25+slot*.125,.122,drainZ);
+            drainSlotTransform.scale.set(.035,.012,1.08);
+            drainSlotTransform.rotation.set(0,0,0);
+            drainSlotTransform.updateMatrix();
+            drainSlotInstances.setMatrixAt(drainSlotIndex++,drainSlotTransform.matrix);
+          }
         }
       }
       // Restrained broken center markings and edge guides on each narrow street.
@@ -641,22 +983,41 @@ export function createOpenWorld(THREERef, scene, options = {}) {
         left.userData.worldAsset=right.userData.worldAsset='direction-arrow-head';
       }
     }
+    drainSlotInstances.instanceMatrix.needsUpdate=true;
+    drainSlotInstances.userData.worldAsset='instanced-storm-drain-bars';
+    root.add(drainSlotInstances);
     // Recessed manhole covers and concentric cast rings add recognizable
     // Japanese road hardware; positions stay deterministic per district chunk.
+    const manholeMarks=new T.InstancedMesh(manholeMarkGeometry,steel,32);
+    const manholeMarkTransform=new T.Object3D();
+    let manholeMarkIndex=0;
     for(const side of [-1,1])for(const z of [-56,-136]){
       const cover=new T.Mesh(manholeGeometry,manholeMat);cover.position.set(side*48.2,.012,z);root.add(cover);
       const ring=new T.Mesh(manholeRingGeometry,steel);ring.rotation.x=Math.PI/2;ring.position.set(side*48.2,.044,z);root.add(ring);
       for(let spoke=0;spoke<8;spoke++){
         const angle=spoke*Math.PI/4;
-        const mark=box(root,.055,.012,.42,steel,side*48.2+Math.cos(angle)*.25,.047,z+Math.sin(angle)*.25,false);
-        mark.rotation.y=-angle;
+        manholeMarkTransform.position.set(side*48.2+Math.cos(angle)*.25,.047,z+Math.sin(angle)*.25);
+        manholeMarkTransform.rotation.set(0,-angle,0);
+        manholeMarkTransform.updateMatrix();
+        manholeMarks.setMatrixAt(manholeMarkIndex++,manholeMarkTransform.matrix);
       }
     }
+    manholeMarks.instanceMatrix.needsUpdate=true;
+    manholeMarks.userData.worldAsset='instanced-manhole-cast-marks';
+    root.add(manholeMarks);
     for (const z of [-38, -98, -158]) {
       const cross = new T.Mesh(new T.PlaneGeometry(210, 9), asphalt);
       cross.rotation.x = -Math.PI / 2; cross.position.set(0, -.025, z); root.add(cross);
       for (let x = -95; x < 100; x += 13) {
-        box(root, 5.5, .035, .45, curb, x, .012, z, false);
+        // The cross street sits 25 mm below the expressway. Split each stripe at
+        // the expressway edges so neither layer floats nor intersects the other.
+        const stripeLeft = x - 2.75, stripeRight = x + 2.75;
+        const leftWidth = Math.max(0, Math.min(stripeRight, -11) - stripeLeft);
+        const centerWidth = Math.max(0, Math.min(stripeRight, 11) - Math.max(stripeLeft, -11));
+        const rightWidth = Math.max(0, stripeRight - Math.max(stripeLeft, 11));
+        if (leftWidth > 0) box(root, leftWidth, .014, .45, curb, stripeLeft + leftWidth / 2, -.016, z, false);
+        if (centerWidth > 0) box(root, centerWidth, .014, .45, curb, Math.max(stripeLeft, -11) + centerWidth / 2, .008, z, false);
+        if (rightWidth > 0) box(root, rightWidth, .014, .45, curb, Math.max(stripeLeft, 11) + rightWidth / 2, -.016, z, false);
       }
       // Stop bars and short approach guides make intersections read correctly
       // from a driving camera, with lightly worn off-white road paint.
@@ -703,8 +1064,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       for (let floor = 0; floor < 4; floor++) {
         const width = 13 - floor * 2.3;
         box(pagoda, width, 3.2, width, floor % 2 ? concrete : new T.MeshStandardMaterial({ color: 0x8d2733, roughness: .68 }), 0, 2 + floor * 3.3, 0);
-        const roof = new T.Mesh(new T.ConeGeometry(width * .78, 2.2, 4), new T.MeshStandardMaterial({ color: 0x272b36, metalness: .55, roughness: .42 }));
-        roof.rotation.y = Math.PI / 4; roof.position.y = 4 + floor * 3.3; pagoda.add(roof);
+        addPagodaRoof(pagoda,width*.96,4+floor*3.3);
       }
       root.add(pagoda);
     }
@@ -728,7 +1088,7 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       const fuji=new T.Mesh(new T.ConeGeometry(57,78,12),new T.MeshStandardMaterial({color:0x52657a,roughness:1}));fuji.position.set(92,36,-126);root.add(fuji);const snowCap=new T.Mesh(new T.ConeGeometry(34,28,12),new T.MeshStandardMaterial({color:0xe4eff6,roughness:.94}));snowCap.position.set(92,61,-126);root.add(snowCap);const lake=new T.Mesh(new T.PlaneGeometry(92,160),new T.MeshPhysicalMaterial({color:0x12617b,metalness:.35,roughness:.16,clearcoat:1}));lake.rotation.x=-Math.PI/2;lake.position.set(-110,-.03,-100);root.add(lake);
     }
     if (district.id === 'kyoto') {
-      for(const z of [-32,-82,-132,-172])makeTorii(root,68,z,.95);const pagoda=new T.Group();pagoda.position.set(-76,0,-104);for(let floor=0;floor<5;floor++){const width=15-floor*2.2;box(pagoda,width,2.6,width,floor%2?concrete:new T.MeshStandardMaterial({color:0x9b3038,roughness:.68}),0,2+floor*3,0);const roof=new T.Mesh(new T.ConeGeometry(width*.78,2.2,4),new T.MeshStandardMaterial({color:0x292c35,metalness:.42,roughness:.46}));roof.rotation.y=Math.PI/4;roof.position.y=3.7+floor*3;pagoda.add(roof)}root.add(pagoda);
+      for(const z of [-32,-82,-132,-172])makeTorii(root,68,z,.95);const pagoda=new T.Group();pagoda.position.set(-76,0,-104);for(let floor=0;floor<5;floor++){const width=15-floor*2.2;box(pagoda,width,2.6,width,floor%2?concrete:new T.MeshStandardMaterial({color:0x9b3038,roughness:.68}),0,2+floor*3,0);addPagodaRoof(pagoda,width*.96,3.7+floor*3)}root.add(pagoda);
     }
     if (district.id === 'osaka') {
       const canal=new T.Mesh(new T.PlaneGeometry(62,CHUNK_LENGTH),new T.MeshPhysicalMaterial({color:0x0a4967,metalness:.42,roughness:.16,clearcoat:1}));canal.rotation.x=-Math.PI/2;canal.position.set(112,-.02,-100);root.add(canal);for(let i=0;i<7;i++){const sign=new T.Mesh(new T.BoxGeometry(1.2,5,.25),neonMaterials[i%neonMaterials.length]);sign.position.set((i-3)*15,9,-25-i*22);root.add(sign)}
@@ -772,6 +1132,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   let districtLoadCursor = 0;
   let districtLoadsCompleted = 0;
   let districtLoadScheduled = false;
+  let districtLoadRetryTimer = null;
+  let districtLoadRetryCount = 0;
+  let districtLoadLastError = null;
   function scheduleDistrictLoad() {
     if (districtLoadScheduled || districtLoadCursor >= districts.length) return;
     districtLoadScheduled = true;
@@ -781,13 +1144,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
       try {
         buildDistrict(districts[index], index);
         districtLoadsCompleted++;
+        districtLoadRetryCount = 0;
+        districtLoadLastError = null;
         updateChunkVisibility();
       } catch (error) {
         console.error('Tokyo district asset load failed:', districts[index]?.id, error);
         districtLoadCursor--;
-        // Retry on a later idle slice rather than leaving the district permanently absent.
-        if (typeof requestIdleCallback === 'function') requestIdleCallback(scheduleDistrictLoad,{timeout:500});
-        else setTimeout(scheduleDistrictLoad,80);
+        districtLoadRetryCount++;
+        districtLoadLastError = String(error?.message || error).slice(0, 240);
+        // Keep the district retryable, but do not spin on deterministic failures.
+        // The delay doubles to a 30-second ceiling and resets after a successful build.
+        const retryDelay = districtRetryDelay(districtLoadRetryCount);
+        if (districtLoadRetryTimer === null) {
+          districtLoadRetryTimer = setTimeout(() => {
+            districtLoadRetryTimer = null;
+            scheduleDistrictLoad();
+          }, retryDelay);
+        }
         return;
       }
       scheduleDistrictLoad();
@@ -824,7 +1197,9 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     visibilityRefreshes++;
     if (isTransition) districtTransitionCount++;
     let visibleChunks = 0;
-    for (const chunk of chunks) {
+    for (let index = 0; index < chunks.length; index++) {
+      const chunk = chunks[index];
+      districtAssetStreamer.setDistrictOffset(chunk.district.id, chunk.loaded ? chunk.root.position.z + index * CHUNK_LENGTH : 0);
       const chunkCenterZ = chunk.root.position.z - CHUNK_LENGTH * .5;
       const distance=Math.abs(chunkCenterZ-streamingPlayerZ);
       const visible=streamingEnabled&&distance<=(chunk.streamingVisible?STREAM_RADIUS+STREAM_HYSTERESIS:STREAM_RADIUS);
@@ -859,11 +1234,23 @@ export function createOpenWorld(THREERef, scene, options = {}) {
   function update(travel, playerZ = streamingPlayerZ) {
     const delta = Number.isFinite(travel) ? travel : 0;
     distanceTravelled += Math.max(0, delta);
-    streamingPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
-    if (Math.abs(delta) < 1e-6) return;
+    const nextPlayerZ = Number.isFinite(playerZ) ? playerZ : streamingPlayerZ;
+    const playerPositionChanged = Math.abs(nextPlayerZ - streamingPlayerZ) >= 1e-6;
+    streamingPlayerZ = nextPlayerZ;
+    // A teleport, respawn, or mode hand-off can change player Z without world
+    // travel. Refresh visibility and asset priorities instead of leaving the
+    // previous district set active until the next movement tick.
+    if (Math.abs(delta) < 1e-6) {
+      if (playerPositionChanged) updateChunkVisibility();
+      return;
+    }
     let recycled = false;
-    for (const chunk of chunks) {
+    for (let index = 0; index < chunks.length; index++) {
+      const chunk = chunks[index];
       chunk.root.position.z += delta;
+      // Streamed GLB roots are separate scene children; carry them with their
+      // procedural district chunk instead of leaving them at their spawn Z.
+      districtAssetStreamer.setDistrictOffset(chunk.district.id, chunk.loaded ? chunk.root.position.z + index * CHUNK_LENGTH : 0);
       if (chunk.root.position.z > 90) {
         chunk.root.position.z -= LOOP_LENGTH;
         recycled = true;
@@ -890,6 +1277,6 @@ export function createOpenWorld(THREERef, scene, options = {}) {
     registerDistrictAssets:(districtId,manifest)=>districtAssetStreamer.registerDistrict(districtId,manifest),
     disposeDistrictAssets:districtId=>districtAssetStreamer.unloadDistrict(districtId),
     districtAssetStreamer,
-    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), weatherSurfaceSystem:true, districtPuddleInstances:chunks.reduce((sum,chunk)=>sum+(chunk.root.userData.districtPuddleCount||0),0), softwareLod:!!options.softwareRenderer })
+    diagnostics: () => ({ districtAssets:districtAssetStreamer.diagnostics(), districtCount: districts.length, cityChunks: chunks.length, loadedChunks:districtLoadsCompleted, pendingDistrictLoads:districts.length-districtLoadsCompleted, districtLoadRetryCount, districtLoadRetryPending:districtLoadRetryTimer!==null, districtLoadLastError, asyncDistrictLoading:true, buildingLodMeshes:buildingLods.length, buildingLodTiers:{high:buildingLods.filter(l=>l.tier==='high').length,medium:buildingLods.filter(l=>l.tier==='medium').length,low:buildingLods.filter(l=>l.tier==='low').length}, visibleChunks: chunks.filter(c=>c.root.visible).length, streamingEnabled, streamRadius: STREAM_RADIUS, streamingHysteresisMeters:STREAM_HYSTERESIS, visibilityRefreshes, recycledChunkCount, districtTransitionCount, lastVisibilityRefreshMs:Number(lastVisibilityRefreshMs.toFixed(2)), maxVisibilityRefreshMs:Number(maxVisibilityRefreshMs.toFixed(2)), lastTransitionMs:Number(lastTransitionMs.toFixed(2)), maxTransitionMs:Number(maxTransitionMs.toFixed(2)), districtNames: districts.map(d => d.name), asphaltTexture:true, asphaltCracks:true, asphaltBumpMap:true, streetLevel: chunks.reduce((a,c)=>{const d=c.root.userData.streetDetail||{};for(const k of ['storefronts','vendingMachines','streetLamps','crosswalks'])a[k]=(a[k]||0)+(d[k]||0);return a;},{}), urbanDistricts: chunks.filter(c=>c.root.userData.streetDetail?.storefronts>0).length, pbrSurfaceSet:!!surfaceTextures, sharedPbrAtlasReuse:!!(surfaceTextures?.asphaltColor&&surfaceTextures?.concreteColor), weatherSurfaceSystem:true, districtPuddleInstances:chunks.reduce((sum,chunk)=>sum+(chunk.root.userData.districtPuddleCount||0),0), softwareLod:!!options.softwareRenderer })
   };
 }

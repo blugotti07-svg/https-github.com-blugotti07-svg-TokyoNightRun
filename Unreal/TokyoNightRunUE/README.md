@@ -1,11 +1,12 @@
 # Tokyo Night Run UE 5.7 foundation
 
-This is a source-controlled Unreal Engine 5.7 C++ project foundation alongside the existing Three.js/Vite prototype.
+This is the source-controlled Unreal Engine 5.7 foundation and the only shipping game runtime. The retired Three.js/Vite browser game, HTML entry point, Electron shell and Capacitor wrappers have been removed from the release path; they are not supported game targets.
 
 ## Included
 
 - UE 5.7 project descriptor and Game/Editor targets.
 - PCG and Chaos Vehicles plugins enabled.
+- Construction-time `ATNRProceduralBuilding` generator for 6–24-sided chamfered footprints, elliptical aspect ratios, per-building rotation, split facade panels with inset glazing, mullioned/transomed paired-window bays with shallow projecting structural fins, balcony decks with open seven-post polygonal balustrades, continuous upper/lower rails and side returns, plus trim sections, a closed roof cap, a continuous open-channel polygon roof gutter with inward-facing outer wall and channel-facing inner wall, raised polygon terrace with annular deck, service core, four two-tier octagonal rooftop HVAC housings scaled to the narrowest footprint axis, independently rotated polygon rooftop lantern nested inside the service core and convex collision. Facade fins are bounded and generated into the existing trim mesh between windows, adding grazing-light depth without extra actors or a runtime tick. Rooftop HVAC units are eight-sided, two-tier mesh sections with bounded dimensions and automated containment checks across supported building aspect ratios and rotations.
 - C++ game mode and an asset-agnostic `AWheeledVehiclePawn` base with throttle, steering, brake and handbrake bindings.
 - Physics sub-stepping, async loading, Lumen GI/reflections and Virtual Shadow Maps defaults.
 
@@ -42,7 +43,7 @@ The detailed first-district production specification is in [`ENVIRONMENT_BUILD_S
 
 ## Game identity and loading-screen direction
 
-The browser prototype now carries the creator credit **MADE BY DAVE RAMBLEZ** on its cinematic loading screen and first-run registration screen. Preserve that exact credit when building the Unreal UMG version. The intended UE presentation is a restrained black/crimson Tokyo-night scene, a high-resolution hero-car render, a readable loading-progress indicator, and the creator credit in a persistent footer. Keep the credit visible without blocking loading status or accessibility narration. Do not claim the final Unreal loading screen is implemented until its UMG widget, artwork, and in-editor transition have been created and tested.
+The native Unreal UMG loading screen should carry the creator credit **MADE BY DAVE RAMBLEZ**. The intended presentation is a restrained black/crimson Tokyo-night scene, a high-resolution hero-car render, a readable loading-progress indicator, and the creator credit in a persistent footer. Keep the credit visible without blocking loading status or accessibility narration. Do not claim the final Unreal loading screen is implemented until its UMG widget, artwork, and in-editor transition have been created and tested.
 
 ## Asset migration contract
 
@@ -56,6 +57,10 @@ The browser prototype now carries the creator credit **MADE BY DAVE RAMBLEZ** on
 
 The scaffold is committed as source only. It has not been compiled in Unreal Editor in this environment. PCG graphs, World Partition map assets, vehicle skeletal meshes, physics assets, wheel Blueprints and torque curves must be authored/imported in the UE 5.7 editor; they are not fabricated as text files.
 
+
+## Native Windows Shipping artifact workflow
+
+See [WINDOWS_NATIVE_BUILD.md](WINDOWS_NATIVE_BUILD.md) for the owner-managed Windows runner workflow. It compiles, cooks and archives a real Win64 Shipping package only when the Unreal Engine 5.7 installation and playable World Partition map/assets are present. The workflow is manual and does not run untrusted pull-request code. It is prepared but has not produced a game artifact yet.
 
 ## Local Unreal 5.7 compile and package gate
 
@@ -85,7 +90,7 @@ After the appropriate platform approval, SDK and UE 5.7 platform extensions are 
 
 The save schema is currently a foundation: connect actual garage/economy/settings UI to `GetCurrentSave()` and call `SaveProgress()` after meaningful progression checkpoints. Add migration logic before changing the schema version in a released build. Cloud save, platform account services and console-specific save APIs remain platform integration tasks.
 
-The native mobile performance bridge files in `native/` are currently for the Capacitor prototype. They are not automatically registered in the Unreal app and must not be mistaken for Unreal device profiling. Unreal builds should use platform device profiles plus Unreal Insights, Android GPU Inspector/Perfetto, Xcode Instruments/Metal tools and physical-device captures.
+No Capacitor or WebView performance bridge remains in this repository. Native Unreal builds must use platform device profiles plus Unreal Insights, Android GPU Inspector/Perfetto, Xcode Instruments/Metal tools and physical-device captures.
 
 ## Garage, mobile driving controls and adaptive platform integration
 
@@ -102,10 +107,13 @@ Automated source-contract checks are in `tests/unreal-platform-integration.mjs` 
 
 - `UTNRGarageWidget` builds a runtime UMG garage list from the current native vehicle catalog. It displays the player credit balance, owned/equipped state, and invokes `BuyVehicle` / `SelectVehicle` through `UTNRPlatformSubsystem`.
 - `UTNRSettingsWidget` exposes steering sensitivity, dead zone, inversion and reset-to-defaults. It persists the values and applies them to the currently possessed `ATNRVehiclePawn`.
-- In the current playable pawn, F1 opens/closes the garage, F2 opens/closes controls/accessibility, and the gamepad special-right button opens the garage.
+- In the native pawn source, F1 is mapped to the garage, F2 to controls/accessibility, and the gamepad special-right button to the garage. These bindings still require in-editor compilation and interaction testing.
 - The native vehicle IDs and prices are currently a code catalog: starter, s13, supra, rx7, evo and silvia_s15. This menu does not yet display imported vehicle meshes or spawn/swap a corresponding vehicle asset. No Unreal Content vehicle assets are currently present in this source scaffold. The next asset integration requires importing the actual skeletal meshes, physics assets, wheel classes and assigning each catalog entry a vehicle Blueprint/mesh asset in the editor.
 - The menu widgets are functional source-level UMG constructs but still need visual styling, focus/navigation polish, responsive safe-area verification and in-editor interaction testing.
 
 ## Verification boundaries
 
-The current GitHub workflow can run source-contract checks and the existing Capacitor Android/iOS prototype builds. Those Capacitor builds are not Unreal Engine builds. This repository does not contain the UE 5.7 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.7 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
+The current GitHub workflow runs headless source-contract, geometry, physics and asset-migration tests and archives the Unreal source scaffold. It does not compile Unreal Engine or create Android/iOS packages. This repository does not contain the UE 5.7 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.7 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
+
+
+Procedural buildings also receive faceted octagonal rainwater downspouts along the chamfered corners. These are construction-time mesh sections, not separate actors, and do not add per-frame work.
