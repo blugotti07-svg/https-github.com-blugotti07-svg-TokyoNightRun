@@ -325,14 +325,14 @@ def add_polygonal_satellite_dish(name, x, y, roof_z, radius, col):
             b = ring * sides + nxt
             c = (ring + 1) * sides + nxt
             d = (ring + 1) * sides + index
-            faces.append((a, b, c, d))
+            faces.append((a, d, c, b))
     center_index = len(verts)
     verts.append((x, y + radius * 0.25, roof_z + 1.15))
     last_ring = (len(ring_radii) - 1) * sides
     for index in range(sides):
         faces.append((last_ring + index,
-                      last_ring + (index + 1) % sides,
-                      center_index))
+                      center_index,
+                      last_ring + (index + 1) % sides))
     mesh = bpy.data.meshes.new(name + "_Satellite_Dish_Mesh")
     mesh.from_pydata(verts, [], faces)
     mesh.materials.append(METAL)
