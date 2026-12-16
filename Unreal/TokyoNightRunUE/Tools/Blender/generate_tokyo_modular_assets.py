@@ -210,6 +210,69 @@ def beam_between(name, start, end, thickness, mat, col):
     return obj
 
 
+def add_polygonal_bay_window(name, center_x, front_y, base_z, width, height, col):
+    """Build a projecting, splayed four-sided bay window with framed glazing."""
+    half = width * 0.5
+    flare = 0.13
+    rear_y = front_y + 0.06
+    front_face_y = front_y - 0.38
+    verts = [
+        (center_x - half, rear_y, base_z),
+        (center_x + half, rear_y, base_z),
+        (center_x - half, rear_y, base_z + height),
+        (center_x + half, rear_y, base_z + height),
+        (center_x - half, front_face_y, base_z),
+        (center_x + half, front_face_y, base_z),
+        (center_x - half - flare, front_face_y, base_z + height),
+        (center_x + half + flare, front_face_y, base_z + height),
+    ]
+    mesh = bpy.data.meshes.new(name + "_Splayed_Bay_Mesh")
+    mesh.from_pydata(verts, [], [(0, 2, 6, 4), (1, 5, 7, 3),
+                                 (2, 3, 7, 6), (0, 4, 5, 1)])
+    mesh.materials.append(CONCRETE)
+    mesh.update()
+    shell = bpy.data.objects.new(name + "_Splayed_Bay_Shell", mesh)
+    col.objects.link(shell)
+
+    glass_verts = [
+        (center_x - half + 0.07, front_face_y - 0.018, base_z + 0.10),
+        (center_x + half - 0.07, front_face_y - 0.018, base_z + 0.10),
+        (center_x - half - flare + 0.07, front_face_y - 0.018, base_z + height - 0.10),
+        (center_x + half + flare - 0.07, front_face_y - 0.018, base_z + height - 0.10),
+    ]
+    glass_mesh = bpy.data.meshes.new(name + "_Bay_Glazing_Mesh")
+    glass_mesh.from_pydata(glass_verts, [], [(0, 1, 3, 2)])
+    glass_mesh.materials.append(GLASS)
+    glass_mesh.update()
+    glazing = bpy.data.objects.new(name + "_Bay_Glazing", glass_mesh)
+    col.objects.link(glazing)
+
+    # A perimeter frame, center mullion and transom give the projection
+    # readable manufactured detail without spawning separate runtime actors.
+    beam_between(name + "_Bay_Frame_Bottom",
+                 (center_x - half, front_face_y - 0.04, base_z + 0.06),
+                 (center_x + half, front_face_y - 0.04, base_z + 0.06),
+                 0.055, METAL, col)
+    beam_between(name + "_Bay_Frame_Top",
+                 (center_x - half - flare, front_face_y - 0.04, base_z + height - 0.06),
+                 (center_x + half + flare, front_face_y - 0.04, base_z + height - 0.06),
+                 0.055, METAL, col)
+    for side in (-1, 1):
+        edge_x = center_x + side * (half + flare)
+        beam_between(name + "_Bay_Frame_Jamb",
+                     (edge_x, front_face_y - 0.04, base_z + 0.06),
+                     (edge_x, front_face_y - 0.04, base_z + height - 0.06),
+                     0.055, METAL, col)
+    beam_between(name + "_Bay_Center_Mullion",
+                 (center_x, front_face_y - 0.045, base_z + 0.08),
+                 (center_x, front_face_y - 0.045, base_z + height - 0.08),
+                 0.035, DARK, col)
+    beam_between(name + "_Bay_Transom",
+                 (center_x - half + 0.05, front_face_y - 0.045, base_z + height * 0.55),
+                 (center_x + half - 0.05, front_face_y - 0.045, base_z + height * 0.55),
+                 0.035, DARK, col)
+
+
 def add_external_fire_escape(name, width, depth, floors, col):
     """Add multi-level steel fire-escape landings, stair treads and guardrails."""
     x = width / 2 + 0.82
@@ -296,6 +359,12 @@ def building(name, width, depth, floors, facade, col, balconies=False):
                  (bay_w * 0.61, 0.035, 1.36), GLASS, col, 0.008, 1)
             cube(name + "_Sill", (x, front - 0.10, z - 0.18),
                  (bay_w * 0.82, 0.22, 0.10), CONCRETE, col, 0.018, 2)
+            # Selected upper facade bays project beyond the flat wall plane,
+            # adding real parallax and silhouette depth at street level.
+            if floors >= 3 and floor > 0 and (bay + floor) % 4 == 1:
+                add_polygonal_bay_window(name + "_Polygonal_Bay",
+                                         x, front, z - 0.12,
+                                         bay_w * 0.58, 1.48, col)
             cube(name + "_Mullion", (x, front - 0.085, z + 0.58),
                  (0.055, 0.08, 1.42), METAL, col, 0.008, 1)
             if balconies and floor > 0 and bay % 2 == 0:
