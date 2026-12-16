@@ -38,6 +38,13 @@ for(const windowWidth of [.1,.22,.38]) for(const requestedFinWidth of [.025,.055
  assert.ok(safeFinWidth>0&&safeFinWidth<=clearWindowBay,'bounded structural fin must remain fully inside the available bay for every supported window width');
 }
 assert.ok(cpp.includes('BalconyEveryFloors')&&cpp.includes('BalconyDepth'),'balconies must be generated at a bounded configurable cadence');
+assert.ok(cpp.includes('BasePlinthOuter.Add(Point * 1.035f)') &&
+          cpp.includes('BasePlinthMid.Add(Point * 1.018f)') &&
+          cpp.includes('AddPolygonWalls(Trim, BasePlinthOuter, 0.0f, 28.0f)') &&
+          cpp.includes('AddPolygonRing(Trim, BasePlinthOuter, BasePlinthMid, 28.0f)') &&
+          cpp.includes('AddPolygonWalls(Trim, BasePlinthMid, 28.0f, 56.0f)') &&
+          cpp.includes('AddPolygonRing(Trim, BasePlinthMid, Footprint, 56.0f)'),
+  'building base must have two nested polygon plinth tiers and real annular ledges');
 assert.ok(cpp.includes('void AddPolygonBalconySupports(') &&
           cpp.includes('MakeRegularPolygonAt(\n                Center, SupportRadius, 8, RotationDegrees)') &&
           cpp.includes('if (Side % 4 == 1)') &&
@@ -192,6 +199,8 @@ const quadsPerSide=(floors*(5+2*8+1))+(balconyFloors*balconyQuadsPerSegment)+1;
 const totalQuads=sides*2*quadsPerSide;
 const facadeFinQuads=sides*floors*4;
 const rooftopEquipmentQuads=4*8*2;
+const basePlinthQuads = sides * 2 * 4;
+assert.equal(basePlinthQuads, 80, 'default ten-sided footprint must add 80 quads to its stepped base plinth');
 const balconySupportQuadsPerLevel = Math.floor(sides / 2) * 2 * 8;
 const balconySupportQuads = balconySupportQuadsPerLevel * balconyFloors;
 assert.equal(balconySupportQuads, 160, 'default seven-floor building must add 160 quads of paired octagonal balcony supports');
@@ -214,6 +223,8 @@ for(const sidesCount of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.3
 }
 assert.equal(rooftopEquipmentQuads,64,'four octagonal two-tier rooftop housings must add 64 wall quads');
 assert.equal(facadeFinQuads,280,'default 10-sided building must add four quads for each of ten long-edge facade fins on seven floors');
+assert.ok(totalQuads+facadeFinQuads+rooftopEquipmentQuads+cornerDownspoutQuads+gutterQuads+balconySupportQuads+basePlinthQuads>5480,
+  'default building geometry budget must include the two-tier polygon plinth');
 assert.ok(totalQuads+facadeFinQuads+rooftopEquipmentQuads+cornerDownspoutQuads+gutterQuads+balconySupportQuads>5400,
   'default building must include the new faceted balcony supports in its geometry budget');
 assert.ok(totalQuads+facadeFinQuads+rooftopEquipmentQuads+cornerDownspoutQuads+gutterQuads>5260,'default building must generate dense facade, glazing, structural fins, detailed balcony balustrades, roof drainage and parapet geometry');

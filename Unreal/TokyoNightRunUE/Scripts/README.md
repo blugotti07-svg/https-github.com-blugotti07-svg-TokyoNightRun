@@ -87,3 +87,8 @@ These are source-level/editor-authoring improvements. The editor script still ne
 ### Faceted balcony support geometry
 
 Selected long facade bays now receive paired eight-sided balcony support piers. Each pier is generated directly into the building trim mesh, bounded to the balcony span, set back beneath the front rail, and extended down into the storey below. This adds structural depth without spawning actors, adding runtime ticks, or expanding the single convex building collision hull. The geometry regression suite includes the default building's added polygon-quad budget and source checks for the support placement.
+
+
+### Stepped polygon base plinth
+
+The procedural building now has a two-tier faceted base plinth. Two nested contours at 1.035× and 1.018× the footprint create distinct vertical faces and annular ledges at 28 cm and 56 cm. The base is real trim-mesh geometry, follows every supported chamfered footprint, and adds 80 quads to the default ten-sided building. Regression checks assert both tier construction and the added topology budget.

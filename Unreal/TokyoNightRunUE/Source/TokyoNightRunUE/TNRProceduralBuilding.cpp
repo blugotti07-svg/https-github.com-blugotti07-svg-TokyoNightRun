@@ -406,6 +406,22 @@ void ATNRProceduralBuilding::RebuildBuilding()
     for (const FVector2D& Point : Footprint) CollisionHull.Emplace(Point.X, Point.Y, 0.0f);
     for (const FVector2D& Point : Footprint) CollisionHull.Emplace(Point.X, Point.Y, Height);
 
+    // A stepped, faceted polygon plinth lifts the facade clear of the street.
+    // Nested contours create two real ledges rather than a texture-only base band.
+    TArray<FVector2D> BasePlinthOuter;
+    TArray<FVector2D> BasePlinthMid;
+    BasePlinthOuter.Reserve(Footprint.Num());
+    BasePlinthMid.Reserve(Footprint.Num());
+    for (const FVector2D& Point : Footprint)
+    {
+        BasePlinthOuter.Add(Point * 1.035f);
+        BasePlinthMid.Add(Point * 1.018f);
+    }
+    AddPolygonWalls(Trim, BasePlinthOuter, 0.0f, 28.0f);
+    AddPolygonRing(Trim, BasePlinthOuter, BasePlinthMid, 28.0f);
+    AddPolygonWalls(Trim, BasePlinthMid, 28.0f, 56.0f);
+    AddPolygonRing(Trim, BasePlinthMid, Footprint, 56.0f);
+
     for (int32 Side = 0; Side < Footprint.Num(); ++Side)
     {
         const FVector2D& A = Footprint[Side];
