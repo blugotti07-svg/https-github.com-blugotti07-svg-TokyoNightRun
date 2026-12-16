@@ -2,7 +2,7 @@
 
 **Decision:** Tokyo Night Run's release product is a downloadable native game. Unreal Engine 5.7 is the authoritative runtime and content pipeline. The existing Three.js/Vite/HTML application is a legacy prototype and temporary reference harness only; it is not a release target.
 
-This plan is deliberately additive. Do not delete the prototype, its tests, history, or useful automation until the Unreal replacement passes the decommission gates below. Removing `index.html` before a playable Unreal replacement exists would destroy the only currently runnable prototype without producing a native game.
+This plan is deliberately additive. The browser game is no longer a release target: its Pages build/deployment workflow is retired, and HTML/Three.js is retained only as archival reference until the native replacement is playable. Removing `index.html` before a playable Unreal replacement exists would destroy the only currently runnable prototype without producing a native game.
 
 ## Product targets
 
@@ -22,10 +22,11 @@ A platform is not "supported" because a source check, browser test, simulator, e
 1. Keep this existing repository and preserve its history.
 2. Treat `Unreal/TokyoNightRunUE` as the primary product project from this point forward.
 3. Keep the old browser app isolated as `legacy-prototype` in product planning. Do not add new gameplay features to the HTML/Three.js runtime except security fixes or reference-only fixes required to keep tests understandable.
-4. Do not delete `index.html`, `src/`, `public/`, Capacitor configuration, or browser tests until the native replacement meets the decommission gates.
-5. When the native replacement is demonstrably playable and repeatably packaged, remove browser deployment and web-hosting release workflows first. Retain historical source in Git history; remove active HTML runtime only in a separate reviewed change.
-6. Preserve useful cross-platform documentation, art references, gameplay specifications, test cases and legal/IP clearance records. Port behavior and assets, not browser implementation details.
-7. Keep all signing keys, console SDKs, certificates, platform secrets and NDA material outside the public repository.
+4. Retire browser builds and Pages deployment immediately; the Pages workflow in this branch is a manual no-op and does not build or publish a website. After this change is merged, disable GitHub Pages hosting in repository Settings to remove the already-published static site.
+5. Keep `index.html`, `src/`, `public/`, Capacitor configuration and browser tests as archival source until the native replacement meets the decommission gates. They are not included in Unreal packages and must not be used to ship a web wrapper as a native app.
+6. When the native replacement is demonstrably playable and repeatably packaged, remove the active legacy HTML runtime in a separate reviewed change if desired. Retain historical source in Git history.
+7. Preserve useful cross-platform documentation, art references, gameplay specifications, test cases and legal/IP clearance records. Port behavior and assets, not browser implementation details.
+8. Keep all signing keys, console SDKs, certificates, platform secrets and NDA material outside the public repository.
 
 ## Unreal project completion gates
 
@@ -98,18 +99,18 @@ Use a scalable, authored asset pipeline rather than merely increasing polygon co
 4. Produce versioned Windows artifacts with manifests, checksums and symbols retained for crash diagnosis.
 5. Add Android/iOS native Unreal packaging only when the corresponding UE toolchains and signing setup are configured.
 6. Add console packaging only on approved private runners with official SDKs.
-7. Keep browser Pages deployment disabled for the native release once the decommission gates are satisfied.
+7. Keep browser Pages deployment retired permanently; only native Unreal packages may be published as game releases.
 
-## Browser decommission gates
+## Legacy HTML source removal gates
 
-Do not remove the HTML game until all are true:
+Browser game deployment is retired independently of source removal. Do not delete the archival HTML source until all are true:
 
 - A native Unreal Win64 build launches and is playable from a clean machine install.
 - The core gameplay loop, city traversal, vehicle handling, menus, controls, save/load and settings work in the packaged build.
 - Windows build artifacts are versioned, downloadable and checksum-verified.
 - The agreed mobile and console roadmaps have honest build prerequisites and no browser-wrapper deliverable is mislabeled as native.
 - The user has a recoverable repository backup and the migration branch is reviewed.
-- A separate PR removes browser deployment and then, if desired, the legacy HTML runtime without deleting useful design documentation or history.
+- A separate PR removes the active legacy HTML runtime, if desired, without deleting useful design documentation or history.
 
 ## Immediate next engineering sequence
 
