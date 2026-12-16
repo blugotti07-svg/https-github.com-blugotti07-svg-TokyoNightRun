@@ -11,19 +11,19 @@ if /I "%~1"=="shipping" (
   set "CONFIG=Shipping"
 )
 if /I "%~2"=="Shipping" set "CONFIG=Shipping"
-if not defined UE_ROOT set "UE_ROOT=C:\Program Files\Epic Games\UE_5.7"
+if not defined UE_ROOT set "UE_ROOT=C:\Program Files\Epic Games\UE_5.9"
 
 if not exist "%PROJECT%" (
   echo ERROR: Project descriptor not found: "%PROJECT%"
   exit /b 2
 )
 if not exist "%UE_ROOT%\Engine\Build\BatchFiles\Build.bat" (
-  echo ERROR: Unreal Engine 5.7 was not found at "%UE_ROOT%"
-  echo Set UE_ROOT to your Unreal Engine 5.7 installation directory.
+  echo ERROR: Unreal Engine 5.9 was not found at "%UE_ROOT%"
+  echo Set UE_ROOT to your Unreal Engine 5.9 installation directory.
   exit /b 3
 )
 
-echo Building TokyoNightRunUEEditor with Unreal Engine 5.7...
+echo Building TokyoNightRunUEEditor with Unreal Engine 5.9...
 call "%UE_ROOT%\Engine\Build\BatchFiles\Build.bat" TokyoNightRunUEEditor Win64 Development "%PROJECT%" -WaitMutex -NoHotReloadFromIDE
 if errorlevel 1 exit /b 1
 
@@ -44,7 +44,7 @@ if /I "%MODE%"=="package" (
     "$ErrorActionPreference='Stop'; $root=(Resolve-Path -LiteralPath '!OUT_DIR!').Path; $files=@(Get-ChildItem -LiteralPath $root -File -Recurse | Where-Object { $_.Name -ne 'manifest.json' });" ^
     "$executables=@($files | Where-Object { $_.Extension -eq '.exe' }); if ($executables.Count -eq 0) { throw 'No packaged Windows executable found in archive.' };" ^
     "$entries=@($files | ForEach-Object { [pscustomobject]@{ path=$_.FullName.Substring($root.Length+1); sizeBytes=$_.Length; sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash } });" ^
-    "$manifest=[pscustomobject]@{ product='Tokyo Night Run'; engine='Unreal Engine 5.7'; platform='Win64'; configuration='%CONFIG%'; createdUtc=[DateTime]::UtcNow.ToString('o'); files=$entries };" ^
+    "$manifest=[pscustomobject]@{ product='Tokyo Night Run'; engine='Unreal Engine 5.9'; platform='Win64'; configuration='%CONFIG%'; createdUtc=[DateTime]::UtcNow.ToString('o'); files=$entries };" ^
     "$manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $root 'manifest.json') -Encoding UTF8"
   if errorlevel 1 exit /b 6
   echo Windows package and SHA-256 manifest created at:
