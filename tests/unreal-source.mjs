@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const base=join(process.cwd(),'Unreal/TokyoNightRunUE');
 const p=JSON.parse(await readFile(join(base,'TokyoNightRunUE.uproject'),'utf8'));
-assert.equal(p.EngineAssociation,'5.7');assert.ok(p.Modules?.some(x=>x.Name==='TokyoNightRunUE'));
+assert.equal(p.EngineAssociation,'5.9');assert.ok(p.Modules?.some(x=>x.Name==='TokyoNightRunUE'));
 for(const name of ['ChaosVehiclesPlugin','PCG'])assert.ok(p.Plugins?.some(x=>x.Name===name&&x.Enabled));
 const build=await readFile(join(base,'Source/TokyoNightRunUE/TokyoNightRunUE.Build.cs'),'utf8');
 for(const name of ['Core','CoreUObject','Engine','InputCore','ChaosVehicles','ChaosVehiclesCore','Chaos','PhysicsCore','PCG'])assert.ok(build.includes('"'+name+'"'),'missing dependency '+name);
@@ -37,7 +37,7 @@ for(const api of ['SetWeatherTargets','RefreshWetRoadMaterials','GetCurrentWetne
 for(const behavior of ['TActorIterator','ActorHasTag','CreateAndSetMaterialInstanceDynamic','FInterpTo','SetScalarParameterValue','SetActorTickEnabled(false)'])assert.ok(wetRoadCpp.includes(behavior),'missing wet-road runtime behavior '+behavior);
 
 const wetNightSpec=await readFile(join(base,'WET_NIGHT_MATERIAL_AND_LIGHTING_SPEC.md'),'utf8');
-for(const term of ['TNR_RainIntensity','TNR_Wetness','TNR_PuddleAmount','FinalRough','PuddleMask','moving-headlight','Surface Cache','Hit Lighting','16.67 ms','UE 5.7 editor compile/load success'])assert.ok(wetNightSpec.includes(term),'missing wet-night material/test contract '+term);
+for(const term of ['TNR_RainIntensity','TNR_Wetness','TNR_PuddleAmount','FinalRough','PuddleMask','moving-headlight','Surface Cache','Hit Lighting','16.67 ms','UE 5.9 editor compile/load success'])assert.ok(wetNightSpec.includes(term),'missing wet-night material/test contract '+term);
 assert.ok(wetNightSpec.includes('Never set the whole wet road to zero roughness'));
 
 
@@ -53,7 +53,7 @@ const wetNightScript=await readFile(join(base,'Scripts/CreateWetNightTestBlock.p
 for(const token of ['MaterialExpressionMultiply','rain_scale','film_alpha','TNR_RainIntensity','TNR_Wetness','TNR_PuddleAmount','TNR_WetNight_Test','TNR_PuddleMask','TNR_TireWearMask'])assert.ok(wetNightScript.includes(token),'missing wet-night graph wiring '+token);
 assert.ok(!wetNightScript.includes('rain_gate'),'stale disconnected rain graph node remains');
 
-console.log('UNREAL 5.7 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
+console.log('UNREAL 5.9 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
 
 const sakuraHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRCherryBlossomTree.h'),'utf8');
 const sakuraCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRCherryBlossomTree.cpp'),'utf8');
