@@ -112,7 +112,7 @@ Automated source-contract checks are in `tests/unreal-platform-integration.mjs` 
 
 ## Verification boundaries
 
-The current GitHub workflow can run source-contract checks and the existing Capacitor Android/iOS prototype builds. Those Capacitor builds are not Unreal Engine builds. This repository does not contain the UE 5.9 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.9 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
+The current GitHub workflow runs UE source-contract checks, the Blender geometry generator, clean-scene FBX re-import validation and security checks. It does not build Capacitor Android/iOS wrappers; those legacy wrapper workflows have been removed from the native release path. This repository does not contain the UE 5.9 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.9 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
 
 ## Native-first CI and asset-source validation
 
