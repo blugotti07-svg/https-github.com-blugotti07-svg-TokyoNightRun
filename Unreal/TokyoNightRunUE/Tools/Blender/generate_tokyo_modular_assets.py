@@ -628,6 +628,40 @@ def utility_pole(col):
         col.objects.link(obj)
         curve.materials.append(DARK)
 
+def add_traffic_signal(col):
+    """Build a Japanese intersection signal with faceted heads, visors and LED lenses."""
+    cube("Traffic_Signal_Pole", (0, 0, 4.0), (0.22, 0.22, 8.0), METAL, col, 0.035, 3)
+    cube("Traffic_Signal_Base_Collar", (0, 0, 0.42), (0.34, 0.34, 0.42), DARK, col, 0.045, 3)
+    beam_between("Traffic_Signal_Overhang", (0, 0, 7.25), (2.0, 0, 7.25), 0.16, METAL, col)
+    cube("Traffic_Signal_Bracket", (1.92, 0, 6.85), (0.14, 0.16, 0.82), DARK, col, 0.025, 2)
+
+    signal_materials = (
+        material("TNR_Signal_Red", (0.9, 0.018, 0.012), 0.08, 0.24),
+        material("TNR_Signal_Amber", (1.0, 0.38, 0.015), 0.08, 0.24),
+        material("TNR_Signal_Green", (0.015, 0.72, 0.16), 0.08, 0.24),
+    )
+    for head_index, x in enumerate((1.55, 2.0)):
+        z_center = 6.35 if head_index == 0 else 6.95
+        cube("Traffic_Signal_Octagonal_Housing", (x, -0.18, z_center),
+             (0.48, 0.42, 1.38), DARK, col, 0.075, 4)
+        for lens_index, lens_mat in enumerate(signal_materials):
+            z = z_center + 0.43 - lens_index * 0.43
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=16, radius=0.145, depth=0.055,
+                location=(x, -0.425, z), rotation=(math.radians(90), 0, 0))
+            lens = bpy.context.object
+            lens.name = ("Traffic_Signal_Red_Lens", "Traffic_Signal_Amber_Lens",
+                         "Traffic_Signal_Green_Lens")[lens_index]
+            lens.data.materials.append(lens_mat)
+            move_to(lens, col)
+            cube("Traffic_Signal_Lens_Visor", (x, -0.49, z + 0.09),
+                 (0.34, 0.16, 0.10), METAL, col, 0.035, 2)
+        cube("Traffic_Signal_Service_Cap", (x, -0.18, z_center + 0.76),
+             (0.52, 0.46, 0.12), METAL, col, 0.035, 2)
+    cube("Traffic_Signal_Cable_Gland", (0.08, -0.16, 6.85),
+         (0.12, 0.12, 0.32), DARK, col, 0.02, 2)
+
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -661,11 +695,14 @@ def main():
     utility = collection("TNR_Street_Utilities")
     utility_pole(utility)
     join_mesh_objects(utility, "TNR_Utility_Pole_01")
+    signals = collection("TNR_Traffic_Signals")
+    add_traffic_signal(signals)
+    join_mesh_objects(signals, "TNR_Traffic_Signal_01")
     # Validate authored source geometry before exporting. Fail CI on missing
     # modules, degenerate dimensions, missing rooftop detail or missing cables.
     expected_meshes = (
         "Shop_Apartment_05F", "Narrow_Retail_03F", "Office_Tower_08F",
-        "TNR_Road_Module_01", "TNR_Utility_Pole_01",
+        "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
     for asset_name in expected_meshes:
