@@ -97,7 +97,7 @@ def polygon_awning(name, center_x, front_y, z, width, col):
         (center_x - width / 2, front_y + 0.12, z + rise - 0.12),
         (center_x + width / 2, front_y + 0.12, z + rise - 0.12),
     ]
-    faces = [(0, 1, 2, 3), (0, 4, 5, 1), (3, 2, 5, 4)]
+    faces = [(0, 1, 2, 3), (0, 4, 5, 1), (3, 2, 5, 4), (0, 3, 4), (1, 5, 2)]
     mesh = bpy.data.meshes.new(name + "_Mesh")
     mesh.from_pydata(verts, [], faces)
     mesh.materials.append(DARK)
