@@ -11,6 +11,7 @@ const pawn=await readFile(join(base,'Source/TokyoNightRunUE/TNRVehiclePawn.cpp')
 for(const name of ['Throttle','Steering','Brake','Handbrake'])assert.ok(pawn.includes('"'+name+'"'),'missing input '+name);
 assert.ok(pawn.includes('EnableStreamingSource'));
 assert.ok(pawn.includes('UChaosWheeledVehicleMovementComponent') && pawn.includes('bUseAutoReverse = true'), 'S/brake must engage Chaos automatic reverse at low speed');
+assert.ok(pawn.indexOf('bUseAutoReverse = true') < pawn.indexOf('void ATNRVehiclePawn::BeginPlay()'), 'automatic reverse must be configured before the vehicle physics component initializes');
 const input=await readFile(join(base,'Config/DefaultInput.ini'),'utf8');
 for(const key of ['Gamepad_RightTriggerAxis','Gamepad_LeftTriggerAxis','Gamepad_LeftX','Gamepad_FaceButton_Bottom'])assert.ok(input.includes(key),'missing controller mapping '+key);
 assert.ok(input.includes('bUseMouseForTouch=True'));
