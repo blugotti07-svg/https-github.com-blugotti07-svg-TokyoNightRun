@@ -242,6 +242,35 @@ def add_external_fire_escape(name, width, depth, floors, col):
                  (1.55, 0.045, 0.88), METAL, col, 0.008, 1)
 
 
+def add_rooftop_solar_array(name, width, depth, roof_z, col):
+    """Add tilted polygonal PV modules, mounting rails and segmented cells."""
+    panel_count = max(2, min(4, int(width / 3.5)))
+    spacing = 1.45
+    start_x = -((panel_count - 1) * spacing) / 2
+    for panel in range(panel_count):
+        px = start_x + panel * spacing
+        py = depth * 0.16
+        panel_z = roof_z + 1.38
+        # The glass panel is a thin bevelled mesh, tilted toward the street.
+        body = cube(name + "_Rooftop_PV_Module", (px, py, panel_z),
+                    (1.28, 0.92, 0.075), GLASS, col, 0.025, 2)
+        body.rotation_euler[0] = math.radians(13)
+        bpy.context.view_layer.objects.active = body
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+        for rail_y in (-0.49, 0.49):
+            beam_between(name + "_PV_Mount_Rail",
+                         (px - 0.62, py + rail_y, roof_z + 1.08),
+                         (px + 0.62, py + rail_y, roof_z + 1.36),
+                         0.045, METAL, col)
+        # Fine cell dividers give the panel a layered, manufactured surface.
+        for cell_line in range(1, 4):
+            cube(name + "_PV_Cell_Divider",
+                 (px - 0.62 + cell_line * 0.31, py, panel_z + 0.041),
+                 (0.018, 0.84, 0.012), METAL, col, 0.002, 1)
+        cube(name + "_PV_Crossbar", (px, py, panel_z + 0.042),
+             (1.20, 0.018, 0.012), METAL, col, 0.002, 1)
+
+
 def building(name, width, depth, floors, facade, col, balconies=False):
     col = collection("TNR_Building_" + name)
     height = floors * 3.15
@@ -263,10 +292,33 @@ def building(name, width, depth, floors, facade, col, balconies=False):
             cube(name + "_Mullion", (x, front - 0.085, z + 0.58),
                  (0.055, 0.08, 1.42), METAL, col, 0.008, 1)
             if balconies and floor > 0 and bay % 2 == 0:
-                cube(name + "_BalconySlab", (x, front - 0.62, z - 0.2),
-                     (bay_w * 0.95, 1.05, 0.14), CONCRETE, col, 0.025, 2)
+                balcony_width = bay_w * 0.95
+                balcony_y = front - 0.62
+                cube(name + "_BalconySlab", (x, balcony_y, z - 0.2),
+                     (balcony_width, 1.05, 0.14), CONCRETE, col, 0.025, 2)
                 cube(name + "_BalconyRail", (x, front - 1.12, z + 0.28),
                      (bay_w * 0.92, 0.055, 0.72), DARK, col, 0.018, 2)
+                # Individual guard posts and a continuous top rail create a
+                # readable, non-boxy balcony silhouette at street-camera scale.
+                for rail_post in range(7):
+                    post_x = x - balcony_width * 0.43 + rail_post * balcony_width * 0.86 / 6
+                    cube(name + "_Balcony_Baluster", (post_x, front - 1.12, z + 0.29),
+                         (0.035, 0.045, 0.68), METAL, col, 0.006, 1)
+                cube(name + "_Balcony_Top_Rail", (x, front - 1.12, z + 0.66),
+                     (balcony_width * 0.96, 0.075, 0.065), METAL, col, 0.012, 2)
+            # Exterior split-system condenser units add dense but batched
+            # mechanical detail to service elevations, not every window bay.
+            if floor > 0 and (bay + floor) % 3 == 0:
+                ac_y = front - 0.24
+                ac_z = z - 0.05
+                cube(name + "_AC_Condenser", (x + bay_w * 0.36, ac_y, ac_z),
+                     (0.48, 0.30, 0.42), METAL, col, 0.035, 3)
+                cube(name + "_AC_Front_Grille", (x + bay_w * 0.36, ac_y - 0.158, ac_z),
+                     (0.34, 0.018, 0.30), DARK, col, 0.018, 2)
+                for grille in range(5):
+                    cube(name + "_AC_Louver", (x + bay_w * 0.36,
+                         ac_y - 0.174, ac_z - 0.11 + grille * 0.055),
+                         (0.28, 0.012, 0.012), METAL, col, 0.003, 1)
     # Street-level folded canopy and recessed entry framing.
     polygon_awning(name + "_Angular_Storefront_Awning", 0, front - 0.05, 3.0, width * 0.78, col)
     cube(name + "_Entry_Portal_Left", (-width * 0.31, front - 0.07, 1.1), (0.16, 0.18, 2.2), DARK, col, 0.02, 2)
@@ -283,6 +335,8 @@ def building(name, width, depth, floors, facade, col, balconies=False):
                  (0.045, 0.025, 0.48), DARK, col, 0.006, 1)
     cube(name + "_RoofAccess", (width * 0.24, depth * 0.18, height + 0.9),
          (1.6, 1.4, 1.05), WALL, col, 0.035, 2)
+    if floors >= 3:
+        add_rooftop_solar_array(name, width, depth, height, col)
     if floors >= 5:
         add_external_fire_escape(name, width, depth, floors, col)
         add_rooftop_water_tank(name, -width * 0.25, depth * 0.2, height + 0.72, col)
