@@ -143,3 +143,7 @@ Packages are separated under `Builds/Win64/Development` and `Builds/Win64/Shippi
 The helper intentionally checks for `Content/Maps/TNR_Tokyo_WP.umap` before cooking. That map is not currently present in the source scaffold, so both package commands are expected to stop at that gate until the real map and required assets are authored in Unreal Editor. The script itself has not been run against a licensed UE 5.7 installation in this environment.
 
 The old GitHub Pages workflow is now explicitly named as a **legacy web prototype** and no longer runs its Chromium build/smoke test on every pull request. It remains available on main-branch updates/manual dispatch as a temporary reference until the native Unreal replacement passes the packaged-playable gate. Its output is not a native release.
+
+## Native-only distribution policy
+
+The GitHub Pages browser-game workflow has been retired in this migration branch. It is a manual no-op and does not build or deploy the HTML/Three.js prototype. The HTML source remains temporarily in the repository as archival reference only; it is not part of the Unreal project or the native packaging commands. After this PR is merged, disable GitHub Pages hosting in repository Settings to remove the already-published static site. Do not delete the archival source until the Unreal replacement is playable and its migration/backup gates are satisfied.
