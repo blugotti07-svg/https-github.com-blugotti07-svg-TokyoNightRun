@@ -37,6 +37,7 @@ WALL = material("TNR_WarmFacade", (0.48, 0.39, 0.31))
 LIGHT = material("TNR_WarmWindow", (0.85, 0.55, 0.23), 0.05, 0.24)
 ASPHALT = material("TNR_Asphalt", (0.055, 0.061, 0.066), 0.0, 0.92)
 PAINT = material("TNR_RoadPaint", (0.78, 0.76, 0.68), 0.0, 0.72)
+TACTILE = material("TNR_Tactile_Paving", (0.78, 0.57, 0.12), 0.0, 0.88)
 METAL = material("TNR_GalvanizedSteel", (0.25, 0.28, 0.3), 0.8, 0.36)
 
 def collection(name):
@@ -242,6 +243,23 @@ def road_module(col):
     for x in (-1.5, 1.5):
         for y in range(-8, 9, 4):
             cube("Lane_Dash", (x, y, 0.012), (0.12, 1.8, 0.025), PAINT, col, 0.004, 1)
+    # Japanese-style zebra crossing, stop line and tactile warning tiles.
+    for index in range(11):
+        x = -6.0 + index * 1.2
+        cube("Zebra_Crossing_Stripe", (x, 6.2, 0.018),
+             (0.38, 2.25, 0.035), PAINT, col, 0.012, 2)
+    cube("Crosswalk_Stop_Line", (0, 4.75, 0.018),
+         (13.2, 0.16, 0.035), PAINT, col, 0.012, 2)
+    for side in (-1, 1):
+        tile_x = side * 10.35
+        cube("Tactile_Warning_Tile", (tile_x, 6.2, 0.125),
+             (1.45, 2.35, 0.045), TACTILE, col, 0.025, 2)
+        for row in range(6):
+            for column in range(4):
+                cube("Tactile_Paving_Dot",
+                     (tile_x + (column - 1.5) * 0.27,
+                      6.2 + (row - 2.5) * 0.31, 0.16),
+                     (0.12, 0.12, 0.045), TACTILE, col, 0.025, 2)
     # Drain channel and a detailed access cover.
     cube("Drain_Frame", (-7.7, 2.0, 0.17), (0.9, 1.3, 0.06), DARK, col, 0.02, 2)
     for i in range(9):
