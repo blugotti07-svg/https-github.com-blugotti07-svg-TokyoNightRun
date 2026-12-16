@@ -1,10 +1,10 @@
-# Tokyo Night Run UE 5.7 foundation
+# Tokyo Night Run UE 5.9 foundation
 
-This is a source-controlled Unreal Engine 5.7 C++ project foundation alongside the existing Three.js/Vite prototype.
+This is a source-controlled Unreal Engine 5.9 C++ project foundation alongside the existing Three.js/Vite prototype.
 
 ## Included
 
-- UE 5.7 project descriptor and Game/Editor targets.
+- UE 5.9 project descriptor and Game/Editor targets.
 - PCG and Chaos Vehicles plugins enabled.
 - C++ game mode and an asset-agnostic `AWheeledVehiclePawn` base with throttle, steering, brake and handbrake bindings.
 - Physics sub-stepping, async loading, Lumen GI/reflections and Virtual Shadow Maps defaults.
@@ -24,7 +24,7 @@ References:
 
 ## Desktop ray tracing and rendering quality
 
-The renderer configuration enables project-level Hardware Ray Tracing and Compute Skin Cache support. `Config/Windows/WindowsEngine.ini` selects DX12 + SM6 and enables runtime ray tracing for supported Windows GPUs. Lumen GI/reflections and Virtual Shadow Maps remain enabled in `DefaultEngine.ini`. Android/iOS retain separate mobile profiles and do not inherit the Windows hardware-ray-tracing switch. See [`RENDERING_QUALITY.md`](RENDERING_QUALITY.md) for editor verification, material/shadow/lighting standards, mobile fallbacks and profiling requirements. These are configuration changes, not proof of a completed UE 5.7 render or measured performance.
+The renderer configuration enables project-level Hardware Ray Tracing and Compute Skin Cache support. `Config/Windows/WindowsEngine.ini` selects DX12 + SM6 and enables runtime ray tracing for supported Windows GPUs. Lumen GI/reflections and Virtual Shadow Maps remain enabled in `DefaultEngine.ini`. Android/iOS retain separate mobile profiles and do not inherit the Windows hardware-ray-tracing switch. See [`RENDERING_QUALITY.md`](RENDERING_QUALITY.md) for editor verification, material/shadow/lighting standards, mobile fallbacks and profiling requirements. These are configuration changes, not proof of a completed UE 5.9 render or measured performance.
 
 ## Environment production plan
 
@@ -32,7 +32,7 @@ The detailed first-district production specification is in [`ENVIRONMENT_BUILD_S
 
 ## First editor setup
 
-1. Open `TokyoNightRunUE.uproject` in Unreal Engine 5.7 and allow C++ modules to compile.
+1. Open `TokyoNightRunUE.uproject` in Unreal Engine 5.9 and allow C++ modules to compile.
 2. Create a World Partition map (File > New Level > Open World) and save it as `/Game/Maps/TNR_Tokyo_WP`. World Partition is a per-world setting; the project descriptor alone cannot convert an existing map.
 3. In World Settings, verify World Partition streaming is enabled. Set an appropriate Runtime Hash (start with Runtime Spatial Hash) and tune grid size/Loading Range for the district scale.
 4. Create Data Layers for district content (for example Shibuya, Shinjuku, Akihabara, docks and outskirts). Keep road collision and essential navigation in always-loaded or appropriately prioritized layers.
@@ -54,14 +54,14 @@ The browser prototype now carries the creator credit **MADE BY DAVE RAMBLEZ** on
 
 ## Validation status
 
-The scaffold is committed as source only. It has not been compiled in Unreal Editor in this environment. PCG graphs, World Partition map assets, vehicle skeletal meshes, physics assets, wheel Blueprints and torque curves must be authored/imported in the UE 5.7 editor; they are not fabricated as text files.
+The scaffold is committed as source only. It has not been compiled in Unreal Editor in this environment. PCG graphs, World Partition map assets, vehicle skeletal meshes, physics assets, wheel Blueprints and torque curves must be authored/imported in the UE 5.9 editor; they are not fabricated as text files.
 
 
-## Local Unreal 5.7 compile and package gate
+## Local Unreal 5.9 compile and package gate
 
-The GitHub workflow validates and archives the source scaffold, but it cannot honestly claim an Unreal Editor compile because the hosted runner does not have your licensed UE 5.7 installation or project content. On the Windows PC with UE 5.7 installed:
+The GitHub workflow validates and archives the source scaffold, but it cannot honestly claim an Unreal Editor compile because the hosted runner does not have your licensed UE 5.9 installation or project content. On the Windows PC with UE 5.9 installed:
 
-1. Set `UE_ROOT` to the engine installation directory if it is not `C:\Program Files\Epic Games\UE_5.7`.
+1. Set `UE_ROOT` to the engine installation directory if it is not `C:\Program Files\Epic Games\UE_5.9`.
 2. Run `Build-TokyoNightRunUE.bat` from this project folder to compile the Editor target.
 3. In Unreal Editor, create and save the World Partition map at `Content/Maps/TNR_Tokyo_WP.umap`, then author/import the vehicle mesh, wheel classes, physics assets, PCG graphs and district Data Layers described above.
 4. Only after that map and its required assets exist, run `Build-TokyoNightRunUE.bat package` to cook and archive a Windows development build under `Builds/Win64`.
@@ -73,7 +73,7 @@ The script deliberately refuses to package a blank project when the required pla
 
 Provisional hardware budgets for Switch 2 handheld/docked, PS5, Xbox Series S and Xbox Series X are defined in `Config/TNRConsoleProfiles.json`. Read `CONSOLE_PORTING.md` before importing assets or changing renderer settings. The budgets are not hardware benchmarks and must be tuned on approved development kits.
 
-After the appropriate platform approval, SDK and UE 5.7 platform extensions are installed, and after the playable World Partition map exists, use `Build-ConsoleTarget.bat Switch2`, `Build-ConsoleTarget.bat PS5` or `Build-ConsoleTarget.bat Xbox`. The Xbox target uses the shared XSX platform package for Series S and Series X; device-profile settings must select the appropriate performance budget on each model. The script intentionally stops when the required SDK/platform extension is absent. It does not bypass platform approval or produce a retail-certification build.
+After the appropriate platform approval, SDK and UE 5.9 platform extensions are installed, and after the playable World Partition map exists, use `Build-ConsoleTarget.bat Switch2`, `Build-ConsoleTarget.bat PS5` or `Build-ConsoleTarget.bat Xbox`. The Xbox target uses the shared XSX platform package for Series S and Series X; device-profile settings must select the appropriate performance budget on each model. The script intentionally stops when the required SDK/platform extension is absent. It does not bypass platform approval or produce a retail-certification build.
 
 ## Cross-platform input, persistence and lifecycle foundation
 
@@ -96,7 +96,7 @@ The native mobile performance bridge files in `native/` are currently for the Ca
 - The platform subsystem identifies device make/model and OS, polls the generic Unreal thermal-state API on mobile, and steps overall scalability down under severe/critical thermal conditions. Thermal telemetry is platform-dependent; unsupported devices use the generic temperature-level fallback and do not receive a fabricated thermal reading.
 - The vehicle disables its World Partition streaming source and Chaos movement tick when the app backgrounds, clears held touch input, then restores the streaming source and movement tick on resume. District checkpoints are persisted through the platform subsystem.
 
-Automated source-contract checks are in `tests/unreal-platform-integration.mjs` and run in CI. They verify wiring and expected source behavior, not C++ compilation or live save corruption recovery. A real UE 5.7 editor build and device test are still required. The mobile HUD needs visual tuning and simultaneous-touch verification; the current steering slider is a first functional control surface, not a final polished virtual steering wheel.
+Automated source-contract checks are in `tests/unreal-platform-integration.mjs` and run in CI. They verify wiring and expected source behavior, not C++ compilation or live save corruption recovery. A real UE 5.9 editor build and device test are still required. The mobile HUD needs visual tuning and simultaneous-touch verification; the current steering slider is a first functional control surface, not a final polished virtual steering wheel.
 
 ## Native garage and accessibility menus
 
@@ -108,11 +108,11 @@ Automated source-contract checks are in `tests/unreal-platform-integration.mjs` 
 
 ## Verification boundaries
 
-The current GitHub workflow can run source-contract checks and the existing Capacitor Android/iOS prototype builds. Those Capacitor builds are not Unreal Engine builds. This repository does not contain the UE 5.7 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.7 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
+The current GitHub workflow can run source-contract checks and the existing Capacitor Android/iOS prototype builds. Those Capacitor builds are not Unreal Engine builds. This repository does not contain the UE 5.9 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.9 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
 
 ## Native-first CI and asset-source validation
 
-The Unreal source workflow now spends its CI budget on the UE 5.7 project contracts and source-geometry pipeline. It no longer builds Capacitor Android APKs or iOS Simulator apps from the legacy web bundle; those artifacts were browser wrappers, not native Unreal releases, and are not valid platform deliverables for this project.
+The Unreal source workflow now spends its CI budget on the UE 5.9 project contracts and source-geometry pipeline. It no longer builds Capacitor Android APKs or iOS Simulator apps from the legacy web bundle; those artifacts were browser wrappers, not native Unreal releases, and are not valid platform deliverables for this project.
 
 Run the static validator from the repository root:
 
@@ -140,7 +140,7 @@ After the World Partition map and its gameplay dependencies exist, the Windows h
 
 Packages are separated under `Builds/Win64/Development` and `Builds/Win64/Shipping`. The helper requires a packaged Windows executable and writes a `manifest.json` containing each packaged file's size and SHA-256 digest. This is a versioned, verifiable package folder—not an installer. Create an installer only after clean-machine installation and update/repair testing have been added.
 
-The helper intentionally checks for `Content/Maps/TNR_Tokyo_WP.umap` before cooking. That map is not currently present in the source scaffold, so both package commands are expected to stop at that gate until the real map and required assets are authored in Unreal Editor. The script itself has not been run against a licensed UE 5.7 installation in this environment.
+The helper intentionally checks for `Content/Maps/TNR_Tokyo_WP.umap` before cooking. That map is not currently present in the source scaffold, so both package commands are expected to stop at that gate until the real map and required assets are authored in Unreal Editor. The script itself has not been run against a licensed UE 5.9 installation in this environment.
 
 The old GitHub Pages workflow is now explicitly named as a **legacy web prototype** and no longer runs its Chromium build/smoke test on every pull request. It remains available on main-branch updates/manual dispatch as a temporary reference until the native Unreal replacement passes the packaged-playable gate. Its output is not a native release.
 
