@@ -1,72 +1,19 @@
-name: Legacy web prototype Pages build (not a native release)
+name: Legacy browser game deployment retired
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
-
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages-${{ github.run_id }}"
-  cancel-in-progress: false
 
 jobs:
-  build:
+  retired:
+    name: No web-game build or deployment
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - name: Install dependencies
-        run: npm install
-      - name: Build game
-        run: npm run build
-      - name: Install headless browser
-        timeout-minutes: 5
-        run: npx playwright install --with-deps --only-shell chromium
-      - name: Verify playable 3D startup in Chromium
-        run: npm run test:smoke
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: ./dist
-
-  deploy:
-    if: github.event_name != 'pull_request'
-    timeout-minutes: 5
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Checkout for deployment freshness check
-        uses: actions/checkout@v5
-      - name: Skip publishing superseded commits without cancelling their checks
-        id: freshness
-        shell: bash
+      - name: Confirm native-only release policy
         run: |
-          latest_sha="$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | awk 'NR==1 {print $1}')"
-          if [[ "$latest_sha" == "$GITHUB_SHA" ]]; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-            echo "This is the latest branch commit; publishing Pages."
-          else
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "A newer commit is already on the branch; retaining this run's successful checks but not overwriting the newer site."
-          fi
-      - name: Deploy to GitHub Pages
-        if: steps.freshness.outputs.publish == 'true'
-        id: deployment
-        uses: actions/deploy-pages@v5
+          echo "Tokyo Night Run browser gameplay deployment is retired."
+          echo "The HTML/Three.js source is retained only as historical reference."
+          echo "Native Unreal Engine packages are the only intended game releases."
+          echo "This workflow intentionally does not build or deploy a website."
