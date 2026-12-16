@@ -9,10 +9,14 @@ for (const token of [
   'MAP_PACKAGE = "/Game/Maps/TNR_Tokyo_District_Blockout"',
   '/Script/TokyoNightRunUE.TNRProceduralBuilding',
   '/Script/TokyoNightRunUE.TNRArchitecturalDetail',
+  '/Script/TokyoNightRunUE.TNRStaticMeshBatch',
   'unreal.EditorLevelLibrary.new_level',
   'unreal.EditorLevelLibrary.load_level',
   'unreal.EditorLevelLibrary.save_current_level()',
   'unreal.EditorLoadingAndSavingUtils.save_dirty_packages',
+  'TNR_DistrictStaticMeshBatch',
+  'add_mesh_instance',
+  'unreal.Transform',
   'TNR_Road_EW_',
   'TNR_Road_NS_',
   'TNR_Sidewalk_EW_',
@@ -24,6 +28,14 @@ for (const token of [
   'TNR_StoreSign_',
   'TNR_PolygonPlanter_',
   'build_polygon_planters(roof_class)',
+  'batch_actor.add_mesh_instance(mesh, transform)',
+  'unreal.Vector(0.0, y, -9.0)',
+  'unreal.Vector(x, 0.0, -9.0)',
+  'unreal.Vector(x, y, 1.25)',
+  '820.0',
+  '390.0',
+  '760.0',
+  'Validate dependencies before deleting the previous generated pass.',
   'polygon_sides',
   'TNR_NativeVehicleStart',
   'footprint_sides',
@@ -55,5 +67,29 @@ assert.ok(!/\.html?\b|vite|electron|capacitor|webview/i.test(script),
 for (const token of ['CreateTokyoDistrictBlockout.py', 'TNR_Tokyo_District_Blockout',
                      'blockout', 'World Partition', 'not final photorealistic art'])
   assert.ok(docs.includes(token), 'district generator documentation missing: ' + token);
+
+const batchHeader = await readFile(base + 'Source/TokyoNightRunUE/TNRStaticMeshBatch.h', 'utf8');
+const batchCpp = await readFile(base + 'Source/TokyoNightRunUE/TNRStaticMeshBatch.cpp', 'utf8');
+for (const token of ['UHierarchicalInstancedStaticMeshComponent', 'AddMeshInstance', 'ComponentsByMesh',
+                     'PrimaryActorTick.bCanEverTick = false', 'SetCollisionEnabled(ECollisionEnabled::NoCollision)'])
+  assert.ok(batchHeader.includes(token) || batchCpp.includes(token),
+    'native static-prop batching missing invariant: ' + token);
+assert.ok(batchCpp.includes('Component->AddInstance(WorldTransform, true)'),
+  'district batches must consume explicit world-space transforms');
+assert.ok(!/\\.html?\\b|vite|electron|capacitor|webview/i.test(batchCpp + batchHeader),
+  'native batching actor must not depend on browser runtime');
+assert.ok(script.indexOf('    cube = load_required_mesh("/Engine/BasicShapes/Cube")') <
+          script.indexOf('    clear_generated_actors()'),
+  'required assets must be validated before deleting the prior generated pass');
+assert.ok(script.includes('def spawn_batched_mesh(') &&
+          script.includes('def build_roads(cube, batch_actor):') &&
+          script.includes('def build_crosswalks(cube, batch_actor):'),
+  'repeat static props and markings must use the HISM batch actor');
+assert.ok(!script.includes('spawn_mesh_actor(cube, "TNR_Marking_') &&
+          !script.includes('spawn_mesh_actor(cube, "TNR_Crosswalk_'),
+  'road markings and crosswalks must not create individual actors');
+assert.ok(script.includes('lamp_positions = (') &&
+          !script.includes('for x in (-7600.0, -1200.0, 1200.0, 7600.0)'),
+  'streetlights must remain within the authored sidewalk corridors');
 
 console.log('NATIVE TOKYO DISTRICT GENERATOR CONTRACT PASSED (static source contract; Unreal Editor execution still required)');

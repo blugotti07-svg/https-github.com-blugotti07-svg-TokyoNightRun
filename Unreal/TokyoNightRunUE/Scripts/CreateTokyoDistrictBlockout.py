@@ -64,6 +64,12 @@ def spawn_mesh_actor(mesh, label, location, scale, rotation=None):
     return actor
 
 
+def spawn_batched_mesh(batch_actor, mesh, label, location, scale):
+    transform = unreal.Transform(location, unreal.Quat(), scale)
+    batch_actor.add_mesh_instance(mesh, transform)
+    log("Batched static mesh instance: " + label)
+
+
 def spawn_light(label, location, intensity, radius, color):
     actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
         unreal.PointLight, location, unreal.Rotator())
@@ -113,15 +119,15 @@ def spawn_building(building_class, roof_class, x, y, index):
     return actor
 
 
-def build_roads(cube):
+def build_roads(cube, batch_actor):
     # Three north/south and three east/west carriageways form four city blocks.
     for row, y in enumerate((-CITY_EXTENT, 0.0, CITY_EXTENT)):
         spawn_mesh_actor(cube, "TNR_Road_EW_{:02d}".format(row),
-                         unreal.Vector(0.0, y, -18.0),
+                         unreal.Vector(0.0, y, -9.0),
                          unreal.Vector(CITY_EXTENT / 50.0, ROAD_HALF_WIDTH / 50.0, 0.18))
     for column, x in enumerate((-CITY_EXTENT, 0.0, CITY_EXTENT)):
         spawn_mesh_actor(cube, "TNR_Road_NS_{:02d}".format(column),
-                         unreal.Vector(x, 0.0, -18.0),
+                         unreal.Vector(x, 0.0, -9.0),
                          unreal.Vector(ROAD_HALF_WIDTH / 50.0, CITY_EXTENT / 50.0, 0.18))
 
     # Raised sidewalks follow both edges of each road. Junction overlaps are intentional.
@@ -140,30 +146,30 @@ def build_roads(cube):
     for road_y in (-CITY_EXTENT, 0.0, CITY_EXTENT):
         for segment in range(13):
             x = -6000.0 + segment * 1000.0
-            spawn_mesh_actor(cube, "TNR_Marking_EW_{}_{}".format(int(road_y), segment),
-                unreal.Vector(x, road_y, 1.0), unreal.Vector(220.0 / 50.0, 9.0 / 50.0, 0.025))
+            spawn_batched_mesh(batch_actor, cube, "TNR_Marking_EW_{}_{}".format(int(road_y), segment),
+                unreal.Vector(x, road_y, 1.25), unreal.Vector(220.0 / 50.0, 9.0 / 50.0, 0.025))
     for road_x in (-CITY_EXTENT, 0.0, CITY_EXTENT):
         for segment in range(13):
             y = -6000.0 + segment * 1000.0
-            spawn_mesh_actor(cube, "TNR_Marking_NS_{}_{}".format(int(road_x), segment),
-                unreal.Vector(road_x, y, 1.0), unreal.Vector(9.0 / 50.0, 220.0 / 50.0, 0.025))
+            spawn_batched_mesh(batch_actor, cube, "TNR_Marking_NS_{}_{}".format(int(road_x), segment),
+                unreal.Vector(road_x, y, 1.25), unreal.Vector(9.0 / 50.0, 220.0 / 50.0, 0.025))
 
 
-def build_crosswalks(cube):
+def build_crosswalks(cube, batch_actor):
     # Eight bars on each approach of the central junction.
     for approach in range(4):
         for stripe in range(8):
             offset = (stripe - 3.5) * 95.0
             if approach < 2:
                 x = offset
-                y = (-1.0 if approach == 0 else 1.0) * 1120.0
+                y = (-1.0 if approach == 0 else 1.0) * 820.0
                 scale = unreal.Vector(62.0 / 50.0, 34.0 / 50.0, 0.025)
             else:
-                x = (-1.0 if approach == 2 else 1.0) * 1120.0
+                x = (-1.0 if approach == 2 else 1.0) * 820.0
                 y = offset
                 scale = unreal.Vector(34.0 / 50.0, 62.0 / 50.0, 0.025)
-            spawn_mesh_actor(cube, "TNR_Crosswalk_{}_{}".format(approach, stripe),
-                unreal.Vector(x, y, 2.0), scale)
+            spawn_batched_mesh(batch_actor, cube, "TNR_Crosswalk_{}_{}".format(approach, stripe),
+                unreal.Vector(x, y, 1.25), scale)
 
 
 def build_polygon_planters(roof_class):
@@ -181,29 +187,32 @@ def build_polygon_planters(roof_class):
         planter.set_actor_scale3d(unreal.Vector(0.35, 0.35, 0.35))
 
 
-def build_street_furniture(cube, cylinder):
-    lamp_index = 0
-    for x in (-7600.0, -1200.0, 1200.0, 7600.0):
-        for y in (-7600.0, -1200.0, 1200.0, 7600.0):
-            # Keep poles on sidewalk corners, outside the carriageway.
-            pole_x = x + (260.0 if x < 0 else -260.0)
-            pole_y = y + (260.0 if y < 0 else -260.0)
-            spawn_mesh_actor(cylinder, "TNR_LampPole_{:02d}".format(lamp_index),
-                unreal.Vector(pole_x, pole_y, 195.0), unreal.Vector(0.12, 0.12, 3.9))
-            spawn_mesh_actor(cube, "TNR_LampArm_{:02d}".format(lamp_index),
-                unreal.Vector(pole_x + 115.0, pole_y, 370.0), unreal.Vector(2.3, 0.07, 0.07))
-            spawn_light("TNR_StreetLight_{:02d}".format(lamp_index),
-                unreal.Vector(pole_x + 115.0, pole_y, 370.0),
-                4200.0, 1900.0, unreal.LinearColor(0.78, 0.86, 1.0, 1.0))
-            lamp_index += 1
+def build_street_furniture(cube, cylinder, batch_actor):
+    # Twelve poles sit on actual sidewalk corridors, not outside the district
+    # or inside the carriageway. Engine cylinder half-height is 100 cm.
+    lamp_positions = (
+        (-1110.0, -1110.0), (1110.0, -1110.0),
+        (-1110.0, 1110.0), (1110.0, 1110.0),
+        (-2200.0, -1110.0), (2200.0, -1110.0),
+        (-2200.0, 1110.0), (2200.0, 1110.0),
+        (-1110.0, -2200.0), (1110.0, -2200.0),
+        (-1110.0, 2200.0), (1110.0, 2200.0))
+    for lamp_index, (pole_x, pole_y) in enumerate(lamp_positions):
+        spawn_batched_mesh(batch_actor, cylinder, "TNR_LampPole_{:02d}".format(lamp_index),
+            unreal.Vector(pole_x, pole_y, 390.0), unreal.Vector(0.12, 0.12, 3.9))
+        spawn_batched_mesh(batch_actor, cube, "TNR_LampArm_{:02d}".format(lamp_index),
+            unreal.Vector(pole_x + 115.0, pole_y, 760.0), unreal.Vector(2.3, 0.07, 0.07))
+        spawn_light("TNR_StreetLight_{:02d}".format(lamp_index),
+            unreal.Vector(pole_x + 230.0, pole_y, 760.0),
+            4200.0, 1900.0, unreal.LinearColor(0.78, 0.86, 1.0, 1.0))
 
-    # Small storefront-scale service objects give the sidewalks useful silhouettes.
+    # Storefront silhouettes are instanced too; their bases sit on the sidewalk.
     for index, (x, y) in enumerate(((-4700.0, -4700.0), (4700.0, -4700.0),
                                     (-4700.0, 4700.0), (4700.0, 4700.0))):
-        spawn_mesh_actor(cube, "TNR_VendingMachine_{:02d}".format(index),
-            unreal.Vector(x, y, 115.0), unreal.Vector(0.48, 0.38, 1.15))
-        spawn_mesh_actor(cube, "TNR_StoreSign_{:02d}".format(index),
-            unreal.Vector(x + 160.0, y, 390.0), unreal.Vector(1.8, 0.12, 0.45))
+        spawn_batched_mesh(batch_actor, cube, "TNR_VendingMachine_{:02d}".format(index),
+            unreal.Vector(x, y, 57.5), unreal.Vector(0.48, 0.38, 1.15))
+        spawn_batched_mesh(batch_actor, cube, "TNR_StoreSign_{:02d}".format(index),
+            unreal.Vector(x + 160.0, y, 150.0), unreal.Vector(1.8, 0.12, 0.45))
 
 
 def main():
@@ -215,15 +224,23 @@ def main():
         if not unreal.EditorLevelLibrary.new_level(MAP_PACKAGE):
             raise RuntimeError("Could not create district blockout map.")
 
-    clear_generated_actors()
+    # Validate dependencies before deleting the previous generated pass.
     cube = load_required_mesh("/Engine/BasicShapes/Cube")
     cylinder = load_required_mesh("/Engine/BasicShapes/Cylinder")
     building_class = load_required_class("/Script/TokyoNightRunUE.TNRProceduralBuilding")
     roof_class = load_required_class("/Script/TokyoNightRunUE.TNRArchitecturalDetail")
+    batch_class = load_required_class("/Script/TokyoNightRunUE.TNRStaticMeshBatch")
 
-    build_roads(cube)
-    build_crosswalks(cube)
-    build_street_furniture(cube, cylinder)
+    clear_generated_actors()
+    batch_actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
+        batch_class, unreal.Vector(0.0, 0.0, 0.0), unreal.Rotator())
+    if not batch_actor:
+        raise RuntimeError("Could not create the static-mesh instance batch actor.")
+    mark_generated(batch_actor, "TNR_DistrictStaticMeshBatch")
+
+    build_roads(cube, batch_actor)
+    build_crosswalks(cube, batch_actor)
+    build_street_furniture(cube, cylinder, batch_actor)
     build_polygon_planters(roof_class)
 
     building_index = 0
@@ -244,7 +261,7 @@ def main():
     if not unreal.EditorLevelLibrary.save_current_level():
         raise RuntimeError("Unreal Editor did not save the generated district level.")
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
-    log("Saved " + MAP_PACKAGE + " with 6 roads, sidewalks, crosswalks, 16 polygon buildings, rooftop details, street lights and a PlayerStart.")
+    log("Saved " + MAP_PACKAGE + " with batched markings, crosswalks and street furniture; 6 roads, sidewalks, 16 polygon buildings, rooftop details, street lights and a PlayerStart.")
     log("This is a native blockout map only. Convert/expand it to the production World Partition map and visually inspect it before packaging.")
 
 

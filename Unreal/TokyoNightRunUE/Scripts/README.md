@@ -73,3 +73,12 @@ World Partition map in the UE Editor, replace placeholder primitives with
 licensed PBR assets, and visually inspect the result before attempting a
 Shipping package. The Node regression checks validate the authoring contract,
 not Unreal Python API execution or visual output.
+
+
+### District batching and alignment pass
+
+The district generator uses the native `ATNRStaticMeshBatch` actor to place repeated cube/cylinder props through one Hierarchical Instanced Static Mesh component per source mesh. Lane dashes, crosswalk bars, lamp poles/arms, vending-machine silhouettes and store signs no longer each require their own actor. The batch actor has no tick and its decorative instances have collision disabled; interactive props must remain separate actors or use a dedicated collision-enabled batch.
+
+Road slabs now have their top surface at world Z=0; lane markings and crosswalk bars sit just above that surface. Crosswalks are positioned inside the carriageway rather than on the sidewalk. Lamp poles are placed on the generated sidewalk corridors and their cylinder bases are grounded using the engine cylinder's half-height. Missing required meshes/classes are validated before the script clears the previous generated pass, preventing a missing dependency from wiping a previously generated layout.
+
+These are source-level/editor-authoring improvements. The editor script still needs to be executed in Unreal Engine 5.7, then inspected for component registration, instance placement, collision, lighting, map save and runtime frame time. The Node regression test checks source contracts only; it is not an Unreal compile or visual verification.
