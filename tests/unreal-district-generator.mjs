@@ -105,6 +105,7 @@ assert.equal(laneMarkBottom, roadTop, 'lane markings must contact the road surfa
 assert.ok(crosswalkEdge < 900.0, 'crosswalk bars must stay inside the 900 cm road half-width');
 assert.equal(lampPoleBottom, 0.0, 'streetlight poles must be grounded');
 assert.equal(vendingBase, 0.0, 'vending-machine silhouettes must be grounded');
+// 78 dashed lane segments + 32 crosswalk bars + 24 lamp parts + 8 storefront props.
 const batchedInstances = (3 * 13 * 2) + (4 * 8) + (12 * 2) + (4 * 2);
 assert.equal(batchedInstances, 142, 'the editor pass must batch all repeated road/furniture meshes into the single batch actor');
 assert.ok(script.includes('actual_batch_count = batch_actor.get_total_instance_count()') &&
