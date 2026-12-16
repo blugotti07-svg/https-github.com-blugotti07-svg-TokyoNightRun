@@ -151,3 +151,12 @@ The old GitHub Pages workflow is now explicitly named as a **legacy web prototyp
 ## Native-only distribution policy
 
 The GitHub Pages browser-game workflow has been retired in this migration branch. It is a manual no-op and does not build or deploy the HTML/Three.js prototype. The HTML source remains temporarily in the repository as archival reference only; it is not part of the Unreal project or the native packaging commands. After this PR is merged, disable GitHub Pages hosting in repository Settings to remove the already-published static site. Do not delete the archival source until the Unreal replacement is playable and its migration/backup gates are satisfied.
+
+
+## Current modular streetscape geometry pass
+
+The Blender source generator now builds projecting splayed bay-window shells with separate front and angled side glazing, perimeter frames, side/center mullions and transoms. The high-rise rooftops also include a 24-sided faceted satellite reflector, vertical rim, mast, yoke and feed receiver. These features join into the building's multi-material static mesh before UV0 unwrap and FBX export; they do not create a large number of separate runtime actors.
+
+The generator's earlier details remain in the same batch: balcony balusters and top rails, AC condensers with grilles/louvers, PV panels with segmented cells and mounting rails, fire escapes, water tanks, octagonal vents, road markings, tactile paving, drains, manholes and sagging overhead utility cables.
+
+Use Nanite and HLOD for desktop architecture only after checking the imported static mesh, collision, material slots, UVs and district streaming in the UE editor. Mobile must use separately profiled LODs and simplified collision/material variants; do not assume the desktop Nanite path carries over to mobile. The CI geometry test validates Blender generation and FBX re-import, not final UE material appearance or performance.
