@@ -1,6 +1,6 @@
 # Console porting and hardware budgets
 
-Tokyo Night Run is moving toward a single Unreal Engine 5.9 game with platform-specific configurations. The existing Three.js/Vite build remains a PC/browser prototype; it is not a native console port.
+Tokyo Night Run is moving toward a single Unreal Engine 5.9 game with platform-specific configurations. The existing Three.js/Vite build is archival source only; it is not a product target or native console port. Do not add browser/WASM packaging to this project.
 
 ## Target platforms
 
