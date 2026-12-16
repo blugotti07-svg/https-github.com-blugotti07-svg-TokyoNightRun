@@ -197,7 +197,10 @@ def beam_between(name, start, end, thickness, mat, col):
     a, b = Vector(start), Vector(end)
     delta = b - a
     obj = cube(name, (a + b) * 0.5, (thickness, delta.length, thickness), mat, col, 0.012, 1)
-    obj.rotation_euler[0] = math.atan2(delta.z, delta.y)
+    # The beam's local long axis is Y; align it to the complete 3D
+    # direction so horizontal X-span roof rails and sloped stair stringers
+    # are both oriented correctly.
+    obj.rotation_euler = delta.to_track_quat("Y", "Z").to_euler()
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
     return obj
