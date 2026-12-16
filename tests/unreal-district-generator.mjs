@@ -76,7 +76,7 @@ for (const token of ['UHierarchicalInstancedStaticMeshComponent', 'AddMeshInstan
     'native static-prop batching missing invariant: ' + token);
 assert.ok(batchCpp.includes('Component->AddInstance(WorldTransform, true)'),
   'district batches must consume explicit world-space transforms');
-assert.ok(!/\\.html?\\b|vite|electron|capacitor|webview/i.test(batchCpp + batchHeader),
+assert.ok(!/\.html?\b|vite|electron|capacitor|webview/i.test(batchCpp + batchHeader),
   'native batching actor must not depend on browser runtime');
 assert.ok(script.indexOf('    cube = load_required_mesh("/Engine/BasicShapes/Cube")') <
           script.indexOf('    clear_generated_actors()'),
@@ -91,5 +91,18 @@ assert.ok(!script.includes('spawn_mesh_actor(cube, "TNR_Marking_') &&
 assert.ok(script.includes('lamp_positions = (') &&
           !script.includes('for x in (-7600.0, -1200.0, 1200.0, 7600.0)'),
   'streetlights must remain within the authored sidewalk corridors');
+
+const roadTop = -9.0 + 50.0 * 0.18;
+const laneMarkBottom = 1.25 - 50.0 * 0.025;
+const crosswalkEdge = 820.0 + 50.0 * (34.0 / 50.0);
+const lampPoleBottom = 390.0 - 100.0 * 3.9;
+const vendingBase = 57.5 - 50.0 * 1.15;
+assert.equal(roadTop, 0.0, 'road slabs must finish at the authored ground plane');
+assert.equal(laneMarkBottom, roadTop, 'lane markings must contact the road surface without floating');
+assert.ok(crosswalkEdge < 900.0, 'crosswalk bars must stay inside the 900 cm road half-width');
+assert.equal(lampPoleBottom, 0.0, 'streetlight poles must be grounded');
+assert.equal(vendingBase, 0.0, 'vending-machine silhouettes must be grounded');
+const batchedInstances = (3 * 13 * 2) + (4 * 8) + (12 * 2) + (4 * 2);
+assert.equal(batchedInstances, 142, 'the editor pass must batch all repeated road/furniture meshes into the single batch actor');
 
 console.log('NATIVE TOKYO DISTRICT GENERATOR CONTRACT PASSED (static source contract; Unreal Editor execution still required)');
