@@ -1,0 +1,176 @@
+"""
+Tokyo Night Run: deterministic modular Japanese streetscape asset generator.
+
+Run in Blender 3.6+:
+  blender --background --python generate_tokyo_modular_assets.py
+
+Creates editable, bevelled mesh assets in named collections and exports an FBX
+beside this script. The meshes are art-source geometry, not runtime collision.
+Use simplified UCX collision meshes authored in Unreal for drivable gameplay.
+"""
+import bpy
+import math
+import os
+from mathutils import Vector
+
+# Deterministic, editable geometry; dimensions are metres.
+OUTPUT = bpy.path.abspath("//TNR_Tokyo_Modular_Assets.fbx")
+COLLECTIONS = {}
+
+def material(name, color, metallic=0.0, roughness=0.65):
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.diffuse_color = (*color, 1.0)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+        bsdf.inputs["Metallic"].default_value = metallic
+        bsdf.inputs["Roughness"].default_value = roughness
+    return mat
+
+CONCRETE = material("TNR_Concrete", (0.31, 0.33, 0.34))
+DARK = material("TNR_CharcoalMetal", (0.035, 0.045, 0.055), 0.72, 0.3)
+GLASS = material("TNR_TintedGlass", (0.018, 0.055, 0.075), 0.45, 0.16)
+WALL = material("TNR_WarmFacade", (0.48, 0.39, 0.31))
+LIGHT = material("TNR_WarmWindow", (0.85, 0.55, 0.23), 0.05, 0.24)
+ASPHALT = material("TNR_Asphalt", (0.055, 0.061, 0.066), 0.0, 0.92)
+PAINT = material("TNR_RoadPaint", (0.78, 0.76, 0.68), 0.0, 0.72)
+METAL = material("TNR_GalvanizedSteel", (0.25, 0.28, 0.3), 0.8, 0.36)
+
+def collection(name):
+    col = bpy.data.collections.new(name)
+    bpy.context.scene.collection.children.link(col)
+    COLLECTIONS[name] = col
+    return col
+
+def move_to(obj, col):
+    for old in list(obj.users_collection):
+        old.objects.unlink(obj)
+    col.objects.link(obj)
+
+def cube(name, location, scale, mat, col, bevel=0.025, segments=2):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.dimensions = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if mat:
+        obj.data.materials.append(mat)
+    if bevel > 0:
+        mod = obj.modifiers.new("Machined_Edge_Bevel", "BEVEL")
+        mod.width = min(bevel, min(scale) * 0.18)
+        mod.segments = segments
+        mod.limit_method = "ANGLE"
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    normal = obj.modifiers.new("Weighted_Corner_Normals", "WEIGHTED_NORMAL")
+    normal.keep_sharp = True
+    move_to(obj, col)
+    return obj
+
+def building(name, width, depth, floors, facade, col, balconies=False):
+    height = floors * 3.15
+    cube(name + "_StructuralShell", (0, 0, height / 2), (width, depth, height), facade, col, 0.06, 3)
+    front = -depth / 2 - 0.035
+    # Recessed glazing, substantial mullions and individual sills.
+    bays = max(2, int(width / 2.35))
+    bay_w = (width - 0.8) / bays
+    for floor in range(floors):
+        z = 1.0 + floor * 3.15
+        for bay in range(bays):
+            x = -width / 2 + 0.4 + bay_w * (bay + 0.5)
+            cube(name + "_WindowRecess", (x, front, z + 0.55),
+                 (bay_w * 0.72, 0.09, 1.55), DARK, col, 0.018, 2)
+            cube(name + "_Glazing", (x, front - 0.052, z + 0.58),
+                 (bay_w * 0.61, 0.035, 1.36), GLASS, col, 0.008, 1)
+            cube(name + "_Sill", (x, front - 0.10, z - 0.18),
+                 (bay_w * 0.82, 0.22, 0.10), CONCRETE, col, 0.018, 2)
+            cube(name + "_Mullion", (x, front - 0.085, z + 0.58),
+                 (0.055, 0.08, 1.42), METAL, col, 0.008, 1)
+            if balconies and floor > 0 and bay % 2 == 0:
+                cube(name + "_BalconySlab", (x, front - 0.62, z - 0.2),
+                     (bay_w * 0.95, 1.05, 0.14), CONCRETE, col, 0.025, 2)
+                cube(name + "_BalconyRail", (x, front - 1.12, z + 0.28),
+                     (bay_w * 0.92, 0.055, 0.72), DARK, col, 0.018, 2)
+    # Roof parapet, mechanical plant, access housings and vents.
+    cube(name + "_RoofParapet", (0, 0, height + 0.38),
+         (width + 0.12, depth + 0.12, 0.72), CONCRETE, col, 0.04, 2)
+    for i in range(max(2, floors // 2)):
+        x = -width * 0.28 + i * (width * 0.56 / max(1, floors // 2 - 1))
+        cube(name + "_RooftopHVAC", (x, 0.1, height + 0.95),
+             (1.0, 0.82, 0.72), METAL, col, 0.06, 3)
+        for vent in range(3):
+            cube(name + "_HVACGrille", (x - 0.28 + vent * 0.28, -0.325, height + 0.98),
+                 (0.045, 0.025, 0.48), DARK, col, 0.006, 1)
+    cube(name + "_RoofAccess", (width * 0.24, depth * 0.18, height + 0.9),
+         (1.6, 1.4, 1.05), WALL, col, 0.035, 2)
+
+def road_module(col):
+    cube("Road_Asphalt_Section", (0, 0, -0.12), (24, 18, 0.24), ASPHALT, col, 0.04, 2)
+    for x in (-8.5, 8.5):
+        cube("Raised_Curb", (x, 0, 0.12), (0.32, 18, 0.28), CONCRETE, col, 0.045, 2)
+        cube("Sidewalk_Module", (x * 1.22, 0, 0.03), (2.6, 18, 0.16), CONCRETE, col, 0.035, 2)
+    for x in (-1.5, 1.5):
+        for y in range(-8, 9, 4):
+            cube("Lane_Dash", (x, y, 0.012), (0.12, 1.8, 0.025), PAINT, col, 0.004, 1)
+    # Drain channel and a detailed access cover.
+    cube("Drain_Frame", (-7.7, 2.0, 0.17), (0.9, 1.3, 0.06), DARK, col, 0.02, 2)
+    for i in range(9):
+        cube("Drain_Slot", (-7.7, 1.45 + i * 0.14, 0.205),
+             (0.72, 0.045, 0.018), METAL, col, 0.006, 1)
+    cube("Manhole_Rim", (6.6, -3.0, 0.17), (1.05, 1.05, 0.07), METAL, col, 0.08, 4)
+    cube("Manhole_Cover", (6.6, -3.0, 0.215), (0.88, 0.88, 0.035), DARK, col, 0.12, 4)
+    for i in range(5):
+        cube("Manhole_Rib", (6.6, -3.32 + i * 0.16, 0.239),
+             (0.62, 0.025, 0.012), METAL, col, 0.004, 1)
+
+def utility_pole(col):
+    cube("Utility_Pole", (0, 0, 5.2), (0.24, 0.24, 10.4), METAL, col, 0.04, 3)
+    cube("Pole_Crossarm", (0, 0, 9.35), (2.2, 0.16, 0.18), DARK, col, 0.025, 2)
+    for x in (-0.82, 0, 0.82):
+        cube("Ceramic_Insulator", (x, 0, 9.62), (0.16, 0.16, 0.42), CONCRETE, col, 0.035, 3)
+    # Cable spline segments are separate editable curves, sagging between spans.
+    for lane in (-0.55, 0.0, 0.55):
+        curve = bpy.data.curves.new("Overhead_Cable_Curve", "CURVE")
+        curve.dimensions = "3D"
+        curve.bevel_depth = 0.025
+        curve.bevel_resolution = 3
+        spline = curve.splines.new("BEZIER")
+        spline.bezier_points.add(2)
+        for point, co in zip(spline.bezier_points,
+                             [(-12, lane, 9.55), (0, lane + 0.8, 8.95), (12, lane, 9.55)]):
+            point.co = co
+            point.handle_left_type = "AUTO"
+            point.handle_right_type = "AUTO"
+        obj = bpy.data.objects.new("Sagging_Overhead_Utility_Cable", curve)
+        col.objects.link(obj)
+        curve.materials.append(DARK)
+
+def main():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for c in list(bpy.data.collections):
+        if c.name != bpy.context.scene.collection.name:
+            bpy.data.collections.remove(c)
+    col = collection("TNR_Architecture_Modular")
+    building("Shop_Apartment_05F", 10, 8, 5, WALL, col, True)
+    building("Narrow_Retail_03F", 7, 6, 3, CONCRETE, col, False)
+    building("Office_Tower_08F", 14, 10, 8, WALL, col, False)
+    road = collection("TNR_Road_Infrastructure")
+    road_module(road)
+    utility = collection("TNR_Street_Utilities")
+    utility_pole(utility)
+    # Export all authored meshes and curves with stable object names.
+    bpy.ops.object.select_all(action="SELECT")
+    os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
+    bpy.ops.export_scene.fbx(filepath=OUTPUT, use_selection=True,
+                             apply_scale_options="FBX_SCALE_ALL",
+                             object_types={"MESH", "CURVE"},
+                             mesh_smooth_type="FACE",
+                             add_leaf_bones=False,
+                             bake_anim=False)
+    print("TNR_ASSET_EXPORT_OK:", OUTPUT)
+    print("Import in UE as source geometry; author simplified collision separately.")
+
+if __name__ == "__main__":
+    main()
