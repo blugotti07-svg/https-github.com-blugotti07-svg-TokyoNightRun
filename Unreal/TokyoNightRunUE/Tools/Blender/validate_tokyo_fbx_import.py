@@ -1,0 +1,41 @@
+"""Import the generated FBX into a clean Blender scene and verify geometry survived."""
+import bpy
+import os
+import sys
+
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+fbx_path = os.path.abspath(args[0] if args else "TNR_Tokyo_Modular_Assets.fbx")
+if not os.path.isfile(fbx_path):
+    raise RuntimeError("Generated FBX not found: " + fbx_path)
+
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.object.delete(use_global=False)
+result = bpy.ops.import_scene.fbx(filepath=fbx_path, use_anim=False)
+if "FINISHED" not in result:
+    raise RuntimeError("Blender FBX importer did not finish.")
+
+objects = {obj.name: obj for obj in bpy.context.scene.objects}
+required = (
+    "Shop_Apartment_05F",
+    "Narrow_Retail_03F",
+    "Office_Tower_08F",
+    "TNR_Road_Module_01",
+    "TNR_Utility_Pole_01",
+)
+for name in required:
+    obj = objects.get(name)
+    if obj is None:
+        raise RuntimeError("FBX is missing required imported asset: " + name)
+    if obj.type != "MESH" or len(obj.data.polygons) < 40:
+        raise RuntimeError("Imported asset has missing/invalid polygon geometry: " + name)
+    if min(obj.dimensions) <= 0.001:
+        raise RuntimeError("Imported asset has degenerate dimensions: " + name)
+
+total_polygons = sum(len(obj.data.polygons) for obj in objects.values() if obj.type == "MESH")
+if total_polygons < 2500:
+    raise RuntimeError("FBX polygon count unexpectedly low: " + str(total_polygons))
+
+print("TNR_FBX_IMPORT_QA_OK")
+print("Imported objects:", len(objects))
+print("Imported mesh polygons:", total_polygons)
+print("FBX:", fbx_path)
