@@ -3,7 +3,7 @@ setlocal EnableExtensions
 
 set "PROJECT_DIR=%~dp0"
 set "PROJECT=%PROJECT_DIR%TokyoNightRunUE.uproject"
-if not defined UE_ROOT set "UE_ROOT=C:\Program Files\Epic Games\UE_5.7"
+if not defined UE_ROOT set "UE_ROOT=C:\Program Files\Epic Games\UE_5.9"
 set "REQUESTED=%~1"
 set "UE_PLATFORM="
 
@@ -12,8 +12,8 @@ if not exist "%PROJECT%" (
   exit /b 2
 )
 if not exist "%UE_ROOT%\Engine\Build\BatchFiles\RunUAT.bat" (
-  echo ERROR: Unreal Engine 5.7 was not found at "%UE_ROOT%"
-  echo Set UE_ROOT to your Unreal Engine 5.7 installation directory.
+  echo ERROR: Unreal Engine 5.9 was not found at "%UE_ROOT%"
+  echo Set UE_ROOT to your Unreal Engine 5.9 installation directory.
   exit /b 3
 )
 if not exist "%PROJECT_DIR%Content\Maps\TNR_Tokyo_WP.umap" (
@@ -26,21 +26,21 @@ if /I "%REQUESTED%"=="Switch2" (
   set "UE_PLATFORM=Switch2"
   if not exist "%UE_ROOT%\Engine\Platforms\Switch2" (
     echo ERROR: Switch 2 platform extension is missing.
-    echo Obtain approved Nintendo access and the matching UE 5.7 platform files first.
+    echo Obtain approved Nintendo access and the matching UE 5.9 platform files first.
     exit /b 5
   )
 ) else if /I "%REQUESTED%"=="PS5" (
   set "UE_PLATFORM=PS5"
   if not exist "%UE_ROOT%\Engine\Platforms\PS5" (
     echo ERROR: PS5 platform extension is missing.
-    echo Obtain approved PlayStation Partners access and the matching UE 5.7 platform files first.
+    echo Obtain approved PlayStation Partners access and the matching UE 5.9 platform files first.
     exit /b 5
   )
 ) else if /I "%REQUESTED%"=="Xbox" (
   set "UE_PLATFORM=XSX"
   if not exist "%UE_ROOT%\Engine\Platforms\GDK\GDK_SDK.json" (
     echo ERROR: Xbox GDK platform extension or SDK configuration is missing.
-    echo Obtain approved ID@Xbox access and the matching UE 5.7 GDK extensions first.
+    echo Obtain approved ID@Xbox access and the matching UE 5.9 GDK extensions first.
     exit /b 5
   )
 ) else (
