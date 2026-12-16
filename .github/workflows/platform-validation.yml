@@ -14,7 +14,7 @@ jobs:
   unreal-57-source-contract:
     name: Unreal Engine 5.7 source contract (no engine license required)
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -27,6 +27,20 @@ jobs:
           python3 -m py_compile Unreal/TokyoNightRunUE/Tools/Validation/validate_native_project.py
       - name: Validate native Unreal project structure and geometry pipeline
         run: python3 Unreal/TokyoNightRunUE/Tools/Validation/validate_native_project.py
+      - name: Install Blender for executable geometry tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y blender
+          blender --version
+      - name: Generate detailed Tokyo modular FBX assets
+        run: |
+          mkdir -p build/tnr-geometry
+          cd build/tnr-geometry
+          blender --background --factory-startup --python "$GITHUB_WORKSPACE/Unreal/TokyoNightRunUE/Tools/Blender/generate_tokyo_modular_assets.py"
+      - name: Re-import FBX and verify polygons and dimensions
+        run: |
+          cd build/tnr-geometry
+          blender --background --factory-startup --python "$GITHUB_WORKSPACE/Unreal/TokyoNightRun/Tools/Blender/validate_tokyo_fbx_import.py" -- TNR_Tokyo_Modular_Assets.fbx
       - name: Validate Unreal project descriptor, plugins, modules and input contracts
         run: node tests/unreal-source.mjs
       - name: Validate Unreal garage, mobile controls, saves and lifecycle integration
@@ -42,6 +56,15 @@ jobs:
           path: TokyoNightRunUE-5.7-source-scaffold.tar.gz
           if-no-files-found: error
           retention-days: 14
+      - name: Upload generated FBX geometry source batch
+        uses: actions/upload-artifact@v5
+        with:
+          name: tokyo-night-run-tokyo-modular-geometry-source
+          path: |
+            build/tnr-geometry/TNR_Tokyo_Modular_Assets.fbx
+            build/tnr-geometry/TNR_Tokyo_Modular_Assets.manifest.json
+          if-no-files-found: error
+          retention-days: 30
 
 # Android/iOS Capacitor wrapper builds were removed from this native workflow.
 # They package the legacy web runtime, not the Unreal game, and must never be
