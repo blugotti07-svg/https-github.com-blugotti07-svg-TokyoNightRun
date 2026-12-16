@@ -361,7 +361,7 @@ def add_polygonal_satellite_dish(name, x, y, roof_z, radius, col):
                  (x, y + 0.05, roof_z + 1.15),
                  (x, y + radius * 0.42, roof_z + 1.30),
                  0.045, DARK, col)
-    cube(name + "_Dish_Receiver", (x, y - radius * 0.42, roof_z + 1.30),
+    cube(name + "_Dish_Receiver", (x, y + radius * 0.42, roof_z + 1.30),
          (0.16, 0.12, 0.12), LIGHT, col, 0.018, 2)
 
 
