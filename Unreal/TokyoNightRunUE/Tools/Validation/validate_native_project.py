@@ -80,7 +80,7 @@ def main() -> int:
     try:
         source = generator.read_text(encoding="utf-8")
         compile(source, str(generator), "exec")
-        for token in ("polygon_awning(name +", "add_rooftop_water_tank(name",
+        for token in ("polygon_awning(name +", "add_rooftop_water_tank(name", "Zebra_Crossing_Stripe", "Tactile_Paving_Dot",
                       "join_mesh_objects", "add_octagonal_roof_vent", "unwrap_meshes_for_export", "bpy.ops.uv.smart_project", "bpy.ops.object.convert(target=\"MESH\")", "fbxSha256", "bpy.ops.export_scene.fbx"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
     except (OSError, SyntaxError) as exc:
