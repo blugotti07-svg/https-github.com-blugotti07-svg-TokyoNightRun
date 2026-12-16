@@ -1,14 +1,14 @@
 # Tokyo Night Run platform readiness matrix
 
-This document is the release contract for the single Unreal Engine 5.9 game. The Three.js/Vite + Capacitor build remains a playable prototype and compatibility harness; it is not the final native game architecture.
+This document is the release contract for the single Unreal Engine 5.9 game. The old Three.js/Vite + Capacitor runtime is archival reference only: no browser/WASM gameplay, browser deployment or wrapper-based app is a release target.
 
 ## Target matrix and evidence required
 
 | Platform | Current evidence | UE 5.9 target | Required before release |
 |---|---|---|---|
-| Windows PC | Vite browser build and Chromium startup CI pass; RTX 5080 user PC not yet profiled | Native Win64 Development/Shipping build, DX12/SM6 where supported | UE editor compile, packaged build, keyboard/controller, save, graphics settings, GPU/VRAM and 30-minute stress capture |
-| Android phones/tablets | Capacitor debug APK builds; hosted Pixel 6 emulator check is best-effort | UE Android arm64 package with Vulkan baseline and GLES fallback only if required by support policy | UE 5.9 Android toolchain/SDK build, install/launch, touch/controller, pause/resume, thermal and memory tests on representative Samsung, Xiaomi/Redmi and SoC tiers |
-| iPhone/iPad | Unsigned iOS Simulator build pipeline; native bridge source exists but must be registered in generated app before it can drive adaptive tuning | UE iOS package using Metal | Xcode compile/sign, simulator smoke, physical iPhone/iPad install, touch/safe-area/orientation, background/resume, thermal and memory tests |
+| Windows PC | Legacy browser checks only; no native UE build; RTX 5080 not yet profiled | Native Win64 Development/Shipping build, DX12/SM6 where supported | UE editor compile, packaged build, keyboard/controller, save, graphics settings, GPU/VRAM and 30-minute stress capture |
+| Android phones/tablets | Legacy Capacitor wrapper artifacts only; no native Unreal APK/AAB | UE Android arm64 package with Vulkan baseline and GLES fallback only if required by support policy | UE 5.9 Android toolchain/SDK build, install/launch, touch/controller, pause/resume, thermal and memory tests on representative Samsung, Xiaomi/Redmi and SoC tiers |
+| iPhone/iPad | No native Unreal iOS package; signed build requires macOS/Xcode | UE iOS package using Metal | Xcode compile/sign, simulator smoke, physical iPhone/iPad install, touch/safe-area/orientation, background/resume, thermal and memory tests |
 | Nintendo Switch 2 | Static target-budget/source contract only; no SDK/devkit build | UE 5.9 platform extension and approved SDK target | Platform-holder access, SDK/devkit, platform-specific renderer profile, controller/suspend/resume, performance and certification |
 | PlayStation 5 | Static target-budget/source contract only; no SDK/devkit build | UE 5.9 platform extension and approved SDK target | PlayStation partner access, SDK/devkit, platform-specific renderer profile, TRC and performance validation |
 | Xbox Series S/X | Static target-budget/source contract only; no GDK/devkit build | UE 5.9 platform extension and approved GDK target | Xbox developer access, GDK/devkit, separate Series S/X budgets, XR and certification checks |
@@ -48,7 +48,7 @@ A successful browser, simulator, emulator, source-contract or artifact-upload jo
 ## Known prerequisites and honest status
 
 - The repository currently contains a UE 5.9 C++ source scaffold and renderer baseline, not the complete playable Unreal city. The World Partition map, authored vehicle assets, PCG graphs, district Data Layers, UI and production content still need to be created/imported in the UE editor.
-- GitHub Actions can validate source and compile Android/iOS wrapper projects, but cannot replace a licensed UE 5.9 installation, platform extensions, private console SDKs or physical-device testing.
+- GitHub Actions validates source and geometry assets only; it cannot replace a licensed UE 5.9 installation, mobile signing/toolchains, platform extensions, private console SDKs or physical-device testing.
 - iOS signing and final distribution require macOS/Xcode and an Apple developer signing setup.
 - Console SDKs, devkits, platform-holder approvals and NDA material must be obtained through their official programs.
 - Do not call a platform supported or launch-ready based only on a source scaffold, static profile, simulator, emulator or successful artifact upload.
