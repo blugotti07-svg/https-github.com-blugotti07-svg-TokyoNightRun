@@ -86,6 +86,13 @@ def main() -> int:
     except (OSError, SyntaxError) as exc:
         errors.append(f"Geometry generator static validation failed: {exc}")
 
+    package_script = PROJECT / "Build-TokyoNightRunUE.bat"
+    package_text = package_script.read_text(encoding="utf-8") if package_script.exists() else ""
+    for token in ("Shipping", "-clientconfig=%CONFIG%", "Get-FileHash", "manifest.json",
+                  "TNR_Tokyo_WP.umap"):
+        require(token in package_text,
+                f"Windows package helper is missing release safeguard {token}.", errors)
+
     world_map = PROJECT / "Content" / "Maps" / "TNR_Tokyo_WP.umap"
     if not world_map.is_file():
         message = "Playable World Partition map is not present; native packaging remains blocked."
