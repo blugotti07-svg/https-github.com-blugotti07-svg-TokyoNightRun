@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 
 set "PROJECT_DIR=%~dp0"
 set "PROJECT=%PROJECT_DIR%TokyoNightRunUE.uproject"
@@ -36,19 +36,19 @@ if /I "%MODE%"=="package" (
   )
   set "OUT_DIR=%PROJECT_DIR%Builds\Win64\%CONFIG%"
   echo Packaging the Windows %CONFIG% build...
-  call "%UE_ROOT%\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun -project="%PROJECT%" -noP4 -platform=Win64 -clientconfig=%CONFIG% -build -cook -stage -pak -archive -archivedirectory="%OUT_DIR%" -utf8output
+  call "%UE_ROOT%\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun -project="%PROJECT%" -noP4 -platform=Win64 -clientconfig=%CONFIG% -build -cook -stage -pak -archive -archivedirectory="!OUT_DIR!" -utf8output
   if errorlevel 1 exit /b 5
 
   echo Writing SHA-256 build manifest...
   powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-    "$ErrorActionPreference='Stop'; $root=(Resolve-Path -LiteralPath '%OUT_DIR%').Path; $files=@(Get-ChildItem -LiteralPath $root -File -Recurse | Where-Object { $_.Name -ne 'manifest.json' });" ^
+    "$ErrorActionPreference='Stop'; $root=(Resolve-Path -LiteralPath '!OUT_DIR!').Path; $files=@(Get-ChildItem -LiteralPath $root -File -Recurse | Where-Object { $_.Name -ne 'manifest.json' });" ^
     "$executables=@($files | Where-Object { $_.Extension -eq '.exe' }); if ($executables.Count -eq 0) { throw 'No packaged Windows executable found in archive.' };" ^
     "$entries=@($files | ForEach-Object { [pscustomobject]@{ path=$_.FullName.Substring($root.Length+1); sizeBytes=$_.Length; sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash } });" ^
     "$manifest=[pscustomobject]@{ product='Tokyo Night Run'; engine='Unreal Engine 5.7'; platform='Win64'; configuration='%CONFIG%'; createdUtc=[DateTime]::UtcNow.ToString('o'); files=$entries };" ^
     "$manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $root 'manifest.json') -Encoding UTF8"
   if errorlevel 1 exit /b 6
   echo Windows package and SHA-256 manifest created at:
-  echo %OUT_DIR%
+  echo !OUT_DIR!
 )
 
 echo Unreal Editor target build completed successfully.
