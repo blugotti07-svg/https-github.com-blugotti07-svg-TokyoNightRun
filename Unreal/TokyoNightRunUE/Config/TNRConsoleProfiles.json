@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Tokyo Night Run",
-  "engine": "Unreal Engine 5.7",
+  "engine": "Unreal Engine 5.9",
   "status": "provisional-targets-require-approved-console-SDKs-and-devkit-profiling",
   "sharedRules": {
     "framePacing": "fixed-step vehicle physics; render interpolation; no frame-rate-dependent driving",
