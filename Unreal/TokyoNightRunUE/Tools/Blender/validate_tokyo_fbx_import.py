@@ -34,6 +34,10 @@ for name in required:
 total_polygons = sum(len(obj.data.polygons) for obj in objects.values() if obj.type == "MESH")
 if total_polygons < 2500:
     raise RuntimeError("FBX polygon count unexpectedly low: " + str(total_polygons))
+cable_meshes = [obj for obj in objects.values()
+                if obj.type == "MESH" and "Sagging_Overhead_Utility_Cable" in obj.name]
+if len(cable_meshes) < 3:
+    raise RuntimeError("FBX is missing converted overhead utility cable meshes.")
 
 print("TNR_FBX_IMPORT_QA_OK")
 print("Imported objects:", len(objects))
