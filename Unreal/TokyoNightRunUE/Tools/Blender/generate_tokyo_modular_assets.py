@@ -247,6 +247,36 @@ def add_polygonal_bay_window(name, center_x, front_y, base_z, width, height, col
     glazing = bpy.data.objects.new(name + "_Bay_Glazing", glass_mesh)
     col.objects.link(glazing)
 
+    # Glazing also wraps both splayed side faces. These separate quads
+    # catch oblique street lighting and reflections instead of reading as a
+    # single flat pane pasted onto a projecting concrete box.
+    side_glass_verts = [
+        (center_x - half + 0.07 - 0.018, rear_y - 0.012, base_z + 0.10),
+        (center_x - half + 0.07 - 0.018, front_face_y - 0.018, base_z + 0.10),
+        (center_x - half - flare + 0.07 - 0.018, front_face_y - 0.018, base_z + height - 0.10),
+        (center_x - half + 0.07 - 0.018, rear_y - 0.012, base_z + height - 0.10),
+        (center_x + half - 0.07 + 0.018, rear_y - 0.012, base_z + 0.10),
+        (center_x + half - 0.07 + 0.018, front_face_y - 0.018, base_z + 0.10),
+        (center_x + half + flare - 0.07 + 0.018, front_face_y - 0.018, base_z + height - 0.10),
+        (center_x + half - 0.07 + 0.018, rear_y - 0.012, base_z + height - 0.10),
+    ]
+    side_glass_mesh = bpy.data.meshes.new(name + "_Bay_Side_Glazing_Mesh")
+    side_glass_mesh.from_pydata(side_glass_verts, [], [(0, 1, 2, 3), (4, 7, 6, 5)])
+    side_glass_mesh.materials.append(GLASS)
+    side_glass_mesh.update()
+    side_glass = bpy.data.objects.new(name + "_Bay_Side_Glazing", side_glass_mesh)
+    col.objects.link(side_glass)
+
+    # Narrow structural mullions follow the angled return faces. Keeping them
+    # in the building's merged mesh avoids a per-window actor explosion.
+    for side in (-1, 1):
+        rear_x = center_x + side * (half - 0.035)
+        front_x = center_x + side * (half + flare - 0.035)
+        beam_between(name + "_Bay_Side_Mullion",
+                     (rear_x, rear_y - 0.035, base_z + height * 0.52),
+                     (front_x, front_face_y - 0.035, base_z + height * 0.52),
+                     0.035, DARK, col)
+
     # A perimeter frame, center mullion and transom give the projection
     # readable manufactured detail without spawning separate runtime actors.
     beam_between(name + "_Bay_Frame_Bottom",
