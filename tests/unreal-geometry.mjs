@@ -148,6 +148,17 @@ for(let i=0;i<roofOutline.length;i++){
 }
 assert.ok(Math.abs(roofFanArea-area(roofOutline))<1e-6,'roof fan must cover the full footprint without gaps or overlap');
 
+for(const sideCount of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8]) for(const rotation of [-180,-37,0,91,180]){
+ const footprint=makeTransformedFootprint(650,55,sideCount,aspect,rotation);
+ const outer=footprint.map(([x,y])=>[x*1.035,y*1.035]);
+ const middle=footprint.map(([x,y])=>[x*1.018,y*1.018]);
+ assert.ok(area(outer)>area(middle)&&area(middle)>area(footprint),
+  'stepped base plinth contours must enclose two positive-width annular ledges');
+ for(const point of middle)
+  assert.ok(pointInsideConvex(point,outer),'middle plinth contour must remain inside the outer contour');
+ for(const point of footprint)
+  assert.ok(pointInsideConvex(point,middle),'building footprint must remain inside the middle plinth contour');
+}
 const serviceCore=roofOutline.map(([x,y])=>[x*.34,y*.34]);
 const pointInsideConvex=(point,polygon)=>{
  for(let i=0;i<polygon.length;i++){
