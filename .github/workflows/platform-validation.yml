@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  unreal-57-source-contract:
+  unreal-59-source-contract:
     name: Unreal Engine 5.9 source contract (no engine license required)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
