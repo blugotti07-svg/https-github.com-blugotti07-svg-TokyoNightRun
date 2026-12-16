@@ -3,8 +3,6 @@ name: Unreal Engine 5.7 native source validation
 on:
   push:
     branches: [main, native-first-unreal-roadmap-20261216]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
