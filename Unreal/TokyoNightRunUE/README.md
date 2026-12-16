@@ -1,6 +1,10 @@
 # Tokyo Night Run UE 5.9 foundation
 
-This is a source-controlled Unreal Engine 5.9 C++ project foundation alongside the existing Three.js/Vite prototype.
+This is the native Unreal Engine 5.9 C++ game project. UE 5.9 is the current engine baseline for this migration (released December 10, 2026). The installed UE 5.7 toolchain is no longer sufficient for compiling this branch; install UE 5.9 and its matching components before attempting the local build.
+
+**Native-only product rule:** do not enable, package, publish or advertise the Unreal Web/WASM target. Windows, Android, iOS/iPadOS and approved consoles receive platform-native packages only. The old Three.js/Vite app is archival reference and is not a release fallback.
+
+UE 5.9 adds useful candidates for this project, including improved Nanite culling and retained polygon topology for skeletal-mesh import. Keep experimental features out of Shipping configurations until they pass target-hardware testing. See [Epic's UE 5.9 release overview](https://www.unrealengine.com/news/unreal-engine-5-9-is-now-available) and [release notes](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes).
 
 ## Included
 
