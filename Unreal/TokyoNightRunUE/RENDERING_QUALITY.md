@@ -11,7 +11,7 @@
 
 ## Windows desktop requirements
 
-Hardware ray tracing requires a supported DX12/SM6 GPU and OS/driver stack. The current target RTX 5080 is in the supported GPU family, but actual availability still depends on the local UE 5.7 installation, driver, project shader platform and runtime device.
+Hardware ray tracing requires a supported DX12/SM6 GPU and OS/driver stack. The current target RTX 5080 is in the supported GPU family, but actual availability still depends on the local UE 5.9 installation, driver, project shader platform and runtime device.
 
 In Unreal Editor, verify:
 1. Edit > Project Settings > Platforms > Windows: Default RHI is DirectX 12 and D3D12 Targeted Shader Formats includes SM6.
@@ -21,7 +21,7 @@ In Unreal Editor, verify:
 5. In a representative city block, inspect Lumen Overview, Lumen Scene, Reflections, Surface Cache coverage and Virtual Shadow Map visualizations; compare hardware and software tracing captures.
 6. Capture the same wet-night driving route in Surface Cache and optional Hit Lighting for Reflections. Record GPU frame time, ray-tracing scene update time, reflection stability and visible material detail.
 
-The Windows config enables ray tracing at runtime, but the editor verification above is still required. If UE 5.7 rewrites or rejects a config value, use the Project Settings UI and commit the editor-generated configuration.
+The Windows config enables ray tracing at runtime, but the editor verification above is still required. If UE 5.9 rewrites or rejects a config value, use the Project Settings UI and commit the editor-generated configuration.
 
 ## Quality intent
 
@@ -59,7 +59,7 @@ The C++ actor `ATNRWetRoadController` provides the runtime bridge between weathe
 - Call `SetWeatherTargets(RainIntensity, Wetness, PuddleAmount)` from the weather/time-of-day Blueprint or C++ system. Values are clamped to 0–1 and interpolated smoothly.
 - Call `RefreshWetRoadMaterials()` after a streamed district adds road actors, so newly loaded road sections are registered.
 
-The controller updates registered dynamic material instances at a 10 Hz cadence while a transition is active and disables its own tick when settled. This is source implementation only: no road material assets, puddle masks, street-light actors, authored level, or UE Editor render captures have been committed yet. A source-contract test checks the controller's registration, interpolation and parameter-update paths; that static test is not a UE 5.7 compile or visual validation.
+The controller updates registered dynamic material instances at a 10 Hz cadence while a transition is active and disables its own tick when settled. This is source implementation only: no road material assets, puddle masks, street-light actors, authored level, or UE Editor render captures have been committed yet. A source-contract test checks the controller's registration, interpolation and parameter-update paths; that static test is not a UE 5.9 compile or visual validation.
 
 ## Lighting accuracy
 - Use a physically scaled directional sun, sky atmosphere, skylight and local lights with plausible intensity, temperature and inverse-square falloff.
@@ -87,4 +87,4 @@ The Android and iOS DeviceProfiles remain separate. Do not enable global desktop
 
 ## Verification boundary
 
-The repository configuration has been changed, but this is not proof that UE 5.7 has accepted every setting or that the final environment looks correct. No UE editor render, ray-tracing visualization, packaged build or hardware performance capture has been performed by this commit. Verify in the local editor and on physical target devices before describing ray tracing or quality as visually validated.
+The repository configuration has been changed, but this is not proof that UE 5.9 has accepted every setting or that the final environment looks correct. No UE editor render, ray-tracing visualization, packaged build or hardware performance capture has been performed by this commit. Verify in the local editor and on physical target devices before describing ray tracing or quality as visually validated.
