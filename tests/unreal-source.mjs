@@ -10,6 +10,7 @@ for(const name of ['Core','CoreUObject','Engine','InputCore','ChaosVehicles','Ch
 const pawn=await readFile(join(base,'Source/TokyoNightRunUE/TNRVehiclePawn.cpp'),'utf8');
 for(const name of ['Throttle','Steering','Brake','Handbrake'])assert.ok(pawn.includes('"'+name+'"'),'missing input '+name);
 assert.ok(pawn.includes('EnableStreamingSource'));
+assert.ok(pawn.includes('UChaosWheeledVehicleMovementComponent') && pawn.includes('bUseAutoReverse = true'), 'S/brake must engage Chaos automatic reverse at low speed');
 const input=await readFile(join(base,'Config/DefaultInput.ini'),'utf8');
 for(const key of ['Gamepad_RightTriggerAxis','Gamepad_LeftTriggerAxis','Gamepad_LeftX','Gamepad_FaceButton_Bottom'])assert.ok(input.includes(key),'missing controller mapping '+key);
 assert.ok(input.includes('bUseMouseForTouch=True'));
@@ -28,6 +29,7 @@ for(const setting of ['r.DynamicGlobalIlluminationMethod=1','r.ReflectionMethod=
 const buildScript=await readFile(join(base,'Build-TokyoNightRunUE.bat'),'utf8');
 assert.ok(buildScript.includes('Build.bat')&&buildScript.includes('TokyoNightRunUEEditor'));
 assert.ok(buildScript.includes('TNR_Tokyo_WP.umap')&&buildScript.includes('RunUAT.bat'),'packaging must require the authored playable map');
+assert.ok(buildScript.includes('CONFIG=Shipping') && buildScript.includes('Get-FileHash') && buildScript.includes('manifest.json'), 'Windows Shipping package must emit SHA-256 manifest');
 const wetRoadHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRWetRoadController.h'),'utf8');
 const wetRoadCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRWetRoadController.cpp'),'utf8');
 for(const api of ['SetWeatherTargets','RefreshWetRoadMaterials','GetCurrentWetness','TNR_Wetness','TNR_PuddleAmount','TNR_RainIntensity'])assert.ok(wetRoadHeader.includes(api)||wetRoadCpp.includes(api),'missing wet-road API/parameter '+api);
