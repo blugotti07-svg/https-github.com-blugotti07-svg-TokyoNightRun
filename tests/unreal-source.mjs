@@ -36,6 +36,9 @@ const wetRoadCpp=await readFile(join(base,'Source/TokyoNightRunUE/TNRWetRoadCont
 for(const api of ['SetWeatherTargets','RefreshWetRoadMaterials','GetCurrentWetness','TNR_Wetness','TNR_PuddleAmount','TNR_RainIntensity'])assert.ok(wetRoadHeader.includes(api)||wetRoadCpp.includes(api),'missing wet-road API/parameter '+api);
 for(const behavior of ['TActorIterator','ActorHasTag','CreateAndSetMaterialInstanceDynamic','FInterpTo','SetScalarParameterValue','SetActorTickEnabled(false)'])assert.ok(wetRoadCpp.includes(behavior),'missing wet-road runtime behavior '+behavior);
 
+const geometryGenerator=await readFile(join(base,'Tools/Blender/generate_tokyo_modular_assets.py'),'utf8');
+for(const token of ['add_rooftop_solar_array','Balcony_Baluster','_AC_Condenser','_PV_Cell_Divider','delta.to_track_quat'])assert.ok(geometryGenerator.includes(token),'missing polygon-dense streetscape geometry feature '+token);
+
 const wetNightSpec=await readFile(join(base,'WET_NIGHT_MATERIAL_AND_LIGHTING_SPEC.md'),'utf8');
 for(const term of ['TNR_RainIntensity','TNR_Wetness','TNR_PuddleAmount','FinalRough','PuddleMask','moving-headlight','Surface Cache','Hit Lighting','16.67 ms','UE 5.9 editor compile/load success'])assert.ok(wetNightSpec.includes(term),'missing wet-night material/test contract '+term);
 assert.ok(wetNightSpec.includes('Never set the whole wet road to zero roughness'));
