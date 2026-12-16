@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Static readiness checks for the Unreal 5.7 source project.
+
+This does not invoke UnrealBuildTool, Blender, the cooker, or a target device.
+Use --require-playable-map only on a workstation where the authored .umap exists.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+PROJECT = ROOT / "Unreal" / "TokyoNightRunUE"
+
+
+def require(condition: bool, message: str, errors: list[str]) -> None:
+    if not condition:
+        errors.append(message)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--require-playable-map", action="store_true")
+    args = parser.parse_args()
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    descriptor_path = PROJECT / "TokyoNightRunUE.uproject"
+    descriptor = {}
+    try:
+        descriptor = json.loads(descriptor_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(f"Cannot parse Unreal project descriptor: {exc}")
+
+    modules = descriptor.get("Modules", [])
+    plugins = {item.get("Name") for item in descriptor.get("Plugins", [])}
+    require(descriptor.get("EngineAssociation") == "5.7",
+            "Project EngineAssociation must be 5.7.", errors)
+    require(any(m.get("Name") == "TokyoNightRunUE" and m.get("Type") == "Runtime"
+                for m in modules),
+            "Runtime module TokyoNightRunUE is missing.", errors)
+    require({"ChaosVehiclesPlugin", "PCG"}.issubset(plugins),
+            "Chaos Vehicles and PCG plugins must be enabled.", errors)
+
+    build_cs = PROJECT / "Source" / "TokyoNightRunUE" / "TokyoNightRunUE.Build.cs"
+    build_text = build_cs.read_text(encoding="utf-8") if build_cs.exists() else ""
+    for module in ("ChaosVehicles", "ChaosVehiclesCore", "PhysicsCore", "EnhancedInput", "PCG"):
+        require(f'"{module}"' in build_text,
+                f"Build.cs is missing dependency {module}.", errors)
+
+    for target_name, target_type in (
+        ("TokyoNightRunUE.Target.cs", "Game"),
+        ("TokyoNightRunUEEditor.Target.cs", "Editor"),
+    ):
+        target_path = PROJECT / "Source" / target_name
+        target_text = target_path.read_text(encoding="utf-8") if target_path.exists() else ""
+        require(f"TargetType.{target_type}" in target_text,
+                f"{target_name} must declare TargetType.{target_type}.", errors)
+        require("TokyoNightRunUE" in target_text,
+                f"{target_name} must include the TokyoNightRunUE module.", errors)
+
+    required_configs = (
+        PROJECT / "Config" / "DefaultEngine.ini",
+        PROJECT / "Config" / "DefaultInput.ini",
+        PROJECT / "Config" / "DefaultScalability.ini",
+        PROJECT / "Config" / "DefaultDeviceProfiles.ini",
+    )
+    for path in required_configs:
+        require(path.is_file(), f"Required Unreal config is missing: {path.relative_to(ROOT)}", errors)
+
+    device_profiles = PROJECT / "Config" / "DefaultDeviceProfiles.ini"
+    profile_text = device_profiles.read_text(encoding="utf-8") if device_profiles.exists() else ""
+    for profile in ("Windows DeviceProfile", "Android DeviceProfile", "IOS DeviceProfile"):
+        require(f"[{profile}]" in profile_text,
+                f"Missing platform profile [{profile}].", errors)
+
+    generator = PROJECT / "Tools" / "Blender" / "generate_tokyo_modular_assets.py"
+    try:
+        source = generator.read_text(encoding="utf-8")
+        compile(source, str(generator), "exec")
+        for token in ("polygon_awning", "add_rooftop_water_tank",
+                      "join_mesh_objects", "bpy.ops.export_scene.fbx"):
+            require(token in source, f"Geometry generator is missing {token}.", errors)
+    except (OSError, SyntaxError) as exc:
+        errors.append(f"Geometry generator static validation failed: {exc}")
+
+    world_map = PROJECT / "Content" / "Maps" / "TNR_Tokyo_WP.umap"
+    if not world_map.is_file():
+        message = "Playable World Partition map is not present; native packaging remains blocked."
+        if args.require_playable_map:
+            errors.append(message)
+        else:
+            warnings.append(message)
+
+    print("Tokyo Night Run Unreal 5.7 source validation")
+    for warning in warnings:
+        print(f"WARNING: {warning}")
+    for error in errors:
+        print(f"ERROR: {error}")
+    if errors:
+        print(f"FAILED: {len(errors)} error(s), {len(warnings)} warning(s)")
+        return 1
+    print(f"PASSED: static source contracts; {len(warnings)} warning(s)")
+    print("NOT TESTED: Unreal Editor compile, Blender execution, FBX import, package, launch, gameplay, hardware.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
