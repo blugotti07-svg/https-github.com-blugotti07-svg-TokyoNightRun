@@ -41,6 +41,9 @@ for name in required:
     if min(obj.dimensions) <= 0.001:
         raise RuntimeError("Imported asset has degenerate dimensions: " + name)
 
+    if not obj.data.uv_layers:
+        raise RuntimeError("Imported asset is missing UV coordinates: " + name)
+
 total_polygons = sum(len(obj.data.polygons) for obj in objects.values() if obj.type == "MESH")
 if total_polygons < 2500:
     raise RuntimeError("FBX polygon count unexpectedly low: " + str(total_polygons))
