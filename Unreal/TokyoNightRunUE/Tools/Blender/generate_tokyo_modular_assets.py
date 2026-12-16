@@ -146,6 +146,46 @@ def add_rooftop_water_tank(name, x, y, z, col):
         ring.data.materials.append(DARK)
         move_to(ring, col)
 
+def add_octagonal_roof_vent(name, x, y, z, radius, height, col):
+    """Create a faceted eight-sided rooftop exhaust stack with a rain cap."""
+    sides = 8
+    verts = []
+    for ring_z in (z, z + height):
+        for i in range(sides):
+            angle = (2.0 * math.pi * i) / sides + math.pi / 8.0
+            verts.append((x + math.cos(angle) * radius,
+                          y + math.sin(angle) * radius, ring_z))
+    faces = []
+    for i in range(sides):
+        nxt = (i + 1) % sides
+        faces.append((i, nxt, sides + nxt, sides + i))
+    faces.append(tuple(range(sides, sides * 2)))
+    mesh = bpy.data.meshes.new(name + "_Octagonal_Mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(METAL)
+    mesh.update()
+    obj = bpy.data.objects.new(name + "_Octagonal_Exhaust", mesh)
+    col.objects.link(obj)
+    bevel = obj.modifiers.new("Vent_Facet_Bevel", "BEVEL")
+    bevel.width = 0.025
+    bevel.segments = 2
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=bevel.name)
+    normal = obj.modifiers.new("Vent_Weighted_Normals", "WEIGHTED_NORMAL")
+    normal.keep_sharp = True
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=radius * 1.22,
+                                        depth=0.12, location=(x, y, z + height + 0.06))
+    cap = bpy.context.object
+    cap.name = name + "_Octagonal_Rain_Cap"
+    cap.data.materials.append(DARK)
+    move_to(cap, col)
+    cap_bevel = cap.modifiers.new("Vent_Cap_Bevel", "BEVEL")
+    cap_bevel.width = 0.025
+    cap_bevel.segments = 2
+    bpy.context.view_layer.objects.active = cap
+    bpy.ops.object.modifier_apply(modifier=cap_bevel.name)
+
+
 def building(name, width, depth, floors, facade, col, balconies=False):
     col = collection("TNR_Building_" + name)
     height = floors * 3.15
@@ -189,6 +229,7 @@ def building(name, width, depth, floors, facade, col, balconies=False):
          (1.6, 1.4, 1.05), WALL, col, 0.035, 2)
     if floors >= 5:
         add_rooftop_water_tank(name, -width * 0.25, depth * 0.2, height + 0.72, col)
+        add_octagonal_roof_vent(name, width * 0.28, -depth * 0.18, height + 0.75, 0.38, 1.1, col)
     # Merge the authored facade parts into one multi-material mesh per building
     # to avoid hundreds of tiny static-mesh actors and excessive draw submission.
     join_mesh_objects(col, name)
