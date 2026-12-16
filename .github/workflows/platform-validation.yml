@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: unreal-native-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unreal-57-source-contract:
     name: Unreal Engine 5.7 source contract (no engine license required)
