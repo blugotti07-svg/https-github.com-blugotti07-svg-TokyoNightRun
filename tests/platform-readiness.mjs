@@ -19,7 +19,7 @@ assert.equal(capacitor.webDir,'dist');
 assert.ok(nativeGuide.includes('does not itself contain a generated Xcode or Android Studio project'));
 assert.ok(nativeGuide.includes('bridge becomes active only after it is added to and registered'));
 assert.ok(unrealReadme.includes('Mobile must use a separate renderer/quality path'));
-assert.equal(profiles.engine,'Unreal Engine 5.7');
+assert.equal(profiles.engine,'Unreal Engine 5.9');
 for(const target of ['switch2','ps5','xboxSeriesS','xboxSeriesX'])assert.ok(profiles.platforms[target]);
 assert.ok(buildPlan.includes('Xcode on macOS is required'));
 assert.ok(buildPlan.includes('physical iPhones and iPads'));
