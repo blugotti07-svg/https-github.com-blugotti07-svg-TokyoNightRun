@@ -37,11 +37,11 @@ jobs:
         run: |
           mkdir -p build/tnr-geometry
           cd build/tnr-geometry
-          blender --background --factory-startup --python "$GITHUB_WORKSPACE/Unreal/TokyoNightRunUE/Tools/Blender/generate_tokyo_modular_assets.py"
+          blender --background --factory-startup --python-exit-code 1 --python "$GITHUB_WORKSPACE/Unreal/TokyoNightRunUE/Tools/Blender/generate_tokyo_modular_assets.py"
       - name: Re-import FBX and verify polygons and dimensions
         run: |
           cd build/tnr-geometry
-          blender --background --factory-startup --python "$GITHUB_WORKSPACE/Unreal/TokyoNightRunUE/Tools/Blender/validate_tokyo_fbx_import.py" -- TNR_Tokyo_Modular_Assets.fbx
+          blender --background --factory-startup --python-exit-code 1 --python "$GITHUB_WORKSPACE/Unreal/TokyoNightRunUE/Tools/Blender/validate_tokyo_fbx_import.py" -- TNR_Tokyo_Modular_Assets.fbx
       - name: Validate Unreal project descriptor, plugins, modules and input contracts
         run: node tests/unreal-source.mjs
       - name: Validate Unreal garage, mobile controls, saves and lifecycle integration
