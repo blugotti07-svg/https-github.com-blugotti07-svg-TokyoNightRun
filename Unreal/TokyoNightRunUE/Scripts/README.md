@@ -82,3 +82,8 @@ The district generator uses the native `ATNRStaticMeshBatch` actor to place repe
 Road slabs now have their top surface at world Z=0; lane markings and crosswalk bars sit just above that surface. Crosswalks are positioned inside the carriageway rather than on the sidewalk. Lamp poles are placed on the generated sidewalk corridors and their cylinder bases are grounded using the engine cylinder's half-height. Missing required meshes/classes are validated before the script clears the previous generated pass, preventing a missing dependency from wiping a previously generated layout.
 
 These are source-level/editor-authoring improvements. The editor script still needs to be executed in Unreal Engine 5.7, then inspected for component registration, instance placement, collision, lighting, map save and runtime frame time. The Node regression test checks source contracts only; it is not an Unreal compile or visual verification.
+
+
+### Faceted balcony support geometry
+
+Selected long facade bays now receive paired eight-sided balcony support piers. Each pier is generated directly into the building trim mesh, bounded to the balcony span, set back beneath the front rail, and extended down into the storey below. This adds structural depth without spawning actors, adding runtime ticks, or expanding the single convex building collision hull. The geometry regression suite includes the default building's added polygon-quad budget and source checks for the support placement.

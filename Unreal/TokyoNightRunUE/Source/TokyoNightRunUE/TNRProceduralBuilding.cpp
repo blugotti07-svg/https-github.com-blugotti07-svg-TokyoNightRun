@@ -338,6 +338,32 @@ namespace
         AddQuad(Trim, InnerL, OuterL, OuterTopL, SideRailL, 0.2f, 1.0f);
         AddQuad(Trim, OuterR, InnerR, SideRailR, OuterTopR, 0.2f, 1.0f);
     }
+
+    // Octagonal balcony brackets/supports add real structural depth to selected
+    // long facade bays. They are part of the construction-time mesh, not actors.
+    void AddPolygonBalconySupports(FBuildingSection& Trim, const FVector2D& A, const FVector2D& B,
+        float CenterT, float WidthFraction, float Depth, float FloorBase, float RotationDegrees)
+    {
+        if (Depth <= 1.0f || WidthFraction <= 0.02f) return;
+        const FVector2D Edge = B - A;
+        const FVector2D Outward(Edge.Y, -Edge.X);
+        const FVector2D OutwardNormal = Outward.GetSafeNormal();
+        const float HalfSpan = FMath::Clamp(WidthFraction, 0.05f, 0.8f) * 0.42f;
+        const float SupportRadius = FMath::Clamp(Depth * 0.16f, 12.0f, 22.0f);
+        const float SupportBottom = FMath::Max(0.0f, FloorBase - 72.0f);
+        const float SupportTop = FloorBase + 18.0f;
+
+        for (int32 SupportIndex = 0; SupportIndex < 2; ++SupportIndex)
+        {
+            const float Direction = SupportIndex == 0 ? -1.0f : 1.0f;
+            const float T = FMath::Clamp(CenterT + Direction * HalfSpan, 0.02f, 0.98f);
+            const FVector2D Center = FMath::Lerp(A, B, T) + OutwardNormal * (Depth * 0.72f);
+            const TArray<FVector2D> Support = MakeRegularPolygonAt(
+                Center, SupportRadius, 8, RotationDegrees);
+            AddPolygonWalls(Trim, Support, SupportBottom, SupportTop);
+        }
+    }
+
 }
 
 ATNRProceduralBuilding::ATNRProceduralBuilding()
@@ -428,8 +454,15 @@ void ATNRProceduralBuilding::RebuildBuilding()
             if (BalconyEveryFloors > 0 && BalconyDepth > 1.0f &&
                 (Floor + 1) % BalconyEveryFloors == 0)
             {
+                const float BalconyWidthFraction = SafeWindowWidth * 1.8f;
                 AddBalcony(Trim, A, B, 0.5f, FloorBase + 18.0f,
-                    SafeWindowWidth * 1.8f, BalconyDepth);
+                    BalconyWidthFraction, BalconyDepth);
+                // Alternate long facade bays carry paired octagonal support piers.
+                if (Side % 4 == 1)
+                {
+                    AddPolygonBalconySupports(Trim, A, B, 0.5f,
+                        BalconyWidthFraction, BalconyDepth, FloorBase, FootprintRotationDegrees);
+                }
             }
 
             // Recessed slab lines break the facade into readable floor plates.
