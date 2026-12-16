@@ -557,6 +557,9 @@ def building(name, width, depth, floors, facade, col, balconies=False):
          (1.6, 1.4, 1.05), WALL, col, 0.035, 2)
     if floors >= 3:
         add_rooftop_solar_array(name, width, depth, height, col)
+        add_polygonal_roof_monitor(name + "_Roof", -width * 0.27, -depth * 0.28,
+                                   height + 0.76, min(2.2, width * 0.34),
+                                   min(1.8, depth * 0.22), col)
     if floors >= 5:
         add_external_fire_escape(name, width, depth, floors, col)
         add_rooftop_water_tank(name, -width * 0.25, depth * 0.2, height + 0.72, col)
