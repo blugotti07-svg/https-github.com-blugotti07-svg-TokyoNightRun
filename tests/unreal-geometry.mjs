@@ -148,6 +148,15 @@ for(let i=0;i<roofOutline.length;i++){
 }
 assert.ok(Math.abs(roofFanArea-area(roofOutline))<1e-6,'roof fan must cover the full footprint without gaps or overlap');
 
+const serviceCore=roofOutline.map(([x,y])=>[x*.34,y*.34]);
+const pointInsideConvex=(point,polygon)=>{
+ for(let i=0;i<polygon.length;i++){
+  const a=polygon[i],b=polygon[(i+1)%polygon.length];
+  const cross=(b[0]-a[0])*(point[1]-a[1])-(b[1]-a[1])*(point[0]-a[0]);
+  if(cross< -1e-6)return false;
+ }
+ return true;
+};
 for(const sideCount of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35,1.8]) for(const rotation of [-180,-37,0,91,180]){
  const footprint=makeTransformedFootprint(650,55,sideCount,aspect,rotation);
  const outer=footprint.map(([x,y])=>[x*1.035,y*1.035]);
@@ -159,15 +168,6 @@ for(const sideCount of [6,8,10,12,16,20,24]) for(const aspect of [.55,.75,1,1.35
  for(const point of footprint)
   assert.ok(pointInsideConvex(point,middle),'building footprint must remain inside the middle plinth contour');
 }
-const serviceCore=roofOutline.map(([x,y])=>[x*.34,y*.34]);
-const pointInsideConvex=(point,polygon)=>{
- for(let i=0;i<polygon.length;i++){
-  const a=polygon[i],b=polygon[(i+1)%polygon.length];
-  const cross=(b[0]-a[0])*(point[1]-a[1])-(b[1]-a[1])*(point[0]-a[0]);
-  if(cross< -1e-6)return false;
- }
- return true;
-};
 for(const point of serviceCore)
  assert.ok(pointInsideConvex(point,roofOutline),'raised rooftop service core must remain fully inside the building roof perimeter');
 assert.ok(area(serviceCore)>0&&area(serviceCore)<area(roofOutline),'service core must be a smaller closed polygon inside the roof');
