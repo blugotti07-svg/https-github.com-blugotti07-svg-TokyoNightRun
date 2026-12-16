@@ -14,7 +14,7 @@ import os
 from mathutils import Vector
 
 # Deterministic, editable geometry; dimensions are metres.
-OUTPUT = bpy.path.abspath("//TNR_Tokyo_Modular_Assets.fbx")
+OUTPUT = os.path.abspath(os.path.join(os.getcwd(), "TNR_Tokyo_Modular_Assets.fbx"))
 COLLECTIONS = {}
 
 def material(name, color, metallic=0.0, roughness=0.65):
@@ -84,6 +84,66 @@ def join_mesh_objects(col, asset_name):
     bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
     return merged
 
+
+def polygon_awning(name, center_x, front_y, z, width, col):
+    """Create a sloped, six-vertex metal canopy with a folded front fascia."""
+    depth = 1.05
+    rise = 0.28
+    verts = [
+        (center_x - width / 2, front_y + 0.12, z + rise),
+        (center_x + width / 2, front_y + 0.12, z + rise),
+        (center_x + width / 2, front_y - depth, z),
+        (center_x - width / 2, front_y - depth, z),
+        (center_x - width / 2, front_y + 0.12, z + rise - 0.12),
+        (center_x + width / 2, front_y + 0.12, z + rise - 0.12),
+    ]
+    faces = [(0, 1, 2, 3), (0, 4, 5, 1), (3, 2, 5, 4)]
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(DARK)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    col.objects.link(obj)
+    # Give the fascia a crisp bevel and stable shading without adding another actor.
+    bevel = obj.modifiers.new("Awning_Edge_Bevel", "BEVEL")
+    bevel.width = 0.025
+    bevel.segments = 2
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=bevel.name)
+    normal = obj.modifiers.new("Awning_Weighted_Normals", "WEIGHTED_NORMAL")
+    normal.keep_sharp = True
+    return obj
+
+def add_rooftop_water_tank(name, x, y, z, col):
+    """Add a ribbed cylindrical rooftop tank and four support legs."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.72, depth=1.55,
+                                        location=(x, y, z + 0.78))
+    tank = bpy.context.object
+    tank.name = name + "_Cylindrical_Water_Tank"
+    tank.data.materials.append(METAL)
+    move_to(tank, col)
+    bevel = tank.modifiers.new("Tank_Rim_Bevel", "BEVEL")
+    bevel.width = 0.035
+    bevel.segments = 3
+    bpy.context.view_layer.objects.active = tank
+    bpy.ops.object.modifier_apply(modifier=bevel.name)
+    for angle in range(0, 360, 90):
+        a = math.radians(angle)
+        cube(name + "_Tank_Leg", (x + math.cos(a) * 0.48,
+             y + math.sin(a) * 0.48, z + 0.25), (0.10, 0.10, 0.5),
+             DARK, col, 0.015, 2)
+    # Horizontal reinforcement bands add a readable industrial silhouette.
+    for band_z in (z + 0.35, z + 0.78, z + 1.18):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.71, minor_radius=0.035,
+                                         major_segments=24, minor_segments=6,
+                                         location=(x, y, band_z))
+        ring = bpy.context.object
+        ring.name = name + "_Tank_Reinforcement_Ring"
+        ring.data.materials.append(DARK)
+        move_to(ring, col)
+
 def building(name, width, depth, floors, facade, col, balconies=False):
     col = collection("TNR_Building_" + name)
     height = floors * 3.15
@@ -109,7 +169,7 @@ def building(name, width, depth, floors, facade, col, balconies=False):
                      (bay_w * 0.95, 1.05, 0.14), CONCRETE, col, 0.025, 2)
                 cube(name + "_BalconyRail", (x, front - 1.12, z + 0.28),
                      (bay_w * 0.92, 0.055, 0.72), DARK, col, 0.018, 2)
-    # Roof parapet, mechanical plant, access housings and vents.
+    # Street-level folded canopy and recessed entry framing.\n    polygon_awning(name + "_Angular_Storefront_Awning", 0, front - 0.05, 3.0, width * 0.78, col)\n    cube(name + "_Entry_Portal_Left", (-width * 0.31, front - 0.07, 1.1), (0.16, 0.18, 2.2), DARK, col, 0.02, 2)\n    cube(name + "_Entry_Portal_Right", (width * 0.31, front - 0.07, 1.1), (0.16, 0.18, 2.2), DARK, col, 0.02, 2)\n    # Roof parapet, mechanical plant, access housings and vents.
     cube(name + "_RoofParapet", (0, 0, height + 0.38),
          (width + 0.12, depth + 0.12, 0.72), CONCRETE, col, 0.04, 2)
     for i in range(max(2, floors // 2)):
