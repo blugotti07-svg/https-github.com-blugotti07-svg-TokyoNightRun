@@ -169,7 +169,11 @@ def building(name, width, depth, floors, facade, col, balconies=False):
                      (bay_w * 0.95, 1.05, 0.14), CONCRETE, col, 0.025, 2)
                 cube(name + "_BalconyRail", (x, front - 1.12, z + 0.28),
                      (bay_w * 0.92, 0.055, 0.72), DARK, col, 0.018, 2)
-    # Street-level folded canopy and recessed entry framing.\n    polygon_awning(name + "_Angular_Storefront_Awning", 0, front - 0.05, 3.0, width * 0.78, col)\n    cube(name + "_Entry_Portal_Left", (-width * 0.31, front - 0.07, 1.1), (0.16, 0.18, 2.2), DARK, col, 0.02, 2)\n    cube(name + "_Entry_Portal_Right", (width * 0.31, front - 0.07, 1.1), (0.16, 0.18, 2.2), DARK, col, 0.02, 2)\n    # Roof parapet, mechanical plant, access housings and vents.
+    # Street-level folded canopy and recessed entry framing.
+    polygon_awning(name + "_Angular_Storefront_Awning", 0, front - 0.05, 3.0, width * 0.78, col)
+    cube(name + "_Entry_Portal_Left", (-width * 0.31, front - 0.07, 1.1), (0.16, 0.18, 2.2), DARK, col, 0.02, 2)
+    cube(name + "_Entry_Portal_Right", (width * 0.31, front - 0.07, 1.1), (0.16, 0.18, 2.2), DARK, col, 0.02, 2)
+    # Roof parapet, mechanical plant, access housings and vents.
     cube(name + "_RoofParapet", (0, 0, height + 0.38),
          (width + 0.12, depth + 0.12, 0.72), CONCRETE, col, 0.04, 2)
     for i in range(max(2, floors // 2)):
@@ -181,6 +185,8 @@ def building(name, width, depth, floors, facade, col, balconies=False):
                  (0.045, 0.025, 0.48), DARK, col, 0.006, 1)
     cube(name + "_RoofAccess", (width * 0.24, depth * 0.18, height + 0.9),
          (1.6, 1.4, 1.05), WALL, col, 0.035, 2)
+    if floors >= 5:
+        add_rooftop_water_tank(name, -width * 0.25, depth * 0.2, height + 0.72, col)
     # Merge the authored facade parts into one multi-material mesh per building
     # to avoid hundreds of tiny static-mesh actors and excessive draw submission.
     join_mesh_objects(col, name)
