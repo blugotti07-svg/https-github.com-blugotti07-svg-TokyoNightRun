@@ -48,3 +48,16 @@ void ATNRStaticMeshBatch::AddMeshInstance(UStaticMesh* Mesh, const FTransform& W
 
     Component->AddInstance(WorldTransform, true);
 }
+
+int32 ATNRStaticMeshBatch::GetTotalInstanceCount() const
+{
+    int32 Total = 0;
+    for (const TObjectPtr<UHierarchicalInstancedStaticMeshComponent>& Component : InstanceComponents)
+    {
+        if (Component)
+        {
+            Total += Component->GetInstanceCount();
+        }
+    }
+    return Total;
+}

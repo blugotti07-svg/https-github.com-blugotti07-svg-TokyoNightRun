@@ -16,6 +16,8 @@ for (const token of [
   'unreal.EditorLoadingAndSavingUtils.save_dirty_packages',
   'TNR_DistrictStaticMeshBatch',
   'add_mesh_instance',
+  'get_total_instance_count',
+  'expected_batch_count = 142',
   'unreal.Transform',
   'TNR_Road_EW_',
   'TNR_Road_NS_',
@@ -70,11 +72,12 @@ for (const token of ['CreateTokyoDistrictBlockout.py', 'TNR_Tokyo_District_Block
 
 const batchHeader = await readFile(base + 'Source/TokyoNightRunUE/TNRStaticMeshBatch.h', 'utf8');
 const batchCpp = await readFile(base + 'Source/TokyoNightRunUE/TNRStaticMeshBatch.cpp', 'utf8');
-for (const token of ['UHierarchicalInstancedStaticMeshComponent', 'AddMeshInstance', 'ComponentsByMesh',
+for (const token of ['UHierarchicalInstancedStaticMeshComponent', 'AddMeshInstance', 'GetTotalInstanceCount', 'ComponentsByMesh',
                      'PrimaryActorTick.bCanEverTick = false', 'SetCollisionEnabled(ECollisionEnabled::NoCollision)'])
   assert.ok(batchHeader.includes(token) || batchCpp.includes(token),
     'native static-prop batching missing invariant: ' + token);
-assert.ok(batchCpp.includes('Component->AddInstance(WorldTransform, true)'),
+assert.ok(batchCpp.includes('Component->AddInstance(WorldTransform, true)') &&
+          batchCpp.includes('Component->GetInstanceCount()'),
   'district batches must consume explicit world-space transforms');
 assert.ok(!/\.html?\b|vite|electron|capacitor|webview/i.test(batchCpp + batchHeader),
   'native batching actor must not depend on browser runtime');
@@ -104,5 +107,8 @@ assert.equal(lampPoleBottom, 0.0, 'streetlight poles must be grounded');
 assert.equal(vendingBase, 0.0, 'vending-machine silhouettes must be grounded');
 const batchedInstances = (3 * 13 * 2) + (4 * 8) + (12 * 2) + (4 * 2);
 assert.equal(batchedInstances, 142, 'the editor pass must batch all repeated road/furniture meshes into the single batch actor');
+assert.ok(script.includes('actual_batch_count = batch_actor.get_total_instance_count()') &&
+          script.includes('if actual_batch_count != expected_batch_count:'),
+  'the editor authoring pass must verify that every expected HISM instance was actually added');
 
 console.log('NATIVE TOKYO DISTRICT GENERATOR CONTRACT PASSED (static source contract; Unreal Editor execution still required)');

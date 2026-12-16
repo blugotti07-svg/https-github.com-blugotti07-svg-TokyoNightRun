@@ -24,6 +24,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="TNR|District")
     void AddMeshInstance(UStaticMesh* Mesh, const FTransform& WorldTransform);
 
+    UFUNCTION(BlueprintCallable, Category="TNR|District")
+    int32 GetTotalInstanceCount() const;
+
 private:
     UPROPERTY(VisibleAnywhere, Transient, Category="TNR|District")
     TObjectPtr<USceneComponent> SceneRoot;

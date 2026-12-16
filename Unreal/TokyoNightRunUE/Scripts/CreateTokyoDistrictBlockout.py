@@ -241,6 +241,12 @@ def main():
     build_roads(cube, batch_actor)
     build_crosswalks(cube, batch_actor)
     build_street_furniture(cube, cylinder, batch_actor)
+    expected_batch_count = 142
+    actual_batch_count = batch_actor.get_total_instance_count()
+    if actual_batch_count != expected_batch_count:
+        raise RuntimeError("Static-mesh batch count mismatch: expected " +
+                           str(expected_batch_count) + ", got " + str(actual_batch_count))
+    log("Validated " + str(actual_batch_count) + " repeated static-mesh instances in two HISM components.")
     build_polygon_planters(roof_class)
 
     building_index = 0
