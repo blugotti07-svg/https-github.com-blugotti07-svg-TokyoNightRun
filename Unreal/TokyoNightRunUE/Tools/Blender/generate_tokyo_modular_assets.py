@@ -119,6 +119,8 @@ def polygon_awning(name, center_x, front_y, z, width, col):
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.ops.object.modifier_apply(modifier=bevel.name)
+    if hasattr(obj.data, "use_auto_smooth"):
+        obj.data.use_auto_smooth = True
     normal = obj.modifiers.new("Awning_Weighted_Normals", "WEIGHTED_NORMAL")
     normal.keep_sharp = True
     return obj
@@ -176,6 +178,8 @@ def add_octagonal_roof_vent(name, x, y, z, radius, height, col):
     bevel.segments = 2
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.modifier_apply(modifier=bevel.name)
+    if hasattr(obj.data, "use_auto_smooth"):
+        obj.data.use_auto_smooth = True
     normal = obj.modifiers.new("Vent_Weighted_Normals", "WEIGHTED_NORMAL")
     normal.keep_sharp = True
     bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=radius * 1.22,
