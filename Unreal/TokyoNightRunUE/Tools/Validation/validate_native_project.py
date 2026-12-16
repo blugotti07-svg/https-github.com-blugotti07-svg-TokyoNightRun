@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static readiness checks for the Unreal 5.7 source project.
+"""Static readiness checks for the Unreal 5.9 source project.
 
 This does not invoke UnrealBuildTool, Blender, the cooker, or a target device.
 Use --require-playable-map only on a workstation where the authored .umap exists.
@@ -36,8 +36,8 @@ def main() -> int:
 
     modules = descriptor.get("Modules", [])
     plugins = {item.get("Name") for item in descriptor.get("Plugins", [])}
-    require(descriptor.get("EngineAssociation") == "5.7",
-            "Project EngineAssociation must be 5.7.", errors)
+    require(descriptor.get("EngineAssociation") == "5.9",
+            "Project EngineAssociation must be 5.9.", errors)
     require(any(m.get("Name") == "TokyoNightRunUE" and m.get("Type") == "Runtime"
                 for m in modules),
             "Runtime module TokyoNightRunUE is missing.", errors)
@@ -107,7 +107,7 @@ def main() -> int:
         else:
             warnings.append(message)
 
-    print("Tokyo Night Run Unreal 5.7 source validation")
+    print("Tokyo Night Run Unreal 5.9 source validation")
     for warning in warnings:
         print(f"WARNING: {warning}")
     for error in errors:
