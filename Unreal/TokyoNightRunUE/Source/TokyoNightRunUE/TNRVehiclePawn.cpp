@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericPlatformProperties.h"
 #include "ChaosVehicleMovementComponent.h"
+#include "ChaosWheeledVehicleMovementComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/WorldPartitionStreamingSourceComponent.h"
 
@@ -22,6 +23,10 @@ ATNRVehiclePawn::ATNRVehiclePawn(const FObjectInitializer& ObjectInitializer)
 void ATNRVehiclePawn::BeginPlay()
 {
     Super::BeginPlay();
+    // S / brake input automatically selects reverse after the vehicle has slowed
+    // to a stop. Keep the shared Brake axis for keyboard and gamepad.
+    if (auto* WheeledMovement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovementComponent()))
+        WheeledMovement->TransmissionSetup.bUseAutoReverse = true;
     if (DistrictStreamingSource) DistrictStreamingSource->EnableStreamingSource();
     if (UGameInstance* GI = GetGameInstance())
         if (UTNRPlatformSubsystem* Platform = GI->GetSubsystem<UTNRPlatformSubsystem>())
