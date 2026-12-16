@@ -187,6 +187,57 @@ def add_octagonal_roof_vent(name, x, y, z, radius, height, col):
     bpy.ops.object.modifier_apply(modifier=cap_bevel.name)
 
 
+
+def beam_between(name, start, end, thickness, mat, col):
+    """Create a rectangular steel member between two 3D points."""
+    a, b = Vector(start), Vector(end)
+    delta = b - a
+    obj = cube(name, (a + b) * 0.5, (thickness, delta.length, thickness), mat, col, 0.012, 1)
+    obj.rotation_euler[0] = math.atan2(delta.z, delta.y)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    return obj
+
+
+def add_external_fire_escape(name, width, depth, floors, col):
+    """Add multi-level steel fire-escape landings, stair treads and guardrails."""
+    x = width / 2 + 0.82
+    run_half = max(1.35, depth * 0.30)
+    step_count = 10
+    for level in range(floors - 1):
+        lower_z = level * 3.15 + 0.18
+        upper_z = (level + 1) * 3.15 - 0.18
+        direction = 1 if level % 2 == 0 else -1
+        y_start = -run_half if direction > 0 else run_half
+        y_end = run_half if direction > 0 else -run_half
+        landing_z = (level + 1) * 3.15 - 0.20
+        cube(name + "_FireEscape_Landing", (x, y_end, landing_z),
+             (1.72, 1.35, 0.14), METAL, col, 0.025, 2)
+        for step in range(step_count):
+            t = (step + 0.5) / step_count
+            y = y_start + (y_end - y_start) * t
+            z = lower_z + (upper_z - lower_z) * t
+            cube(name + "_FireEscape_Tread", (x, y, z),
+                 (1.18, abs(y_end-y_start) / step_count * 0.94, 0.10),
+                 DARK, col, 0.018, 2)
+        for side in (-1, 1):
+            rail_x = x + side * 0.66
+            beam_between(name + "_FireEscape_Stringer", (rail_x, y_start, lower_z - 0.12),
+                         (rail_x, y_end, upper_z - 0.12), 0.085, METAL, col)
+            beam_between(name + "_FireEscape_Handrail", (rail_x, y_start, lower_z + 0.98),
+                         (rail_x, y_end, upper_z + 0.98), 0.075, DARK, col)
+            for post in range(4):
+                t = post / 3
+                y = y_start + (y_end - y_start) * t
+                z = lower_z + (upper_z - lower_z) * t
+                cube(name + "_FireEscape_Rail_Post", (rail_x, y, z + 0.48),
+                     (0.065, 0.065, 0.92), METAL, col, 0.012, 1)
+        for post in range(5):
+            y = y_end - 0.58 + post * 0.29
+            cube(name + "_FireEscape_Landing_Baluster", (x, y, landing_z + 0.46),
+                 (1.55, 0.045, 0.88), METAL, col, 0.008, 1)
+
+
 def building(name, width, depth, floors, facade, col, balconies=False):
     col = collection("TNR_Building_" + name)
     height = floors * 3.15
@@ -229,6 +280,7 @@ def building(name, width, depth, floors, facade, col, balconies=False):
     cube(name + "_RoofAccess", (width * 0.24, depth * 0.18, height + 0.9),
          (1.6, 1.4, 1.05), WALL, col, 0.035, 2)
     if floors >= 5:
+        add_external_fire_escape(name, width, depth, floors, col)
         add_rooftop_water_tank(name, -width * 0.25, depth * 0.2, height + 0.72, col)
         add_octagonal_roof_vent(name, width * 0.28, -depth * 0.18, height + 0.75, 0.38, 1.1, col)
     # Merge the authored facade parts into one multi-material mesh per building
