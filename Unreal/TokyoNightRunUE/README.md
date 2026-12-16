@@ -109,3 +109,23 @@ Automated source-contract checks are in `tests/unreal-platform-integration.mjs` 
 ## Verification boundaries
 
 The current GitHub workflow can run source-contract checks and the existing Capacitor Android/iOS prototype builds. Those Capacitor builds are not Unreal Engine builds. This repository does not contain the UE 5.7 editor/engine or physical iOS/Android devices. Do not report UE compilation, vehicle mesh integration, simultaneous multi-touch, thermal behavior on Samsung/Xiaomi/iPhone, or save corruption/interrupted-write recovery as passed until tested with the UE 5.7 editor and target devices. The alternating save slots are implemented, but deterministic fault-injection tests against Unreal's actual save subsystem remain to be authored and run.
+
+## Native-first CI and asset-source validation
+
+The Unreal source workflow now spends its CI budget on the UE 5.7 project contracts and source-geometry pipeline. It no longer builds Capacitor Android APKs or iOS Simulator apps from the legacy web bundle; those artifacts were browser wrappers, not native Unreal releases, and are not valid platform deliverables for this project.
+
+Run the static validator from the repository root:
+
+```bash
+python3 Unreal/TokyoNightRunUE/Tools/Validation/validate_native_project.py
+```
+
+It checks the project descriptor, runtime/editor targets, required module dependencies, platform profile sections, configuration files and Blender generator syntax/content. It warns when the authored World Partition map is missing. To make that missing map a hard failure before attempting a package:
+
+```bash
+python3 Unreal/TokyoNightRunUE/Tools/Validation/validate_native_project.py --require-playable-map
+```
+
+The Blender geometry generator now includes folded polygon storefront awnings and ribbed cylindrical rooftop water tanks, in addition to the modular building facades, rooftop plant, road details and utility infrastructure. The script's output path is resolved from the working directory so a headless run does not depend on a previously saved .blend file.
+
+**Validation boundary:** CI syntax-checks the Blender script; it does not execute Blender, generate the FBX, import assets, compile Unreal C++, create a playable map, or package/launch a game. The missing World Partition map remains a hard packaging blocker. Do not treat a source-scaffold archive as a playable download.
