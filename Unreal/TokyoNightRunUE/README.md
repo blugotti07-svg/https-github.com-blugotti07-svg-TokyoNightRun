@@ -129,3 +129,15 @@ python3 Unreal/TokyoNightRunUE/Tools/Validation/validate_native_project.py --req
 The Blender geometry generator now includes folded polygon storefront awnings and ribbed cylindrical rooftop water tanks, in addition to the modular building facades, rooftop plant, road details and utility infrastructure. The script's output path is resolved from the working directory so a headless run does not depend on a previously saved .blend file.
 
 **Validation boundary:** CI syntax-checks the Blender script; it does not execute Blender, generate the FBX, import assets, compile Unreal C++, create a playable map, or package/launch a game. The missing World Partition map remains a hard packaging blocker. Do not treat a source-scaffold archive as a playable download.
+
+## Windows package configurations
+
+After the World Partition map and its gameplay dependencies exist, the Windows helper supports:
+
+- `Build-TokyoNightRunUE.bat` — compile the Unreal Editor target for local authoring.
+- `Build-TokyoNightRunUE.bat package` — cook and archive a Win64 Development build.
+- `Build-TokyoNightRunUE.bat shipping` — cook and archive a Win64 Shipping build.
+
+Packages are separated under `Builds/Win64/Development` and `Builds/Win64/Shipping`. The helper requires a packaged Windows executable and writes a `manifest.json` containing each packaged file's size and SHA-256 digest. This is a versioned, verifiable package folder—not an installer. Create an installer only after clean-machine installation and update/repair testing have been added.
+
+The helper intentionally checks for `Content/Maps/TNR_Tokyo_WP.umap` before cooking. That map is not currently present in the source scaffold, so both package commands are expected to stop at that gate until the real map and required assets are authored in Unreal Editor. The script itself has not been run against a licensed UE 5.7 installation in this environment.
