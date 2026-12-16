@@ -1,10 +1,7 @@
-name: Build and deploy Tokyo Night Run
+name: Legacy web prototype Pages build (not a native release)
 
 on:
   push:
-    branches:
-      - main
-  pull_request:
     branches:
       - main
   workflow_dispatch:
