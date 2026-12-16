@@ -309,7 +309,7 @@ def main():
     manifest_path = os.path.splitext(OUTPUT)[0] + ".manifest.json"
     with open(manifest_path, "w", encoding="utf-8") as stream:
         json.dump(manifest, stream, indent=2)
-        stream.write("\\n")
+        stream.write("\n")
     print("TNR_ASSET_EXPORT_OK:", OUTPUT)
     print("TNR_ASSET_MANIFEST_OK:", manifest_path)
     print("Import in UE as source geometry; author simplified collision separately.")
