@@ -275,6 +275,23 @@ def utility_pole(col):
         col.objects.link(obj)
         curve.materials.append(DARK)
 
+def unwrap_meshes_for_export():
+    """Create usable UV0 islands on every mesh, including custom polygon parts."""
+    mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    for obj in mesh_objects:
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(island_margin=0.025)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        if not obj.data.uv_layers:
+            raise RuntimeError("UV unwrap did not create UV0 for " + obj.name)
+        obj.data.uv_layers.active.name = "UVMap"
+    bpy.ops.object.select_all(action="DESELECT")
+
+
 def main():
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
@@ -330,6 +347,10 @@ def main():
     if len(exported_cables) < 3:
         raise RuntimeError("Utility cable curve-to-mesh conversion failed.")
 
+    # UV0 is required for the UE PBR material pass (asphalt maps, facade
+    # roughness/normal detail and weather masks); unwrap custom polygon meshes too.
+    unwrap_meshes_for_export()
+
     # Export all authored mesh assets with stable object names.
     bpy.ops.object.select_all(action="SELECT")
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
@@ -355,6 +376,7 @@ def main():
                 "type": obj.type,
                 "vertices": len(obj.data.vertices) if obj.type == "MESH" else 0,
                 "polygons": len(obj.data.polygons) if obj.type == "MESH" else 0,
+                "uvLayers": [layer.name for layer in obj.data.uv_layers] if obj.type == "MESH" else [],
                 "materials": [slot.material.name for slot in obj.material_slots if slot.material],
                 "bounds": [round(float(v), 4) for v in obj.dimensions],
             }
