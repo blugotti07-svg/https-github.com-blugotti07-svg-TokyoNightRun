@@ -9,6 +9,8 @@ beside this script. The meshes are art-source geometry, not runtime collision.
 Use simplified UCX collision meshes authored in Unreal for drivable gameplay.
 """
 import bpy
+import hashlib
+import json
 import math
 import os
 from mathutils import Vector
@@ -248,16 +250,68 @@ def main():
     utility = collection("TNR_Street_Utilities")
     utility_pole(utility)
     join_mesh_objects(utility, "TNR_Utility_Pole_01")
+    # Validate authored source geometry before exporting. Fail CI on missing
+    # modules, degenerate dimensions, missing rooftop detail or missing cables.
+    expected_meshes = (
+        "Shop_Apartment_05F", "Narrow_Retail_03F", "Office_Tower_08F",
+        "TNR_Road_Module_01", "TNR_Utility_Pole_01",
+    )
+    objects = {obj.name: obj for obj in bpy.context.scene.objects}
+    for asset_name in expected_meshes:
+        if asset_name not in objects:
+            raise RuntimeError("Missing required mesh asset: " + asset_name)
+        obj = objects[asset_name]
+        if obj.type != "MESH" or len(obj.data.polygons) < 40:
+            raise RuntimeError("Asset is not a detailed mesh: " + asset_name)
+        if min(obj.dimensions) <= 0.001:
+            raise RuntimeError("Degenerate mesh bounds: " + asset_name)
+    cable_count = sum(1 for obj in bpy.context.scene.objects
+                      if obj.type == "CURVE" and "Sagging_Overhead_Utility_Cable" in obj.name)
+    if cable_count < 3:
+        raise RuntimeError("Expected three editable sagging utility cables.")
+    if "Shop_Apartment_05F" not in objects or len(objects["Shop_Apartment_05F"].data.polygons) < 300:
+        raise RuntimeError("Shop facade is missing its high-detail geometry.")
+    if len(objects["Office_Tower_08F"].data.polygons) < 300:
+        raise RuntimeError("Office tower is missing its high-detail geometry.")
+
     # Export all authored meshes and curves with stable object names.
     bpy.ops.object.select_all(action="SELECT")
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
-    bpy.ops.export_scene.fbx(filepath=OUTPUT, use_selection=True,
-                             apply_scale_options="FBX_SCALE_ALL",
-                             object_types={"MESH", "CURVE"},
-                             mesh_smooth_type="FACE",
-                             add_leaf_bones=False,
-                             bake_anim=False)
+    result = bpy.ops.export_scene.fbx(filepath=OUTPUT, use_selection=True,
+                                      apply_scale_options="FBX_SCALE_ALL",
+                                      object_types={"MESH", "CURVE"},
+                                      mesh_smooth_type="FACE",
+                                      add_leaf_bones=False,
+                                      bake_anim=False)
+    if "FINISHED" not in result or not os.path.isfile(OUTPUT) or os.path.getsize(OUTPUT) < 50000:
+        raise RuntimeError("FBX export failed or produced an implausibly small file.")
+    manifest = {
+        "assetBatch": "TNR_Tokyo_Modular_Assets",
+        "generator": "generate_tokyo_modular_assets.py",
+        "blenderVersion": bpy.app.version_string,
+        "units": "metres",
+        "fbxFile": os.path.basename(OUTPUT),
+        "fbxBytes": os.path.getsize(OUTPUT),
+        "fbxSha256": hashlib.sha256(open(OUTPUT, "rb").read()).hexdigest(),
+        "assets": [
+            {
+                "name": obj.name,
+                "type": obj.type,
+                "vertices": len(obj.data.vertices) if obj.type == "MESH" else 0,
+                "polygons": len(obj.data.polygons) if obj.type == "MESH" else 0,
+                "materials": [slot.material.name for slot in obj.material_slots if slot.material],
+                "bounds": [round(float(v), 4) for v in obj.dimensions],
+            }
+            for obj in sorted(bpy.context.scene.objects, key=lambda item: item.name)
+            if obj.type in {"MESH", "CURVE"}
+        ],
+    }
+    manifest_path = os.path.splitext(OUTPUT)[0] + ".manifest.json"
+    with open(manifest_path, "w", encoding="utf-8") as stream:
+        json.dump(manifest, stream, indent=2)
+        stream.write("\\n")
     print("TNR_ASSET_EXPORT_OK:", OUTPUT)
+    print("TNR_ASSET_MANIFEST_OK:", manifest_path)
     print("Import in UE as source geometry; author simplified collision separately.")
 
 if __name__ == "__main__":
