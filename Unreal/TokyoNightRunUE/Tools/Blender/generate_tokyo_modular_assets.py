@@ -66,6 +66,10 @@ def cube(name, location, scale, mat, col, bevel=0.025, segments=2):
         mod.limit_method = "ANGLE"
         bpy.context.view_layer.objects.active = obj
         bpy.ops.object.modifier_apply(modifier=mod.name)
+    # Blender 4.0 requires Auto Smooth for Weighted Normal; later Blender versions
+    # removed this mesh flag, so guard it for forward compatibility.
+    if hasattr(obj.data, "use_auto_smooth"):
+        obj.data.use_auto_smooth = True
     normal = obj.modifiers.new("Weighted_Corner_Normals", "WEIGHTED_NORMAL")
     normal.keep_sharp = True
     move_to(obj, col)
