@@ -56,6 +56,8 @@ const wetNightScript=await readFile(join(base,'Scripts/CreateWetNightTestBlock.p
 for(const token of ['MaterialExpressionMultiply','rain_scale','film_alpha','TNR_RainIntensity','TNR_Wetness','TNR_PuddleAmount','TNR_WetNight_Test','TNR_PuddleMask','TNR_TireWearMask'])assert.ok(wetNightScript.includes(token),'missing wet-night graph wiring '+token);
 assert.ok(!wetNightScript.includes('rain_gate'),'stale disconnected rain graph node remains');
 
+for(const token of ['add_traffic_signal','TNR_Traffic_Signals','TNR_Traffic_Signal_01','Traffic_Signal_Octagonal_Housing','Traffic_Signal_Red_Lens','Traffic_Signal_Amber_Lens','Traffic_Signal_Green_Lens','Traffic_Signal_Lens_Visor','Traffic_Signal_Service_Cap','vertices=16'])assert.ok(geometryGenerator.includes(token),'missing detailed polygonal Japanese traffic signal feature '+token);
+
 console.log('UNREAL 5.9 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
 
 const sakuraHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRCherryBlossomTree.h'),'utf8');
