@@ -1,4 +1,4 @@
-name: Native platform and Unreal source validation
+name: Unreal Engine 5.7 native source validation
 
 on:
   push:
@@ -11,134 +11,22 @@ permissions:
   contents: read
 
 jobs:
-  android-debug-build:
-    name: Android debug APK
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Install Android SDK packages
-        shell: bash
-        run: |
-          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
-          test -n "$sdkmanager_path"
-          set +o pipefail
-          yes | "$sdkmanager_path" --licenses
-          set -o pipefail
-          "$sdkmanager_path" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - name: Install web dependencies
-        run: npm install --no-audit --no-fund
-      - name: Build web game
-        run: npm run build
-      - name: Generate and sync Capacitor Android project
-        run: |
-          npx cap add android
-          npx cap sync android
-      - name: Cache Gradle dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('package.json') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
-      - name: Compile Android debug APK
-        shell: bash
-        run: |
-          cd android
-          for attempt in 1 2 3 4; do
-            if ./gradlew --no-daemon --max-workers=2 assembleDebug; then
-              exit 0
-            else
-              status=$?
-            fi
-            if [ "$attempt" -eq 4 ]; then
-              exit "$status"
-            fi
-            echo "Gradle dependency/build attempt $attempt failed; retrying after a cooldown (likely transient Maven throttling)."
-            sleep $((attempt * 25))
-          done
-      - name: Upload Android debug APK
-        uses: actions/upload-artifact@v5
-        with:
-          name: tokyo-night-run-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-      - name: Launch Android debug APK in an emulator (best-effort on hosted runners)
-        timeout-minutes: 3
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: true
-          script: |
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell monkey -p com.tokyonightrun.game 1
-            sleep 15
-            adb shell pidof com.tokyonightrun.game
-
-  ios-simulator-build:
-    name: iOS Simulator app
-    runs-on: macos-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - name: Install web dependencies
-        run: npm install --no-audit --no-fund
-      - name: Build web game
-        run: npm run build
-      - name: Generate and sync Capacitor iOS project
-        run: |
-          npx cap add ios
-          npx cap sync ios
-      - name: Compile unsigned iOS Simulator app
-        run: |
-          test -d ios/App/App.xcworkspace
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
-      - name: Install and launch app in an iOS Simulator
-        shell: bash
-        run: |
-          device_id="$(xcrun simctl list devices available --json | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const all=Object.values(JSON.parse(s).devices).flat();const d=all.find(x=>x.isAvailable&&x.name.startsWith("iPhone"));process.stdout.write(d?.udid||"");});')"
-          test -n "$device_id"
-          xcrun simctl boot "$device_id" || true
-          xcrun simctl bootstatus "$device_id" -b
-          xcrun simctl install "$device_id" build/ios/Build/Products/Debug-iphonesimulator/App.app
-          xcrun simctl launch "$device_id" com.tokyonightrun.game
-      - name: Upload iOS Simulator app
-        uses: actions/upload-artifact@v5
-        with:
-          name: tokyo-night-run-ios-simulator
-          path: build/ios/Build/Products/Debug-iphonesimulator/App.app
-          if-no-files-found: error
-          retention-days: 14
-
   unreal-57-source-contract:
-    name: Unreal Engine 5.7 source contract
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    name: Unreal Engine 5.7 source contract (no engine license required)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Syntax-check Unreal Editor Python automation
-        run: python3 -m py_compile Unreal/TokyoNightRunUE/Scripts/CreateWetNightTestBlock.py
+      - name: Syntax-check Unreal Editor Python automation and Blender geometry generator
+        run: |
+          python3 -m py_compile Unreal/TokyoNightRunUE/Scripts/CreateWetNightTestBlock.py
+          python3 -m py_compile Unreal/TokyoNightRunUE/Tools/Blender/generate_tokyo_modular_assets.py
+          python3 -m py_compile Unreal/TokyoNightRunUE/Tools/Validation/validate_native_project.py
+      - name: Validate native Unreal project structure and geometry pipeline
+        run: python3 Unreal/TokyoNightRunUE/Tools/Validation/validate_native_project.py
       - name: Validate Unreal project descriptor, plugins, modules and input contracts
         run: node tests/unreal-source.mjs
       - name: Validate Unreal garage, mobile controls, saves and lifecycle integration
@@ -154,3 +42,8 @@ jobs:
           path: TokyoNightRunUE-5.7-source-scaffold.tar.gz
           if-no-files-found: error
           retention-days: 14
+
+# Android/iOS Capacitor wrapper builds were removed from this native workflow.
+# They package the legacy web runtime, not the Unreal game, and must never be
+# presented as native mobile deliverables. Native Unreal mobile packaging will
+# be added when the UE toolchains, signing and physical-device validation exist.
