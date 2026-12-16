@@ -1,4 +1,4 @@
-name: Unreal Engine 5.7 native source validation
+name: Unreal Engine 5.9 native source validation
 
 on:
   push:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   unreal-57-source-contract:
-    name: Unreal Engine 5.7 source contract (no engine license required)
+    name: Unreal Engine 5.9 source contract (no engine license required)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -52,12 +52,12 @@ jobs:
       - name: Validate cross-platform readiness and release gates
         run: node tests/platform-readiness.mjs
       - name: Package Unreal source scaffold
-        run: tar -czf TokyoNightRunUE-5.7-source-scaffold.tar.gz -C Unreal TokyoNightRunUE
+        run: tar -czf TokyoNightRunUE-5.9-source-scaffold.tar.gz -C Unreal TokyoNightRunUE
       - name: Upload Unreal source scaffold
         uses: actions/upload-artifact@v5
         with:
           name: tokyo-night-run-unreal-57-source-scaffold
-          path: TokyoNightRunUE-5.7-source-scaffold.tar.gz
+          path: TokyoNightRunUE-5.9-source-scaffold.tar.gz
           if-no-files-found: error
           retention-days: 14
       - name: Upload generated FBX geometry source batch
