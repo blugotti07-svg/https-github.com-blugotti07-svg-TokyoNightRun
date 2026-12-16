@@ -1,6 +1,6 @@
 # Native-first migration and content production plan
 
-**Decision:** Tokyo Night Run's release product is a downloadable native game. Unreal Engine 5.7 is the authoritative runtime and content pipeline. The existing Three.js/Vite/HTML application is a legacy prototype and temporary reference harness only; it is not a release target.
+**Decision:** Tokyo Night Run's release product is a downloadable native game. Unreal Engine 5.9 is the authoritative runtime and content pipeline. The existing Three.js/Vite/HTML application is a legacy prototype and temporary reference harness only; it is not a release target.
 
 This plan is deliberately additive. The browser game is no longer a release target: its Pages build/deployment workflow is retired, and HTML/Three.js is retained only as archival reference until the native replacement is playable. Removing `index.html` before a playable Unreal replacement exists would destroy the only currently runnable prototype without producing a native game.
 
@@ -8,7 +8,7 @@ This plan is deliberately additive. The browser game is no longer a release targ
 
 | Platform | Intended deliverable | Current honest state |
 |---|---|---|
-| Windows PC | Downloadable Win64 installer/archive; high/ultimate graphics on capable GPUs | Unreal 5.7 source scaffold; native packaged playable build not yet evidenced |
+| Windows PC | Downloadable Win64 installer/archive; high/ultimate graphics on capable GPUs | Unreal 5.9 source scaffold; native packaged playable build not yet evidenced |
 | Android | Installable arm64 APK/AAB | Prior Capacitor APK is a web wrapper; native Unreal package not yet evidenced |
 | iOS/iPadOS | Signed native iOS package | Requires macOS/Xcode, signing and device validation; Unreal package not yet evidenced |
 | Nintendo Switch 2 | Native console package | Requires Nintendo approval, SDK/devkit and UE platform extension |
@@ -32,7 +32,7 @@ A platform is not "supported" because a source check, browser test, simulator, e
 
 ### Gate A — real engine project
 
-- Open `TokyoNightRunUE.uproject` in Unreal Engine 5.7 from a clean checkout.
+- Open `TokyoNightRunUE.uproject` in Unreal Engine 5.9 from a clean checkout.
 - Compile the Editor and Win64 Development target with the installed UE toolchain.
 - Add a committed, loadable startup map and project game mode; verify the map is not an empty source-only scaffold.
 - Add source-controlled project settings, input mappings, collision channels, scalability defaults and packaging configuration.
@@ -94,7 +94,7 @@ Use a scalable, authored asset pipeline rather than merely increasing polygon co
 ## Build and release pipeline
 
 1. Keep source-contract tests as quick CI checks.
-2. Add a real Unreal Editor compile and Win64 package job on a self-hosted Windows runner with licensed UE 5.7 installed, subject to Epic licensing and runner setup.
+2. Add a real Unreal Editor compile and Win64 package job on a self-hosted Windows runner with licensed UE 5.9 installed, subject to Epic licensing and runner setup.
 3. Add automated packaged-build launch/smoke tests where the runner supports GPU rendering; label software-rendered jobs accurately.
 4. Produce versioned Windows artifacts with manifests, checksums and symbols retained for crash diagnosis.
 5. Add Android/iOS native Unreal packaging only when the corresponding UE toolchains and signing setup are configured.
@@ -115,7 +115,7 @@ Browser game deployment is retired independently of source removal. Do not delet
 ## Immediate next engineering sequence
 
 1. Inspect and complete the Unreal C++ modules, target rules, input and platform lifecycle integration.
-2. Create/validate a real UE 5.7 startup map and a minimal drivable Chaos vehicle test track.
+2. Create/validate a real UE 5.9 startup map and a minimal drivable Chaos vehicle test track.
 3. Add the first authored road/building/vehicle asset set with collision, LODs and material validation.
 4. Package and launch Win64 on real Windows hardware; record frame-time, VRAM, crash and visual inspection evidence.
 5. Expand the test district into streamed Tokyo neighborhoods only after the vertical slice is stable.
