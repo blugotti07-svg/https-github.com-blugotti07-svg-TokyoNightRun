@@ -160,3 +160,8 @@ The Blender source generator now builds projecting splayed bay-window shells wit
 The generator's earlier details remain in the same batch: balcony balusters and top rails, AC condensers with grilles/louvers, PV panels with segmented cells and mounting rails, fire escapes, water tanks, octagonal vents, road markings, tactile paving, drains, manholes and sagging overhead utility cables.
 
 Use Nanite and HLOD for desktop architecture only after checking the imported static mesh, collision, material slots, UVs and district streaming in the UE editor. Mobile must use separately profiled LODs and simplified collision/material variants; do not assume the desktop Nanite path carries over to mobile. The CI geometry test validates Blender generation and FBX re-import, not final UE material appearance or performance.
+
+
+### Faceted roof-monitor geometry
+
+The current streetscape generator adds a six-facet glazed roof monitor to mid-rise and taller buildings. Its extruded polygon glazing is reinforced by perimeter steel, longitudinal ribs and two intermediate cross-ribs. These details are joined into the building's multi-material mesh before UV generation/export, preserving facade silhouette detail without turning each mullion into a runtime actor. CI checks the source contract and the generated FBX re-import; visual clearance against rooftop equipment and final UE material response still require editor inspection.

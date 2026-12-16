@@ -433,6 +433,58 @@ def add_rooftop_solar_array(name, width, depth, roof_z, col):
              (1.20, 0.018, 0.012), METAL, col, 0.002, 1)
 
 
+def add_polygonal_roof_monitor(name, center_x, center_y, roof_z, width, depth, col):
+    """Build a low-profile six-facet glazed roof monitor with steel ribs."""
+    rise = 0.78
+    profile = [
+        (-width * 0.50, 0.00),
+        (-width * 0.50, rise * 0.52),
+        (-width * 0.24, rise),
+        ( width * 0.24, rise),
+        ( width * 0.50, rise * 0.52),
+        ( width * 0.50, 0.00),
+    ]
+    y_front = center_y - depth * 0.5
+    y_back = center_y + depth * 0.5
+    vertices = []
+    for y in (y_front, y_back):
+        vertices.extend((center_x + x, y, roof_z + z) for x, z in profile)
+    faces = []
+    for i in range(6):
+        nxt = (i + 1) % 6
+        faces.append((i, nxt, 6 + nxt, 6 + i))
+    faces.extend((tuple(reversed(range(6))), tuple(range(6, 12))))
+    mesh = bpy.data.meshes.new(name + "_Roof_Monitor_Glazing_Mesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(GLASS)
+    mesh.update()
+    glazing = bpy.data.objects.new(name + "_Roof_Monitor_Glazing", mesh)
+    col.objects.link(glazing)
+
+    # Perimeter steel follows every facet, with longitudinal ribs and two
+    # intermediate cross-ribs. The final building join batches these pieces.
+    for y in (y_front, y_back):
+        for i in range(6):
+            nxt = (i + 1) % 6
+            beam_between(name + "_Roof_Monitor_Perimeter",
+                         (center_x + profile[i][0], y, roof_z + profile[i][1]),
+                         (center_x + profile[nxt][0], y, roof_z + profile[nxt][1]),
+                         0.035, METAL, col)
+    for i in range(6):
+        beam_between(name + "_Roof_Monitor_Longitudinal_Rib",
+                     (center_x + profile[i][0], y_front, roof_z + profile[i][1]),
+                     (center_x + profile[i][0], y_back, roof_z + profile[i][1]),
+                     0.028, METAL, col)
+    for fraction in (1.0 / 3.0, 2.0 / 3.0):
+        y = y_front + depth * fraction
+        for i in range(6):
+            nxt = (i + 1) % 6
+            beam_between(name + "_Roof_Monitor_Cross_Rib",
+                         (center_x + profile[i][0], y, roof_z + profile[i][1]),
+                         (center_x + profile[nxt][0], y, roof_z + profile[nxt][1]),
+                         0.022, METAL, col)
+
+
 def building(name, width, depth, floors, facade, col, balconies=False):
     col = collection("TNR_Building_" + name)
     height = floors * 3.15
