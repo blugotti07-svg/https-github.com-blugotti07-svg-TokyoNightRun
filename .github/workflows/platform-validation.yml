@@ -33,6 +33,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y blender python3-numpy
           blender --version
+          blender --background --python-exit-code 1 --python-expr "import numpy; print('BLENDER_NUMPY_OK:', numpy.__version__)"
       - name: Generate detailed Tokyo modular FBX assets
         run: |
           mkdir -p build/tnr-geometry
