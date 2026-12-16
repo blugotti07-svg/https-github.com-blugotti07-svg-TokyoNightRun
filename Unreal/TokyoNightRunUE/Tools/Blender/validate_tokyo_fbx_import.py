@@ -1,5 +1,7 @@
 """Import the generated FBX into a clean Blender scene and verify geometry survived."""
 import bpy
+import hashlib
+import json
 import os
 import sys
 
@@ -8,6 +10,14 @@ fbx_path = os.path.abspath(args[0] if args else "TNR_Tokyo_Modular_Assets.fbx")
 if not os.path.isfile(fbx_path):
     raise RuntimeError("Generated FBX not found: " + fbx_path)
 
+manifest_path = os.path.splitext(fbx_path)[0] + ".manifest.json"
+if not os.path.isfile(manifest_path):
+    raise RuntimeError("Geometry provenance manifest not found: " + manifest_path)
+with open(manifest_path, "r", encoding="utf-8") as stream:
+    manifest = json.load(stream)
+actual_hash = hashlib.sha256(open(fbx_path, "rb").read()).hexdigest()
+if manifest.get("fbxSha256") != actual_hash:
+    raise RuntimeError("FBX SHA-256 does not match its source manifest.")
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 result = bpy.ops.import_scene.fbx(filepath=fbx_path, use_anim=False)
