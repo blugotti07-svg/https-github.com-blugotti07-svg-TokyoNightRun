@@ -303,6 +303,68 @@ def add_polygonal_bay_window(name, center_x, front_y, base_z, width, height, col
                  0.035, DARK, col)
 
 
+def add_polygonal_satellite_dish(name, x, y, roof_z, radius, col):
+    """Create a faceted rooftop satellite dish, support yoke and feed horn."""
+    sides = 24
+    ring_radii = (1.0, 0.78, 0.52, 0.26, 0.08)
+    verts = []
+    for ring_radius in ring_radii:
+        dish_depth = (1.0 - ring_radius * ring_radius) * radius * 0.24
+        for index in range(sides):
+            angle = (2.0 * math.pi * index) / sides
+            verts.append((
+                x + math.cos(angle) * radius * ring_radius,
+                y + dish_depth,
+                roof_z + 1.15 + math.sin(angle) * radius * ring_radius,
+            ))
+    faces = []
+    for ring in range(len(ring_radii) - 1):
+        for index in range(sides):
+            nxt = (index + 1) % sides
+            a = ring * sides + index
+            b = ring * sides + nxt
+            c = (ring + 1) * sides + nxt
+            d = (ring + 1) * sides + index
+            faces.append((a, b, c, d))
+    center_index = len(verts)
+    verts.append((x, y + radius * 0.25, roof_z + 1.15))
+    last_ring = (len(ring_radii) - 1) * sides
+    for index in range(sides):
+        faces.append((last_ring + index,
+                      last_ring + (index + 1) % sides,
+                      center_index))
+    mesh = bpy.data.meshes.new(name + "_Satellite_Dish_Mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(METAL)
+    mesh.update()
+    dish = bpy.data.objects.new(name + "_Polygonal_Satellite_Dish", mesh)
+    col.objects.link(dish)
+
+    # A vertical polygonal rim reinforces the dish silhouette and catches rain.
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=radius, minor_radius=0.028,
+        major_segments=sides, minor_segments=6,
+        location=(x, y, roof_z + 1.15),
+        rotation=(math.radians(90), 0, 0))
+    rim = bpy.context.object
+    rim.name = name + "_Dish_Rim"
+    rim.data.materials.append(DARK)
+    move_to(rim, col)
+
+    cube(name + "_Dish_Mast", (x, y + 0.34, roof_z + 0.58),
+         (0.085, 0.085, 1.16), DARK, col, 0.012, 2)
+    beam_between(name + "_Dish_Yoke",
+                 (x, y + 0.31, roof_z + 0.88),
+                 (x, y + 0.08, roof_z + 1.15),
+                 0.075, METAL, col)
+    beam_between(name + "_Dish_Feed_Arm",
+                 (x, y + 0.05, roof_z + 1.15),
+                 (x, y - radius * 0.42, roof_z + 1.30),
+                 0.045, DARK, col)
+    cube(name + "_Dish_Receiver", (x, y - radius * 0.42, roof_z + 1.30),
+         (0.16, 0.12, 0.12), LIGHT, col, 0.018, 2)
+
+
 def add_external_fire_escape(name, width, depth, floors, col):
     """Add multi-level steel fire-escape landings, stair treads and guardrails."""
     x = width / 2 + 0.82
@@ -447,6 +509,8 @@ def building(name, width, depth, floors, facade, col, balconies=False):
         add_external_fire_escape(name, width, depth, floors, col)
         add_rooftop_water_tank(name, -width * 0.25, depth * 0.2, height + 0.72, col)
         add_octagonal_roof_vent(name, width * 0.28, -depth * 0.18, height + 0.75, 0.38, 1.1, col)
+        add_polygonal_satellite_dish(name + "_Rooftop", -width * 0.10,
+                                     depth * 0.18, height + 0.48, 0.68, col)
     # Merge the authored facade parts into one multi-material mesh per building
     # to avoid hundreds of tiny static-mesh actors and excessive draw submission.
     join_mesh_objects(col, name)
