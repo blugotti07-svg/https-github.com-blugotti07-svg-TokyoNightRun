@@ -80,11 +80,17 @@ def main() -> int:
     try:
         source = generator.read_text(encoding="utf-8")
         compile(source, str(generator), "exec")
-        for token in ("polygon_awning", "add_rooftop_water_tank",
-                      "join_mesh_objects", "bpy.ops.export_scene.fbx"):
+        for token in ("polygon_awning(name +", "add_rooftop_water_tank(name",
+                      "join_mesh_objects", "fbxSha256", "bpy.ops.export_scene.fbx"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
     except (OSError, SyntaxError) as exc:
         errors.append(f"Geometry generator static validation failed: {exc}")
+
+    fbx_validator = PROJECT / "Tools" / "Blender" / "validate_tokyo_fbx_import.py"
+    try:
+        compile(fbx_validator.read_text(encoding="utf-8"), str(fbx_validator), "exec")
+    except (OSError, SyntaxError) as exc:
+        errors.append(f"FBX import validator static validation failed: {exc}")
 
     package_script = PROJECT / "Build-TokyoNightRunUE.bat"
     package_text = package_script.read_text(encoding="utf-8") if package_script.exists() else ""
