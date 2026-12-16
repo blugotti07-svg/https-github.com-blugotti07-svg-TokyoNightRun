@@ -315,12 +315,27 @@ def main():
     if len(objects["Office_Tower_08F"].data.polygons) < 300:
         raise RuntimeError("Office tower is missing its high-detail geometry.")
 
-    # Export all authored meshes and curves with stable object names.
+    # Blender's FBX exporter does not accept CURVE in object_types on
+    # Blender 4.x. Convert the beveled utility cables to mesh geometry first,
+    # then export a predictable mesh-only interchange file.
+    cable_curves = [obj for obj in bpy.context.scene.objects if obj.type == "CURVE"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for cable in cable_curves:
+        cable.select_set(True)
+    if cable_curves:
+        bpy.context.view_layer.objects.active = cable_curves[0]
+        bpy.ops.object.convert(target="MESH")
+    exported_cables = [obj for obj in bpy.context.scene.objects
+                       if obj.type == "MESH" and "Sagging_Overhead_Utility_Cable" in obj.name]
+    if len(exported_cables) < 3:
+        raise RuntimeError("Utility cable curve-to-mesh conversion failed.")
+
+    # Export all authored mesh assets with stable object names.
     bpy.ops.object.select_all(action="SELECT")
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
     result = bpy.ops.export_scene.fbx(filepath=OUTPUT, use_selection=True,
                                       apply_scale_options="FBX_SCALE_ALL",
-                                      object_types={"MESH", "CURVE"},
+                                      object_types={"MESH"},
                                       mesh_smooth_type="FACE",
                                       add_leaf_bones=False,
                                       bake_anim=False)
