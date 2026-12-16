@@ -17,6 +17,23 @@ This plan is deliberately additive. The browser game is no longer a release targ
 
 A platform is not "supported" because a source check, browser test, simulator, emulator or placeholder workflow passes. Only target-engine packaging, installation on appropriate hardware, functional QA, performance captures and platform-holder release requirements can establish support.
 
+## UE 5.9 toolchain snapshot (December 16, 2026)
+
+These are the published UE 5.9 release-note baselines, not proof that the project has been packaged for these platforms. Re-check the relevant platform-holder portal before each release because SDK revisions and access requirements can change.
+
+| Target | UE 5.9 toolchain baseline | Project gate |
+|---|---|---|
+| Windows PC | Visual Studio 2026 recommended; VS 2022 17.14+ minimum; MSVC 14.38+; Windows SDK 10.0.22621.0 minimum (10.0.26100.0 default) | Compile Editor + Win64 Development/Shipping on a Windows runner, then launch and profile on the RTX 5080 PC |
+| Android | Android Studio Koala 2024.1.2 Patch 1; NDK r27c; SDK 34 minimum / 36 recommended; Build Tools 36.0.0; CMake 3.22.1; OpenJDK 21.0.3 | Package arm64 APK/AAB, install on Samsung and Xiaomi targets, validate thermals, memory, touch and controller |
+| iOS/iPadOS | macOS Sonoma 14 minimum (Sequoia 15 recommended); Xcode 26.0 minimum / 26.1.1 recommended; iOS/iPadOS SDK 17+ | Requires a Mac/Xcode environment, signing assets and physical-device testing; no Mac is currently available in the user's setup |
+| Nintendo Switch 2 | UE 5.9 release notes list SDK 22.2.5 default, 20.5.6 minimum, Nintendo Package Manager 1.9.2 and Visual Studio 2022 | Requires Nintendo developer approval, private SDK/devkit and the UE platform extension; do not place NDA SDK material in this repository |
+| PlayStation 5 | UE 5.9 release notes list Prospero SDK 13.00.00.35 minimum/default and Visual Studio 2022 | Requires PlayStation partner approval, private SDK/devkit and platform extension |
+| Xbox Series X\|S | UE 5.9 release notes list GDK April 2026 Update 3, maximum October 2026 (261099), Windows SDK 10.0.22621.0 minimum; Visual Studio 2022/2026 | Requires Xbox developer approval, private GDK/devkit and platform extension; validate Series S and Series X separately |
+
+The engine release notes also state that Nintendo targets use Visual Studio 2022. Keep the shared project code common, but use platform-specific build agents and profiles where the SDKs require them. Console SDK version strings above are public UE 5.9 documentation snapshots only; they do not grant access or imply certification.
+
+**Browser exclusion:** UE 5.9 adds an experimental WebAssembly/WebGPU platform target, but Tokyo Night Run must not enable, package, test for release, or publish that target. The release matrix contains only native downloadable packages. Keep the Pages workflow retired and do not reintroduce browser wrappers as mobile deliverables.
+
 ## Repository transition policy
 
 1. Keep this existing repository and preserve its history.
