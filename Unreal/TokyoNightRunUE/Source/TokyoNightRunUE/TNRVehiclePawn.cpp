@@ -18,15 +18,14 @@ ATNRVehiclePawn::ATNRVehiclePawn(const FObjectInitializer& ObjectInitializer)
 {
     DistrictStreamingSource = CreateDefaultSubobject<UWorldPartitionStreamingSourceComponent>(TEXT("DistrictStreamingSource"));
     MobileControlsWidgetClass = UTNRMobileControlsWidget::StaticClass();
+    // Configure the transmission before the movement component initializes physics.
+    if (auto* WheeledMovement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovementComponent()))
+        WheeledMovement->TransmissionSetup.bUseAutoReverse = true;
 }
 
 void ATNRVehiclePawn::BeginPlay()
 {
     Super::BeginPlay();
-    // S / brake input automatically selects reverse after the vehicle has slowed
-    // to a stop. Keep the shared Brake axis for keyboard and gamepad.
-    if (auto* WheeledMovement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovementComponent()))
-        WheeledMovement->TransmissionSetup.bUseAutoReverse = true;
     if (DistrictStreamingSource) DistrictStreamingSource->EnableStreamingSource();
     if (UGameInstance* GI = GetGameInstance())
         if (UTNRPlatformSubsystem* Platform = GI->GetSubsystem<UTNRPlatformSubsystem>())
