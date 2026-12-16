@@ -31,7 +31,7 @@ jobs:
       - name: Install Blender for executable geometry tests
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y blender
+          sudo apt-get install --no-install-recommends -y blender python3-numpy
           blender --version
       - name: Generate detailed Tokyo modular FBX assets
         run: |
