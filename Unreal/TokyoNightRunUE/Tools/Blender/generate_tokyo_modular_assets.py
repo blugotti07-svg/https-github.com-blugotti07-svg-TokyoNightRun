@@ -68,7 +68,24 @@ def cube(name, location, scale, mat, col, bevel=0.025, segments=2):
     move_to(obj, col)
     return obj
 
+def join_mesh_objects(col, asset_name):
+    meshes = [obj for obj in col.objects if obj.type == "MESH"]
+    if not meshes:
+        return None
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in meshes:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.join()
+    merged = bpy.context.object
+    merged.name = asset_name
+    merged.data.name = asset_name + "_Mesh"
+    bpy.context.scene.cursor.location = (0, 0, 0)
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    return merged
+
 def building(name, width, depth, floors, facade, col, balconies=False):
+    col = collection("TNR_Building_" + name)
     height = floors * 3.15
     cube(name + "_StructuralShell", (0, 0, height / 2), (width, depth, height), facade, col, 0.06, 3)
     front = -depth / 2 - 0.035
@@ -104,6 +121,9 @@ def building(name, width, depth, floors, facade, col, balconies=False):
                  (0.045, 0.025, 0.48), DARK, col, 0.006, 1)
     cube(name + "_RoofAccess", (width * 0.24, depth * 0.18, height + 0.9),
          (1.6, 1.4, 1.05), WALL, col, 0.035, 2)
+    # Merge the authored facade parts into one multi-material mesh per building
+    # to avoid hundreds of tiny static-mesh actors and excessive draw submission.
+    join_mesh_objects(col, name)
 
 def road_module(col):
     cube("Road_Asphalt_Section", (0, 0, -0.12), (24, 18, 0.24), ASPHALT, col, 0.04, 2)
@@ -158,8 +178,10 @@ def main():
     building("Office_Tower_08F", 14, 10, 8, WALL, col, False)
     road = collection("TNR_Road_Infrastructure")
     road_module(road)
+    join_mesh_objects(road, "TNR_Road_Module_01")
     utility = collection("TNR_Street_Utilities")
     utility_pole(utility)
+    join_mesh_objects(utility, "TNR_Utility_Pole_01")
     # Export all authored meshes and curves with stable object names.
     bpy.ops.object.select_all(action="SELECT")
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
