@@ -1,6 +1,6 @@
 # Wet-night road material and lighting test specification
 
-Status: authoring contract only. This file does not create Unreal material assets, actors, lights, a map, or a rendered test. Values below are starting ranges to tune in UE 5.7, not measured final settings.
+Status: authoring contract only. This file does not create Unreal material assets, actors, lights, a map, or a rendered test. Values below are starting ranges to tune in UE 5.9, not measured final settings.
 
 ## 1. Road material graph contract
 
@@ -101,7 +101,7 @@ This milestone is not complete until all of the following exist:
 - Authored and committed Unreal material assets with the three controller parameters wired into the graph.
 - A puddle/tire-path mask implementation and tested material instances.
 - An authored UE level containing road geometry, streetlights, storefront light source, test vehicle and fixed camera.
-- UE 5.7 editor compile/load success and no material shader errors.
+- UE 5.9 editor compile/load success and no material shader errors.
 - Before/after captures at fixed exposure for dry, damp and puddled road states.
 - A moving-headlight capture showing stable reflections on straight and curved road.
 - GPU timing comparison for Surface Cache and optional Hit Lighting.
