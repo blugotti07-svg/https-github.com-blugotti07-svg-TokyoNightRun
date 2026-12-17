@@ -662,6 +662,54 @@ def add_traffic_signal(col):
          (0.12, 0.12, 0.32), DARK, col, 0.02, 2)
 
 
+def add_pole_transformer(col):
+    """Build a compact pole-mounted distribution transformer with faceted hardware."""
+    # Braced mounting frame and polygonal steel transformer can.
+    beam_between("Transformer_Mount_Upper_Brace", (0.05, -0.28, 8.0), (1.2, -0.28, 8.0), 0.11, METAL, col)
+    beam_between("Transformer_Mount_Lower_Brace", (0.05, -0.28, 6.85), (1.2, -0.28, 6.85), 0.11, METAL, col)
+    beam_between("Transformer_Mount_Diagonal_Brace", (0.12, -0.28, 6.9), (1.05, -0.28, 7.95), 0.075, DARK, col)
+    center = (0.72, -0.52, 7.42)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.48, depth=1.28,
+                                        location=center, rotation=(0, 0, math.radians(15)))
+    tank = bpy.context.object
+    tank.name = "Transformer_Dodecagonal_Tank"
+    tank.data.materials.append(DARK)
+    move_to(tank, col)
+    # Twelve independent cooling fins follow the tank perimeter.
+    for index in range(12):
+        angle = math.tau * index / 12
+        x = center[0] + math.cos(angle) * 0.48
+        y = center[1] + math.sin(angle) * 0.48
+        fin = cube("Transformer_Radial_Cooling_Fin",
+                   (x, y, center[2]), (0.075, 0.16, 1.02), METAL, col, 0.012, 1)
+        fin.rotation_euler[2] = angle
+        bpy.context.view_layer.objects.active = fin
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    # Three stepped octagonal bushings, terminals and insulated feed-throughs.
+    for index, offset in enumerate((-0.24, 0.0, 0.24)):
+        x = center[0] + offset
+        for tier, (z, radius, depth) in enumerate(((8.12, 0.14, 0.12),
+                                                    (8.28, 0.105, 0.18),
+                                                    (8.43, 0.07, 0.14))):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=radius, depth=depth,
+                                                location=(x, center[1], z))
+            insulator = bpy.context.object
+            insulator.name = "Transformer_Porcelain_Bushing"
+            insulator.data.materials.append(CONCRETE if tier < 2 else METAL)
+            move_to(insulator, col)
+        cube("Transformer_Terminal_Lug", (x, center[1], 8.53),
+             (0.09, 0.09, 0.08), METAL, col, 0.012, 1)
+    cube("Transformer_Inspection_Cover", (center[0], center[1] - 0.49, center[2]),
+         (0.38, 0.055, 0.52), METAL, col, 0.025, 2)
+    for z in (7.18, 7.42, 7.66):
+        cube("Transformer_Cover_Bolt", (center[0], center[1] - 0.53, z),
+             (0.055, 0.025, 0.055), DARK, col, 0.008, 1)
+    cube("Transformer_Lightning_Arrester", (1.26, -0.52, 7.96),
+         (0.12, 0.12, 0.54), CONCRETE, col, 0.035, 4)
+    cube("Transformer_Lower_Drip_Shield", (center[0], center[1], 6.76),
+         (1.02, 0.82, 0.10), DARK, col, 0.025, 2)
+
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -695,6 +743,9 @@ def main():
     utility = collection("TNR_Street_Utilities")
     utility_pole(utility)
     join_mesh_objects(utility, "TNR_Utility_Pole_01")
+    transformer = collection("TNR_Pole_Transformer")
+    add_pole_transformer(transformer)
+    join_mesh_objects(transformer, "TNR_Pole_Transformer_01")
     signals = collection("TNR_Traffic_Signals")
     add_traffic_signal(signals)
     join_mesh_objects(signals, "TNR_Traffic_Signal_01")
@@ -702,7 +753,7 @@ def main():
     # modules, degenerate dimensions, missing rooftop detail or missing cables.
     expected_meshes = (
         "Shop_Apartment_05F", "Narrow_Retail_03F", "Office_Tower_08F",
-        "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01",
+        "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
     for asset_name in expected_meshes:
