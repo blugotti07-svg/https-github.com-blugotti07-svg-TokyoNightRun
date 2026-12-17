@@ -2,6 +2,7 @@
 import bpy
 import hashlib
 import json
+import math
 import os
 import sys
 
@@ -49,6 +50,21 @@ for name in required:
         raise RuntimeError("Imported asset is missing UV coordinates: " + name)
     if len(obj.data.vertices) < minimum_polygons:
         raise RuntimeError("Imported asset vertex count is unexpectedly low: " + name)
+    if not obj.data.materials or any(slot is None for slot in obj.data.materials):
+        raise RuntimeError("Imported asset has an empty material slot: " + name)
+    if any(poly.material_index >= len(obj.data.materials) for poly in obj.data.polygons):
+        raise RuntimeError("Imported polygon references a missing material slot: " + name)
+    if any(not math.isfinite(component) for vertex in obj.data.vertices
+           for component in vertex.co):
+        raise RuntimeError("Imported asset contains non-finite vertex coordinates: " + name)
+    if any(not math.isfinite(component) for poly in obj.data.polygons
+           for component in poly.normal) or any(poly.area <= 1e-10 for poly in obj.data.polygons):
+        raise RuntimeError("Imported asset contains invalid normals or degenerate polygons: " + name)
+    uv_data = obj.data.uv_layers.active.data
+    if len(uv_data) != len(obj.data.loops):
+        raise RuntimeError("Imported UV loop count does not match mesh loops: " + name)
+    if any(not math.isfinite(component) for uv in uv_data for component in uv.uv):
+        raise RuntimeError("Imported asset contains non-finite UV coordinates: " + name)
 
 total_polygons = sum(len(obj.data.polygons) for obj in objects.values() if obj.type == "MESH")
 if total_polygons <= 49695:
