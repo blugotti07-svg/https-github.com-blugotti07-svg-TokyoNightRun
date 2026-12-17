@@ -787,6 +787,102 @@ def add_polygonal_utility_cabinet(col):
              (0.025, 0.18, 0.025), DARK, col, 0.006, 1)
     join_mesh_objects(col, name)
 
+
+def add_polygonal_streetlight(col):
+    """Build a faceted Japanese streetlight with a tapered pole and octagonal LED head."""
+    name = "TNR_Streetlight_01"
+    x, y, base_z = 8.2, 2.8, 0.0
+    # Twelve-sided tapered shaft: dense silhouette without a high actor count.
+    sides = 12
+    rings = ((0.18, 0.22), (0.145, 1.15), (0.105, 5.9), (0.085, 7.15))
+    verts = []
+    for radius, height in rings:
+        for i in range(sides):
+            angle = 2.0 * math.pi * i / sides
+            verts.append((x + math.cos(angle) * radius,
+                          y + math.sin(angle) * radius, base_z + height))
+    faces = []
+    for ring in range(len(rings) - 1):
+        for i in range(sides):
+            nxt = (i + 1) % sides
+            a, b = ring * sides + i, ring * sides + nxt
+            faces.append((a, b, sides + b, sides + a))
+            sides_offset = (ring + 1) * sides
+            next_offset = (ring + 2) * sides
+            faces[-1] = (ring * sides + i, ring * sides + nxt,
+                         sides_offset + nxt, sides_offset + i)
+    faces.append(tuple(range(sides)))
+    top_offset = (len(rings) - 1) * sides
+    faces.append(tuple(top_offset + i for i in range(sides)))
+    mesh = bpy.data.meshes.new(name + "_Tapered_12Sided_Pole_Mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(METAL)
+    mesh.update()
+    pole = bpy.data.objects.new(name + "_Tapered_Pole", mesh)
+    col.objects.link(pole)
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.31, depth=0.22,
+                                        location=(x, y, 0.14))
+    footing = bpy.context.object
+    footing.name = name + "_Dodecagonal_Base_Flange"
+    footing.data.materials.append(DARK)
+    move_to(footing, col)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.235, depth=0.12,
+                                        location=(x, y, 0.30))
+    collar = bpy.context.object
+    collar.name = name + "_Octagonal_Service_Collar"
+    collar.data.materials.append(METAL)
+    move_to(collar, col)
+
+    # Angled cantilever and paired gussets make the arm read as engineered steel.
+    beam_between(name + "_Cantilever_Arm", (x, y, 7.02),
+                 (x + 1.45, y - 0.08, 7.28), 0.105, DARK, col)
+    beam_between(name + "_Arm_Gusset", (x + 0.22, y - 0.01, 6.99),
+                 (x + 0.66, y - 0.04, 7.26), 0.065, METAL, col)
+    beam_between(name + "_Head_Bracket", (x + 1.24, y - 0.08, 7.27),
+                 (x + 1.38, y - 0.08, 7.02), 0.075, METAL, col)
+
+    # Octagonal LED housing, inset diffuser, rim and radial heat-sink fins.
+    head_x, head_y, head_z = x + 1.42, y - 0.08, 6.92
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.34, depth=0.28,
+                                        location=(head_x, head_y, head_z))
+    housing = bpy.context.object
+    housing.name = name + "_Octagonal_LED_Housing"
+    housing.data.materials.append(DARK)
+    move_to(housing, col)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.285, depth=0.045,
+                                        location=(head_x, head_y, head_z - 0.16))
+    diffuser = bpy.context.object
+    diffuser.name = name + "_Frosted_LED_Diffuser"
+    diffuser.data.materials.append(LIGHT)
+    move_to(diffuser, col)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.31, minor_radius=0.025,
+                                     major_segments=8, minor_segments=6,
+                                     location=(head_x, head_y, head_z - 0.13))
+    rim = bpy.context.object
+    rim.name = name + "_Octagonal_Lens_Rim"
+    rim.data.materials.append(METAL)
+    move_to(rim, col)
+    for index in range(8):
+        angle = 2.0 * math.pi * index / 8
+        beam_between(name + "_Radial_HeatSink_Fin",
+                     (head_x + math.cos(angle) * 0.13,
+                      head_y + math.sin(angle) * 0.13, head_z + 0.14),
+                     (head_x + math.cos(angle) * 0.29,
+                      head_y + math.sin(angle) * 0.29, head_z + 0.14),
+                     0.035, METAL, col)
+    for bolt_index in range(4):
+        angle = 2.0 * math.pi * bolt_index / 4
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.022, depth=0.018,
+            location=(head_x + math.cos(angle) * 0.255,
+                      head_y + math.sin(angle) * 0.255, head_z - 0.19))
+        bolt = bpy.context.object
+        bolt.name = name + "_SixSided_Lens_Fastener"
+        bolt.data.materials.append(METAL)
+        move_to(bolt, col)
+    join_mesh_objects(col, name)
+
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -828,12 +924,14 @@ def main():
     signals = collection("TNR_Traffic_Signals")
     add_traffic_signal(signals)
     join_mesh_objects(signals, "TNR_Traffic_Signal_01")
+    streetlight = collection("TNR_Streetlight")
+    add_polygonal_streetlight(streetlight)
     # Validate authored source geometry before exporting. Fail CI on missing
     # modules, degenerate dimensions, missing rooftop detail or missing cables.
     expected_meshes = (
         "Shop_Apartment_05F", "Narrow_Retail_03F", "Office_Tower_08F",
         "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
-        "TNR_Roadside_Utility_Cabinet",
+        "TNR_Roadside_Utility_Cabinet", "TNR_Streetlight_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
     for asset_name in expected_meshes:
