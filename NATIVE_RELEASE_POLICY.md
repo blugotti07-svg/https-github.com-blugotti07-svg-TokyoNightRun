@@ -12,6 +12,17 @@
 
 Do not use a browser wrapper to represent a native build. Do not upload a Capacitor APK/AAB or WebView app as a Tokyo Night Run mobile release.
 
+## UE 5.9 toolchain baseline (reviewed 2026-12-17)
+
+Use Epic's UE 5.9 release notes as the authoritative SDK matrix and re-check it before each release candidate:
+
+- **Windows PC:** Visual Studio 2026 is recommended; Visual Studio 2022 17.14 or newer is the minimum listed IDE. Use the Windows SDK version required by the installed UE 5.9 toolchain and build configuration.
+- **Android:** Android NDK r27c, SDK 36 recommended (SDK 34 minimum for compiling UE 5.9), Build Tools 36.0.0, CMake 3.22.1 and OpenJDK 21.0.3. Validate APK/AAB install and sustained thermals on the supported Samsung and Xiaomi/Redmi device matrix.
+- **iOS/iPadOS:** macOS Sequoia 15 and Xcode 26.1.1 are recommended; UE 5.9 lists Xcode 26.0 as minimum and iOS/iPadOS 17 as minimum target. Signing and final device/store validation must happen on the Apple toolchain.
+- **PS5 / Switch 2 / Xbox:** use only the SDK, engine integration and certification requirements supplied through each platform-holder's developer program. Public UE release notes are not a substitute for platform authorization or private SDK access.
+
+Keep separate desktop and mobile scalability profiles. Do not enable desktop-only Nanite/Lumen/VSM/ray-tracing assumptions on mobile. UE 5.9's browser/Wasm target is experimental and is explicitly excluded from this product's release targets.
+
 ## Legacy prototype handling
 
 The former HTML/Three.js/Vite prototype and Capacitor setup are retained temporarily as **migration reference only**. They are not loaded by the Unreal runtime and must never be copied into a native package. Removing source files does not increase the Unreal executable's CPU, GPU or RAM budget. Keep the legacy tree intact until the Unreal vertical slice has passed its playable-build acceptance gates; then archive or remove it in a separate reviewed change.
