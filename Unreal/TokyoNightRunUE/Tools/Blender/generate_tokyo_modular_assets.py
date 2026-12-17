@@ -1098,6 +1098,8 @@ def main():
     join_mesh_objects(road, "TNR_Road_Module_01")
     storm_drain = collection("TNR_Storm_Drain")
     add_polygonal_storm_drain(storm_drain)
+    manhole = collection("TNR_Manhole_Cover")
+    add_polygonal_manhole_cover(manhole)
     utility = collection("TNR_Street_Utilities")
     utility_pole(utility)
     join_mesh_objects(utility, "TNR_Utility_Pole_01")
