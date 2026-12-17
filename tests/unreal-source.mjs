@@ -86,3 +86,5 @@ for(const token of ['TNR_SOURCE_FBX','FbxImportUI','AssetImportTask','combine_me
 assert.ok(fbxImporter.includes('Nanite is intentionally not enabled automatically'));
 assert.ok(fbxImporter.includes('playable level or World Partition map'));
 
+
+for(const token of ['add_polygonal_japanese_fire_hydrant','TNR_Japanese_Fire_Hydrant_01','Hydrant_Dodecagonal_Base_Collar','Hose_Outlet_Dodecagonal_Flange','Hydrant_Inspection_Plate','Inspection_Dodecagonal_Screw'])assert.ok(geometryGenerator.includes(token),'missing detailed Japanese fire hydrant geometry '+token);
