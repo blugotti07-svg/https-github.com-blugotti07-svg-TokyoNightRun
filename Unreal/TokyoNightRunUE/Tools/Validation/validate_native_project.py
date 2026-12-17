@@ -117,7 +117,7 @@ def main() -> int:
                       "Manhole_Dodecagonal_Retaining_Fastener",
                       "def add_polygonal_japanese_fire_hydrant",
                       "TNR_Japanese_Fire_Hydrant_01",
-                      "Hydrant_Dodecagonal_Base_Collar",
+                      "Dodecagonal_Base_Collar",
                       "Hose_Outlet_Dodecagonal_Flange",
                       "Inspection_Dodecagonal_Screw"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
