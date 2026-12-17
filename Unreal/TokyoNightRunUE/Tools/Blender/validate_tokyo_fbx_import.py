@@ -31,19 +31,24 @@ required = (
     "Office_Tower_08F",
     "TNR_Road_Module_01",
     "TNR_Utility_Pole_01",
+    "TNR_Traffic_Signal_01",
+    "TNR_Pole_Transformer_01",
     "TNR_Roadside_Utility_Cabinet",
 )
 for name in required:
     obj = objects.get(name)
     if obj is None:
         raise RuntimeError("FBX is missing required imported asset: " + name)
-    if obj.type != "MESH" or len(obj.data.polygons) < 40:
-        raise RuntimeError("Imported asset has missing/invalid polygon geometry: " + name)
+    minimum_polygons = 300 if name in ("Shop_Apartment_05F", "Office_Tower_08F") else 80
+    if obj.type != "MESH" or len(obj.data.polygons) < minimum_polygons:
+        raise RuntimeError("Imported asset has missing/under-detailed polygon geometry: " + name)
     if min(obj.dimensions) <= 0.001:
         raise RuntimeError("Imported asset has degenerate dimensions: " + name)
 
     if not obj.data.uv_layers:
         raise RuntimeError("Imported asset is missing UV coordinates: " + name)
+    if len(obj.data.vertices) < minimum_polygons:
+        raise RuntimeError("Imported asset vertex count is unexpectedly low: " + name)
 
 total_polygons = sum(len(obj.data.polygons) for obj in objects.values() if obj.type == "MESH")
 if total_polygons <= 49695:
