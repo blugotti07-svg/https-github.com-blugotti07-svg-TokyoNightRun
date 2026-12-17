@@ -69,8 +69,13 @@ for name in required:
     invalid_normals = [(poly.index, tuple(poly.normal), float(poly.area))
                        for poly in obj.data.polygons
                        if any(not math.isfinite(component) for component in poly.normal)]
-    degenerate_faces = [(poly.index, tuple(poly.normal), float(poly.area))
-                        for poly in obj.data.polygons if poly.area <= 1e-10]
+    degenerate_faces = [
+        (poly.index, tuple(round(float(v), 6) for v in poly.normal),
+         float(poly.area),
+         [tuple(round(float(c), 6) for c in obj.data.vertices[index].co)
+          for index in poly.vertices])
+        for poly in obj.data.polygons if poly.area <= 1e-10
+    ]
     if invalid_normals or degenerate_faces:
         print("GEOMETRY_DIAGNOSTIC", name,
               "invalid_normals=", invalid_normals[:12],
