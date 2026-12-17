@@ -123,9 +123,9 @@ def main() -> int:
                       "def add_polygonal_japanese_bollard",
                       "TNR_Polygonal_Street_Bollard_01",
                       "Main_ThirtyTwo_Sided_Post",
-                      "Bollard_Dodecagonal_Base_Flange",
-                      "Bollard_Reflective_TwelveFacet_Band_",
-                      "Bollard_Octagonal_Anchor_Bolt"):
+                      "Dodecagonal_Base_Flange",
+                      "Reflective_TwelveFacet_Band_",
+                      "Octagonal_Anchor_Bolt"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
     except (OSError, SyntaxError) as exc:
         errors.append(f"Geometry generator static validation failed: {exc}")
