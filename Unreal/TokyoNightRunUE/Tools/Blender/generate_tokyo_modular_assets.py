@@ -1358,6 +1358,104 @@ def add_polygonal_pedestrian_signal(col):
 
     join_mesh_objects(col, "TNR_Polygonal_Pedestrian_Signal_01")
 
+
+def add_polygonal_japanese_fire_hydrant(col):
+    """Build a compact Japanese street hydrant with faceted cast-metal fittings."""
+    name = "TNR_Japanese_Fire_Hydrant_01"
+    x, y, ground = 5.25, -3.65, 0.0
+
+    def cylinder(part, radius, depth, z, vertices=24, mat=METAL,
+                 location_x=x, location_y=y):
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=vertices, radius=radius, depth=depth,
+            location=(location_x, location_y, z))
+        obj = bpy.context.object
+        obj.name = name + "_" + part
+        obj.data.materials.append(mat)
+        move_to(obj, col)
+        bevel = obj.modifiers.new("Hydrant_Cast_Edge_Bevel", "BEVEL")
+        bevel.width = min(0.025, radius * 0.12)
+        bevel.segments = 2
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.modifier_apply(modifier=bevel.name)
+        normal = obj.modifiers.new("Hydrant_Weighted_Normals", "WEIGHTED_NORMAL")
+        normal.keep_sharp = True
+        return obj
+
+    # Stepped octagonal plinth and twelve-sided barrel create a readable silhouette.
+    cylinder("Octagonal_Base_Foot", 0.43, 0.16, ground + 0.12, 8, DARK)
+    cylinder("Dodecagonal_Base_Collar", 0.36, 0.19, ground + 0.29, 12, METAL)
+    cylinder("Main_Cast_Barrel", 0.285, 0.92, ground + 0.82, 24, PAINT)
+    cylinder("Upper_Dodecagonal_Crown", 0.34, 0.18, ground + 1.34, 12, METAL)
+    cylinder("Domed_Top_Cap", 0.29, 0.20, ground + 1.52, 16, PAINT)
+    cylinder("Top_Operating_Nut", 0.105, 0.19, ground + 1.70, 8, DARK)
+    cylinder("Top_Operating_Stem", 0.055, 0.13, ground + 1.86, 12, METAL)
+
+    # Raised circumferential cast ribs and gasket rings catch wet highlights.
+    for index, z in enumerate((0.43, 0.57, 1.10, 1.24, 1.43)):
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=0.292 if z < 1.30 else 0.345,
+            minor_radius=0.026, major_segments=24, minor_segments=8,
+            location=(x, y, ground + z))
+        ring = bpy.context.object
+        ring.name = name + "_Barrel_Raised_Ring_" + str(index)
+        ring.data.materials.append(DARK if index in (1, 3) else METAL)
+        move_to(ring, col)
+
+    # Two opposing hose outlets use faceted flanges, necks and removable caps.
+    for side in (-1, 1):
+        outlet_x = x + side * 0.37
+        cylinder("Hose_Outlet_Dodecagonal_Flange", 0.19, 0.11,
+                 ground + 0.91, 12, METAL, outlet_x, y)
+        neck = cylinder("Hose_Outlet_Faceted_Neck", 0.125, 0.29,
+                        ground + 0.91, 16, DARK, outlet_x + side * 0.12, y)
+        neck.rotation_euler[1] = math.radians(90)
+        bpy.context.view_layer.objects.active = neck
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+        cap_x = outlet_x + side * 0.29
+        cylinder("Hose_Outlet_Cap", 0.145, 0.10, ground + 0.91,
+                 12, PAINT, cap_x, y)
+        for bolt in range(8):
+            angle = math.radians(bolt * 45)
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=8, radius=0.022, depth=0.035,
+                location=(cap_x, y + math.cos(angle) * 0.112,
+                          ground + 0.91 + math.sin(angle) * 0.112),
+                rotation=(math.radians(90), 0, 0))
+            fastener = bpy.context.object
+            fastener.name = name + "_Outlet_Dodecagonal_Fastener"
+            fastener.data.materials.append(METAL)
+            move_to(fastener, col)
+
+    # Front inspection plate, four fasteners, and a raised identification badge.
+    cube(name + "_Front_Inspection_Plate",
+         (x, y - 0.292, ground + 0.86), (0.24, 0.035, 0.34),
+         DARK, col, 0.025, 3)
+    cube(name + "_Raised_Identification_Badge",
+         (x, y - 0.316, ground + 0.88), (0.15, 0.018, 0.16),
+         LIGHT, col, 0.018, 2)
+    for side in (-1, 1):
+        for height in (0.74, 0.98):
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=8, radius=0.018, depth=0.028,
+                location=(x + side * 0.095, y - 0.32, ground + height),
+                rotation=(math.radians(90), 0, 0))
+            screw = bpy.context.object
+            screw.name = name + "_Inspection_Dodecagonal_Screw"
+            screw.data.materials.append(METAL)
+            move_to(screw, col)
+
+    # Small polygonal drain plug and anti-slip service lugs complete the casting.
+    cylinder("Lower_Drain_Plug", 0.075, 0.08, ground + 0.38, 8, DARK)
+    for angle in range(0, 360, 45):
+        a = math.radians(angle)
+        cube(name + "_Base_AntiSlip_Lug",
+             (x + math.cos(a) * 0.38, y + math.sin(a) * 0.38, ground + 0.18),
+             (0.10, 0.07, 0.045), METAL, col, 0.008, 1)
+
+    join_mesh_objects(col, name)
+
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -1411,6 +1509,8 @@ def main():
     add_polygonal_japanese_bus_shelter(bus_shelter)
     pedestrian_signal = collection("TNR_Pedestrian_Signal")
     add_polygonal_pedestrian_signal(pedestrian_signal)
+    fire_hydrant = collection("TNR_Japanese_Fire_Hydrant")
+    add_polygonal_japanese_fire_hydrant(fire_hydrant)
     # Validate authored source geometry before exporting. Fail CI on missing
     # modules, degenerate dimensions, missing rooftop detail or missing cables.
     expected_meshes = (
@@ -1418,14 +1518,14 @@ def main():
         "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
         "TNR_Roadside_Utility_Cabinet", "TNR_Streetlight_01",
         "TNR_Japanese_Vending_Machine_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Pedestrian_Signal_01", "TNR_Polygonal_Storm_Drain_01",
-        "TNR_Polygonal_Manhole_Cover_01",
+        "TNR_Polygonal_Manhole_Cover_01", "TNR_Japanese_Fire_Hydrant_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
     for asset_name in expected_meshes:
         if asset_name not in objects:
             raise RuntimeError("Missing required mesh asset: " + asset_name)
         obj = objects[asset_name]
-        minimum_polygons = 900 if asset_name == "TNR_Japanese_Bus_Shelter_01" else (500 if asset_name == "TNR_Polygonal_Pedestrian_Signal_01" else (200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40))
+        minimum_polygons = 900 if asset_name == "TNR_Japanese_Bus_Shelter_01" else (500 if asset_name == "TNR_Polygonal_Pedestrian_Signal_01" else (350 if asset_name == "TNR_Japanese_Fire_Hydrant_01" else (200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40)))
         if obj.type != "MESH" or len(obj.data.polygons) < minimum_polygons:
             raise RuntimeError(
                 "Asset is not detailed enough ({} polygons; expected at least {}): {}".format(
