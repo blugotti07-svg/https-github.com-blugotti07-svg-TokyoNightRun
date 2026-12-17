@@ -122,7 +122,7 @@ def main() -> int:
                       "Inspection_Dodecagonal_Screw",
                       "def add_polygonal_japanese_bollard",
                       "TNR_Polygonal_Street_Bollard_01",
-                      "Bollard_ThirtyTwo_Sided_Post",
+                      "Main_ThirtyTwo_Sided_Post",
                       "Bollard_Dodecagonal_Base_Flange",
                       "Bollard_Reflective_TwelveFacet_Band_",
                       "Bollard_Octagonal_Anchor_Bolt"):
