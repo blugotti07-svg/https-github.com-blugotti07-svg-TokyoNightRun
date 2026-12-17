@@ -45,8 +45,8 @@ for name in required:
         raise RuntimeError("Imported asset is missing UV coordinates: " + name)
 
 total_polygons = sum(len(obj.data.polygons) for obj in objects.values() if obj.type == "MESH")
-if total_polygons <= 47617:
-    raise RuntimeError("Expected traffic-signal geometry to increase the validated baseline; got " + str(total_polygons))
+if total_polygons <= 48787:
+    raise RuntimeError("Expected pole-transformer geometry to increase the validated baseline; got " + str(total_polygons))
 if total_polygons < 2500:
     raise RuntimeError("FBX polygon count unexpectedly low: " + str(total_polygons))
 cable_meshes = [obj for obj in objects.values()
