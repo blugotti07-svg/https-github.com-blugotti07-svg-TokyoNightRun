@@ -81,14 +81,28 @@ def main() -> int:
         source = generator.read_text(encoding="utf-8")
         compile(source, str(generator), "exec")
         for token in ("polygon_awning(name +", "add_external_fire_escape(name", "FireEscape_Tread", "FireEscape_Handrail", "use_auto_smooth", "add_rooftop_water_tank(name", "Zebra_Crossing_Stripe", "Tactile_Paving_Dot",
-                      "join_mesh_objects", "add_octagonal_roof_vent", "add_rooftop_solar_array", "Balcony_Baluster", "_AC_Condenser", "_PV_Cell_Divider", "add_polygonal_bay_window", "_Splayed_Bay_Shell", "_Bay_Glazing", "_Bay_Side_Glazing", "_Bay_Side_Mullion", "_Bay_Center_Mullion", "add_polygonal_satellite_dish", "_Satellite_Dish_Mesh", "_Dish_Receiver", "faces.append((a, d, c, b))", "add_polygonal_roof_monitor", "_Roof_Monitor_Glazing", "_Roof_Monitor_Perimeter", "_Roof_Monitor_Longitudinal_Rib", "_Roof_Monitor_Cross_Rib", "unwrap_meshes_for_export", "bpy.ops.uv.smart_project", "bpy.ops.object.convert(target=\"MESH\")", "fbxSha256", "bpy.ops.export_scene.fbx"):
+                      "join_mesh_objects", "add_octagonal_roof_vent", "add_rooftop_solar_array", "Balcony_Baluster", "_AC_Condenser", "_PV_Cell_Divider", "add_polygonal_bay_window", "_Splayed_Bay_Shell", "_Bay_Glazing", "_Bay_Side_Glazing", "_Bay_Side_Mullion", "_Bay_Center_Mullion", "add_polygonal_satellite_dish", "_Satellite_Dish_Mesh", "_Dish_Receiver", "faces.append((a, d, c, b))", "add_polygonal_roof_monitor", "_Roof_Monitor_Glazing", "_Roof_Monitor_Perimeter", "_Roof_Monitor_Longitudinal_Rib", "_Roof_Monitor_Cross_Rib", "unwrap_meshes_for_export", "bpy.ops.uv.smart_project", "bpy.ops.object.convert(target=\"MESH\")", "fbxSha256", "bpy.ops.export_scene.fbx",
+                      "add_traffic_signal", "TNR_Traffic_Signal_01", "Traffic_Signal_Red_Lens",
+                      "add_pole_transformer", "TNR_Pole_Transformer_01", "Transformer_Dodecagonal_Tank",
+                      "add_polygonal_utility_cabinet", "TNR_Roadside_Utility_Cabinet",
+                      "Utility_Cabinet_Dodecagonal_Rain_Cap", "Utility_Cabinet_Louver_Blade",
+                      "Utility_Cabinet_Meter_Glass", "Utility_Cabinet_Side_Junction_Box"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
     except (OSError, SyntaxError) as exc:
         errors.append(f"Geometry generator static validation failed: {exc}")
 
     fbx_validator = PROJECT / "Tools" / "Blender" / "validate_tokyo_fbx_import.py"
     try:
-        compile(fbx_validator.read_text(encoding="utf-8"), str(fbx_validator), "exec")
+        validator_source = fbx_validator.read_text(encoding="utf-8")
+        compile(validator_source, str(fbx_validator), "exec")
+        for asset in ("TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
+                      "TNR_Roadside_Utility_Cabinet"):
+            require(asset in validator_source,
+                    f"Clean FBX re-import validator does not require {asset}.", errors)
+        require("total_polygons <= 49695" in validator_source,
+                "Clean FBX re-import must enforce the post-cabinet polygon baseline.", errors)
+        require("not obj.data.uv_layers" in validator_source,
+                "Clean FBX re-import must verify UV0 on imported meshes.", errors)
     except (OSError, SyntaxError) as exc:
         errors.append(f"FBX import validator static validation failed: {exc}")
 
