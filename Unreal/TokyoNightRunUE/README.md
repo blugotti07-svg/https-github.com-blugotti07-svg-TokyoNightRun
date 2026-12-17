@@ -165,3 +165,11 @@ Use Nanite and HLOD for desktop architecture only after checking the imported st
 ### Faceted roof-monitor geometry
 
 The current streetscape generator adds a six-facet glazed roof monitor to mid-rise and taller buildings. Its extruded polygon glazing is reinforced by perimeter steel, longitudinal ribs and two intermediate cross-ribs. These details are joined into the building's multi-material mesh before UV generation/export, preserving facade silhouette detail without turning each mullion into a runtime actor. CI checks the source contract and the generated FBX re-import; visual clearance against rooftop equipment and final UE material response still require editor inspection.
+
+## Native release boundary and current art-source status
+
+- The Windows packaging script calls Unreal's BuildCookRun against this .uproject; it does not invoke the legacy Vite/Three.js/HTML build. Only Unreal-cooked project content is staged into the native Windows package. Keep the archived browser prototype outside the Unreal Content tree and outside all release workflows.
+- The GitHub Pages workflow is retired and intentionally performs no deployment. If Pages was previously configured to publish directly from a branch, disable the site separately in repository Settings → Pages; changing a workflow cannot turn off branch-based Pages hosting.
+- The last completed clean FBX re-import validated 9 mesh objects and 48,787 polygons, including the detailed traffic-signal assembly. A new pole-mounted distribution transformer has since been added to the Blender generator, source-contract tests and FBX polygon floor; its geometry count awaits the next complete CI run.
+- These Blender/FBX results are source-art validation only. The authored World Partition map, in-editor asset/material setup, runtime collision, native executable, clean-machine launch and target-hardware profiling remain release gates. Do not advertise a playable downloadable build until those gates pass.
+- UE 5.9 is the current project baseline. Its December 10, 2026 release includes improved Nanite culling; experimental web/WASM support is deliberately not part of Tokyo Night Run's platform matrix. See [Epic's UE 5.9 release overview](https://www.unrealengine.com/news/unreal-engine-5-9-is-now-available).
