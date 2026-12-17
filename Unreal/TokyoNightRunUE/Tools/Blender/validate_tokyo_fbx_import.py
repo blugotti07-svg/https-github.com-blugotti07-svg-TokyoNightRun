@@ -37,6 +37,7 @@ required = (
     "TNR_Roadside_Utility_Cabinet",
     "TNR_Streetlight_01",
     "TNR_Japanese_Vending_Machine_01",
+    "TNR_Polygonal_Storm_Drain_01",
 )
 for name in required:
     obj = objects.get(name)
