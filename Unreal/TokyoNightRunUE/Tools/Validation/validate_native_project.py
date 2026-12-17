@@ -114,7 +114,12 @@ def main() -> int:
                       "Pedestrian_Signal_Dodecagonal_Actuator",
                       "Pedestrian_Signal_Braille_Dot",
                       "Pedestrian_Signal_Audio_Perforation",
-                      "Manhole_Dodecagonal_Retaining_Fastener"):
+                      "Manhole_Dodecagonal_Retaining_Fastener",
+                      "def add_polygonal_japanese_fire_hydrant",
+                      "TNR_Japanese_Fire_Hydrant_01",
+                      "Hydrant_Dodecagonal_Base_Collar",
+                      "Hose_Outlet_Dodecagonal_Flange",
+                      "Inspection_Dodecagonal_Screw"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
     except (OSError, SyntaxError) as exc:
         errors.append(f"Geometry generator static validation failed: {exc}")
@@ -125,11 +130,11 @@ def main() -> int:
         compile(validator_source, str(fbx_validator), "exec")
         for asset in ("TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
                       "TNR_Roadside_Utility_Cabinet",
-                      "TNR_Polygonal_Storm_Drain_01", "TNR_Polygonal_Manhole_Cover_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Pedestrian_Signal_01"):
+                      "TNR_Polygonal_Storm_Drain_01", "TNR_Polygonal_Manhole_Cover_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Pedestrian_Signal_01", "TNR_Japanese_Fire_Hydrant_01"):
             require(asset in validator_source,
                     f"Clean FBX re-import validator does not require {asset}.", errors)
-        require("total_polygons <= 61265" in validator_source,
-                "Clean FBX re-import must enforce the post-cabinet polygon baseline.", errors)
+        require("total_polygons <= 63629" in validator_source,
+                "Clean FBX re-import must enforce the post-pedestrian-signal polygon baseline.", errors)
         for token in ("not obj.data.uv_layers", "not obj.data.materials",
                       "poly.material_index", "math.isfinite", "poly.area <= 1e-10",
                       "len(uv_data) != len(obj.data.loops)"):
