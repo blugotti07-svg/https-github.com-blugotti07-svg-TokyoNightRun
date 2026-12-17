@@ -1,5 +1,11 @@
 # Tokyo Night Run
 
+> **Native downloadable game in development — Unreal Engine 5.9 is the authoritative runtime.** Browser/HTML/JavaScript/WebGL/WebAssembly/Capacitor builds are not release targets. The older browser prototype documentation below describes legacy reference behavior only; it is not the current product or a native download.
+
+See [NATIVE_RELEASE_POLICY.md](./NATIVE_RELEASE_POLICY.md) for platform targets, package exclusions and acceptance gates. The Unreal project is under [Unreal/TokyoNightRunUE](./Unreal/TokyoNightRunUE/README.md). A playable World Partition map and verified native package are still required before any build can be advertised as downloadable.
+
+**Do not use the legacy Node/Vite/Capacitor setup below to build or distribute Tokyo Night Run.** It is retained only as migration reference until the Unreal vertical slice is playable.
+
 A browser-playable 3D night-driving prototype, with a Windows/PC development path and Capacitor configuration for Android and iOS. The current project is an early vertical slice, not a finished commercial game.
 
 ## Repository
