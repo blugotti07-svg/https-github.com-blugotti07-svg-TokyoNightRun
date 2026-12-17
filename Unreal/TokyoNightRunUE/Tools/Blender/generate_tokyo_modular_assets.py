@@ -710,6 +710,83 @@ def add_pole_transformer(col):
          (1.02, 0.82, 0.10), DARK, col, 0.025, 2)
 
 
+
+def add_polygonal_utility_cabinet(col):
+    """Detailed Japanese roadside power/telecom cabinet with faceted hardware."""
+    name = "TNR_Roadside_Utility_Cabinet"
+    x, y, z = -5.45, -1.75, 0.98
+    cube("Utility_Cabinet_Main_Housing", (x, y, z),
+         (0.92, 0.68, 1.62), DARK, col, 0.075, 4)
+    cube("Utility_Cabinet_Recessed_Door", (x, y - 0.354, z + 0.015),
+         (0.72, 0.035, 1.42), METAL, col, 0.035, 3)
+    cube("Utility_Cabinet_Door_Inset", (x, y - 0.379, z + 0.015),
+         (0.62, 0.018, 1.30), DARK, col, 0.025, 2)
+    # Twelve-sided cap and footing break up the silhouette without a costly actor count.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.53, depth=0.12,
+                                        location=(x, y, z + 0.86))
+    cap = bpy.context.object
+    cap.name = "Utility_Cabinet_Dodecagonal_Rain_Cap"
+    cap.data.materials.append(METAL)
+    move_to(cap, col)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.56, depth=0.16,
+                                        location=(x, y, 0.16))
+    footing = bpy.context.object
+    footing.name = "Utility_Cabinet_Octagonal_Pedestal"
+    footing.data.materials.append(CONCRETE)
+    move_to(footing, col)
+    cube("Utility_Cabinet_Concrete_Pad", (x, y, 0.055),
+         (1.28, 1.02, 0.11), CONCRETE, col, 0.035, 2)
+    # Deep louver blades, shadow gaps and a rain hood.
+    for index in range(9):
+        lz = z - 0.43 + index * 0.105
+        blade = cube("Utility_Cabinet_Louver_Blade", (x - 0.17, y - 0.405, lz),
+                     (0.34, 0.045, 0.045), METAL, col, 0.012, 2)
+        blade.rotation_euler[0] = math.radians(-12)
+    cube("Utility_Cabinet_Louver_Rain_Hood", (x - 0.17, y - 0.43, z + 0.07),
+         (0.43, 0.07, 0.075), DARK, col, 0.018, 2)
+    # Twelve-sided meter bezel, inset face, status lamp and lock barrel.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.135, depth=0.055,
+                                        location=(x + 0.20, y - 0.414, z + 0.43),
+                                        rotation=(math.radians(90), 0, 0))
+    meter = bpy.context.object
+    meter.name = "Utility_Cabinet_Dodecagonal_Meter_Bezel"
+    meter.data.materials.append(METAL)
+    move_to(meter, col)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.092, depth=0.02,
+                                        location=(x + 0.20, y - 0.45, z + 0.43),
+                                        rotation=(math.radians(90), 0, 0))
+    face = bpy.context.object
+    face.name = "Utility_Cabinet_Meter_Glass"
+    face.data.materials.append(GLASS)
+    move_to(face, col)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.035, depth=0.025,
+                                        location=(x + 0.20, y - 0.468, z + 0.43),
+                                        rotation=(math.radians(90), 0, 0))
+    lamp = bpy.context.object
+    lamp.name = "Utility_Cabinet_Status_Indicator"
+    lamp.data.materials.append(LIGHT)
+    move_to(lamp, col)
+    cube("Utility_Cabinet_Lock_Bar", (x + 0.26, y - 0.42, z - 0.18),
+         (0.035, 0.045, 0.17), DARK, col, 0.012, 2)
+    cube("Utility_Cabinet_Lock_Handle", (x + 0.21, y - 0.46, z - 0.18),
+         (0.12, 0.035, 0.035), METAL, col, 0.012, 2)
+    # Corner fasteners and side-mounted polygonal junction housing.
+    for bx in (x - 0.29, x + 0.29):
+        for bz in (z - 0.59, z + 0.62):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.025, depth=0.018,
+                                                location=(bx, y - 0.438, bz),
+                                                rotation=(math.radians(90), 0, 0))
+            bolt = bpy.context.object
+            bolt.name = "Utility_Cabinet_Octagonal_Fastener"
+            bolt.data.materials.append(METAL)
+            move_to(bolt, col)
+    cube("Utility_Cabinet_Side_Junction_Box", (x + 0.49, y + 0.02, z - 0.12),
+         (0.16, 0.34, 0.52), METAL, col, 0.035, 3)
+    for index in range(5):
+        cube("Utility_Cabinet_Side_Vent", (x + 0.58, y - 0.10, z - 0.28 + index * 0.075),
+             (0.025, 0.18, 0.025), DARK, col, 0.006, 1)
+    join_mesh_objects(col, name)
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -746,6 +823,8 @@ def main():
     transformer = collection("TNR_Pole_Transformer")
     add_pole_transformer(transformer)
     join_mesh_objects(transformer, "TNR_Pole_Transformer_01")
+    cabinet = collection("TNR_Roadside_Utility_Cabinet")
+    add_polygonal_utility_cabinet(cabinet)
     signals = collection("TNR_Traffic_Signals")
     add_traffic_signal(signals)
     join_mesh_objects(signals, "TNR_Traffic_Signal_01")
@@ -753,7 +832,7 @@ def main():
     # modules, degenerate dimensions, missing rooftop detail or missing cables.
     expected_meshes = (
         "Shop_Apartment_05F", "Narrow_Retail_03F", "Office_Tower_08F",
-        "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
+        "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",\n        "TNR_Roadside_Utility_Cabinet",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
     for asset_name in expected_meshes:
