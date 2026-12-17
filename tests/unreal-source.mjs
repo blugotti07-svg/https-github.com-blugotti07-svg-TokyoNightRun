@@ -58,6 +58,8 @@ for(const token of ['add_traffic_signal','TNR_Traffic_Signals','TNR_Traffic_Sign
 
 for(const token of ['add_pole_transformer','TNR_Pole_Transformer','TNR_Pole_Transformer_01','Transformer_Dodecagonal_Tank','Transformer_Radial_Cooling_Fin','Transformer_Porcelain_Bushing','Transformer_Terminal_Lug','Transformer_Inspection_Cover','Transformer_Lightning_Arrester','vertices=12','vertices=8'])assert.ok(geometryGenerator.includes(token),'missing polygon-detailed distribution transformer feature '+token);
 
+for(const token of ['add_polygonal_utility_cabinet','TNR_Roadside_Utility_Cabinet','Utility_Cabinet_Dodecagonal_Rain_Cap','Utility_Cabinet_Octagonal_Pedestal','Utility_Cabinet_Louver_Blade','Utility_Cabinet_Dodecagonal_Meter_Bezel','Utility_Cabinet_Meter_Glass','Utility_Cabinet_Status_Indicator','Utility_Cabinet_Octagonal_Fastener','Utility_Cabinet_Side_Junction_Box'])assert.ok(geometryGenerator.includes(token),'missing detailed polygonal roadside cabinet feature '+token);
+
 console.log('UNREAL 5.9 SOURCE CONTRACT VALIDATION PASSED (static source check; local editor build script present)');
 
 const sakuraHeader=await readFile(join(base,'Source/TokyoNightRunUE/TNRCherryBlossomTree.h'),'utf8');
