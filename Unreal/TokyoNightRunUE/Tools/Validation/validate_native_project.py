@@ -119,7 +119,13 @@ def main() -> int:
                       "TNR_Japanese_Fire_Hydrant_01",
                       "Dodecagonal_Base_Collar",
                       "Hose_Outlet_Dodecagonal_Flange",
-                      "Inspection_Dodecagonal_Screw"):
+                      "Inspection_Dodecagonal_Screw",
+                      "def add_polygonal_japanese_bollard",
+                      "TNR_Polygonal_Street_Bollard_01",
+                      "Bollard_ThirtyTwo_Sided_Post",
+                      "Bollard_Dodecagonal_Base_Flange",
+                      "Bollard_Reflective_TwelveFacet_Band_",
+                      "Bollard_Octagonal_Anchor_Bolt"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
     except (OSError, SyntaxError) as exc:
         errors.append(f"Geometry generator static validation failed: {exc}")
@@ -130,11 +136,11 @@ def main() -> int:
         compile(validator_source, str(fbx_validator), "exec")
         for asset in ("TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
                       "TNR_Roadside_Utility_Cabinet",
-                      "TNR_Polygonal_Storm_Drain_01", "TNR_Polygonal_Manhole_Cover_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Pedestrian_Signal_01", "TNR_Japanese_Fire_Hydrant_01"):
+                      "TNR_Polygonal_Storm_Drain_01", "TNR_Polygonal_Manhole_Cover_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Pedestrian_Signal_01", "TNR_Japanese_Fire_Hydrant_01", "TNR_Polygonal_Street_Bollard_01"):
             require(asset in validator_source,
                     f"Clean FBX re-import validator does not require {asset}.", errors)
-        require("total_polygons <= 63629" in validator_source,
-                "Clean FBX re-import must enforce the post-pedestrian-signal polygon baseline.", errors)
+        require("total_polygons <= 66301" in validator_source,
+                "Clean FBX re-import must enforce the post-hydrant polygon baseline.", errors)
         for token in ("not obj.data.uv_layers", "not obj.data.materials",
                       "poly.material_index", "math.isfinite", "poly.area <= 1e-10",
                       "len(uv_data) != len(obj.data.loops)"):
