@@ -883,6 +883,91 @@ def add_polygonal_streetlight(col):
     join_mesh_objects(col, name)
 
 
+
+def add_polygonal_japanese_vending_machine(col):
+    """Build a detailed Tokyo vending machine with glass, shelves and 20 cans."""
+    name = "TNR_Japanese_Vending_Machine_01"
+    x, y, z = -3.85, -2.35, 1.0
+    # Main folded-steel enclosure and inset front service panel.
+    cube("Vending_Machine_Main_Cabinet", (x, y, z),
+         (0.94, 0.78, 1.96), DARK, col, 0.055, 4)
+    cube("Vending_Machine_Front_Frame", (x, y - 0.405, z + 0.04),
+         (0.84, 0.045, 1.78), METAL, col, 0.035, 3)
+    cube("Vending_Machine_Display_Backplate", (x, y - 0.435, z + 0.30),
+         (0.76, 0.025, 1.13), DARK, col, 0.018, 2)
+    cube("Vending_Machine_Glass_Display", (x, y - 0.458, z + 0.31),
+         (0.73, 0.018, 1.08), GLASS, col, 0.012, 2)
+    # Five faceted product bays across four rows, each with a visible shelf lip.
+    for row in range(4):
+        row_z = z + 0.68 + row * 0.245
+        cube("Vending_Machine_Shelf", (x, y - 0.482, row_z - 0.105),
+             (0.69, 0.035, 0.025), METAL, col, 0.006, 1)
+        for column in range(5):
+            can_x = x - 0.275 + column * 0.1375
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=12, radius=0.047, depth=0.145,
+                location=(can_x, y - 0.505, row_z),
+                rotation=(math.radians(90), 0, 0))
+            can = bpy.context.object
+            can.name = "Vending_Machine_Twelve_Sided_Product_Can"
+            can.data.materials.append((LIGHT, METAL, PAINT, CONCRETE)[(row + column) % 4])
+            move_to(can, col)
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=12, radius=0.049, depth=0.012,
+                location=(can_x, y - 0.586, row_z),
+                rotation=(math.radians(90), 0, 0))
+            lid = bpy.context.object
+            lid.name = "Vending_Machine_Can_Rim"
+            lid.data.materials.append(METAL)
+            move_to(lid, col)
+    # Upper illuminated header with a stepped octagonal trim.
+    cube("Vending_Machine_Lightbox_Header", (x, y - 0.438, z + 0.89),
+         (0.74, 0.035, 0.19), LIGHT, col, 0.018, 2)
+    cube("Vending_Machine_Header_Trim", (x, y - 0.463, z + 0.89),
+         (0.78, 0.025, 0.23), METAL, col, 0.022, 2)
+    # Payment interface: recessed screen, coin return, bill slot and buttons.
+    panel_x = x + 0.365
+    cube("Vending_Machine_Control_Panel", (panel_x, y - 0.45, z - 0.02),
+         (0.105, 0.035, 1.22), DARK, col, 0.012, 2)
+    cube("Vending_Machine_Digital_Display", (panel_x, y - 0.475, z + 0.43),
+         (0.075, 0.018, 0.13), GLASS, col, 0.008, 2)
+    cube("Vending_Machine_Coin_Slot", (panel_x, y - 0.48, z + 0.20),
+         (0.055, 0.018, 0.025), METAL, col, 0.004, 1)
+    cube("Vending_Machine_Bill_Acceptor", (panel_x, y - 0.48, z + 0.08),
+         (0.06, 0.018, 0.045), METAL, col, 0.004, 1)
+    cube("Vending_Machine_Coin_Return", (panel_x, y - 0.48, z - 0.16),
+         (0.07, 0.018, 0.075), METAL, col, 0.008, 2)
+    for button_index in range(4):
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=8, radius=0.018, depth=0.014,
+            location=(panel_x, y - 0.49, z + 0.28 - button_index * 0.075),
+            rotation=(math.radians(90), 0, 0))
+        button = bpy.context.object
+        button.name = "Vending_Machine_Octagonal_Selection_Button"
+        button.data.materials.append(LIGHT)
+        move_to(button, col)
+    # Lower retrieval hatch and polygonal hinge/lock hardware.
+    cube("Vending_Machine_Product_Retrieval_Hatch", (x - 0.12, y - 0.465, z - 0.63),
+         (0.53, 0.035, 0.25), METAL, col, 0.025, 3)
+    cube("Vending_Machine_Retrieval_Recess", (x - 0.12, y - 0.49, z - 0.63),
+         (0.43, 0.018, 0.15), DARK, col, 0.018, 2)
+    for side in (-1, 1):
+        for level in range(3):
+            cube("Vending_Machine_Side_Vent", (x + side * 0.478, y + 0.05, z - 0.35 + level * 0.11),
+                 (0.018, 0.34, 0.035), METAL, col, 0.006, 1)
+    for corner_x in (-0.39, 0.39):
+        for corner_z in (-0.82, 0.84):
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=8, radius=0.018, depth=0.018,
+                location=(x + corner_x, y - 0.49, z + corner_z),
+                rotation=(math.radians(90), 0, 0))
+            fastener = bpy.context.object
+            fastener.name = "Vending_Machine_Octagonal_Fastener"
+            fastener.data.materials.append(METAL)
+            move_to(fastener, col)
+    join_mesh_objects(col, name)
+
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -926,12 +1011,15 @@ def main():
     join_mesh_objects(signals, "TNR_Traffic_Signal_01")
     streetlight = collection("TNR_Streetlight")
     add_polygonal_streetlight(streetlight)
+    vending_machine = collection("TNR_Vending_Machine")
+    add_polygonal_japanese_vending_machine(vending_machine)
     # Validate authored source geometry before exporting. Fail CI on missing
     # modules, degenerate dimensions, missing rooftop detail or missing cables.
     expected_meshes = (
         "Shop_Apartment_05F", "Narrow_Retail_03F", "Office_Tower_08F",
         "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
         "TNR_Roadside_Utility_Cabinet", "TNR_Streetlight_01",
+        "TNR_Japanese_Vending_Machine_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
     for asset_name in expected_meshes:
