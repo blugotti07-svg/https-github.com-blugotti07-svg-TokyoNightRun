@@ -1458,6 +1458,89 @@ def add_polygonal_japanese_fire_hydrant(col):
     join_mesh_objects(col, name)
 
 
+
+def add_polygonal_japanese_bollard(col):
+    """Build a heavy Japanese sidewalk bollard with faceted castings and reflective bands."""
+    name = "TNR_Polygonal_Street_Bollard_01"
+    x, y, ground = 6.35, -4.15, 0.0
+
+    def vertical_cylinder(part, radius, depth, z, sides, mat):
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=sides, radius=radius, depth=depth,
+            location=(x, y, ground + z))
+        obj = bpy.context.object
+        obj.name = name + "_" + part
+        obj.data.materials.append(mat)
+        move_to(obj, col)
+        bevel = obj.modifiers.new("Bollard_Cast_Edge_Bevel", "BEVEL")
+        bevel.width = min(0.018, radius * 0.10)
+        bevel.segments = 2
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.modifier_apply(modifier=bevel.name)
+        if hasattr(obj.data, "use_auto_smooth"):
+            obj.data.use_auto_smooth = True
+        normal = obj.modifiers.new("Bollard_Weighted_Normals", "WEIGHTED_NORMAL")
+        normal.keep_sharp = True
+        return obj
+
+    # Wide octagonal ground shoe and a twelve-sided locking collar.
+    vertical_cylinder("Octagonal_Ground_Shoe", 0.30, 0.12, 0.08, 8, DARK)
+    vertical_cylinder("Dodecagonal_Base_Flange", 0.245, 0.12, 0.19, 12, METAL)
+    vertical_cylinder("Tapered_Cast_Socket", 0.19, 0.18, 0.34, 16, DARK)
+    vertical_cylinder("Main_ThirtyTwo_Sided_Post", 0.125, 0.86, 0.86, 32, METAL)
+    vertical_cylinder("Upper_Dodecagonal_Crown", 0.155, 0.13, 1.34, 12, DARK)
+    vertical_cylinder("Sixteen_Sided_Cap", 0.145, 0.12, 1.46, 16, METAL)
+    vertical_cylinder("Top_Reflector_Housing", 0.11, 0.07, 1.555, 16, LIGHT)
+
+    # Three raised reflective bands are separated by dark weather grooves.
+    for index, z in enumerate((0.72, 0.94, 1.16)):
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=0.128, minor_radius=0.018,
+            major_segments=32, minor_segments=8,
+            location=(x, y, ground + z))
+        ring = bpy.context.object
+        ring.name = name + "_Reflective_TwelveFacet_Band_" + str(index)
+        ring.data.materials.append(LIGHT)
+        move_to(ring, col)
+        bpy.ops.mesh.primitive_torus_add(
+            major_radius=0.127, minor_radius=0.009,
+            major_segments=32, minor_segments=6,
+            location=(x, y, ground + z - 0.035))
+        groove = bpy.context.object
+        groove.name = name + "_Band_Recess_Groove_" + str(index)
+        groove.data.materials.append(DARK)
+        move_to(groove, col)
+
+    # Twelve radial gussets stiffen the socket and create readable low-angle detail.
+    for index in range(12):
+        angle = math.radians(index * 30)
+        rib = cube(
+            name + "_Socket_Radial_Gusset",
+            (x + math.cos(angle) * 0.175, y + math.sin(angle) * 0.175, ground + 0.36),
+            (0.075, 0.045, 0.16), METAL, col, 0.012, 2)
+        rib.rotation_euler[2] = angle
+        bpy.context.view_layer.objects.active = rib
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+
+    # Eight recessed-looking base fasteners and a twelve-sided service plug.
+    for index in range(8):
+        angle = math.radians(index * 45)
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=8, radius=0.026, depth=0.035,
+            location=(x + math.cos(angle) * 0.235,
+                      y + math.sin(angle) * 0.235, ground + 0.155))
+        bolt = bpy.context.object
+        bolt.name = name + "_Octagonal_Anchor_Bolt"
+        bolt.data.materials.append(DARK)
+        move_to(bolt, col)
+    vertical_cylinder("Dodecagonal_Service_Plug", 0.052, 0.035, 0.43, 12, DARK)
+
+    # The cap has a raised crown and small machined rain lip.
+    vertical_cylinder("Crown_Rain_Lip", 0.165, 0.035, 1.405, 16, DARK)
+    vertical_cylinder("Top_Crown_Boss", 0.065, 0.035, 1.61, 12, METAL)
+    join_mesh_objects(col, name)
+
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -1513,6 +1596,8 @@ def main():
     add_polygonal_pedestrian_signal(pedestrian_signal)
     fire_hydrant = collection("TNR_Japanese_Fire_Hydrant")
     add_polygonal_japanese_fire_hydrant(fire_hydrant)
+    street_bollard = collection("TNR_Polygonal_Street_Bollard")
+    add_polygonal_japanese_bollard(street_bollard)
     # Validate authored source geometry before exporting. Fail CI on missing
     # modules, degenerate dimensions, missing rooftop detail or missing cables.
     expected_meshes = (
@@ -1521,13 +1606,14 @@ def main():
         "TNR_Roadside_Utility_Cabinet", "TNR_Streetlight_01",
         "TNR_Japanese_Vending_Machine_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Pedestrian_Signal_01", "TNR_Polygonal_Storm_Drain_01",
         "TNR_Polygonal_Manhole_Cover_01", "TNR_Japanese_Fire_Hydrant_01",
+        "TNR_Polygonal_Street_Bollard_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
     for asset_name in expected_meshes:
         if asset_name not in objects:
             raise RuntimeError("Missing required mesh asset: " + asset_name)
         obj = objects[asset_name]
-        minimum_polygons = 900 if asset_name == "TNR_Japanese_Bus_Shelter_01" else (500 if asset_name == "TNR_Polygonal_Pedestrian_Signal_01" else (350 if asset_name == "TNR_Japanese_Fire_Hydrant_01" else (200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40)))
+        minimum_polygons = 900 if asset_name == "TNR_Japanese_Bus_Shelter_01" else (500 if asset_name == "TNR_Polygonal_Pedestrian_Signal_01" else (450 if asset_name == "TNR_Polygonal_Street_Bollard_01" else (350 if asset_name == "TNR_Japanese_Fire_Hydrant_01" else (200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40))))
         if obj.type != "MESH" or len(obj.data.polygons) < minimum_polygons:
             raise RuntimeError(
                 "Asset is not detailed enough ({} polygons; expected at least {}): {}".format(
