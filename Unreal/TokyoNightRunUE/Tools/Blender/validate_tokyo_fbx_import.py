@@ -38,6 +38,7 @@ required = (
     "TNR_Streetlight_01",
     "TNR_Japanese_Vending_Machine_01",
     "TNR_Japanese_Bus_Shelter_01",
+    "TNR_Polygonal_Pedestrian_Signal_01",
     "TNR_Polygonal_Storm_Drain_01",
     "TNR_Polygonal_Manhole_Cover_01",
 )
@@ -45,7 +46,7 @@ for name in required:
     obj = objects.get(name)
     if obj is None:
         raise RuntimeError("FBX is missing required imported asset: " + name)
-    minimum_polygons = 900 if name == "TNR_Japanese_Bus_Shelter_01" else (300 if name in ("Shop_Apartment_05F", "Office_Tower_08F") else 80)
+    minimum_polygons = 900 if name == "TNR_Japanese_Bus_Shelter_01" else (500 if name == "TNR_Polygonal_Pedestrian_Signal_01" else (300 if name in ("Shop_Apartment_05F", "Office_Tower_08F") else 80))
     if obj.type != "MESH" or len(obj.data.polygons) < minimum_polygons:
         raise RuntimeError("Imported asset has missing/under-detailed polygon geometry: " + name)
     if min(obj.dimensions) <= 0.001:
@@ -72,8 +73,8 @@ for name in required:
         raise RuntimeError("Imported asset contains non-finite UV coordinates: " + name)
 
 total_polygons = sum(len(obj.data.polygons) for obj in objects.values() if obj.type == "MESH")
-if total_polygons <= 56801:
-    raise RuntimeError("Expected polygonal manhole and detailed bus shelter geometry to increase the validated baseline; got " + str(total_polygons))
+if total_polygons <= 61265:
+    raise RuntimeError("Expected polygonal manhole, bus shelter and pedestrian signal geometry to increase the validated baseline; got " + str(total_polygons))
 if total_polygons < 2500:
     raise RuntimeError("FBX polygon count unexpectedly low: " + str(total_polygons))
 cable_meshes = [obj for obj in objects.values()
