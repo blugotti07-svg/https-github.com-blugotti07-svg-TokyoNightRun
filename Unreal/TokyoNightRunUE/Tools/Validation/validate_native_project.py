@@ -98,7 +98,11 @@ def main() -> int:
                       "def add_polygonal_storm_drain",
                       "TNR_Polygonal_Storm_Drain_01",
                       "Storm_Drain_Grate_Rib_",
-                      "Storm_Drain_Octagonal_Frame_Fastener"):
+                      "Storm_Drain_Octagonal_Frame_Fastener",
+                      "def add_polygonal_manhole_cover",
+                      "TNR_Polygonal_Manhole_Cover_01",
+                      "Manhole_Radial_AntiSlip_Rib_",
+                      "Manhole_Dodecagonal_Retaining_Fastener"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
     except (OSError, SyntaxError) as exc:
         errors.append(f"Geometry generator static validation failed: {exc}")
@@ -109,10 +113,10 @@ def main() -> int:
         compile(validator_source, str(fbx_validator), "exec")
         for asset in ("TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
                       "TNR_Roadside_Utility_Cabinet",
-                      "TNR_Polygonal_Storm_Drain_01"):
+                      "TNR_Polygonal_Storm_Drain_01", "TNR_Polygonal_Manhole_Cover_01"):
             require(asset in validator_source,
                     f"Clean FBX re-import validator does not require {asset}.", errors)
-        require("total_polygons <= 49695" in validator_source,
+        require("total_polygons <= 54629" in validator_source,
                 "Clean FBX re-import must enforce the post-cabinet polygon baseline.", errors)
         for token in ("not obj.data.uv_layers", "not obj.data.materials",
                       "poly.material_index", "math.isfinite", "poly.area <= 1e-10",
