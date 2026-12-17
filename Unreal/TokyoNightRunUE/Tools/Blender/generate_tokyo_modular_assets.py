@@ -1002,6 +1002,70 @@ def add_polygonal_storm_drain(col):
     join_mesh_objects(col, "TNR_Polygonal_Storm_Drain_01")
 
 
+def add_polygonal_manhole_cover(col):
+    """Build a detailed Japanese roadway inspection cover with concentric rings and radial relief."""
+    # Thick 32-sided cast-iron plate and raised polygonal seating rim.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.66, depth=0.105,
+                                        location=(0.0, 0.0, 0.085))
+    plate = bpy.context.object
+    plate.name = "Manhole_ThirtyTwo_Sided_Cast_Iron_Plate"
+    plate.data.materials.append(DARK)
+    move_to(plate, col)
+    bevel = plate.modifiers.new("Manhole_Plate_Edge_Bevel", "BEVEL")
+    bevel.width = 0.018
+    bevel.segments = 3
+    bpy.context.view_layer.objects.active = plate
+    bpy.ops.object.modifier_apply(modifier=bevel.name)
+
+    for radius, minor, z in ((0.68, 0.035, 0.12), (0.54, 0.018, 0.145),
+                             (0.34, 0.014, 0.145)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=minor,
+                                         major_segments=32, minor_segments=8,
+                                         location=(0.0, 0.0, z))
+        ring = bpy.context.object
+        ring.name = "Manhole_Concentric_Raised_Rim"
+        ring.data.materials.append(METAL)
+        move_to(ring, col)
+
+    # Thirty-two radial anti-slip ribs and a segmented central inspection medallion.
+    for index in range(32):
+        angle = (2.0 * math.pi * index) / 32.0
+        start = Vector((math.cos(angle) * 0.16, math.sin(angle) * 0.16, 0.148))
+        end = Vector((math.cos(angle) * 0.49, math.sin(angle) * 0.49, 0.148))
+        rib = beam_between("Manhole_Radial_AntiSlip_Rib_{:02d}".format(index + 1),
+                           start, end, 0.018, METAL, col)
+        rib.rotation_euler[2] += angle
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.22, depth=0.018,
+                                        location=(0.0, 0.0, 0.151))
+    medallion = bpy.context.object
+    medallion.name = "Manhole_Sixteen_Sided_Center_Medallion"
+    medallion.data.materials.append(METAL)
+    move_to(medallion, col)
+
+    # Recessed fastener pockets and twelve-sided stainless fasteners.
+    for index in range(12):
+        angle = (2.0 * math.pi * index) / 12.0
+        x, y = math.cos(angle) * 0.585, math.sin(angle) * 0.585
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.026, depth=0.014,
+                                            location=(x, y, 0.15))
+        bolt = bpy.context.object
+        bolt.name = "Manhole_Dodecagonal_Retaining_Fastener"
+        bolt.data.materials.append(DARK)
+        move_to(bolt, col)
+
+    # Small raised grip bosses at alternating points around the outer ring.
+    for index in range(16):
+        angle = (2.0 * math.pi * index) / 16.0
+        x, y = math.cos(angle) * 0.505, math.sin(angle) * 0.505
+        bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.018, depth=0.012,
+                                            location=(x, y, 0.151))
+        boss = bpy.context.object
+        boss.name = "Manhole_Octagonal_Grip_Boss"
+        boss.data.materials.append(DARK)
+        move_to(boss, col)
+    join_mesh_objects(col, "TNR_Polygonal_Manhole_Cover_01")
+
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -1055,7 +1119,7 @@ def main():
         "Shop_Apartment_05F", "Narrow_Retail_03F", "Office_Tower_08F",
         "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
         "TNR_Roadside_Utility_Cabinet", "TNR_Streetlight_01",
-        "TNR_Japanese_Vending_Machine_01", "TNR_Polygonal_Storm_Drain_01",
+        "TNR_Japanese_Vending_Machine_01", "TNR_Polygonal_Storm_Drain_01",\n        "TNR_Polygonal_Manhole_Cover_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
     for asset_name in expected_meshes:
