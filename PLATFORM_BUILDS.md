@@ -1,6 +1,6 @@
 # Platform build plan
 
-The commands below build the current Vite/Capacitor prototype only. The release target is the shared Unreal Engine 5.7 project; see [PLATFORM_READINESS.md](PLATFORM_READINESS.md) for its platform matrix and release gates.
+The commands below build the current Vite/Capacitor prototype only. The release target is the shared Unreal Engine 5.9 project; see [PLATFORM_READINESS.md](PLATFORM_READINESS.md) for its platform matrix and release gates.
 
 ## Current deliverable
 - PC: playable browser build via Vite.

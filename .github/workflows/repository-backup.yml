@@ -46,7 +46,7 @@ jobs:
           sha256sum backup-output/source-snapshot.tar.gz >> backup-output/SHA256SUMS
 
       - name: Upload recoverable backup
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: tokyo-night-run-backup-${{ github.sha }}
           path: backup-output/

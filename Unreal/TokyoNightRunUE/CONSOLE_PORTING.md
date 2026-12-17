@@ -1,6 +1,6 @@
 # Console porting and hardware budgets
 
-Tokyo Night Run is moving toward a single Unreal Engine 5.7 game with platform-specific configurations. The existing Three.js/Vite build remains a PC/browser prototype; it is not a native console port.
+Tokyo Night Run is moving toward a single Unreal Engine 5.9 game with platform-specific configurations. The existing Three.js/Vite build is archival source only; it is not a product target or native console port. Do not add browser/WASM packaging to this project.
 
 ## Target platforms
 
@@ -12,7 +12,7 @@ Tokyo Night Run is moving toward a single Unreal Engine 5.7 game with platform-s
 
 The machine-readable starting budgets live in `Config/TNRConsoleProfiles.json`. They are project targets, not claims about measured performance or the consoles' full hardware resources. Tune every value with the appropriate development kit, profiling tools and platform technical requirements.
 
-> **Integration status:** `TNRConsoleProfiles.json` is currently a planning and validation contract, not a runtime-loaded Unreal Device Profile. The platform values must be translated into approved UE 5.7 Device Profile/Scalability configuration using the exact platform identifiers supplied by each SDK, then verified on development kits. The existing `DefaultEngine.ini` is a high-fidelity starting renderer baseline and must not be assumed safe for every console without those overrides.
+> **Integration status:** `TNRConsoleProfiles.json` is currently a planning and validation contract, not a runtime-loaded Unreal Device Profile. The platform values must be translated into approved UE 5.9 Device Profile/Scalability configuration using the exact platform identifiers supplied by each SDK, then verified on development kits. The existing `DefaultEngine.ini` is a high-fidelity starting renderer baseline and must not be assumed safe for every console without those overrides.
 
 ## Performance strategy
 
@@ -56,7 +56,7 @@ The Unreal-specific capture procedure and native equivalents for suspension reus
 
 ## Build entry point
 
-Once the required approvals, SDKs, UE 5.7 platform extensions and playable map are present, use `Build-ConsoleTarget.bat Switch2`, `Build-ConsoleTarget.bat PS5` or `Build-ConsoleTarget.bat Xbox`. The Xbox target cooks the shared XSX platform; Series S and Series X require separate runtime device-profile budgets. The script checks for the corresponding platform extension and stops rather than pretending to package when it is missing. These are development packages only.
+Once the required approvals, SDKs, UE 5.9 platform extensions and playable map are present, use `Build-ConsoleTarget.bat Switch2`, `Build-ConsoleTarget.bat PS5` or `Build-ConsoleTarget.bat Xbox`. The Xbox target cooks the shared XSX platform; Series S and Series X require separate runtime device-profile budgets. The script checks for the corresponding platform extension and stops rather than pretending to package when it is missing. These are development packages only.
 
 ## Access and build prerequisites
 
@@ -64,7 +64,7 @@ Console builds cannot be produced from this public repository alone. The develop
 
 - [Nintendo Switch 2 developer access](https://developer.nintendo.com/home/developing-for-switch2)
 - [Epic's Unreal Engine console development overview](https://dev.epicgames.com/documentation/unreal-engine/consoles-development-in-unreal-engine)
-- [Epic's Switch 2 UE 5.7 release notes](https://dev.epicgames.com/documentation/unreal-engine/nintendo-switch-2-release-notes-ue-5-7)
+- [Epic's Switch 2 UE 5.9 release notes](https://dev.epicgames.com/documentation/unreal-engine/nintendo-switch-2-release-notes-ue-5-7)
 
 Nintendo's public portal currently states that it is not accepting requests for Switch 2 development-environment access. That status must be checked again before scheduling a Switch 2 devkit milestone.
 

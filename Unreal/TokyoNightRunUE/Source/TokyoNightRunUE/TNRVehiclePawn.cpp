@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericPlatformProperties.h"
 #include "ChaosVehicleMovementComponent.h"
+#include "ChaosWheeledVehicleMovementComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/WorldPartitionStreamingSourceComponent.h"
 
@@ -17,6 +18,9 @@ ATNRVehiclePawn::ATNRVehiclePawn(const FObjectInitializer& ObjectInitializer)
 {
     DistrictStreamingSource = CreateDefaultSubobject<UWorldPartitionStreamingSourceComponent>(TEXT("DistrictStreamingSource"));
     MobileControlsWidgetClass = UTNRMobileControlsWidget::StaticClass();
+    // Configure the transmission before the movement component initializes physics.
+    if (auto* WheeledMovement = Cast<UChaosWheeledVehicleMovementComponent>(GetVehicleMovementComponent()))
+        WheeledMovement->TransmissionSetup.bUseAutoReverse = true;
 }
 
 void ATNRVehiclePawn::BeginPlay()

@@ -1,10 +1,10 @@
-# Unreal Engine 5.7 profiling and optimization handoff
+# Unreal Engine 5.9 profiling and optimization handoff
 
 This document defines the native implementation counterpart to the shared browser/Capacitor optimizations. The current Unreal project is a source scaffold with a Chaos vehicle pawn and World Partition streaming source; it is not yet a complete port of the browser gameplay systems. Do not describe browser-side JavaScript changes as changes to Unreal's native runtime.
 
 ## Required UE equivalents
 
-| Shared runtime behavior | Unreal 5.7 implementation |
+| Shared runtime behavior | Unreal 5.9 implementation |
 |---|---|
 | Reused suspension contact records and normals | Keep fixed-size per-wheel contact/suspension state on the vehicle movement component; reuse TArray capacity or fixed-size TStaticArray storage in Tick. Avoid per-wheel heap allocations, temporary filtered arrays and normal-object construction. |
 | Traffic collision broad phase | Use Chaos/scene query filters and simple bounds before detailed overlap/impact response. Avoid ticking distant traffic actors; use lane-agent data for mid/far traffic. |

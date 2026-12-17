@@ -92,7 +92,7 @@ These are relative design targets, not verified device benchmarks. Final setting
 - Quaternius Downtown City MegaKit: use only the free portion, and treat its Boston/NYC-style modular forms as donor geometry, not a finished Japanese city.
 - Kenney City Kit Roads, Commercial, Industrial and Modular Buildings: useful CC0 structural/blockout sources; rebuild materials and detailing to fit the game's visual target.
 - Poly Haven and ambientCG: use CC0 PBR surface materials and HDRIs after checking each asset's own license and resolution.
-- Epic City Sample: potentially valuable for realistic city-scale techniques and content, but it is a large sample project with its own Epic license terms and engine-version compatibility checks. Do not blindly migrate a newer-engine project into UE 5.7.
+- Epic City Sample: potentially valuable for realistic city-scale techniques and content, but it is a large sample project with its own Epic license terms and engine-version compatibility checks. Do not blindly migrate a newer-engine project into UE 5.9.
 - Never use paid assets or assets whose license cannot be confirmed. Maintain the per-asset intake record in FREE_ASSET_MANIFEST.md.
 
 ## Acceptance gates
@@ -108,4 +108,4 @@ These are relative design targets, not verified device benchmarks. Final setting
 
 ## Current state
 
-The repository currently contains a UE 5.7 C++ foundation and configuration, not a completed authored Tokyo map. This document is the production specification for the first environment milestone. The actual .umap, PCG graphs, imported meshes, materials, HLODs and Data Layers must be created and visually tested in Unreal Editor. A text document or source-contract CI check is not a substitute for those assets.
+The repository currently contains a UE 5.9 C++ foundation and configuration, not a completed authored Tokyo map. This document is the production specification for the first environment milestone. The actual .umap, PCG graphs, imported meshes, materials, HLODs and Data Layers must be created and visually tested in Unreal Editor. A text document or source-contract CI check is not a substitute for those assets.
