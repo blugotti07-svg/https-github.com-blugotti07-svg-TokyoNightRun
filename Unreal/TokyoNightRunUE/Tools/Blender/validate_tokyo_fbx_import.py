@@ -66,8 +66,16 @@ for name in required:
     if any(not math.isfinite(component) for vertex in obj.data.vertices
            for component in vertex.co):
         raise RuntimeError("Imported asset contains non-finite vertex coordinates: " + name)
-    if any(not math.isfinite(component) for poly in obj.data.polygons
-           for component in poly.normal) or any(poly.area <= 1e-10 for poly in obj.data.polygons):
+    invalid_normals = [(poly.index, tuple(poly.normal), float(poly.area))
+                       for poly in obj.data.polygons
+                       if any(not math.isfinite(component) for component in poly.normal)]
+    degenerate_faces = [(poly.index, tuple(poly.normal), float(poly.area))
+                        for poly in obj.data.polygons if poly.area <= 1e-10]
+    if invalid_normals or degenerate_faces:
+        print("GEOMETRY_DIAGNOSTIC", name,
+              "invalid_normals=", invalid_normals[:12],
+              "degenerate_faces=", degenerate_faces[:12],
+              "polygon_count=", len(obj.data.polygons))
         raise RuntimeError("Imported asset contains invalid normals or degenerate polygons: " + name)
     uv_data = obj.data.uv_layers.active.data
     if len(uv_data) != len(obj.data.loops):
