@@ -1541,6 +1541,133 @@ def add_polygonal_japanese_bollard(col):
     join_mesh_objects(col, name)
 
 
+
+def add_polygonal_rooftop_hvac_condenser(col):
+    """Build a detailed rooftop HVAC condenser with a guarded axial fan and service hardware."""
+    name = "TNR_Polygonal_Rooftop_HVAC_Condenser_01"
+    x, y, z = -5.8, 4.4, 0.0
+    # Weather-resistant folded cabinet with a chamfered service-side shell.
+    body = cube(name + "_Chamfered_Cabinet", (x, y, z + 0.82),
+                (2.15, 1.05, 1.64), CONCRETE, col, 0.085, 4)
+    cube(name + "_Lower_Drain_Pan", (x, y, z + 0.12),
+         (2.22, 1.12, 0.16), DARK, col, 0.035, 3)
+    cube(name + "_Upper_Rain_Cap", (x, y, z + 1.68),
+         (2.24, 1.14, 0.12), METAL, col, 0.045, 3)
+
+    # Raised access panel, perimeter gasket, handle and twelve fasteners.
+    cube(name + "_Service_Door_Gasket", (x + 0.73, y - 0.536, z + 0.78),
+         (0.48, 0.035, 0.88), DARK, col, 0.035, 3)
+    cube(name + "_Service_Door", (x + 0.73, y - 0.562, z + 0.78),
+         (0.40, 0.025, 0.80), METAL, col, 0.025, 3)
+    cube(name + "_Door_Handle", (x + 0.73, y - 0.585, z + 0.82),
+         (0.055, 0.035, 0.22), DARK, col, 0.012, 2)
+    for side in (-1, 1):
+        for height in (0.43, 0.67, 0.91, 1.15, 1.39, 1.58):
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=8, radius=0.022, depth=0.028,
+                location=(x + 0.73 + side * 0.17, y - 0.585, z + height),
+                rotation=(math.radians(90), 0, 0))
+            bolt = bpy.context.object
+            bolt.name = name + "_Service_Door_Octagonal_Bolt"
+            bolt.data.materials.append(DARK)
+            move_to(bolt, col)
+
+    # Axial fan is recessed behind a twelve-segment protective shroud.
+    fan_x, fan_y, fan_z = x - 0.43, y - 0.57, z + 0.91
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.47, minor_radius=0.055,
+        major_segments=48, minor_segments=10,
+        location=(fan_x, fan_y, fan_z),
+        rotation=(math.radians(90), 0, 0))
+    shroud = bpy.context.object
+    shroud.name = name + "_FortyEightSegment_Fan_Shroud"
+    shroud.data.materials.append(DARK)
+    move_to(shroud, col)
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.39, minor_radius=0.018,
+        major_segments=48, minor_segments=6,
+        location=(fan_x, fan_y - 0.012, fan_z),
+        rotation=(math.radians(90), 0, 0))
+    inner_ring = bpy.context.object
+    inner_ring.name = name + "_Inner_Guard_Ring"
+    inner_ring.data.materials.append(METAL)
+    move_to(inner_ring, col)
+
+    # Radial grille bars are separate editable mesh members before final merge.
+    for index in range(16):
+        angle = math.radians(index * 22.5)
+        bar = cube(name + "_Fan_Guard_Radial_Bar",
+                   (fan_x + math.sin(angle) * 0.235, fan_y - 0.025,
+                    fan_z + math.cos(angle) * 0.235),
+                   (0.018, 0.025, 0.76), METAL, col, 0.006, 1)
+        bar.rotation_euler[1] = angle
+        bpy.context.view_layer.objects.active = bar
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+
+    # Seven swept fan blades use tapered polygon faces rather than flat decals.
+    for index in range(7):
+        angle = math.radians(index * (360.0 / 7.0))
+        blade_verts = []
+        for radius, width, sweep in ((0.09, 0.075, 0.00),
+                                     (0.39, 0.13, 0.16)):
+            for side in (-1, 1):
+                a = angle + sweep + side * width
+                blade_verts.append((fan_x + math.sin(a) * radius,
+                                    fan_y + 0.035,
+                                    fan_z + math.cos(a) * radius))
+        mesh = bpy.data.meshes.new(name + "_Swept_Fan_Blade_Mesh")
+        mesh.from_pydata(blade_verts, [], [(0, 2, 3, 1)])
+        mesh.materials.append(METAL)
+        mesh.update()
+        blade = bpy.data.objects.new(name + "_Swept_Fan_Blade", mesh)
+        col.objects.link(blade)
+        solid = blade.modifiers.new("Fan_Blade_Sheet_Thickness", "SOLIDIFY")
+        solid.thickness = 0.018
+        bevel = blade.modifiers.new("Fan_Blade_Edge_Bevel", "BEVEL")
+        bevel.width = 0.008
+        bevel.segments = 2
+        bpy.context.view_layer.objects.active = blade
+        bpy.ops.object.modifier_apply(modifier=solid.name)
+        bpy.ops.object.modifier_apply(modifier=bevel.name)
+
+    # Polygonal hub, bearing cap and central retaining fastener.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.13, depth=0.10,
+                                        location=(fan_x, fan_y - 0.045, fan_z),
+                                        rotation=(math.radians(90), 0, 0))
+    hub = bpy.context.object
+    hub.name = name + "_Sixteen_Sided_Fan_Hub"
+    hub.data.materials.append(DARK)
+    move_to(hub, col)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.055, depth=0.12,
+                                        location=(fan_x, fan_y - 0.11, fan_z),
+                                        rotation=(math.radians(90), 0, 0))
+    cap = bpy.context.object
+    cap.name = name + "_Dodecagonal_Bearing_Cap"
+    cap.data.materials.append(METAL)
+    move_to(cap, col)
+
+    # Deep side louvers, condenser coil fins and service conduit.
+    for side in (-1, 1):
+        side_x = x + side * 1.085
+        for row in range(11):
+            cube(name + "_Side_Louver_Blade",
+                 (side_x, y - 0.36 + row * 0.072, z + 0.42),
+                 (0.035, 0.055, 0.72), DARK, col, 0.012, 2)
+        for fin in range(18):
+            cube(name + "_Condenser_Coil_Fin",
+                 (side_x + side * 0.026, y - 0.39 + fin * 0.045, z + 1.18),
+                 (0.018, 0.018, 0.38), METAL, col, 0.004, 1)
+    cube(name + "_Refrigerant_Service_Conduit",
+         (x - 0.93, y + 0.555, z + 0.50),
+         (0.07, 0.07, 0.76), DARK, col, 0.018, 2)
+    for foot_x in (-0.82, 0.82):
+        for foot_y in (-0.38, 0.38):
+            cube(name + "_Vibration_Isolator_Foot",
+                 (x + foot_x, y + foot_y, z + 0.08),
+                 (0.22, 0.22, 0.16), DARK, col, 0.025, 2)
+    join_mesh_objects(col, name)
+
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -1598,6 +1725,8 @@ def main():
     add_polygonal_japanese_fire_hydrant(fire_hydrant)
     street_bollard = collection("TNR_Polygonal_Street_Bollard")
     add_polygonal_japanese_bollard(street_bollard)
+    rooftop_hvac = collection("TNR_Rooftop_HVAC_Condenser")
+    add_polygonal_rooftop_hvac_condenser(rooftop_hvac)
     # Validate authored source geometry before exporting. Fail CI on missing
     # modules, degenerate dimensions, missing rooftop detail or missing cables.
     expected_meshes = (
@@ -1606,14 +1735,14 @@ def main():
         "TNR_Roadside_Utility_Cabinet", "TNR_Streetlight_01",
         "TNR_Japanese_Vending_Machine_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Pedestrian_Signal_01", "TNR_Polygonal_Storm_Drain_01",
         "TNR_Polygonal_Manhole_Cover_01", "TNR_Japanese_Fire_Hydrant_01",
-        "TNR_Polygonal_Street_Bollard_01",
+        "TNR_Polygonal_Street_Bollard_01", "TNR_Polygonal_Rooftop_HVAC_Condenser_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
     for asset_name in expected_meshes:
         if asset_name not in objects:
             raise RuntimeError("Missing required mesh asset: " + asset_name)
         obj = objects[asset_name]
-        minimum_polygons = 900 if asset_name == "TNR_Japanese_Bus_Shelter_01" else (500 if asset_name == "TNR_Polygonal_Pedestrian_Signal_01" else (450 if asset_name == "TNR_Polygonal_Street_Bollard_01" else (350 if asset_name == "TNR_Japanese_Fire_Hydrant_01" else (200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40))))
+        minimum_polygons = 900 if asset_name == "TNR_Japanese_Bus_Shelter_01" else (500 if asset_name == "TNR_Polygonal_Pedestrian_Signal_01" else (650 if asset_name == "TNR_Polygonal_Rooftop_HVAC_Condenser_01" else (450 if asset_name == "TNR_Polygonal_Street_Bollard_01" else (350 if asset_name == "TNR_Japanese_Fire_Hydrant_01" else (200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40)))))
         if obj.type != "MESH" or len(obj.data.polygons) < minimum_polygons:
             raise RuntimeError(
                 "Asset is not detailed enough ({} polygons; expected at least {}): {}".format(
