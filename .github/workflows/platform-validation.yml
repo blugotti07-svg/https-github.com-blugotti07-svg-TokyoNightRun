@@ -3,6 +3,8 @@ name: Unreal Engine 5.9 native source validation
 on:
   push:
     branches: [main, native-first-unreal-roadmap-20261216]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +12,7 @@ permissions:
 
 concurrency:
   group: unreal-native-validation-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   unreal-59-source-contract:
