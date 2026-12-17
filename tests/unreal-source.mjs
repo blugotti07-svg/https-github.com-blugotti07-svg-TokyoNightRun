@@ -89,6 +89,6 @@ assert.ok(fbxImporter.includes('playable level or World Partition map'));
 
 for(const token of ['add_polygonal_japanese_fire_hydrant','TNR_Japanese_Fire_Hydrant_01','Dodecagonal_Base_Collar','Hose_Outlet_Dodecagonal_Flange','Front_Inspection_Plate','Inspection_Dodecagonal_Screw'])assert.ok(geometryGenerator.includes(token),'missing detailed Japanese fire hydrant geometry '+token);
 
-for(const token of ['add_polygonal_japanese_bollard','TNR_Polygonal_Street_Bollard_01','Bollard_ThirtyTwo_Sided_Post','Bollard_Dodecagonal_Base_Flange','Bollard_Reflective_TwelveFacet_Band_','Bollard_Octagonal_Anchor_Bolt','Bollard_Socket_Radial_Gusset'])assert.ok(geometryGenerator.includes(token),'missing complex polygonal Japanese street bollard feature '+token);
+for(const token of ['add_polygonal_japanese_bollard','TNR_Polygonal_Street_Bollard_01','Main_ThirtyTwo_Sided_Post','Bollard_Dodecagonal_Base_Flange','Bollard_Reflective_TwelveFacet_Band_','Bollard_Octagonal_Anchor_Bolt','Bollard_Socket_Radial_Gusset'])assert.ok(geometryGenerator.includes(token),'missing complex polygonal Japanese street bollard feature '+token);
 const geometryValidator=await readFile(join(base,'Tools/Blender/validate_tokyo_fbx_import.py'),'utf8');
 assert.ok(geometryValidator.includes('TNR_Polygonal_Street_Bollard_01')&&geometryValidator.includes('total_polygons <= 66301'),'clean FBX re-import must require the bollard and exceed the prior verified polygon baseline');
