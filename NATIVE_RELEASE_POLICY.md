@@ -50,3 +50,9 @@ For the RTX-class Windows target, profile DX12/SM6, Lumen, Virtual Shadow Maps a
 ## Current status
 
 The project contains a UE 5.9 native source scaffold and Blender-generated modular geometry. It does **not** yet have a verified playable World Partition city map, a completed Unreal Editor import, a packaged Win64 executable, physical-device packages or console-certified builds. The Windows package helper intentionally refuses to package until the required playable map exists. No download should be advertised until package, launch, gameplay and performance gates pass.
+
+## Verified geometry pipeline milestone — 2026-12-17
+
+The exact native-first branch head `d30fddcfe04632bd06c76703ac77cda5d4db3d94` passed the Unreal 5.9 source-contract workflow (Actions run [50126927785](https://github.com/blugotti07-svg/https-github.com-blugotti07-svg-TokyoNightRun/actions/runs/50126927785)). Blender generation and clean-scene FBX re-import completed with **19 imported mesh objects and 69,217 mesh polygons**. The source-contract, garage/mobile-control/save/lifecycle, platform-readiness and security workflows passed. CI also emitted source-scaffold and generated-geometry artifacts.
+
+This is a verified Blender/FBX pipeline result, not proof that the assets have been imported into Unreal Editor or that the game runs. The workflow explicitly reported that the playable World Partition map is absent, so native packaging remains blocked. No playable PC download, mobile package, console build or hardware performance result is claimed.
