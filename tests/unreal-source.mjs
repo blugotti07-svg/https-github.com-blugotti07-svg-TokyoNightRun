@@ -58,6 +58,8 @@ for(const token of ['add_traffic_signal','TNR_Traffic_Signals','TNR_Traffic_Sign
 
 for(const token of ['add_pole_transformer','TNR_Pole_Transformer','TNR_Pole_Transformer_01','Transformer_Dodecagonal_Tank','Transformer_Radial_Cooling_Fin','Transformer_Porcelain_Bushing','Transformer_Terminal_Lug','Transformer_Inspection_Cover','Transformer_Lightning_Arrester','vertices=12','vertices=8'])assert.ok(geometryGenerator.includes(token),'missing polygon-detailed distribution transformer feature '+token);
 
+for(const token of ['add_polygonal_pedestrian_signal','TNR_Polygonal_Pedestrian_Signal_01','Pedestrian_Signal_Octagonal_Mast','Pedestrian_Signal_Dodecagonal_Actuator','Pedestrian_Signal_Braille_Dot','Pedestrian_Signal_Audio_Perforation'])assert.ok(geometryGenerator.includes(token),'missing polygon-detailed Japanese pedestrian crossing signal '+token);
+
 for(const token of ['add_polygonal_japanese_bus_shelter','TNR_Japanese_Bus_Shelter_01','Bus_Shelter_Octagonal_Support_Post','Bus_Shelter_Tinted_Rear_Glass_Panel','Bus_Shelter_Bench_Slat','Bus_Shelter_Digital_Timetable_Display'])assert.ok(geometryGenerator.includes(token),'missing detailed Japanese bus shelter geometry '+token);
 
 for(const token of ['add_polygonal_utility_cabinet','TNR_Roadside_Utility_Cabinet','Utility_Cabinet_Dodecagonal_Rain_Cap','Utility_Cabinet_Octagonal_Pedestal','Utility_Cabinet_Louver_Blade','Utility_Cabinet_Dodecagonal_Meter_Bezel','Utility_Cabinet_Meter_Glass','Utility_Cabinet_Status_Indicator','Utility_Cabinet_Octagonal_Fastener','Utility_Cabinet_Side_Junction_Box'])assert.ok(geometryGenerator.includes(token),'missing detailed polygonal roadside cabinet feature '+token);
