@@ -30,7 +30,7 @@ required = (
     "Narrow_Retail_03F",
     "Office_Tower_08F",
     "TNR_Road_Module_01",
-    "TNR_Utility_Pole_01",
+    "TNR_Utility_Pole_01",\n    "TNR_Roadside_Utility_Cabinet",
 )
 for name in required:
     obj = objects.get(name)
@@ -45,8 +45,8 @@ for name in required:
         raise RuntimeError("Imported asset is missing UV coordinates: " + name)
 
 total_polygons = sum(len(obj.data.polygons) for obj in objects.values() if obj.type == "MESH")
-if total_polygons <= 48787:
-    raise RuntimeError("Expected pole-transformer geometry to increase the validated baseline; got " + str(total_polygons))
+if total_polygons <= 49695:
+    raise RuntimeError("Expected roadside utility cabinet geometry to increase the validated baseline; got " + str(total_polygons))
 if total_polygons < 2500:
     raise RuntimeError("FBX polygon count unexpectedly low: " + str(total_polygons))
 cable_meshes = [obj for obj in objects.values()
