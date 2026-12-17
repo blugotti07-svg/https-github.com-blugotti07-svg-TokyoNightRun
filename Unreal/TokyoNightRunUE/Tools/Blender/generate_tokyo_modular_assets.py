@@ -1129,8 +1129,15 @@ def main():
         if asset_name not in objects:
             raise RuntimeError("Missing required mesh asset: " + asset_name)
         obj = objects[asset_name]
-        if obj.type != "MESH" or len(obj.data.polygons) < 40:
-            raise RuntimeError("Asset is not a detailed mesh: " + asset_name)
+        minimum_polygons = 200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40
+        if obj.type != "MESH" or len(obj.data.polygons) < minimum_polygons:
+            raise RuntimeError(
+                "Asset is not detailed enough ({} polygons; expected at least {}): {}".format(
+                    len(obj.data.polygons) if obj.type == "MESH" else 0,
+                    minimum_polygons,
+                    asset_name,
+                )
+            )
         if min(obj.dimensions) <= 0.001:
             raise RuntimeError("Degenerate mesh bounds: " + asset_name)
     cable_count = sum(1 for obj in bpy.context.scene.objects
