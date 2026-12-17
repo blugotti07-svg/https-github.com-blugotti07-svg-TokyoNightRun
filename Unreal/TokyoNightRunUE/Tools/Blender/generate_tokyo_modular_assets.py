@@ -1596,10 +1596,13 @@ def add_polygonal_rooftop_hvac_condenser(col):
     # Radial grille bars are separate editable mesh members before final merge.
     for index in range(16):
         angle = math.radians(index * 22.5)
+        # Keep these narrow rotated grille bars unbevelled: Blender's bevel
+        # modifier can collapse the tiny end faces into zero-area polygons
+        # after the bars are rotated and joined into the exported FBX.
         bar = cube(name + "_Fan_Guard_Radial_Bar",
                    (fan_x + math.sin(angle) * 0.235, fan_y - 0.025,
                     fan_z + math.cos(angle) * 0.235),
-                   (0.018, 0.025, 0.76), METAL, col, 0.006, 1)
+                   (0.018, 0.025, 0.76), METAL, col, 0.0, 1)
         bar.rotation_euler[1] = angle
         bpy.context.view_layer.objects.active = bar
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
