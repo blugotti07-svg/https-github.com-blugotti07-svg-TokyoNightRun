@@ -108,6 +108,12 @@ def main() -> int:
                       "Bus_Shelter_Tinted_Rear_Glass_Panel",
                       "Bus_Shelter_Bench_Slat",
                       "Bus_Shelter_Digital_Timetable_Display",
+                      "def add_polygonal_pedestrian_signal",
+                      "TNR_Polygonal_Pedestrian_Signal_01",
+                      "Pedestrian_Signal_Octagonal_Mast",
+                      "Pedestrian_Signal_Dodecagonal_Actuator",
+                      "Pedestrian_Signal_Braille_Dot",
+                      "Pedestrian_Signal_Audio_Perforation",
                       "Manhole_Dodecagonal_Retaining_Fastener"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
     except (OSError, SyntaxError) as exc:
@@ -119,10 +125,10 @@ def main() -> int:
         compile(validator_source, str(fbx_validator), "exec")
         for asset in ("TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
                       "TNR_Roadside_Utility_Cabinet",
-                      "TNR_Polygonal_Storm_Drain_01", "TNR_Polygonal_Manhole_Cover_01", "TNR_Japanese_Bus_Shelter_01"):
+                      "TNR_Polygonal_Storm_Drain_01", "TNR_Polygonal_Manhole_Cover_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Pedestrian_Signal_01"):
             require(asset in validator_source,
                     f"Clean FBX re-import validator does not require {asset}.", errors)
-        require("total_polygons <= 56801" in validator_source,
+        require("total_polygons <= 61265" in validator_source,
                 "Clean FBX re-import must enforce the post-cabinet polygon baseline.", errors)
         for token in ("not obj.data.uv_layers", "not obj.data.materials",
                       "poly.material_index", "math.isfinite", "poly.area <= 1e-10",
