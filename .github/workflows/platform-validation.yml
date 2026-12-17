@@ -25,6 +25,7 @@ jobs:
       - name: Syntax-check Unreal Editor Python automation and Blender geometry generator
         run: |
           python3 -m py_compile Unreal/TokyoNightRunUE/Scripts/CreateWetNightTestBlock.py
+          python3 -m py_compile Unreal/TokyoNightRunUE/Scripts/ImportTokyoModularFBX.py
           python3 -m py_compile Unreal/TokyoNightRunUE/Tools/Blender/generate_tokyo_modular_assets.py
           python3 -m py_compile Unreal/TokyoNightRunUE/Tools/Blender/validate_tokyo_fbx_import.py
           python3 -m py_compile Unreal/TokyoNightRunUE/Tools/Validation/validate_native_project.py
