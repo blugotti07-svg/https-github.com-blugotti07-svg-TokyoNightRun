@@ -76,6 +76,7 @@ for(const token of ['import_asphalt_source_maps()','Saved/TNRAsphalt05','_find_s
 for(const token of ['Storefront_Facade','Storefront_Trim','Streetlight_Pole_','Streetlight_Arm_'])assert.ok(wetNightScript.includes(token),'missing authored storefront/streetlight geometry '+token);
 
 const fbxImporter=await readFile(join(base,'Scripts/ImportTokyoModularFBX.py'),'utf8');
-for(const token of ['TNR_SOURCE_FBX','FbxImportUI','AssetImportTask','combine_meshes','generate_lightmap_u_vs','auto_generate_collision','imported_object_paths','unreal.StaticMesh','get_bounds()','TNR_UNREAL_FBX_IMPORT_OK','TNR_Import_Report.json'])assert.ok(fbxImporter.includes(token),'missing guarded native FBX import/validation behavior '+token);
+for(const token of ['TNR_SOURCE_FBX','FbxImportUI','AssetImportTask','combine_meshes','generate_lightmap_u_vs','auto_generate_collision','imported_object_paths','unreal.StaticMesh','get_bounds()','get_num_triangles(0)','get_num_tex_coords(0)','max(extents)','lod0Triangles','lod0UvChannels','TNR_UNREAL_FBX_IMPORT_OK','TNR_Import_Report.json'])assert.ok(fbxImporter.includes(token),'missing guarded native FBX import/validation behavior '+token);
 assert.ok(fbxImporter.includes('Nanite is intentionally not enabled automatically'));
 assert.ok(fbxImporter.includes('playable level or World Partition map'));
+
