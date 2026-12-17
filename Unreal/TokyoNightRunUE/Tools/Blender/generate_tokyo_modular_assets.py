@@ -1378,6 +1378,8 @@ def add_polygonal_japanese_fire_hydrant(col):
         bevel.segments = 2
         bpy.context.view_layer.objects.active = obj
         bpy.ops.object.modifier_apply(modifier=bevel.name)
+        if hasattr(obj.data, "use_auto_smooth"):
+            obj.data.use_auto_smooth = True
         normal = obj.modifiers.new("Hydrant_Weighted_Normals", "WEIGHTED_NORMAL")
         normal.keep_sharp = True
         return obj
