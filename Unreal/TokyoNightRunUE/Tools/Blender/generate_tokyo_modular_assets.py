@@ -1066,6 +1066,170 @@ def add_polygonal_manhole_cover(col):
     join_mesh_objects(col, "TNR_Polygonal_Manhole_Cover_01")
 
 
+
+
+def add_polygonal_japanese_bus_shelter(col):
+    """Build a detailed modular Japanese curbside shelter with glazing, bench and route furniture."""
+    # Broad folded roof, drip edges and under-roof structural rails.
+    cube("Bus_Shelter_Folded_Roof_Canopy", (0.0, 0.0, 2.68),
+         (4.75, 1.82, 0.14), DARK, col, 0.045, 3)
+    for y in (-0.82, 0.82):
+        cube("Bus_Shelter_Roof_Fascia", (0.0, y, 2.59),
+             (4.58, 0.075, 0.16), METAL, col, 0.018, 2)
+    cube("Bus_Shelter_Rear_Roof_Gutter", (0.0, 0.89, 2.52),
+         (4.52, 0.075, 0.10), METAL, col, 0.012, 2)
+    for x in (-1.75, -0.9, 0.0, 0.9, 1.75):
+        cube("Bus_Shelter_Roof_Rib", (x, 0.0, 2.585),
+             (0.045, 1.55, 0.045), METAL, col, 0.008, 1)
+        cube("Bus_Shelter_Underside_LED_Diffuser", (x, -0.42, 2.565),
+             (0.22, 0.025, 0.025), LIGHT, col, 0.006, 1)
+
+    # Four hollow-looking octagonal support columns with machined base plates and caps.
+    for x in (-2.12, 2.12):
+        for y in (-0.70, 0.70):
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=8, radius=0.075, depth=2.52,
+                location=(x, y, 1.30))
+            post = bpy.context.object
+            post.name = "Bus_Shelter_Octagonal_Support_Post"
+            post.data.materials.append(METAL)
+            move_to(post, col)
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=8, radius=0.16, depth=0.12,
+                location=(x, y, 0.08))
+            foot = bpy.context.object
+            foot.name = "Bus_Shelter_Octagonal_Foot_Plate"
+            foot.data.materials.append(DARK)
+            move_to(foot, col)
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=12, radius=0.115, depth=0.09,
+                location=(x, y, 2.58))
+            cap = bpy.context.object
+            cap.name = "Bus_Shelter_Dodecagonal_Post_Cap"
+            cap.data.materials.append(DARK)
+            move_to(cap, col)
+            for angle_index in range(4):
+                angle = math.pi * 0.5 * angle_index
+                bpy.ops.mesh.primitive_cylinder_add(
+                    vertices=8, radius=0.018, depth=0.018,
+                    location=(x + math.cos(angle) * 0.115,
+                              y + math.sin(angle) * 0.115, 0.15))
+                bolt = bpy.context.object
+                bolt.name = "Bus_Shelter_Octagonal_Anchor_Bolt"
+                bolt.data.materials.append(METAL)
+                move_to(bolt, col)
+
+    # Rear and side laminated-glass wind screens with individual mullions.
+    for index, x in enumerate((-1.38, 0.0, 1.38)):
+        cube("Bus_Shelter_Tinted_Rear_Glass_Panel",
+             (x, 0.695, 1.48), (1.30, 0.035, 1.62), GLASS, col, 0.012, 2)
+        for edge in (-0.65, 0.65):
+            cube("Bus_Shelter_Rear_Glazing_Mullion",
+                 (x + edge, 0.665, 1.48), (0.035, 0.075, 1.72),
+                 METAL, col, 0.008, 1)
+    for x in (-2.10, 2.10):
+        cube("Bus_Shelter_Tinted_Side_Glass_Panel",
+             (x, 0.0, 1.43), (0.035, 1.22, 1.52), GLASS, col, 0.012, 2)
+        for y in (-0.60, 0.0, 0.60):
+            cube("Bus_Shelter_Side_Glazing_Mullion",
+                 (x, y, 1.43), (0.075, 0.035, 1.62),
+                 METAL, col, 0.008, 1)
+
+    # Cantilever braces and perimeter rails strengthen the shelter silhouette.
+    for x in (-1.90, 1.90):
+        beam_between("Bus_Shelter_Roof_Cantilever_Brace",
+                     (x, 0.65, 2.30), (x, -0.45, 2.62), 0.065, METAL, col)
+    for x in (-1.6, -0.8, 0.0, 0.8, 1.6):
+        cube("Bus_Shelter_Rear_Transom_Rail",
+             (x, 0.66, 2.27), (0.045, 0.075, 0.06), DARK, col, 0.008, 1)
+
+    # Slatted stainless bench, individual legs, backrest and end brackets.
+    for index in range(5):
+        y = -0.12 + index * 0.105
+        cube("Bus_Shelter_Bench_Slat",
+             (0.0, y, 0.57), (2.95, 0.082, 0.075), METAL, col, 0.012, 2)
+    for x in (-1.22, 0.0, 1.22):
+        cube("Bus_Shelter_Bench_Support_Leg",
+             (x, 0.08, 0.31), (0.075, 0.075, 0.48), DARK, col, 0.012, 2)
+        cube("Bus_Shelter_Bench_Backrest_Bracket",
+             (x, 0.38, 0.84), (0.055, 0.055, 0.62), DARK, col, 0.008, 1)
+    for index in range(3):
+        cube("Bus_Shelter_Bench_Backrest_Slat",
+             (0.0, 0.40, 0.77 + index * 0.14),
+             (2.95, 0.065, 0.075), METAL, col, 0.012, 2)
+
+    # Route map case, backlit timetable panel, and passenger information screen.
+    cube("Bus_Shelter_Route_Map_Frame",
+         (-1.52, -0.57, 1.62), (0.58, 0.10, 1.02), DARK, col, 0.025, 3)
+    cube("Bus_Shelter_Route_Map_Glass",
+         (-1.52, -0.632, 1.62), (0.49, 0.018, 0.91), GLASS, col, 0.008, 1)
+    for index in range(6):
+        cube("Bus_Shelter_Route_Map_Line",
+             (-1.52, -0.646, 1.96 - index * 0.12),
+             (0.34 if index % 2 else 0.40, 0.008, 0.012),
+             LIGHT if index == 0 else PAINT, col, 0.002, 1)
+    cube("Bus_Shelter_Digital_Timetable_Housing",
+         (1.48, -0.60, 1.78), (0.72, 0.12, 0.52), DARK, col, 0.025, 3)
+    cube("Bus_Shelter_Digital_Timetable_Display",
+         (1.48, -0.668, 1.79), (0.61, 0.018, 0.39), LIGHT, col, 0.012, 2)
+    for index in range(4):
+        cube("Bus_Shelter_Display_Status_Indicator",
+             (1.28 + index * 0.13, -0.681, 1.56),
+             (0.045, 0.012, 0.025), METAL, col, 0.004, 1)
+
+    # Freestanding route marker above the roof, with a faceted sign housing.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.055, depth=0.95,
+                                        location=(1.86, -0.58, 3.14))
+    mast = bpy.context.object
+    mast.name = "Bus_Shelter_Dodecagonal_Route_Sign_Mast"
+    mast.data.materials.append(METAL)
+    move_to(mast, col)
+    cube("Bus_Shelter_Route_Sign_Housing",
+         (1.86, -0.60, 3.52), (0.78, 0.16, 0.46), DARK, col, 0.035, 3)
+    cube("Bus_Shelter_Route_Sign_Inset",
+         (1.86, -0.69, 3.52), (0.62, 0.025, 0.30), LIGHT, col, 0.012, 2)
+    for x in (1.57, 1.72, 1.86, 2.00, 2.15):
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=8, radius=0.018, depth=0.018,
+            location=(x, -0.712, 3.52))
+        fastener = bpy.context.object
+        fastener.name = "Bus_Shelter_Octagonal_Sign_Fastener"
+        fastener.data.materials.append(METAL)
+        move_to(fastener, col)
+
+    # Lower protective kick plates, drainage slots and tactile boarding marker.
+    for x in (-1.55, -0.78, 0.0, 0.78, 1.55):
+        cube("Bus_Shelter_Lower_Kick_Plate",
+             (x, 0.66, 0.24), (0.70, 0.055, 0.20), DARK, col, 0.012, 2)
+    for index in range(12):
+        x = -0.66 + index * 0.12
+        cube("Bus_Shelter_Roof_Drainage_Slot",
+             (x, 0.94, 2.51), (0.055, 0.012, 0.045), DARK, col, 0.004, 1)
+    cube("Bus_Shelter_Tactile_Boarding_Pad",
+         (0.0, -1.08, 0.025), (1.25, 0.48, 0.05), TACTILE, col, 0.012, 2)
+    for index in range(8):
+        x = -0.48 + index * 0.137
+        for y in (-1.22, -1.02, -0.82):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4,
+                                                  radius=0.035,
+                                                  location=(x, y, 0.075))
+            dot = bpy.context.object
+            dot.name = "Bus_Shelter_Tactile_Paving_Dome"
+            dot.data.materials.append(PAINT)
+            move_to(dot, col)
+
+    # Separate machined corner brackets and maintenance access fasteners.
+    for x in (-1.95, 1.95):
+        for z in (2.38, 2.52):
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=12, radius=0.024, depth=0.018,
+                location=(x, -0.72, z), rotation=(math.radians(90), 0, 0))
+            screw = bpy.context.object
+            screw.name = "Bus_Shelter_Dodecagonal_Maintenance_Screw"
+            screw.data.materials.append(DARK)
+            move_to(screw, col)
+    join_mesh_objects(col, "TNR_Japanese_Bus_Shelter_01")
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -1115,13 +1279,15 @@ def main():
     add_polygonal_streetlight(streetlight)
     vending_machine = collection("TNR_Vending_Machine")
     add_polygonal_japanese_vending_machine(vending_machine)
+    bus_shelter = collection("TNR_Japanese_Bus_Shelter")
+    add_polygonal_japanese_bus_shelter(bus_shelter)
     # Validate authored source geometry before exporting. Fail CI on missing
     # modules, degenerate dimensions, missing rooftop detail or missing cables.
     expected_meshes = (
         "Shop_Apartment_05F", "Narrow_Retail_03F", "Office_Tower_08F",
         "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
         "TNR_Roadside_Utility_Cabinet", "TNR_Streetlight_01",
-        "TNR_Japanese_Vending_Machine_01", "TNR_Polygonal_Storm_Drain_01",
+        "TNR_Japanese_Vending_Machine_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Storm_Drain_01",
         "TNR_Polygonal_Manhole_Cover_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
@@ -1129,7 +1295,7 @@ def main():
         if asset_name not in objects:
             raise RuntimeError("Missing required mesh asset: " + asset_name)
         obj = objects[asset_name]
-        minimum_polygons = 200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40
+        minimum_polygons = 900 if asset_name == "TNR_Japanese_Bus_Shelter_01" else (200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40)
         if obj.type != "MESH" or len(obj.data.polygons) < minimum_polygons:
             raise RuntimeError(
                 "Asset is not detailed enough ({} polygons; expected at least {}): {}".format(
