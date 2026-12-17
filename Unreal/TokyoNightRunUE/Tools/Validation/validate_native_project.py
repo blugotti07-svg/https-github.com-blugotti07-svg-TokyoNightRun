@@ -89,7 +89,12 @@ def main() -> int:
                       "Utility_Cabinet_Meter_Glass", "Utility_Cabinet_Side_Junction_Box",
                       "def add_polygonal_streetlight", "TNR_Streetlight_01",
                       "TNR_Streetlight_01_Octagonal_LED_Housing",
-                      "TNR_Streetlight_01_Frosted_LED_Diffuser"):
+                      "TNR_Streetlight_01_Frosted_LED_Diffuser",
+                      "def add_polygonal_japanese_vending_machine",
+                      "TNR_Japanese_Vending_Machine_01",
+                      "Vending_Machine_Twelve_Sided_Product_Can",
+                      "Vending_Machine_Octagonal_Selection_Button",
+                      "Vending_Machine_Product_Retrieval_Hatch"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
     except (OSError, SyntaxError) as exc:
         errors.append(f"Geometry generator static validation failed: {exc}")
