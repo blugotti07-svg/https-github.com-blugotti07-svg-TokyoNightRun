@@ -94,7 +94,11 @@ def main() -> int:
                       "TNR_Japanese_Vending_Machine_01",
                       "Vending_Machine_Twelve_Sided_Product_Can",
                       "Vending_Machine_Octagonal_Selection_Button",
-                      "Vending_Machine_Product_Retrieval_Hatch"):
+                      "Vending_Machine_Product_Retrieval_Hatch",
+                      "def add_polygonal_storm_drain",
+                      "TNR_Polygonal_Storm_Drain_01",
+                      "Storm_Drain_Grate_Rib_",
+                      "Storm_Drain_Octagonal_Frame_Fastener"):
             require(token in source, f"Geometry generator is missing {token}.", errors)
     except (OSError, SyntaxError) as exc:
         errors.append(f"Geometry generator static validation failed: {exc}")
@@ -104,7 +108,8 @@ def main() -> int:
         validator_source = fbx_validator.read_text(encoding="utf-8")
         compile(validator_source, str(fbx_validator), "exec")
         for asset in ("TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
-                      "TNR_Roadside_Utility_Cabinet"):
+                      "TNR_Roadside_Utility_Cabinet",
+                      "TNR_Polygonal_Storm_Drain_01"):
             require(asset in validator_source,
                     f"Clean FBX re-import validator does not require {asset}.", errors)
         require("total_polygons <= 49695" in validator_source,
