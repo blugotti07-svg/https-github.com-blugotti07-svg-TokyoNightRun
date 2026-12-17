@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 from pathlib import Path
 
 import unreal
@@ -87,17 +86,27 @@ def main() -> int:
             continue
         bounds = asset.get_bounds()
         extent = bounds.box_extent
-        if min(float(extent.x), float(extent.y), float(extent.z)) <= 0.0:
-            failures.append("{} has degenerate bounds".format(object_path))
+        extents = [float(extent.x), float(extent.y), float(extent.z)]
+        # Thin road markings, glass and panels may be planar; only a zero-volume
+        # point/empty mesh is rejected here. Thickness is not required on every axis.
+        if max(extents) <= 0.0:
+            failures.append("{} has empty/degenerate bounds".format(object_path))
+            continue
+        try:
+            triangles = int(asset.get_num_triangles(0))
+            uv_channels = int(asset.get_num_tex_coords(0))
+        except Exception as exc:
+            failures.append("{} could not report render-data QA: {}".format(object_path, exc))
+            continue
+        if triangles <= 0 or uv_channels <= 0:
+            failures.append("{} has no triangles or UV channels".format(object_path))
             continue
         assets.append({
             "objectPath": object_path,
             "assetName": asset.get_name(),
-            "boundsExtentCm": [
-                round(float(extent.x), 3),
-                round(float(extent.y), 3),
-                round(float(extent.z), 3),
-            ],
+            "boundsExtentCm": [round(value, 3) for value in extents],
+            "lod0Triangles": triangles,
+            "lod0UvChannels": uv_channels,
             "collisionPolicy": "not generated; author simplified collision separately",
             "nanitePolicy": "not enabled by this source-import script",
         })
