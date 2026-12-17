@@ -968,6 +968,40 @@ def add_polygonal_japanese_vending_machine(col):
     join_mesh_objects(col, name)
 
 
+def add_polygonal_storm_drain(col):
+    """Build a cast-iron Tokyo curb drain with a recessed channel and serviceable grate."""
+    # Recessed basin and perimeter frame.
+    cube("Storm_Drain_Recessed_Channel", (0.0, 0.0, 0.035), (1.55, 0.92, 0.07), DARK, col, 0.025, 2)
+    cube("Storm_Drain_Frame_Front", (0.0, -0.48, 0.105), (1.68, 0.10, 0.15), METAL, col, 0.018, 2)
+    cube("Storm_Drain_Frame_Back", (0.0, 0.48, 0.105), (1.68, 0.10, 0.15), METAL, col, 0.018, 2)
+    cube("Storm_Drain_Frame_Left", (-0.79, 0.0, 0.105), (0.10, 0.86, 0.15), METAL, col, 0.018, 2)
+    cube("Storm_Drain_Frame_Right", (0.79, 0.0, 0.105), (0.10, 0.86, 0.15), METAL, col, 0.018, 2)
+    # Twenty individually bevelled steel grate ribs leave drainage gaps between them.
+    for index in range(20):
+        x = -0.70 + index * (1.40 / 19.0)
+        rib = cube("Storm_Drain_Grate_Rib_{:02d}".format(index + 1),
+                   (x, 0.0, 0.145), (0.038, 0.78, 0.075), METAL, col, 0.009, 2)
+    # Eight-sided recessed fasteners and inspection markers at the frame corners.
+    for x in (-0.70, 0.70):
+        for y in (-0.39, 0.39):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.035, depth=0.018,
+                                                location=(x, y, 0.19))
+            bolt = bpy.context.object
+            bolt.name = "Storm_Drain_Octagonal_Frame_Fastener"
+            bolt.data.materials.append(DARK)
+            move_to(bolt, col)
+    # Side outlet collars suggest a real connection to the stormwater network.
+    for x in (-0.82, 0.82):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.10, depth=0.07,
+                                            location=(x, 0.0, 0.055),
+                                            rotation=(0.0, math.pi / 2.0, 0.0))
+        collar = bpy.context.object
+        collar.name = "Storm_Drain_Dodecagonal_Side_Outlet"
+        collar.data.materials.append(DARK)
+        move_to(collar, col)
+    join_mesh_objects(col, "TNR_Polygonal_Storm_Drain_01")
+
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -998,6 +1032,8 @@ def main():
     road = collection("TNR_Road_Infrastructure")
     road_module(road)
     join_mesh_objects(road, "TNR_Road_Module_01")
+    storm_drain = collection("TNR_Storm_Drain")
+    add_polygonal_storm_drain(storm_drain)
     utility = collection("TNR_Street_Utilities")
     utility_pole(utility)
     join_mesh_objects(utility, "TNR_Utility_Pole_01")
@@ -1019,7 +1055,7 @@ def main():
         "Shop_Apartment_05F", "Narrow_Retail_03F", "Office_Tower_08F",
         "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
         "TNR_Roadside_Utility_Cabinet", "TNR_Streetlight_01",
-        "TNR_Japanese_Vending_Machine_01",
+        "TNR_Japanese_Vending_Machine_01", "TNR_Polygonal_Storm_Drain_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
     for asset_name in expected_meshes:
