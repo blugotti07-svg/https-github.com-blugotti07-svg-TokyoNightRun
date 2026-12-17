@@ -38,6 +38,7 @@ required = (
     "TNR_Streetlight_01",
     "TNR_Japanese_Vending_Machine_01",
     "TNR_Polygonal_Storm_Drain_01",
+    "TNR_Polygonal_Manhole_Cover_01",
 )
 for name in required:
     obj = objects.get(name)
@@ -70,8 +71,8 @@ for name in required:
         raise RuntimeError("Imported asset contains non-finite UV coordinates: " + name)
 
 total_polygons = sum(len(obj.data.polygons) for obj in objects.values() if obj.type == "MESH")
-if total_polygons <= 49695:
-    raise RuntimeError("Expected roadside utility cabinet geometry to increase the validated baseline; got " + str(total_polygons))
+if total_polygons <= 54629:
+    raise RuntimeError("Expected polygonal manhole cover geometry to increase the validated baseline; got " + str(total_polygons))
 if total_polygons < 2500:
     raise RuntimeError("FBX polygon count unexpectedly low: " + str(total_polygons))
 cable_meshes = [obj for obj in objects.values()
