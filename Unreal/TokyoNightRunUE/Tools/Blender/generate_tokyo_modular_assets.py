@@ -1230,6 +1230,134 @@ def add_polygonal_japanese_bus_shelter(col):
             move_to(screw, col)
     join_mesh_objects(col, "TNR_Japanese_Bus_Shelter_01")
 
+
+
+def add_polygonal_pedestrian_signal(col):
+    """Create a Japanese pedestrian crossing signal with faceted housings and tactile controls."""
+    # Eight-sided steel mast, base shoe, access hatch and anchor hardware.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.105, depth=4.55,
+                                        location=(0.0, 0.0, 2.30))
+    mast = bpy.context.object
+    mast.name = "Pedestrian_Signal_Octagonal_Mast"
+    mast.data.materials.append(METAL)
+    move_to(mast, col)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.23, depth=0.24,
+                                        location=(0.0, 0.0, 0.14))
+    base = bpy.context.object
+    base.name = "Pedestrian_Signal_Dodecagonal_Base_Collar"
+    base.data.materials.append(DARK)
+    move_to(base, col)
+    cube("Pedestrian_Signal_Mast_Access_Hatch",
+         (0.0, -0.104, 0.78), (0.12, 0.035, 0.36), DARK, col, 0.012, 2)
+    for x in (-0.055, 0.055):
+        for z in (0.65, 0.91):
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=8, radius=0.018, depth=0.018,
+                location=(x, -0.128, z), rotation=(math.radians(90), 0, 0))
+            bolt = bpy.context.object
+            bolt.name = "Pedestrian_Signal_Octagonal_Base_Fastener"
+            bolt.data.materials.append(METAL)
+            move_to(bolt, col)
+
+    # Cantilever arm and twelve-sided joint collars.
+    beam_between("Pedestrian_Signal_Cantilever_Arm",
+                 (0.0, 0.0, 4.18), (0.0, -0.82, 4.18), 0.085, METAL, col)
+    for y in (-0.08, -0.74):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.13, depth=0.12,
+                                            location=(0.0, y, 4.18),
+                                            rotation=(math.radians(90), 0, 0))
+        collar = bpy.context.object
+        collar.name = "Pedestrian_Signal_Dodecagonal_Arm_Collar"
+        collar.data.materials.append(DARK)
+        move_to(collar, col)
+
+    # Main octagonal signal cabinet with separate front and rear service covers.
+    cube("Pedestrian_Signal_Octagonal_Cabinet",
+         (0.0, -0.93, 3.66), (0.86, 0.34, 1.30), DARK, col, 0.10, 4)
+    cube("Pedestrian_Signal_Front_Bezel",
+         (0.0, -1.115, 3.69), (0.68, 0.045, 1.08), METAL, col, 0.045, 3)
+    cube("Pedestrian_Signal_Recessed_Lens",
+         (0.0, -1.145, 3.69), (0.55, 0.025, 0.91), GLASS, col, 0.035, 3)
+    # Two stylized raised walk/don't-walk pictograms, each built from faceted primitives.
+    cube("Pedestrian_Signal_Stop_Icon_Panel",
+         (0.0, -1.165, 3.91), (0.36, 0.018, 0.34), PAINT, col, 0.025, 2)
+    cube("Pedestrian_Signal_Walk_Icon_Panel",
+         (0.0, -1.165, 3.48), (0.36, 0.018, 0.34), LIGHT, col, 0.025, 2)
+    for z in (3.91, 3.48):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=6,
+                                              radius=0.105, location=(0.0, -1.19, z))
+        icon = bpy.context.object
+        icon.name = "Pedestrian_Signal_Faceted_Icon_Core"
+        icon.scale = (0.70, 0.24, 1.0)
+        icon.data.materials.append(METAL if z > 3.7 else DARK)
+        move_to(icon, col)
+    for x in (-0.31, 0.31):
+        cube("Pedestrian_Signal_Lens_Gasket",
+             (x, -1.14, 3.69), (0.035, 0.05, 1.02), DARK, col, 0.012, 2)
+
+    # Deep rain hoods, top cap, drainage lip and side vent slots.
+    cube("Pedestrian_Signal_Top_Rain_Hood",
+         (0.0, -1.18, 4.30), (0.94, 0.48, 0.12), METAL, col, 0.045, 3)
+    cube("Pedestrian_Signal_Lower_Drip_Lip",
+         (0.0, -1.18, 3.03), (0.88, 0.42, 0.07), DARK, col, 0.025, 2)
+    for x in (-0.39, 0.39):
+        for index in range(5):
+            cube("Pedestrian_Signal_Side_Vent_Slot",
+                 (x, -0.94, 3.35 + index * 0.12),
+                 (0.025, 0.13, 0.035), DARK, col, 0.006, 1)
+    for x in (-0.36, 0.36):
+        for z in (3.12, 4.20):
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=12, radius=0.025, depth=0.025,
+                location=(x, -1.205, z), rotation=(math.radians(90), 0, 0))
+            screw = bpy.context.object
+            screw.name = "Pedestrian_Signal_Dodecagonal_Bezel_Screw"
+            screw.data.materials.append(DARK)
+            move_to(screw, col)
+
+    # Accessible push-button station, speaker grille and raised tactile symbols.
+    cube("Pedestrian_Signal_Push_Button_Housing",
+         (0.0, -0.18, 1.32), (0.42, 0.22, 0.48), DARK, col, 0.055, 3)
+    cube("Pedestrian_Signal_Push_Button_Face",
+         (0.0, -0.302, 1.39), (0.30, 0.035, 0.27), METAL, col, 0.045, 3)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.095, depth=0.055,
+                                        location=(0.0, -0.342, 1.39),
+                                        rotation=(math.radians(90), 0, 0))
+    button = bpy.context.object
+    button.name = "Pedestrian_Signal_Dodecagonal_Actuator"
+    button.data.materials.append(LIGHT)
+    move_to(button, col)
+    cube("Pedestrian_Signal_Braille_Plate",
+         (0.0, -0.30, 1.15), (0.30, 0.035, 0.09), METAL, col, 0.012, 2)
+    for x in (-0.075, -0.025, 0.025, 0.075):
+        for z in (1.13, 1.17):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4,
+                                                  radius=0.012,
+                                                  location=(x, -0.326, z))
+            dot = bpy.context.object
+            dot.name = "Pedestrian_Signal_Braille_Dot"
+            dot.data.materials.append(DARK)
+            move_to(dot, col)
+    cube("Pedestrian_Signal_Audio_Grille",
+         (0.0, -0.30, 1.02), (0.28, 0.035, 0.09), DARK, col, 0.012, 2)
+    for index in range(7):
+        cube("Pedestrian_Signal_Audio_Perforation",
+             (-0.105 + index * 0.035, -0.322, 1.02),
+             (0.012, 0.008, 0.045), METAL, col, 0.002, 1)
+
+    # Pole-mounted street-name plate and reflective banding.
+    cube("Pedestrian_Signal_Street_Name_Bracket",
+         (0.0, -0.02, 2.85), (0.62, 0.10, 0.08), METAL, col, 0.012, 2)
+    cube("Pedestrian_Signal_Street_Name_Plate",
+         (0.0, -0.10, 2.97), (0.78, 0.07, 0.25), DARK, col, 0.035, 3)
+    cube("Pedestrian_Signal_Street_Name_Inset",
+         (0.0, -0.143, 2.97), (0.66, 0.018, 0.15), LIGHT, col, 0.018, 2)
+    for z in (2.02, 2.10):
+        cube("Pedestrian_Signal_Reflective_Mast_Band",
+             (0.0, -0.107, z), (0.22, 0.012, 0.035), LIGHT, col, 0.006, 1)
+
+    join_mesh_objects(col, "TNR_Polygonal_Pedestrian_Signal_01")
+
 def unwrap_meshes_for_export():
     """Create usable UV0 islands on every mesh, including custom polygon parts."""
     mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -1281,13 +1409,15 @@ def main():
     add_polygonal_japanese_vending_machine(vending_machine)
     bus_shelter = collection("TNR_Japanese_Bus_Shelter")
     add_polygonal_japanese_bus_shelter(bus_shelter)
+    pedestrian_signal = collection("TNR_Pedestrian_Signal")
+    add_polygonal_pedestrian_signal(pedestrian_signal)
     # Validate authored source geometry before exporting. Fail CI on missing
     # modules, degenerate dimensions, missing rooftop detail or missing cables.
     expected_meshes = (
         "Shop_Apartment_05F", "Narrow_Retail_03F", "Office_Tower_08F",
         "TNR_Road_Module_01", "TNR_Utility_Pole_01", "TNR_Traffic_Signal_01", "TNR_Pole_Transformer_01",
         "TNR_Roadside_Utility_Cabinet", "TNR_Streetlight_01",
-        "TNR_Japanese_Vending_Machine_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Storm_Drain_01",
+        "TNR_Japanese_Vending_Machine_01", "TNR_Japanese_Bus_Shelter_01", "TNR_Polygonal_Pedestrian_Signal_01", "TNR_Polygonal_Storm_Drain_01",
         "TNR_Polygonal_Manhole_Cover_01",
     )
     objects = {obj.name: obj for obj in bpy.context.scene.objects}
@@ -1295,7 +1425,7 @@ def main():
         if asset_name not in objects:
             raise RuntimeError("Missing required mesh asset: " + asset_name)
         obj = objects[asset_name]
-        minimum_polygons = 900 if asset_name == "TNR_Japanese_Bus_Shelter_01" else (200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40)
+        minimum_polygons = 900 if asset_name == "TNR_Japanese_Bus_Shelter_01" else (500 if asset_name == "TNR_Polygonal_Pedestrian_Signal_01" else (200 if asset_name == "TNR_Polygonal_Manhole_Cover_01" else 40))
         if obj.type != "MESH" or len(obj.data.polygons) < minimum_polygons:
             raise RuntimeError(
                 "Asset is not detailed enough ({} polygons; expected at least {}): {}".format(
