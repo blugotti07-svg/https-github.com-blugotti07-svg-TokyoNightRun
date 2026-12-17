@@ -101,8 +101,11 @@ def main() -> int:
                     f"Clean FBX re-import validator does not require {asset}.", errors)
         require("total_polygons <= 49695" in validator_source,
                 "Clean FBX re-import must enforce the post-cabinet polygon baseline.", errors)
-        require("not obj.data.uv_layers" in validator_source,
-                "Clean FBX re-import must verify UV0 on imported meshes.", errors)
+        for token in ("not obj.data.uv_layers", "not obj.data.materials",
+                      "poly.material_index", "math.isfinite", "poly.area <= 1e-10",
+                      "len(uv_data) != len(obj.data.loops)"):
+            require(token in validator_source,
+                    f"Clean FBX re-import must validate {token}.", errors)
     except (OSError, SyntaxError) as exc:
         errors.append(f"FBX import validator static validation failed: {exc}")
 
